@@ -1,10 +1,10 @@
-# create-dream-app
+# dream-starter-kit
 
 Start a new app from the [Dream Starter Kit](https://github.com/vpv-group/dream-starter-kit):
 a Next.js web app and an Expo mobile app on one Supabase backend.
 
 ```bash
-npx create-dream-app my-app
+npx dream-starter-kit my-app
 cd my-app && pnpm dev:next
 ```
 

@@ -1,5 +1,5 @@
 /**
- * `npx create-dream-app my-app` — what to run, as data. Pure, so every rule
+ * `npx dream-starter-kit my-app` — what to run, as data. Pure, so every rule
  * is pinned by plan.test.ts; cli.ts executes the steps.
  *
  * The new app is a clone of the kit's newest RELEASE with its git history
@@ -41,7 +41,7 @@ export type ParseResult =
 
 const SLUG = /^[a-z][a-z0-9-]{0,63}$/;
 
-export const USAGE = `Usage: npx create-dream-app <directory> [options]
+export const USAGE = `Usage: npx dream-starter-kit <directory> [options]
 
   --name "<App name>"     Display name (default: from the directory)
   --modules a,b           Install these Dream catalog modules after setup

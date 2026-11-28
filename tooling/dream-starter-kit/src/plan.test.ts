@@ -123,7 +123,7 @@ describe("the clone keeps the kit's history (real git)", () => {
   });
 
   it("makes the kit release an ancestor of main", () => {
-    const work = mkdtempSync(path.join(tmpdir(), "create-dream-app-"));
+    const work = mkdtempSync(path.join(tmpdir(), "dream-starter-kit-"));
     dirs.push(work);
     const kit = path.join(work, "kit");
     const g = (cwd: string, ...args: string[]) =>
