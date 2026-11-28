@@ -32,11 +32,11 @@ const selectFrom = (options: { value: string; label: string }[]) =>
   options.map((o) => ({ label: o.label, value: o.value }));
 
 /**
- * Front-end shadcn theme — the source of runtime truth for branding, color,
- * typography, and styles across the web front end. Read by `<ThemeStyle />`
- * (serialized to a `<style>` that overrides the `theme.css` defaults) and by
- * `getBranding()`. The Payload admin is NOT themed from this global; it uses a
- * fixed palette (`~/lib/theme/admin-theme.ts`).
+ * The site theme — the source of runtime truth for branding, color, typography
+ * and styles across the web front end AND the Payload admin. Read by
+ * `<ThemeStyle />` (serialized to a `<style>` that overrides the `theme.css`
+ * defaults), by `ThemeStyleProvider` (serialized to Payload's own CSS
+ * variables by `themeToPayloadCss`) and by `getBranding()`.
  *
  * A standard, versioned Payload global edited natively in the admin (Edit / API
  * tabs + Versions, with drafts → publish), grouped under "Admin" beneath Site
@@ -45,15 +45,16 @@ const selectFrom = (options: { value: string; label: string }[]) =>
  */
 export const ThemeSettings: GlobalConfig = {
   slug: "theme-settings",
-  label: "Theme",
+  label: "Theme Settings",
   admin: {
     group: "System",
     description:
-      "Branding, colors, typography and styles for the entire app and this admin panel.",
+      "Branding, colors, typography and styles for your site, your app and this admin.",
   },
   // Drafts → publish: editors stage theme changes and publish when ready. The
-  // front end (and admin chrome) render the PUBLISHED version; saving a draft
-  // does not change the live theme. `max` caps stored version history.
+  // front end and the admin render the PUBLISHED version; saving a draft does
+  // not change the live theme (Admin → Preview in Admin shows a draft to the
+  // person editing it only). `max` caps stored version history.
   versions: { drafts: true, max: 20 },
   // Public read of the PUBLISHED theme (anonymous visitors need it to render);
   // admins see drafts. Update + version history are staff-only.
@@ -230,6 +231,49 @@ export const ThemeSettings: GlobalConfig = {
                   ],
                 },
               ],
+            },
+          ],
+        },
+        {
+          label: "Admin",
+          description:
+            "How this theme colors the admin. Fonts always follow the theme.",
+          fields: [
+            {
+              name: "adminColors",
+              type: "select",
+              label: "Admin Colors",
+              defaultValue: "site",
+              required: true,
+              options: [
+                { label: "Use Site Theme", value: "site" },
+                { label: "Payload Default", value: "payload" },
+              ],
+              admin: {
+                isClearable: false,
+                description:
+                  "Use Site Theme colors the admin with this theme. Payload Default keeps Payload's gray.",
+              },
+            },
+            {
+              name: "adminPreview",
+              type: "ui",
+              admin: {
+                components: {
+                  Field:
+                    "~/payload/components/theme/ThemeAdminFields#ThemeAdminPreview",
+                },
+              },
+            },
+            {
+              name: "adminContrast",
+              type: "ui",
+              admin: {
+                components: {
+                  Field:
+                    "~/payload/components/theme/ThemeAdminFields#ThemeContrastCheck",
+                },
+              },
             },
           ],
         },

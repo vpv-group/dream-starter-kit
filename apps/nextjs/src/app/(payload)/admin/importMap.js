@@ -42,9 +42,12 @@ import { ModulesListDescription as ModulesListDescription_16b4d481212f2700435b4e
 import { NativeNavigationEditor as NativeNavigationEditor_5a350b9da14d67a63796be4eb41f7af6 } from '~/payload/components/navigation/NativeNavigationEditor'
 import { WebAppHeader as WebAppHeader_66737539b3b361a59dee52152c3bd3eb } from '~/payload/components/navigation/WebAppHeader'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { ThemeAdminPreview as ThemeAdminPreview_5e023532a140968d15bc6b05e7893cb0 } from '~/payload/components/theme/ThemeAdminFields'
+import { ThemeContrastCheck as ThemeContrastCheck_5e023532a140968d15bc6b05e7893cb0 } from '~/payload/components/theme/ThemeAdminFields'
 import { RegenerateAllImages as RegenerateAllImages_5552ed3b6af65aa0c30dbc3814b71069 } from '~/payload/components/RegenerateAllImages'
 import { DreamSiteRegister as DreamSiteRegister_8fdc7ad44850bf64e6cb11d7cb127820 } from '~/payload/components/DreamSiteRegister'
 import { AdminNav as AdminNav_5ba77d1ae4e48f9dcf3743b1eca31611 } from '~/payload/components/AdminNav'
+import { ThemePreviewBar as ThemePreviewBar_c4dd2cdb35507a409dc50b8d460c0e31 } from '~/payload/components/theme/ThemePreviewBar'
 import { UpdatesAlert as UpdatesAlert_b025c112672c8d6534fe251b489ece7f } from '~/payload/components/updates/UpdatesAlert'
 import { LogoutButton as LogoutButton_6c9a924bbf94f383766dffe3be60632c } from '~/payload/components/LogoutButton'
 import { BrandIcon as BrandIcon_7f003298658d3b7c758be66cf37cc99a } from '~/payload/components/BrandIcon'
@@ -107,9 +110,12 @@ export const importMap = {
   "~/payload/components/navigation/NativeNavigationEditor#NativeNavigationEditor": NativeNavigationEditor_5a350b9da14d67a63796be4eb41f7af6,
   "~/payload/components/navigation/WebAppHeader#WebAppHeader": WebAppHeader_66737539b3b361a59dee52152c3bd3eb,
   "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
+  "~/payload/components/theme/ThemeAdminFields#ThemeAdminPreview": ThemeAdminPreview_5e023532a140968d15bc6b05e7893cb0,
+  "~/payload/components/theme/ThemeAdminFields#ThemeContrastCheck": ThemeContrastCheck_5e023532a140968d15bc6b05e7893cb0,
   "~/payload/components/RegenerateAllImages#RegenerateAllImages": RegenerateAllImages_5552ed3b6af65aa0c30dbc3814b71069,
   "~/payload/components/DreamSiteRegister#DreamSiteRegister": DreamSiteRegister_8fdc7ad44850bf64e6cb11d7cb127820,
   "~/payload/components/AdminNav#AdminNav": AdminNav_5ba77d1ae4e48f9dcf3743b1eca31611,
+  "~/payload/components/theme/ThemePreviewBar#ThemePreviewBar": ThemePreviewBar_c4dd2cdb35507a409dc50b8d460c0e31,
   "~/payload/components/updates/UpdatesAlert#UpdatesAlert": UpdatesAlert_b025c112672c8d6534fe251b489ece7f,
   "~/payload/components/LogoutButton#LogoutButton": LogoutButton_6c9a924bbf94f383766dffe3be60632c,
   "~/payload/components/BrandIcon#BrandIcon": BrandIcon_7f003298658d3b7c758be66cf37cc99a,

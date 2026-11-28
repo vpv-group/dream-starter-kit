@@ -670,10 +670,10 @@ enters the Expo bundle). It's **gated by `MCP_JWT_SECRET`** (`isMcpConfigured`/`
   tool test against a fake Payload, and the dispatch worker all run under `pnpm test` (no
   backend); the OAuth dance + a live MCP `tools/call` are Playwright/e2e against `next dev`.
 
-## Theming (shadcn, one source of truth)
+## Theming (one theme for the app and the admin)
 
-The **front end** is driven by one editable shadcn theme; the Payload `/admin` panel
-uses its own **fixed** palette (Tailwind v4, OKLCH tokens). Layers:
+One editable theme, the **`theme-settings` Payload global**, drives the front end
+(shadcn, Tailwind v4, OKLCH tokens) **and** the Payload `/admin` panel. Layers:
 
 1. **Static defaults (no-flash):** all design tokens live in **`tooling/tailwind/theme.css`**
    (`@acme/tailwind-config/theme`) — `:root` + `@variant dark`, plus the `@theme inline`
@@ -681,45 +681,54 @@ uses its own **fixed** palette (Tailwind v4, OKLCH tokens). Layers:
    tokens in `apps/nextjs/src/app/styles.css` (it only holds imports, variants, base layer).
 2. **Front-end runtime override (site-wide, editable):** the **`theme-settings` Payload global**
    (`payload/globals/ThemeSettings.ts`, staff-editable in `/admin`) is the authoritative
-   **front-end** theme. `lib/theme/serialize.ts#themeToCss` turns it into a `<style>` that
+   theme. `lib/theme/serialize.ts#themeToCss` turns it into a `<style>` that
    overrides the defaults (doubled `:root:root` selector wins regardless of `<head>` order),
    targeting `.dark` (front end). It's injected server-side by `<ThemeStyle />` (front-end
    layout `<head>`). Defaults live in `lib/theme/defaults.ts` and **must mirror `theme.css`**.
-3. **Admin fixed theme:** the `/admin` panel is pinned to a hardcoded palette in
-   **`lib/theme/admin-theme.ts`** (`ADMIN_THEME_CSS`), injected by `ThemeStyleProvider`
-   (registered as Payload `admin.components.providers`). It is intentionally independent of
-   the `theme-settings` global, so editing the front-end theme never changes the admin chrome.
-   The dark block targets `[data-theme="dark"]` (the selector the admin toggles). To restyle
-   the admin, edit the token values in that file.
+3. **Admin, from the same global:** `lib/theme/payload-theme.ts#themeToPayloadCss` turns the
+   **published** theme into **Payload's own CSS variables** — the `--theme-elevation-*`
+   scale (background → text), `--theme-bg`/`--theme-text`/`--theme-border-color`, the
+   `--theme-success-*` scale (from `primary`) and `--theme-error-*` scale (from
+   `destructive`), `--font-body`/`--font-serif`/`--font-mono`, `--style-radius-*` — for
+   light (`html:not([data-theme="dark"])`) and dark (`html[data-theme="dark"]`).
+   `ThemeStyleProvider` (Payload `admin.components.providers`) injects it. Payload keeps
+   its layout, components and density. The **only** Payload class it targets is
+   `.btn--style-primary`, to set Payload's own button variables (`--bg-color`, `--color`,
+   `--hover-bg`) from `primary`. A mode whose text would fall under 4.5:1 contrast keeps
+   Payload's colors (**contrast guard**); **Theme Settings → Admin** has Admin Colors
+   (Use Site Theme / Payload Default), **Preview in Admin** (a draft, in your browser tab
+   only) and the contrast result. Don't restyle Payload classes anywhere else — see
+   `docs/design/admin-navigation/PLAN.md` §13.
 
 The shared **app shell** (shadcn `dashboard-01`) wraps every authenticated page in
 `app/(frontend)/(app)/layout.tsx` (sidebar + header); pages return content only.
 
 **To add/change a color token:** edit `theme.css` (default) **and** `lib/theme/defaults.ts`
 (`COLOR_TOKENS`, which also generates the global's fields + serializer output) — never in
-`styles.css`. Fonts are a curated `next/font` set chosen at runtime via the global
-(`FONT_*_OPTIONS`); their CSS vars are set on `<html>`.
+`styles.css`. Fonts are a curated `next/font` set in `lib/theme/fonts.ts` (shared by the
+front end and the admin), chosen at runtime via the global (`FONT_*_OPTIONS`); their CSS
+vars are set on `<html>`.
 
-**Payload admin** follows Payload's official Tailwind+shadcn guide: `(payload)/custom.css`
-pulls in Tailwind **utilities without preflight** (so shadcn components work in admin
-without breaking Payload's reset) and maps the shadcn tokens onto Payload's own
-`--theme-*`/`--font-body` chrome variables. Token values come from `ThemeStyleProvider`
-(the fixed `admin-theme.ts` palette, not the editable global).
+**Payload admin styling:** the admin is built from Payload's own components and CSS. Kit
+admin components import their own plain-CSS file (in `@layer payload-default`, using
+Payload's variables and breakpoints). `(payload)/custom.css` still carries a Tailwind
+bridge (utilities without preflight) for the module settings panels that use shadcn
+components; it goes away when those are rebuilt (BUILD.md, phase 5). Don't add Tailwind
+or shadcn to new admin code.
 
 **Editing the theme.** `theme-settings` is a **standard, versioned Payload global** — no
-custom view. It lives in the **Admin** nav group under **Site Settings** and is edited with
-Payload's native **Edit / API** tabs plus a **Versions** tab. Versioning is **drafts → publish**
-(`versions: { drafts: true }`): the front end renders the **published** theme, so a draft save
-does not change the live site until you **Publish** (the admin chrome is unaffected either way —
-it uses the fixed `admin-theme.ts` palette). Fields are grouped in tabs
-(Branding · Light · Dark · Typography · Other); branding uploads (app icon/logos) use standard
-Media upload fields. Read access is `publishedOrStaff` (anonymous visitors get the published
-theme; staff see drafts); update + `readVersions` are staff-only. Pure color math lives in
-`lib/theme/color.ts` (consumed by `serialize.ts`). **Branding** (app name, favicon, sidebar logo)
-is read server-side by `getBranding()` (lib/payload.ts) and surfaced via `BrandingProvider`.
-Serif fonts (Instrument Serif, the default, plus Merriweather/Lora) are loaded on `<html>` alongside
-the sans/mono set. The default theme is the Dream brand; see `docs/BRAND.md` for its tokens,
-fonts, logo files and how to swap in your own brand.
+custom view — labelled **Theme Settings**, edited with Payload's native **Edit / API** tabs
+plus a **Versions** tab. Versioning is **drafts → publish** (`versions: { drafts: true }`):
+the front end and the admin render the **published** theme, so a draft save changes neither
+until you **Publish**. Fields are grouped in tabs (Branding · Light · Dark · Typography ·
+Other · Admin); branding uploads (app icon/logos) use standard Media upload fields. Read
+access is `publishedOrStaff` (anonymous visitors get the published theme; staff see drafts);
+update + `readVersions` are staff-only. Pure color math lives in `lib/theme/color.ts`
+(consumed by `serialize.ts` and `payload-theme.ts`). **Branding** (app name, favicon, sidebar
+logo) is read server-side by `getBranding()` (lib/payload.ts) and surfaced via
+`BrandingProvider`. Serif fonts (Instrument Serif, the default, plus Merriweather/Lora) are
+loaded alongside the sans/mono set. The default theme is the Dream brand; see `docs/BRAND.md`
+for its tokens, fonts, logo files and how to swap in your own brand.
 
 ## Conventions
 

@@ -1,0 +1,42 @@
+/*
+ * Theme Settings → Admin: the draft-preview bar and the Admin tab's fields.
+ * Layout only, in Payload's own layer, spacing and theme variables.
+ */
+@layer payload-default {
+  .kit-theme-preview-bar {
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .kit-theme-preview-bar__content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--base) * 0.5) var(--base);
+  }
+
+  .kit-theme-admin {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.5);
+    margin-bottom: var(--base);
+  }
+
+  .kit-theme-admin__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--base) * 0.5);
+  }
+
+  .kit-theme-admin__label {
+    min-width: calc(var(--base) * 3);
+    font-weight: 600;
+  }
+
+  .kit-theme-admin__help {
+    margin: 0;
+    color: var(--theme-elevation-500);
+  }
+}

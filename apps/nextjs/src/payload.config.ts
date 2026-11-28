@@ -182,9 +182,10 @@ export default buildConfig({
         "~/payload/components/FinishSetupRow#FinishSetupRow",
         "~/payload/components/DreamSiteSync#DreamSiteSync",
       ],
-      // Wraps every admin route and injects the site-wide shadcn theme as a
-      // <style> (from the theme-settings global) so the admin chrome follows the
-      // same theme as the front end. See payload/components/ThemeStyleProvider.tsx.
+      // Wraps every admin route and injects the site theme (the published
+      // theme-settings global) as Payload's own CSS variables, so the admin
+      // follows the same theme as the front end. See
+      // payload/components/ThemeStyleProvider.tsx.
       providers: [
         "~/payload/components/ThemeStyleProvider#ThemeStyleProvider",
         // Supabase + react-query for module settings components on their
@@ -201,7 +202,12 @@ export default buildConfig({
       // "Updates available" bar above every admin page, with Update /
       // Update all, when the kit or a module is behind (admins only;
       // payload/components/updates/UpdatesAlert.tsx).
-      header: ["~/payload/components/updates/UpdatesAlert#UpdatesAlert"],
+      // Also the "Previewing draft theme" bar, for the person previewing a
+      // draft from Theme Settings → Admin (payload/components/theme/).
+      header: [
+        "~/payload/components/theme/ThemePreviewBar#ThemePreviewBar",
+        "~/payload/components/updates/UpdatesAlert#UpdatesAlert",
+      ],
       // "Updates" link for admins (payload/components/updates/).
       afterNavLinks: [
         "~/payload/components/updates/UpdatesNavLink#UpdatesNavLink",

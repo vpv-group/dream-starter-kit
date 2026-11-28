@@ -24,7 +24,7 @@ The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
 | #   | Phase                             | Wireframes         | Status |
 | --- | --------------------------------- | ------------------ | ------ |
 | 0   | Adopt the plan                    | —                  | Done   |
-| 1   | One theme for `/admin`            | W25, dark frames   | To do  |
+| 1   | One theme for `/admin`            | W25, dark frames   | Done   |
 | 2   | Sidebar and sections              | W1, W2, W5, M1     | To do  |
 | 3   | Families, tabs and the Users page | W11–W16, M3–M5, T1 | To do  |
 | 4   | Home and alerts                   | W6–W10, M2, T2     | To do  |
@@ -46,6 +46,14 @@ Prove first: an unlayered `<style>` from the provider beats Payload's
 - Shared `lib/theme/fonts.ts` for the front end and the admin.
 - Theme Settings › Admin tab: Admin Colors, Preview in Admin, contrast result.
 - `admin-theme.ts` (the fixed palette) is removed.
+- Kit admin components carry their own plain-CSS file in
+  `@layer payload-default` (the repo has no Sass, so Payload's breakpoints are
+  written as plain media queries: 400, 768, 1024, 1440 px).
+
+Result: proven on real pages in light and dark. The `--theme-success-*` scale
+comes from `primary`, so success pills, the focus glow and the primary button
+carry the brand. Text selection keeps Payload's color (it reads Payload's raw
+`--color-success-250`, not a theme variable).
 
 ### Phase 2 — Sidebar and sections
 

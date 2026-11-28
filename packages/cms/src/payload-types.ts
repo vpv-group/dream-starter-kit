@@ -294,7 +294,7 @@ export interface UserAuthOperations {
   };
 }
 /**
- * All app users — members and staff. Creating a NEW email emails a Supabase invite. The role decides staff access: admin, editor and author can sign in to /admin; member is an app user only. User tags (incl. the plan-name tag) are managed below.
+ * Every app user: members and staff. Adding a user with a new email sends them an invite. Roles decide staff access: Admin, Editor and Author can sign in to /admin; Member is an app user only. Open a user to manage their user tags (including the plan-name tag).
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
@@ -311,11 +311,11 @@ export interface User {
    */
   displayName?: string | null;
   /**
-   * Linked Supabase auth user id (managed by the SSO bridge).
+   * Linked Supabase auth user ID (managed by the SSO bridge).
    */
   supabaseUserId?: string | null;
   /**
-   * admin/editor/author can sign in to /admin; member is an app user only. Saving updates their staff access.
+   * Admin, Editor and Author can sign in to /admin; Member is an app user only. Saving updates their staff access.
    */
   roles: ("admin" | "editor" | "author" | "member")[];
   memberStatus?: ("active" | "invited" | "suspended" | "banned") | null;
@@ -362,7 +362,7 @@ export interface User {
    */
   referralSource?: string | null;
   /**
-   * Admin segmentation via CMS tags — distinct from the Supabase plan-name user tags managed below.
+   * Admin segmentation via CMS tags — distinct from the Supabase plan-name user tags in the User Tags panel below.
    */
   tags?: (number | Tag)[] | null;
   /**
@@ -5335,7 +5335,7 @@ export interface SiteSetting {
   createdAt?: string | null;
 }
 /**
- * Branding, colors, typography and styles for the entire app and this admin panel.
+ * Branding, colors, typography and styles for your site, your app and this admin.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "theme-settings".
@@ -5679,6 +5679,10 @@ export interface ThemeSetting {
     offsetX?: number | null;
     offsetY?: number | null;
   };
+  /**
+   * Use Site Theme colors the admin with this theme. Payload Default keeps Payload's gray.
+   */
+  adminColors: "site" | "payload";
   _status?: ("draft" | "published") | null;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -6429,6 +6433,7 @@ export interface ThemeSettingsSelect<T extends boolean = true> {
         offsetX?: T;
         offsetY?: T;
       };
+  adminColors?: T;
   _status?: T;
   updatedAt?: T;
   createdAt?: T;

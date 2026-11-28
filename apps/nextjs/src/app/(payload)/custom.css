@@ -1,18 +1,18 @@
 /*
- * Payload admin styling bridge. Two jobs (per Payload's official Tailwind +
- * shadcn/ui guide & example, adapted to Tailwind v4):
+ * Payload admin styles.
  *
- *  1. Make the admin shadcn/Tailwind-capable: pull in Tailwind UTILITIES but
- *     NOT preflight — preflight's resets would clobber Payload's own admin
- *     styles. This lets custom admin components/views (e.g. a future theme
- *     editor screen) use shadcn primitives.
- *  2. Reskin Payload's own chrome from the shadcn theme tokens so the admin
- *     follows the same site-wide theme as the front end.
+ * The admin is themed by ThemeStyleProvider: the published theme-settings
+ * global becomes Payload's own CSS variables (lib/theme/payload-theme.ts).
+ * This file holds:
  *
- * The token VALUES (--background, --foreground, …) are injected by
- * ThemeStyleProvider from the admin's FIXED palette (~/lib/theme/admin-theme.ts,
- * NOT the editable theme-settings global) for both `:root` (light) and
- * `[data-theme="dark"]`. This file only references and maps them.
+ *  1. A Tailwind bridge for the module settings panels that still use shadcn
+ *     components inside the admin (utilities WITHOUT preflight, so Payload's
+ *     own styles are untouched). Temporary: it goes when those panels are
+ *     rebuilt with Payload components (docs/design/admin-navigation/BUILD.md,
+ *     phase 5). The shadcn token VALUES (--background, --foreground, …) come
+ *     from the same provider, for light and `[data-theme="dark"]`.
+ *  2. Layout rules for the kit's own admin screens, written with Payload's
+ *     spacing and theme variables.
  */
 
 /* ── 1. Tailwind utilities without preflight ───────────────────────────────── */
@@ -107,30 +107,13 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* ── 2. Reskin Payload's own admin chrome from the shadcn tokens ────────────── */
+/* ── 2. Payload's own chrome ───────────────────────────────────────────────── */
 /*
- * Payload's chrome derives from semantic vars (--theme-bg/text/border, the low
- * --theme-elevation-* steps) and --font-body. We point those at the shadcn
- * tokens. Declared under BOTH :root and html[data-theme="dark"] (same rules) so
- * we beat Payload's own dark overrides; `var(--*)` resolves to the right
- * per-mode value either way. Mid/high elevations stay on Payload's neutral ramp
- * (they back icon/label shades and adapt to dark on their own).
+ * Payload's chrome is themed through Payload's own CSS variables
+ * (--theme-elevation-*, --theme-bg/text, the status scales, --font-body, …).
+ * ThemeStyleProvider injects them from the published theme-settings global
+ * (lib/theme/payload-theme.ts), so nothing is mapped here.
  */
-:root,
-html[data-theme="dark"] {
-  --theme-bg: var(--background);
-  --theme-text: var(--foreground);
-  --theme-input-bg: var(--input);
-  --theme-border-color: var(--border);
-
-  --theme-elevation-0: var(--background);
-  --theme-elevation-50: var(--muted);
-  --theme-elevation-100: var(--muted);
-  --theme-elevation-150: var(--border);
-
-  --font-body: var(--font-sans);
-  --font-mono: var(--font-mono);
-}
 
 /* ── 3. Sidebar logout button — match the nav hamburger/collapse toggle ─────── */
 /*

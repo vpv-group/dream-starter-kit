@@ -307,8 +307,9 @@ const themeGlobal = cache(async () => {
 });
 
 /**
- * The site-wide shadcn theme (theme-settings global). Read by <ThemeStyle /> in
- * both the front end and the Payload admin. Degrades to `null` if the CMS isn't
+ * The site-wide theme (theme-settings global, published version). Read by
+ * <ThemeStyle /> on the front end and by ThemeStyleProvider in the Payload
+ * admin. Degrades to `null` if the CMS isn't
  * reachable/migrated — the serializer then falls back to the built-in defaults,
  * so the app is never unthemed.
  */
