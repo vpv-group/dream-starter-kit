@@ -191,6 +191,12 @@ for); `/portal` uses the provider the user pays through; `/invoices` merges ever
 provider's. A provider serves its own webhook and provider‑specific routes under its
 own path (`/api/mod/<adapter-slug>/…`).
 
+A signed-in member who already holds premium can't open a second personal
+purchase: `/checkout` redirects them to `/billing`, and `POST /checkout` plus the
+Stripe adapter's `express-intent` answer `409 {code: "already_subscribed"}` as the
+server-side backstop (no double charge; plan changes go through the provider's
+portal). Buying for a workspace (`orgId`) isn't affected.
+
 ### 5.2 Core services a provider calls (`@acme/mod-billing/server`)
 
 | Service                                                           | Use                                                                        |
@@ -201,7 +207,7 @@ own path (`/api/mod/<adapter-slug>/…`).
 | `linkOrgCustomer`, `findCustomerSubject`, `findSubjectCustomer`   | The same for workspaces; resolve a customer id to a user **or** workspace  |
 | `isWorkspaceAdmin`, `workspaceOwnerId`                            | May this session buy for a workspace; who the purchase is attributed to    |
 | `setBillingEmail`                                                 | Keep a differing checkout email                                            |
-| `upsertProduct`, `upsertPrice`                                    | Mirror the provider's catalog                                              |
+| `upsertProduct`, `upsertPrice`                                    | Mirror the provider's catalog (a price arriving first adds a bare product) |
 | `resolveOrInviteGuest`, `convertOrMergeAnon`                      | Guest buyers and anonymous accounts                                        |
 | `projectSubscriptionToCms`                                        | The read‑only CMS subscriptions list (only for the newest event)           |
 | `syncBillingTags`, `siteUrl`, `createAdminClient`, `BillingError` | Tags, origins, the service‑role client, status‑coded errors                |

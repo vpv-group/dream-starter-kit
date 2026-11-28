@@ -216,6 +216,20 @@ export const publicRoutes: ModPublicRouteTable = {
         });
       }
     }
+    // A member who already holds premium shouldn't open a second purchase
+    // (double charge) — plan changes go through /billing. Mirrors the
+    // checkout page's redirect; this is the server-side backstop.
+    if (
+      !orgId &&
+      ctx.user &&
+      !ctx.user.is_anonymous &&
+      (await entitlementFor(ctx.supabase, ctx.user)).isPremium
+    ) {
+      return json(409, {
+        error: "You already have an active plan. Manage it from Billing.",
+        code: "already_subscribed",
+      });
+    }
     const provider = await resolveWebProvider(parsed.data.provider);
     if (!provider?.createCheckout) {
       return json(503, { error: "Billing not configured" });
