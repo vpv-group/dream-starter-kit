@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./admin": "./src/admin/index.tsx",
+    "./admin-server": "./src/admin-server/index.ts",
     "./payload": "./src/payload/index.ts",
     "./server": "./src/server/index.ts",
     "./web": "./src/web/index.ts"

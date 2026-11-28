@@ -35,6 +35,8 @@ export type FamilyKey = keyof typeof FAMILIES;
  */
 export const NAV_EXTRA_PATHS: Record<string, string[]> = {
   "nav-items": ["/navigation/app"],
+  // A module's page (/modules/<slug>) belongs to System › Modules.
+  "kit-modules": ["/modules"],
 };
 
 /** Is `path` (admin-relative) this member's page, or a page under it? */

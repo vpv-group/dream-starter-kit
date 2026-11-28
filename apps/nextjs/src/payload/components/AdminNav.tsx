@@ -135,6 +135,20 @@ export async function AdminNav(props: ServerProps & { req?: PayloadRequest }) {
   const links: NavLink[] = isAdmin
     ? [
         {
+          id: "nav-all-settings",
+          label: "All Settings",
+          path: "/settings",
+          section: "settings",
+          order: 1,
+        },
+        {
+          id: "nav-connections",
+          label: "Connections",
+          path: "/connections",
+          section: "settings",
+          order: 50,
+        },
+        {
           id: "nav-updates",
           label: "Updates",
           path: "/updates",

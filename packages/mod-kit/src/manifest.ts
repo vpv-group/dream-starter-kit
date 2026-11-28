@@ -265,6 +265,11 @@ export const moduleManifestSchema = z.object({
       /** `./admin-server` exports `setupSteps` (Home → Finish Setting Up). */
       setupSteps: z.boolean().default(false),
       /**
+       * A connector's `./admin-server` exports `connection`: whether it
+       * reaches its service (Settings › Connections).
+       */
+      connection: z.boolean().default(false),
+      /**
        * The module's widgets on the admin Home. The kit draws them (Payload
        * components only); the module supplies the numbers from
        * `./admin-server`.

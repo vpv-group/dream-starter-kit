@@ -493,6 +493,10 @@ describe("adapters, services and slots", () => {
       "const billingSettings = composeSettingsTabs(payload_billing.settings, [",
     );
     expect(payload).toContain("registerModAdapters({");
+    // An adapter is a connector of the module it plugs into.
+    expect(payload).toContain(
+      '{ slug: "billing-adapter-stripe", name: "Stripe", section: "module", ownsSection: false, hasSettings: false, connectorFor: "billing" },',
+    );
     // The adapter's panel renders on billing's page.
     expect(payload).toContain(
       '{ slug: "billing-adapter-stripe", page: "billing" },',
@@ -517,7 +521,7 @@ describe("adapters, services and slots", () => {
     );
     // Every module is listed for the sidebar, with or without collections.
     expect(payload).toContain(
-      '{ slug: "billing", name: "Billing", section: "commerce", ownsSection: true, hasSettings: true },',
+      '{ slug: "billing", name: "Billing", section: "commerce", ownsSection: true, hasSettings: true, connectorFor: null },',
     );
     expect(payload).toContain('{ slug: "chat", ');
 

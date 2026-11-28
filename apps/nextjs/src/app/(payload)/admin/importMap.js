@@ -36,9 +36,13 @@ import { UserTagsManager as UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce } f
 import { ChangePasswordButton as ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
 import { ChangePasswordMenuItem as ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
 import { WebAppHeader as WebAppHeader_66737539b3b361a59dee52152c3bd3eb } from '~/payload/components/navigation/WebAppHeader'
+import { ModuleSettingsHeader as ModuleSettingsHeader_8118815a75837959a6c0e9e31f0d3881 } from '~/payload/components/modules/ModuleRowChrome'
+import { ModuleNameCell as ModuleNameCell_8118815a75837959a6c0e9e31f0d3881 } from '~/payload/components/modules/ModuleRowChrome'
+import { ModuleTypeCell as ModuleTypeCell_4629616e89737e6a906cbee6f9b2cc68 } from '~/payload/components/modules/ModuleTypeCell'
 import { ModuleVersionCell as ModuleVersionCell_7d6076d2d6d58c512a39eac69617f1e4 } from '~/payload/components/modules/ModuleCells'
 import { ModuleSourceCell as ModuleSourceCell_7d6076d2d6d58c512a39eac69617f1e4 } from '~/payload/components/modules/ModuleCells'
 import { ModuleEnabledCell as ModuleEnabledCell_7d6076d2d6d58c512a39eac69617f1e4 } from '~/payload/components/modules/ModuleCells'
+import { ModuleEnabledField as ModuleEnabledField_8118815a75837959a6c0e9e31f0d3881 } from '~/payload/components/modules/ModuleRowChrome'
 import { ModuleInfoPanel as ModuleInfoPanel_e45f3c51844d1d1d2064cc8ddaea07fd } from '~/payload/components/modules/ModuleInfoPanel'
 import { ModuleAdminSettings as ModuleAdminSettings_6fc8f7dd5c1ebbd6556166b197418f34 } from '~/payload/components/ModuleAdminSettings'
 import { NoModuleSettings as NoModuleSettings_e45f3c51844d1d1d2064cc8ddaea07fd } from '~/payload/components/modules/ModuleInfoPanel'
@@ -64,6 +68,9 @@ import { ThemeStyleProvider as ThemeStyleProvider_1ee7cf46bd3ef3bd11106074673f2a
 import { ModAdminProviders as ModAdminProviders_bfad74fcff187972c1859f01cc8bd34b } from '~/payload/components/ModAdminProviders'
 import { ModuleSettingsRedirect as ModuleSettingsRedirect_d8a20bc588dcf26827ccf79503f6bfcf } from '~/payload/components/ModuleSettingsRedirect'
 import { UpdatesView as UpdatesView_12eb572e6e090fae1d07aeebe9547c8d } from '~/payload/components/updates/UpdatesView'
+import { AllSettingsView as AllSettingsView_6c8f14418487eb15f5ca6a97403acb56 } from '~/payload/components/settings/AllSettingsView'
+import { ConnectionsView as ConnectionsView_c364be65154b2b2271e6b8e939519aca } from '~/payload/components/settings/ConnectionsView'
+import { ModuleOverviewView as ModuleOverviewView_3dce931c055143507a655cf1abcda581 } from '~/payload/components/settings/ModuleOverviewView'
 import { AlertsView as AlertsView_a16350c91d2e76b331fa2d9ad88301de } from '~/payload/components/alerts/AlertsView'
 import { AppNavigationView as AppNavigationView_3ce01953e44c55176b3b1e0e8627c354 } from '~/payload/components/navigation/AppNavigationView'
 import { AttentionWidget as AttentionWidget_9032bace96fcd4c1227c22402d687994 } from '~/payload/components/home/AttentionWidget'
@@ -118,9 +125,13 @@ export const importMap = {
   "~/payload/components/users/ChangePassword#ChangePasswordButton": ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5,
   "~/payload/components/users/ChangePassword#ChangePasswordMenuItem": ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5,
   "~/payload/components/navigation/WebAppHeader#WebAppHeader": WebAppHeader_66737539b3b361a59dee52152c3bd3eb,
+  "~/payload/components/modules/ModuleRowChrome#ModuleSettingsHeader": ModuleSettingsHeader_8118815a75837959a6c0e9e31f0d3881,
+  "~/payload/components/modules/ModuleRowChrome#ModuleNameCell": ModuleNameCell_8118815a75837959a6c0e9e31f0d3881,
+  "~/payload/components/modules/ModuleTypeCell#ModuleTypeCell": ModuleTypeCell_4629616e89737e6a906cbee6f9b2cc68,
   "~/payload/components/modules/ModuleCells#ModuleVersionCell": ModuleVersionCell_7d6076d2d6d58c512a39eac69617f1e4,
   "~/payload/components/modules/ModuleCells#ModuleSourceCell": ModuleSourceCell_7d6076d2d6d58c512a39eac69617f1e4,
   "~/payload/components/modules/ModuleCells#ModuleEnabledCell": ModuleEnabledCell_7d6076d2d6d58c512a39eac69617f1e4,
+  "~/payload/components/modules/ModuleRowChrome#ModuleEnabledField": ModuleEnabledField_8118815a75837959a6c0e9e31f0d3881,
   "~/payload/components/modules/ModuleInfoPanel#ModuleInfoPanel": ModuleInfoPanel_e45f3c51844d1d1d2064cc8ddaea07fd,
   "~/payload/components/ModuleAdminSettings#ModuleAdminSettings": ModuleAdminSettings_6fc8f7dd5c1ebbd6556166b197418f34,
   "~/payload/components/modules/ModuleInfoPanel#NoModuleSettings": NoModuleSettings_e45f3c51844d1d1d2064cc8ddaea07fd,
@@ -146,6 +157,9 @@ export const importMap = {
   "~/payload/components/ModAdminProviders#ModAdminProviders": ModAdminProviders_bfad74fcff187972c1859f01cc8bd34b,
   "~/payload/components/ModuleSettingsRedirect#ModuleSettingsRedirect": ModuleSettingsRedirect_d8a20bc588dcf26827ccf79503f6bfcf,
   "~/payload/components/updates/UpdatesView#UpdatesView": UpdatesView_12eb572e6e090fae1d07aeebe9547c8d,
+  "~/payload/components/settings/AllSettingsView#AllSettingsView": AllSettingsView_6c8f14418487eb15f5ca6a97403acb56,
+  "~/payload/components/settings/ConnectionsView#ConnectionsView": ConnectionsView_c364be65154b2b2271e6b8e939519aca,
+  "~/payload/components/settings/ModuleOverviewView#ModuleOverviewView": ModuleOverviewView_3dce931c055143507a655cf1abcda581,
   "~/payload/components/alerts/AlertsView#AlertsView": AlertsView_a16350c91d2e76b331fa2d9ad88301de,
   "~/payload/components/navigation/AppNavigationView#AppNavigationView": AppNavigationView_3ce01953e44c55176b3b1e0e8627c354,
   "~/payload/components/home/AttentionWidget#AttentionWidget": AttentionWidget_9032bace96fcd4c1227c22402d687994,

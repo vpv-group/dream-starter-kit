@@ -283,6 +283,31 @@ export default buildConfig({
           Component: "~/payload/components/updates/UpdatesView#UpdatesView",
           path: "/updates",
         },
+        // /admin/settings — All Settings: every place that configures the
+        // site; /admin/connections — the installed connectors and their
+        // state; /admin/modules/<slug> — a module's page, with
+        // /admin/modules/<slug>/settings going on to its settings
+        // (payload/components/settings/).
+        allSettings: {
+          Component:
+            "~/payload/components/settings/AllSettingsView#AllSettingsView",
+          path: "/settings",
+        },
+        connections: {
+          Component:
+            "~/payload/components/settings/ConnectionsView#ConnectionsView",
+          path: "/connections",
+        },
+        moduleOverview: {
+          Component:
+            "~/payload/components/settings/ModuleOverviewView#ModuleOverviewView",
+          path: "/modules/:slug",
+        },
+        moduleOverviewSettings: {
+          Component:
+            "~/payload/components/settings/ModuleOverviewView#ModuleOverviewView",
+          path: "/modules/:slug/settings",
+        },
         // /admin/alerts — everything that needs someone, from the kit and
         // the installed modules (payload/components/alerts/AlertsView.tsx).
         alerts: {

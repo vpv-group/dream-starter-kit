@@ -105,18 +105,20 @@ export interface ModAdminNavEntry {
   section: AdminSection | "module";
   ownsSection: boolean;
   hasSettings: boolean;
+  /** A connector (adapter): the slug of the module it plugs into. */
+  connectorFor: string | null;
 }
 
 export const modAdminNav: ModAdminNavEntry[] = [
-  { slug: "billing", name: "Billing", section: "commerce", ownsSection: true, hasSettings: true },
-  { slug: "billing-adapter-stripe", name: "Stripe", section: "module", ownsSection: false, hasSettings: false },
-  { slug: "chat", name: "AI Chat", section: "module", ownsSection: false, hasSettings: true },
-  { slug: "chat-adapter-sendblue", name: "Sendblue Adapter", section: "module", ownsSection: false, hasSettings: false },
-  { slug: "chat-adapter-slack", name: "Slack Adapter", section: "module", ownsSection: false, hasSettings: false },
-  { slug: "dashboard", name: "Dashboard", section: "module", ownsSection: false, hasSettings: false },
-  { slug: "docs", name: "Docs", section: "content", ownsSection: false, hasSettings: true },
-  { slug: "notifications", name: "Notifications", section: "module", ownsSection: false, hasSettings: false },
-  { slug: "reminders", name: "Reminders", section: "module", ownsSection: false, hasSettings: false },
+  { slug: "billing", name: "Billing", section: "commerce", ownsSection: true, hasSettings: true, connectorFor: null },
+  { slug: "billing-adapter-stripe", name: "Stripe", section: "module", ownsSection: false, hasSettings: false, connectorFor: "billing" },
+  { slug: "chat", name: "AI Chat", section: "module", ownsSection: false, hasSettings: true, connectorFor: null },
+  { slug: "chat-adapter-sendblue", name: "Sendblue Adapter", section: "module", ownsSection: false, hasSettings: false, connectorFor: "chat" },
+  { slug: "chat-adapter-slack", name: "Slack Adapter", section: "module", ownsSection: false, hasSettings: false, connectorFor: "chat" },
+  { slug: "dashboard", name: "Dashboard", section: "module", ownsSection: false, hasSettings: false, connectorFor: null },
+  { slug: "docs", name: "Docs", section: "content", ownsSection: false, hasSettings: true, connectorFor: null },
+  { slug: "notifications", name: "Notifications", section: "module", ownsSection: false, hasSettings: false, connectorFor: null },
+  { slug: "reminders", name: "Reminders", section: "module", ownsSection: false, hasSettings: false, connectorFor: null },
 ];
 
 /**

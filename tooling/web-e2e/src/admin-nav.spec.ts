@@ -89,13 +89,13 @@ test("a child page keeps its parent's link active", async ({ page }) => {
   );
 });
 
-test("the gear menu links Modules, Updates and Your Account", async ({
+test("the gear menu links All Settings, Modules, Updates and Your Account", async ({
   page,
 }) => {
   test.setTimeout(120_000);
   await openAdmin(page, "/admin");
   await page.locator(".settings-menu-button").getByRole("button").click();
-  for (const name of ["Modules", "Updates", "Your Account"]) {
+  for (const name of ["All Settings", "Modules", "Updates", "Your Account"]) {
     await expect(
       page.locator(".popup__content").getByRole("link", { name, exact: true }),
     ).toBeVisible();

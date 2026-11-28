@@ -121,7 +121,7 @@ const hiddenInForm = () => false;
  *
  * This is THE Modules screen (docs/MODULES.md → Admin panel):
  * - list: version (+ update available), source/license, enabled/system
- *   cells; a status banner for module ops; "Install module" next to the
+ *   cells; a status banner for module ops; "Install Module" next to the
  *   title (the Dream catalog) — installs dispatch module-ops and land as PRs.
  * - module page: its settings in the main column; Enabled + a "Module" panel
  *   (version, update, source, license, menu link, remove) in the sidebar.
@@ -138,14 +138,14 @@ export const KitModules: CollectionConfig = {
   admin: {
     ...inSection("system", 10),
     useAsTitle: "name",
-    defaultColumns: ["name", "version", "source", "enabled"],
+    defaultColumns: ["name", "type", "version", "source", "enabled"],
     description:
-      "Installed modules. Disabling a module hides its menu items and blocks its pages and API without uninstalling it.",
+      "Modules and connectors installed on this site. Disabling one hides its menu items and blocks its pages and API without uninstalling it.",
     components: {
       beforeListTable: [
         `${COMPONENTS}/ModulesStatusBanner#ModulesStatusBanner`,
       ],
-      // Also puts "Install module" next to the list title (Create New's spot).
+      // Also puts "Install Module" next to the list title (Create New's spot).
       Description: `${COMPONENTS}/InstallModuleAction#ModulesListDescription`,
     },
   },
@@ -158,6 +158,18 @@ export const KitModules: CollectionConfig = {
   hooks: { afterChange: [runModuleSettingsHooks, trackEnabledState] },
   fields: [
     {
+      // Above the settings: the module's tabs (Overview · its lists ·
+      // Settings) and its breadcrumb. This page is the module's Settings.
+      name: "moduleTabs",
+      type: "ui",
+      admin: {
+        disableListColumn: true,
+        components: {
+          Field: `${COMPONENTS}/ModuleRowChrome#ModuleSettingsHeader`,
+        },
+      },
+    },
+    {
       name: "slug",
       type: "text",
       required: true,
@@ -169,7 +181,23 @@ export const KitModules: CollectionConfig = {
       name: "name",
       type: "text",
       required: true,
-      admin: { readOnly: true, condition: hiddenInForm },
+      admin: {
+        readOnly: true,
+        condition: hiddenInForm,
+        // The list links each row to the module's page (its overview).
+        components: { Cell: `${COMPONENTS}/ModuleRowChrome#ModuleNameCell` },
+      },
+    },
+    {
+      // List-only column: a module, or a connector and its parent module.
+      name: "type",
+      type: "ui",
+      label: "Type",
+      admin: {
+        components: {
+          Cell: `${COMPONENTS}/ModuleTypeCell#ModuleTypeCell`,
+        },
+      },
     },
     {
       name: "version",
@@ -202,7 +230,11 @@ export const KitModules: CollectionConfig = {
         position: "sidebar",
         description:
           "Uncheck to hide this module from menus and block its pages and API. Code stays deployed; re-enable any time.",
-        components: { Cell: `${COMPONENTS}/ModuleCells#ModuleEnabledCell` },
+        components: {
+          Cell: `${COMPONENTS}/ModuleCells#ModuleEnabledCell`,
+          // Asks before turning a module off.
+          Field: `${COMPONENTS}/ModuleRowChrome#ModuleEnabledField`,
+        },
       },
     },
     {

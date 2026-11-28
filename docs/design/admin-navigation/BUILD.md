@@ -28,7 +28,7 @@ The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
 | 2   | Sidebar and sections              | W1, W2, W5, M1     | Done   |
 | 3   | Families, tabs and the Users page | W11–W16, M3–M5, T1 | Done   |
 | 4   | Home and alerts                   | W6–W10, M2, T2     | Done   |
-| 5   | Settings hub and module pages     | W20–W24            | To do  |
+| 5   | Settings hub and module pages     | W20–W24            | Part a done; part b to do |
 | 6   | Saved views and Group By          | W11, W27           | To do  |
 | 7   | Responsive and accessibility pass | M1–M5, T1–T2       | To do  |
 
@@ -164,6 +164,28 @@ module).
   removed from the admin; a lint rule keeps it out.
 - Module pinning in the sidebar.
 
+**Part a (done): the pages.** All Settings, Connections and a page per
+module, the Modules list's Type column, and the confirmation before a module
+is turned off.
+
+- A module's **Settings** stays the module's row in the Modules collection:
+  Payload's own document page, with drafts of nothing, validation, access
+  and the API tab for free. `/admin/modules/<slug>/settings` redirects
+  there, and the module's tabs (Overview · its lists · Settings) sit on top
+  of both pages, so it reads as one place. Rehosting Payload's document view
+  at another address would mean copying it.
+- The **module page** is drawn by the kit from what a module already
+  declares (alerts, Home tiles, lists, connectors). PLAN §21.1 let a module
+  supply its own body; nothing needs that yet.
+- **Connectors** report their state with `connection` from `./admin-server`.
+  Stripe does; Slack and Sendblue show no status until they do.
+- A module card's status line is its version and its alerts, not a separate
+  `settingsSummary` export (PLAN §20.1): the alerts already say what matters.
+
+**Part b (to do):** the billing and Stripe admin panels rebuilt with Payload
+components, Tailwind removed from the admin with a lint rule, and module
+pinning.
+
 ### Phase 6 — Saved views and Group By
 
 - Query presets and `groupBy` on lists; seeded shared presets.
@@ -203,4 +225,9 @@ Where the build knowingly differs from the wireframes.
 | Time on each alert ("2 hours ago", W10)                                             | No time                                                           | An alert is a current state, not an event with a start time       |
 | "Dismissed" filter on Alerts (W10)                                                  | "Snoozed"                                                         | Alerts can only be snoozed; a fixed problem leaves by itself      |
 | Search button in the header (W6)                                                    | Appears with the Search feature                                   | Out of this run                                                   |
+| Install Module as a confirmation after the drawer (W20)                             | The drawer's Install starts it, as today                          | The existing flow already shows each install's stage              |
+| Update column on Modules (W20)                                                      | The update shows next to the version                              | One fewer column; the button is where the number is               |
+| Roles & Permissions, Exports, Search Index cards (W23)                              | Appear when those modules exist                                   | Out of this run                                                   |
+| GitHub Connector card on Connections (W24)                                          | GitHub is under System → Updates                                  | It is the kit's own connection, not an installed connector        |
+| Field tabs General · Pricing Page · … on module settings (W22)                      | The module's own settings tabs                                    | Each module defines its tabs                                      |
 | Checkboxes and links in the draft accent (W25)                                      | Payload's style                                                   | Only buttons and the nav marker take the brand color (PLAN §13.2) |

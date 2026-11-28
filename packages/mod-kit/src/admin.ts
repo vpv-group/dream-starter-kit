@@ -148,3 +148,25 @@ export interface HomeCard {
 export type HomeCardProvider = (
   ctx: AdminProviderContext,
 ) => Promise<HomeCard | null>;
+
+/* -------------------------------------------------------------------------- */
+/* Connections (Settings › Connections)                                        */
+/* -------------------------------------------------------------------------- */
+
+/** Whether a connector reaches the service it connects to. */
+export interface ConnectionState {
+  /** The outside service, as people know it: "Stripe", "Slack". */
+  service: string;
+  status: "connected" | "not-connected" | "error";
+  /** One short sentence, 80 characters at most: what's wrong, or what it's using. */
+  detail?: string;
+}
+
+/**
+ * A connector's `connection` export (manifest `admin.connection: true`): is
+ * it connected right now? Keep it cheap (read settings or a cached status);
+ * it runs when an admin opens Settings.
+ */
+export type ConnectionProvider = (
+  ctx: AdminProviderContext,
+) => Promise<ConnectionState>;

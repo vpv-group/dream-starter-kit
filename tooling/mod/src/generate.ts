@@ -486,7 +486,9 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
   // What the /admin sidebar needs to know about each module.
   const adminNav = mods.map((e) => {
     const m = e.manifest;
-    return `  { slug: ${quote(m.slug)}, name: ${quote(m.name)}, section: ${quote(m.admin.section)}, ownsSection: ${m.admin.ownsSection}, hasSettings: ${m.cms.hasSettings} },`;
+    // An adapter is listed as a connector of the module it plugs into.
+    const parent = m.adapter?.for ?? m.cms.settingsTabFor;
+    return `  { slug: ${quote(m.slug)}, name: ${quote(m.name)}, section: ${quote(m.admin.section)}, ownsSection: ${m.admin.ownsSection}, hasSettings: ${m.cms.hasSettings}, connectorFor: ${parent ? quote(parent) : "null"} },`;
   });
   // Tabs modules add to other collections: to another module's (merged in
   // here) or to one of the kit's own (merged in by payload.config.ts).
@@ -561,6 +563,8 @@ export interface ModAdminNavEntry {
   section: AdminSection | "module";
   ownsSection: boolean;
   hasSettings: boolean;
+  /** A connector (adapter): the slug of the module it plugs into. */
+  connectorFor: string | null;
 }
 
 export const modAdminNav: ModAdminNavEntry[] = ${arr(adminNav)};
@@ -612,6 +616,13 @@ export function buildNextAdminServerRegistry(mods: LoadedModule[]): string {
       type: "SetupStepProvider",
       doc: "the module's Finish Setting Up steps (manifest admin.setupSteps)",
       on: (e: LoadedModule) => e.manifest.admin.setupSteps,
+    },
+    {
+      exportName: "connection",
+      registry: "modConnections",
+      type: "ConnectionProvider",
+      doc: "whether a connector reaches its service (manifest admin.connection)",
+      on: (e: LoadedModule) => e.manifest.admin.connection,
     },
     {
       exportName: "homeStats",

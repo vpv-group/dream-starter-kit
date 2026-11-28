@@ -135,7 +135,7 @@ test("not connected: Connect GitHub, and only catalog installs", async ({
   // clicks a few seconds apart go out as one run.
   await scene({ connected: true });
   await page.goto("/admin/collections/kit-modules");
-  await page.getByRole("button", { name: "Install module" }).click();
+  await page.getByRole("button", { name: "Install Module" }).click();
   const row = (name: string) =>
     page
       .locator(".kit-modules-catalog__card")

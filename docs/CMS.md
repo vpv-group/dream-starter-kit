@@ -167,8 +167,11 @@ admin: { ...childOf("series"), useAsTitle: "title" }, // no link; Series stays a
   user, cached for 60 seconds, and left out when they take over 1.5 seconds.
 - **Background Jobs** (Payload's `payload-jobs` collection) is listed
   read-only under System for admins.
-- The gear at the foot of the sidebar (`nav/SettingsMenu.tsx`) links Modules,
-  Updates and Your Account.
+- The gear at the foot of the sidebar (`nav/SettingsMenu.tsx`) links All
+  Settings, Modules, Updates and Your Account. **All Settings**
+  (`/admin/settings`) and **Connections** (`/admin/connections`) are custom
+  pages in the Settings section (docs/MODULES.md → Module pages, All Settings
+  and Connections).
 
 Where each collection and global sits:
 
@@ -180,7 +183,7 @@ Where each collection and global sits:
 | Commerce  | Plans · Coupons · Subscriptions · Billing Settings (all from the billing module)                                    |
 | Marketing | Push Notifications (`notifications`) · Banners · Forms                                                              |
 | Channels  | Pages · Legal Pages (`legal`) · Navigation (`nav-items`) · App Onboarding (`onboarding`)                            |
-| Settings  | Site Settings · Theme Settings · Authentication · Profile Fields · AI Settings                                      |
+| Settings  | All Settings · Site Settings · Theme Settings · Authentication · Profile Fields · Connections · AI Settings         |
 | System    | Modules (`kit-modules`) · Updates · Background Jobs · Site License                                                  |
 
 Labels changed; **slugs and URLs did not** (the renames in
@@ -578,7 +581,7 @@ One row per installed module, created and updated only by the boot reconcile
 (`lib/mod/reconcile-nav.ts`). This collection is the whole **Modules** screen
 (docs/MODULES.md → Admin panel + automatic updates): its list adds Version
 (update available), Source and Enabled/System cells, a module-ops status
-banner and an **Install module** button beside the title (where other
+banner and an **Install Module** button beside the title (where other
 collections show Create New) that opens the catalog drawer; each module's page
 adds a sidebar **Module** panel with Update and Remove. They live in
 `payload/components/modules/` and dispatch module-ops through

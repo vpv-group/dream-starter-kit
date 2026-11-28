@@ -5,7 +5,7 @@ import { formatAdminURL } from "payload/shared";
 
 /**
  * The gear menu at the foot of the sidebar (`admin.components.settingsMenu`):
- * quick links to what admins reach for most, plus everyone's own account.
+ * All Settings and what admins reach for most, plus everyone's own account.
  * Every link is also in the sidebar, and each page checks access itself.
  */
 export function SettingsMenu() {
@@ -21,6 +21,9 @@ export function SettingsMenu() {
     <PopupList.ButtonGroup>
       {isAdmin ? (
         <>
+          <PopupList.Button href={href("/settings")}>
+            All Settings
+          </PopupList.Button>
           <PopupList.Button href={href("/collections/kit-modules")}>
             Modules
           </PopupList.Button>

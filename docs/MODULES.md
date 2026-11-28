@@ -631,8 +631,8 @@ Four places in `/admin`, all admin-only:
 - **Updates** (`/admin/updates`, under System in the sidebar): the starter kit and module
   updates in one list, two switches, the GitHub connection and the license.
 - **Modules** (`/admin/collections/kit-modules`): installed modules, their
-  settings, **Install module** (the Dream catalog), **Update** and
-  **Remove module…**. The **Install module** drawer shows the catalog as
+  settings, **Install Module** (the Dream catalog), **Update** and
+  **Remove module…**. The **Install Module** drawer shows the catalog as
   two columns of cards in Payload's own components: **Install** turns into a
   spinner with the install's stage at once (Starting → Preparing → Running
   checks → Deploying, linking to the run or PR), then an **Installed** pill,
@@ -687,6 +687,30 @@ admin: {
   `apps/nextjs/src/mod/registry.admin-server.generated.ts` and banned from
   the Expo bundle by lint.
 
+### Module pages, All Settings and Connections
+
+- **A module's page** is `/admin/modules/<slug>` (System → Modules links
+  each row there): its name, version and whether it's on, what it reports as
+  needing someone, its Home tiles, and links to its lists and connectors.
+  The kit draws it from what the module already declares; there is nothing
+  to write. Its tabs are **Overview · its lists · Settings**.
+- **Settings** is the module's row in the Modules collection
+  (`/admin/collections/kit-modules/<id>`), Payload's own document page, with
+  the same tabs on top. `/admin/modules/<slug>/settings` and
+  `/admin/module-settings/<slug>` both go there, so link to those, never to
+  a row id. **Enabled** asks before turning a module off.
+- **All Settings** (`/admin/settings`, first in the Settings section and in
+  the gear menu) is one page of cards: the kit's settings, connections,
+  modules and the system pages, each with its state.
+- **Connections** (`/admin/connections`) lists the installed **connectors**:
+  modules that plug into another one (`adapter.for` / `cms.settingsTabFor`).
+  They have no sidebar link; they are named "<Service> Connector" and their
+  settings are a tab on their parent module's settings. A connector says
+  whether it's connected by exporting `connection: ConnectionProvider` from
+  `./admin-server` (manifest `admin.connection: true`); Stripe does
+  (`modules/billing-adapter-stripe/src/admin-server`). One that doesn't
+  report shows no status.
+
 ### Alerts, setup steps and Home
 
 The admin Home (`/admin`) is Payload's dashboard with the kit's widgets:
@@ -710,6 +734,7 @@ manifest and export it from the server-only `./admin-server` entry
 | `setupSteps: true`                | `setupSteps: SetupStepProvider`    | Steps in Finish Setting Up                                                                   |
 | `home.stats: [{ id, label }]`     | `homeStats: HomeStatsProvider`     | Number tiles (widget slug `<module>-<id>`)                                                   |
 | `home.card: true`                 | `homeCard: HomeCardProvider`       | The module's card (widget slug `module-<module>`)                                            |
+| `connection: true`                | `connection: ConnectionProvider`   | A connector's status on Connections and All Settings                                         |
 
 ```ts
 // modules/billing/src/admin-server/index.ts
@@ -985,7 +1010,7 @@ URL **immediately** (it expires in minutes), verifies its `sha256` before
 anything touches disk, and then runs the normal zip install path. The lock
 records a `{ type: "registry", registry, slug, version, sha256 }` source, so
 updates are the same pristine-base three-way merge as GitHub sources — local
-edits survive. In the Modules screen's **Install module** drawer, paid catalog cards show "Included in
+edits survive. In the Modules screen's **Install Module** drawer, paid catalog cards show "Included in
 \<plan\>" with **Install** when the key is entitled (dispatching
 `op: add, source: dream:<slug>` through the same PR pipeline) and
 **Get access** (the module's pricing page) when it isn't or no key is set;
