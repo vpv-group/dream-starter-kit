@@ -8,6 +8,8 @@ npx dream-starter-kit my-app
 cd my-app && pnpm dev:next
 ```
 
+Leave out `my-app` and it asks what to call the app (press Enter for `my-app`).
+
 It clones the kit's newest release **with its git history** and keeps the kit as
 the `upstream` remote, so kit updates are ordinary merges from day one. Then it
 runs `pnpm dev:setup`: Docker, a local Supabase, `.env`, and a dev admin you can

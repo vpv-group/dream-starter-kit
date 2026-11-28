@@ -5,6 +5,8 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  DEFAULT_DIR,
+  dirFromAnswer,
   latestRelease,
   packageName,
   parseArgs,
@@ -44,6 +46,23 @@ describe("parseArgs", () => {
       ok: true,
       options: { name: "Shop", setup: false },
     });
+  });
+
+  it("flags a missing directory so the CLI can ask for one", () => {
+    expect(parseArgs([])).toMatchObject({ ok: false, missingDir: true });
+    expect(parseArgs(["--github"])).toMatchObject({ missingDir: true });
+    // The answer goes first; the other flags still apply.
+    expect(parseArgs([dirFromAnswer(""), "--github"])).toMatchObject({
+      ok: true,
+      options: { dir: DEFAULT_DIR, name: "My App", github: true },
+    });
+    expect(dirFromAnswer("  shop  ")).toBe("shop");
+    expect(dirFromAnswer("My Shop")).toBe("My-Shop");
+    expect(parseArgs([dirFromAnswer("My Shop")])).toMatchObject({
+      options: { dir: "My-Shop", name: "My Shop" },
+    });
+    // Other errors aren't a missing directory.
+    expect(parseArgs(["a", "b"])).not.toHaveProperty("missingDir");
   });
 
   it("explains what's wrong", () => {

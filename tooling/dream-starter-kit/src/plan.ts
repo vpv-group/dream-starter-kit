@@ -37,11 +37,17 @@ export interface Step {
 
 export type ParseResult =
   | { ok: true; options: Omit<CreateOptions, "tag"> & { tag?: string } }
-  | { ok: false; error: string };
+  /** `missingDir`: no directory was given, so cli.ts may ask for one. */
+  | { ok: false; error: string; missingDir?: true };
+
+/** What an empty answer to "What should your app be called?" means. */
+export const DEFAULT_DIR = "my-app";
 
 const SLUG = /^[a-z][a-z0-9-]{0,63}$/;
 
-export const USAGE = `Usage: npx dream-starter-kit <directory> [options]
+export const USAGE = `Usage: npx dream-starter-kit [directory] [options]
+
+  Leave out the directory to be asked for one (default: ${DEFAULT_DIR}).
 
   --name "<App name>"     Display name (default: from the directory)
   --modules a,b           Install these Dream catalog modules after setup
@@ -104,7 +110,13 @@ export function parseArgs(argv: string[]): ParseResult {
     }
   }
   const dir = positional[0];
-  if (!dir) return { ok: false, error: "Give a directory for the new app." };
+  if (!dir) {
+    return {
+      ok: false,
+      error: "Give a directory for the new app.",
+      missingDir: true,
+    };
+  }
   if (positional.length > 1) {
     return { ok: false, error: `Unexpected argument ${positional[1]}` };
   }
@@ -125,6 +137,14 @@ export function parseArgs(argv: string[]): ParseResult {
       ...(tag ? { tag } : {}),
     },
   };
+}
+
+/**
+ * The directory from the answer to the name prompt: empty → DEFAULT_DIR,
+ * spaces → dashes ("My Shop" → "My-Shop", whose title is still "My Shop").
+ */
+export function dirFromAnswer(answer: string): string {
+  return answer.trim().replace(/\s+/g, "-") || DEFAULT_DIR;
 }
 
 /** The newest stable vX.Y.Z from `git ls-remote --tags` output. */
