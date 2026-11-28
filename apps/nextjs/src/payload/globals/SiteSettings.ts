@@ -1,5 +1,7 @@
 import type { GlobalConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { anyone, isStaff } from "../access";
 import { BUTTON_VARIANTS } from "../blocks/shared";
 
@@ -12,7 +14,7 @@ import { BUTTON_VARIANTS } from "../blocks/shared";
  */
 export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
-  admin: { group: "System" },
+  admin: { ...inSection("settings", 10) },
   access: { read: anyone, update: isStaff },
   fields: [
     {

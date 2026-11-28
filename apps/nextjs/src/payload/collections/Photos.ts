@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { anyone, isStaff } from "../access";
 import { accessLevelField } from "../fields/access-level";
 import { commentsEnabledField } from "../fields/comments-enabled";
@@ -26,7 +28,7 @@ export const Photos: CollectionConfig = {
   },
   admin: {
     useAsTitle: "title",
-    group: "Content",
+    ...inSection("content", 40),
     defaultColumns: ["title", "album", "publishedAt"],
     listSearchableFields: ["title", "caption"],
   },

@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
 import { anyone, isAdmin } from "@acme/mod-kit/payload";
 
 import { slugField } from "../fields/slug";
@@ -21,11 +22,11 @@ export const Plans: CollectionConfig = {
   slug: "mod-billing-plans",
   // Slug stays namespaced (`mod-billing-*`) per the module framework's
   // collision guard; `labels` is the supported way to keep the admin UI clean
-  // (nav cards, titles, breadcrumbs read "Billing Plans", not "Mod Billing…").
-  labels: { singular: "Billing Plan", plural: "Billing Plans" },
+  // (nav cards, titles, breadcrumbs read "Plans", not "Mod Billing…").
+  labels: { singular: "Plan", plural: "Plans" },
   admin: {
+    ...inSection("commerce", 10),
     useAsTitle: "name",
-    group: "Commerce",
     defaultColumns: [
       "name",
       "pricingType",

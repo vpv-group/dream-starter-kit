@@ -11,6 +11,7 @@ import {
   buildExpoPluginsJson,
   buildExpoRegistry,
   buildNextAdminRegistry,
+  buildNextAdminServerRegistry,
   buildNextClientRegistry,
   buildNextDataRegistry,
   buildNextPayloadRegistry,
@@ -474,7 +475,7 @@ describe("adapters, services and slots", () => {
   it("composes adapter settings + collection tabs and registers loaders in the payload registry", () => {
     const payload = buildNextPayloadRegistry([core, stripe]);
     expect(payload).toContain(
-      "import { composeCollectionTabs, composeSettingsTabs } from",
+      "import { composeCollectionTabs, composeSettingsTabs, placeModuleCollections } from",
     );
     expect(payload).toContain(
       "...payload_billing_adapter_stripe.collectionTabs,",
@@ -486,6 +487,40 @@ describe("adapters, services and slots", () => {
     // The adapter's panel renders on billing's page.
     expect(payload).toContain(
       '{ slug: "billing-adapter-stripe", page: "billing" },',
+    );
+  });
+
+  it("places each module's collections in the admin sidebar", () => {
+    const commerce = loaded({
+      slug: "billing",
+      name: "Billing",
+      version: "2.0.0",
+      kitCompat: ">=2.0.0 <3",
+      admin: { section: "commerce", ownsSection: true, navBadges: true },
+      cms: { collections: ["mod-billing-plans"], hasSettings: true },
+    });
+    const payload = buildNextPayloadRegistry([commerce, chat]);
+    expect(payload).toContain(
+      '...placeModuleCollections({ slug: "billing", name: "Billing", section: "commerce" }, payload_billing.collections, isModuleDisabledCached),',
+    );
+    expect(payload).toContain(
+      'import { isModuleDisabledCached } from "../lib/mod/disabled-cache";',
+    );
+    // Every module is listed for the sidebar, with or without collections.
+    expect(payload).toContain(
+      '{ slug: "billing", name: "Billing", section: "commerce", ownsSection: true, hasSettings: true },',
+    );
+    expect(payload).toContain('{ slug: "chat", ');
+
+    // Count pills come from the modules that declare them.
+    const server = buildNextAdminServerRegistry([commerce, chat]);
+    expect(server).toContain('import "server-only";');
+    expect(server).toContain(
+      'import { navBadges as navBadges_billing } from "@acme/mod-billing/admin-server";',
+    );
+    expect(server).toContain("billing: navBadges_billing,");
+    expect(buildNextAdminServerRegistry([chat])).toContain(
+      "modNavBadges: Record<string, NavBadgeProvider> = {};",
     );
   });
 

@@ -7,6 +7,8 @@ import type {
   Payload,
 } from "payload";
 
+import type { AdminNavPlacement, AdminSection } from "./admin-sections";
+import { inSection } from "./admin-sections";
 import { settingsGlobalSlug } from "./validate";
 
 /**
@@ -558,6 +560,83 @@ export function composeCollectionTabs(
   }
   return out;
 }
+
+/** A module, as far as the /admin sidebar is concerned. */
+export interface ModulePlacement {
+  slug: string;
+  /** The module's name: the label of its own group in the Modules zone. */
+  name: string;
+  /** Manifest `admin.section`: one of the kit's sections, or `"module"`. */
+  section: AdminSection | "module";
+}
+
+/**
+ * Place a module's collections in the /admin sidebar (called from the
+ * generated payload registry):
+ *
+ * - a collection that placed itself (`inSection()` / `childOf()`) keeps its
+ *   place; any other goes to the module's section, or to the module's own
+ *   group when the section is `"module"`;
+ * - every collection is tagged with its module (`admin.custom.modSlug`), and,
+ *   when `isDisabled` is given, hidden from the admin (nav, dashboard and
+ *   routes) while that module is disabled.
+ *
+ * A collection that sets `admin.group` to a string by hand fails loudly:
+ * groups come from the kit's sections, not from free text.
+ */
+export function placeModuleCollections(
+  module: ModulePlacement,
+  collections: CollectionConfig[],
+  isDisabled?: (slug: string) => boolean,
+): CollectionConfig[] {
+  return collections.map((collection) => {
+    const admin = collection.admin ?? {};
+    const custom = (admin.custom ?? {}) as AdminNavPlacement;
+    const placed = custom.navSection !== undefined || admin.group === false;
+    if (!placed && typeof admin.group === "string") {
+      throw new Error(
+        `[${module.slug}] collection "${collection.slug}" sets admin.group to "${admin.group}" — use inSection() / childOf() from @acme/mod-kit, or leave it out to use the module's admin.section`,
+      );
+    }
+    const placement = placed
+      ? { group: admin.group, custom }
+      : module.section === "module"
+        ? {
+            group: module.name,
+            custom: { ...custom, navModule: module.slug },
+          }
+        : (() => {
+            const section = inSection(module.section, custom.navOrder);
+            return {
+              group: section.group,
+              custom: { ...custom, ...section.custom },
+            };
+          })();
+    const alreadyHidden = admin.hidden;
+    return {
+      ...collection,
+      admin: {
+        ...admin,
+        group: placement.group,
+        custom: { ...placement.custom, modSlug: module.slug },
+        ...(isDisabled && alreadyHidden !== true
+          ? {
+              hidden: (args: Parameters<HiddenFn>[0]) =>
+                isDisabled(module.slug) ||
+                (typeof alreadyHidden === "function"
+                  ? alreadyHidden(args)
+                  : false),
+            }
+          : {}),
+      },
+    };
+  });
+}
+
+type HiddenFn = Extract<
+  NonNullable<CollectionConfig["admin"]>["hidden"],
+  (...args: never[]) => unknown
+>;
 
 /**
  * One step of a module's CMS seed — appended after the core steps and run

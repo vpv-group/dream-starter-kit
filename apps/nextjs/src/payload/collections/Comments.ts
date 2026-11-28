@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { approvedOrStaff, ownsOrStaff, staffFieldAccess } from "../access";
 import { assignOwner } from "../hooks/assign-owner";
 import { requireCommentsEnabled } from "../hooks/comments-gate";
@@ -15,7 +17,7 @@ export const Comments: CollectionConfig = {
   slug: "comments",
   trash: true,
   admin: {
-    group: "Community",
+    ...inSection("community", 40),
     defaultColumns: ["author", "target", "status", "createdAt"],
     description: "Member comments across community posts and content.",
   },

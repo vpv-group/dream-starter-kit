@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { approvedOrStaff, ownsOrStaff, staffFieldAccess } from "../access";
 import { assignOwner } from "../hooks/assign-owner";
 
@@ -13,7 +15,7 @@ export const Reviews: CollectionConfig = {
   indexes: [{ fields: ["status", "createdAt"] }],
   trash: true,
   admin: {
-    group: "People",
+    ...inSection("community", 50),
     defaultColumns: ["author", "target", "rating", "status", "createdAt"],
   },
   access: {

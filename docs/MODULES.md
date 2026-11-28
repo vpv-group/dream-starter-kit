@@ -628,7 +628,7 @@ Four places in `/admin`, all admin-only:
   newest release needs a newer kit (`kitCompat`) shows "after the kit
   update" and waits for the kit PR. Dismissing hides the bar until a newer
   version appears.
-- **Updates** (`/admin/updates`, in the sidebar): the starter kit and module
+- **Updates** (`/admin/updates`, under System in the sidebar): the starter kit and module
   updates in one list, two switches, the GitHub connection and the license.
 - **Modules** (`/admin/collections/kit-modules`): installed modules, their
   settings, **Install module** (the Dream catalog), **Update** and
@@ -646,6 +646,45 @@ Four places in `/admin`, all admin-only:
   (`lib/mod/install-state.ts`); the drawer polls every 10 seconds while
   anything is in flight.
 - A **Finish setup** row on the dashboard while GitHub isn't connected.
+
+### Where a module shows in the sidebar
+
+The `/admin` sidebar is made of the kit's sections (`ADMIN_SECTIONS` in
+`@acme/mod-kit`; docs/CMS.md → Admin sidebar) plus a **Modules** zone. A
+module chooses in its manifest:
+
+```ts
+admin: {
+  section: "commerce", // one of the kit's sections; default "module"
+  ownsSection: true, // link "<Name> Settings" in that section
+  navBadges: true, // ./admin-server exports count pills
+},
+```
+
+- **`section`**: where the module's collections go. With the default,
+  `"module"`, they get a group named after the module in the Modules zone,
+  with a **Settings** link when the module has settings. A module with no
+  collections has no group; it is reached from System → Modules.
+- A single collection can still place itself with `inSection()` or
+  `childOf()` (docs uses `section: "content"`; chat's Skills use the default).
+  A hand-written `admin.group` string stops the app at boot with a message
+  naming the collection.
+- **`ownsSection`** (needs a real section and `cms.hasSettings`): the
+  module's settings page is linked in that section as "<Name> Settings".
+  Billing owns Commerce.
+- **Disabled modules** leave the admin: the generated registry wraps each
+  module's collections in `placeModuleCollections(..., isModuleDisabledCached)`,
+  which sets `admin.hidden` while the module is switched off on its Modules
+  row (`lib/mod/disabled-cache.ts`; the row's `afterChange` hook updates it).
+- **`navBadges`**: a server-only `./admin-server` entry exports
+  `navBadges: NavBadgeProvider` (`@acme/mod-kit/admin`), returning
+  `{ path, count, tone? }` for admin paths such as
+  `/collections/mod-billing-subscriptions`. Run every query as the user
+  (`overrideAccess: false`, pass `req`), so a pill never counts what that
+  person can't open. `modules/billing/src/admin-server` is the reference
+  (past-due subscriptions). The entry is listed in the generated
+  `apps/nextjs/src/mod/registry.admin-server.generated.ts` and banned from
+  the Expo bundle by lint.
 
 ### Connect GitHub (once)
 

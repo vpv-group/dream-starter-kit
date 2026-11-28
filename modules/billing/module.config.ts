@@ -82,6 +82,13 @@ export default defineModule({
     // Warns on Modules → Billing when no payment provider is installed or
     // connected (before the providers' own panels).
     settingsComponent: true,
+    // Plans, Coupons and Subscriptions make up the Commerce section, and
+    // "Billing Settings" is linked there too.
+    section: "commerce",
+    ownsSection: true,
+    // Past-due subscriptions show as a count on Commerce › Subscriptions
+    // (src/admin-server).
+    navBadges: true,
   },
   database: {
     tables: [

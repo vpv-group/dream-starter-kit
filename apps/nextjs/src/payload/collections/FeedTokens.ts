@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { ownsOrStaff } from "../access";
 import { assignOwner } from "../hooks/assign-owner";
 
@@ -11,11 +13,13 @@ import { assignOwner } from "../hooks/assign-owner";
  */
 export const FeedTokens: CollectionConfig = {
   slug: "feed-tokens",
+  labels: { singular: "Private Feed", plural: "Private Feeds" },
   admin: {
     useAsTitle: "token",
-    group: "People",
+    ...inSection("people", 30),
     defaultColumns: ["user", "show", "revoked", "lastAccessedAt"],
-    description: "Tokenized private podcast feed URLs.",
+    description:
+      "Private podcast feed links, one per member and show. Revoke one to cut off access.",
   },
   access: {
     read: ownsOrStaff(),

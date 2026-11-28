@@ -1,5 +1,7 @@
 import { z } from "zod/v4";
 
+import { ADMIN_SECTION_KEYS } from "./admin-sections";
+
 /**
  * Module manifest — the typed contract between a module and the host
  * (see docs/MODULES-PLAN.md §1.4). The manifest is consumed ONLY by codegen
@@ -234,6 +236,25 @@ export const moduleManifestSchema = z.object({
        * in the module's own tables rather than Payload fields.
        */
       settingsComponent: z.boolean().default(false),
+      /**
+       * Where the module's collections go in the /admin sidebar: one of the
+       * kit's sections (`ADMIN_SECTIONS`), or `"module"` (the default) for a
+       * group of its own, named after the module, in the "Modules" zone. A
+       * collection may still place itself with `inSection()` / `childOf()`.
+       */
+      section: z
+        .union([z.enum(ADMIN_SECTION_KEYS), z.literal("module")])
+        .default("module"),
+      /**
+       * The module owns its section: its settings page is linked there as
+       * "<Name> Settings" (billing → Commerce). Needs a section and settings.
+       */
+      ownsSection: z.boolean().default(false),
+      /**
+       * `./admin-server` (server-only) exports `navBadges`: counts shown as
+       * pills on the module's sidebar links. See `@acme/mod-kit/admin`.
+       */
+      navBadges: z.boolean().default(false),
     })
     .prefault({}),
   /**

@@ -1,5 +1,7 @@
 import type { Field, GlobalConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import {
   COLOR_TOKENS,
   DEFAULT_FONT_MONO,
@@ -47,7 +49,7 @@ export const ThemeSettings: GlobalConfig = {
   slug: "theme-settings",
   label: "Theme Settings",
   admin: {
-    group: "System",
+    ...inSection("settings", 20),
     description:
       "Branding, colors, typography and styles for your site, your app and this admin.",
   },

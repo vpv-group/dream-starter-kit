@@ -1,6 +1,8 @@
 import type { CollectionConfig } from "payload";
 import { defaultTimezones } from "payload/shared";
 
+import { inSection } from "@acme/mod-kit";
+
 import { generatePreviewPath, previewBreakpoints } from "../../lib/preview";
 import { isStaff, publishedOrStaff } from "../access";
 import { commentsEnabledField } from "../fields/comments-enabled";
@@ -26,7 +28,7 @@ export const Events: CollectionConfig = {
   folders: true,
   admin: {
     useAsTitle: "title",
-    group: "Content",
+    ...inSection("content", 60),
     defaultColumns: ["title", "startsAt", "eventStatus", "_status"],
     listSearchableFields: ["title", "shortDescription"],
     // Live Preview: the admin iframe loads /next/preview, which enables draft

@@ -373,10 +373,12 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
   const spread = (cond: boolean, expr: string): string[] =>
     cond ? [expr] : [];
 
+  // Each module's collections, placed in the /admin sidebar (its
+  // admin.section) and hidden while the module is disabled.
   const collections = cmsMods.flatMap((e) =>
     spread(
       e.manifest.cms.collections.length > 0,
-      `  ...payload_${ident(e.manifest.slug)}.collections,`,
+      `  ...placeModuleCollections({ slug: ${quote(e.manifest.slug)}, name: ${quote(e.manifest.name)}, section: ${quote(e.manifest.admin.section)} }, payload_${ident(e.manifest.slug)}.collections, isModuleDisabledCached),`,
     ),
   );
   const collectionTabs = cmsMods.flatMap((e) =>
@@ -451,6 +453,7 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
   const composeNames = [
     ...(collectionTabs.length > 0 ? ["composeCollectionTabs"] : []),
     ...(settingsConsts.length > 0 ? ["composeSettingsTabs"] : []),
+    ...(collections.length > 0 ? ["placeModuleCollections"] : []),
   ];
   const composeImport =
     composeNames.length > 0
@@ -459,6 +462,15 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
   const loaderImport = loaders
     ? `import { registerModAdapters } from "@acme/mod-kit/server";\n`
     : "";
+  const disabledImport =
+    collections.length > 0
+      ? `\nimport { isModuleDisabledCached } from "../lib/mod/disabled-cache";\n`
+      : "";
+  // What the /admin sidebar needs to know about each module.
+  const adminNav = mods.map((e) => {
+    const m = e.manifest;
+    return `  { slug: ${quote(m.slug)}, name: ${quote(m.name)}, section: ${quote(m.admin.section)}, ownsSection: ${m.admin.ownsSection}, hasSettings: ${m.cms.hasSettings} },`;
+  });
   const collectionsExpr =
     collectionTabs.length > 0
       ? `composeCollectionTabs(${arr(collections)}, ${arr(collectionTabs)})`
@@ -466,8 +478,9 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
 
   return `${ESLINT_OFF}${HEADER}import type { CollectionConfig, Config, GlobalConfig } from "payload";
 
+import type { AdminSection } from "@acme/mod-kit";
 import type { ModuleSettings, ModSeedStep } from "@acme/mod-kit/payload";
-${composeImport}${loaderImport}${imports.length > 0 ? `\n${imports.join("\n")}\n` : ""}
+${composeImport}${loaderImport}${disabledImport}${imports.length > 0 ? `\n${imports.join("\n")}\n` : ""}
 export interface ModPayloadMigration {
   name: string;
   up: (args: any) => Promise<void>;
@@ -505,7 +518,46 @@ export const modAdminSettings: { slug: string; page?: string }[] = ${arr(
         return `  { slug: ${quote(e.manifest.slug)}${page ? `, page: ${quote(page)}` : ""} },`;
       }),
   )};
+
+/**
+ * Every installed module, as the /admin sidebar sees it: its section (or
+ * "module" for a group of its own), whether it owns that section, and
+ * whether it has a settings page. See lib/admin/nav-model.ts.
+ */
+export interface ModAdminNavEntry {
+  slug: string;
+  name: string;
+  section: AdminSection | "module";
+  ownsSection: boolean;
+  hasSettings: boolean;
+}
+
+export const modAdminNav: ModAdminNavEntry[] = ${arr(adminNav)};
 ${loaders ? `\n${loaders}\n` : ""}`;
+}
+
+/**
+ * apps/nextjs/src/mod/registry.admin-server.generated.ts — what modules add
+ * to the /admin from their server-only \`./admin-server\` entry. Imported
+ * only by server code under lib/admin.
+ */
+export function buildNextAdminServerRegistry(mods: LoadedModule[]): string {
+  const badgeMods = mods.filter((e) => e.manifest.admin.navBadges);
+  const imports = badgeMods.map(
+    (e) =>
+      `import { navBadges as navBadges_${ident(e.manifest.slug)} } from "${e.packageName}/admin-server";`,
+  );
+  const rows = badgeMods.map(
+    (e) =>
+      `  ${propKey(e.manifest.slug)}: navBadges_${ident(e.manifest.slug)},`,
+  );
+  return `${ESLINT_OFF}${HEADER}import "server-only";
+
+import type { NavBadgeProvider } from "@acme/mod-kit/admin";
+${imports.length > 0 ? `\n${imports.join("\n")}\n` : ""}
+/** slug → the module's sidebar count pills (manifest admin.navBadges). */
+export const modNavBadges: Record<string, NavBadgeProvider> = ${rows.length === 0 ? "{}" : `{\n${rows.join("\n")}\n}`};
+`;
 }
 
 /**
@@ -926,6 +978,10 @@ export function buildAllGeneratedFiles(mods: LoadedModule[]): GeneratedFile[] {
     {
       path: MOD_PATHS.nextAdminRegistry,
       content: buildNextAdminRegistry(mods),
+    },
+    {
+      path: MOD_PATHS.nextAdminServerRegistry,
+      content: buildNextAdminServerRegistry(mods),
     },
     { path: MOD_PATHS.nextEnv, content: buildNextEnv(mods) },
     { path: MOD_PATHS.nextTranspileJson, content: buildTranspileJson(mods) },

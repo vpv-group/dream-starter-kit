@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { generatePreviewPath, previewBreakpoints } from "../../lib/preview";
 import { isStaff, publishedOrStaff } from "../access";
 import { commentsEnabledField } from "../fields/comments-enabled";
@@ -25,7 +27,7 @@ export const Locations: CollectionConfig = {
   folders: true,
   admin: {
     useAsTitle: "name",
-    group: "Content",
+    ...inSection("content", 70),
     defaultColumns: ["name", "locationType", "_status"],
     listSearchableFields: ["name", "shortDescription"],
     // Live Preview: the admin iframe loads /next/preview, which enables draft

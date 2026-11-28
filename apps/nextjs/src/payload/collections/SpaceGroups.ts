@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { anyone, isStaff } from "../access";
 import { accessLevelField } from "../fields/access-level";
 import { slugField } from "../fields/slug";
@@ -15,7 +17,7 @@ export const SpaceGroups: CollectionConfig = {
   trash: true,
   admin: {
     useAsTitle: "name",
-    group: "Community",
+    ...inSection("community", 10),
     defaultColumns: ["name", "accessLevel", "order"],
   },
   defaultPopulate: { name: true, slug: true, accessLevel: true },

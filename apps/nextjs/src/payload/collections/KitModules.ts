@@ -5,6 +5,9 @@ import type {
   GlobalAfterChangeHook,
 } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
+import { setModuleDisabled } from "~/lib/mod/disabled-cache";
 import {
   modAdminSettings,
   modSettings,
@@ -83,6 +86,23 @@ const runModuleSettingsHooks: CollectionAfterChangeHook<{
   return doc;
 };
 
+/**
+ * Toggling a module takes effect in the admin at once: its collections read
+ * `isModuleDisabledCached` for `admin.hidden` (and the sidebar reads the same
+ * set), so record the new state without waiting for the cache to expire.
+ */
+const trackEnabledState: CollectionAfterChangeHook<{
+  id: number;
+  slug: string;
+  enabled?: boolean | null;
+}> = ({ doc, previousDoc }) => {
+  if (doc.enabled !== previousDoc.enabled) {
+    // Also tells lib/mod/enabled.ts to re-read on its next call.
+    setModuleDisabled(doc.slug, doc.enabled === false);
+  }
+  return doc;
+};
+
 /** Modules with no settings of their own get a placeholder on their page. */
 const slugsWithSettings = new Set([
   ...Object.values(modSettings).map((s) => s.slug),
@@ -116,7 +136,7 @@ export const KitModules: CollectionConfig = {
   slug: "kit-modules",
   labels: { singular: "Module", plural: "Modules" },
   admin: {
-    group: "Modules",
+    ...inSection("system", 10),
     useAsTitle: "name",
     defaultColumns: ["name", "version", "source", "enabled"],
     description:
@@ -135,7 +155,7 @@ export const KitModules: CollectionConfig = {
     create: () => false,
     delete: () => false,
   },
-  hooks: { afterChange: [runModuleSettingsHooks] },
+  hooks: { afterChange: [runModuleSettingsHooks, trackEnabledState] },
   fields: [
     {
       name: "slug",

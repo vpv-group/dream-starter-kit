@@ -33,6 +33,8 @@ export const MOD_PATHS = {
   nextServerRegistry: "apps/nextjs/src/mod/registry.server.generated.ts",
   nextPayloadRegistry: "apps/nextjs/src/mod/registry.payload.generated.ts",
   nextAdminRegistry: "apps/nextjs/src/mod/registry.admin.generated.tsx",
+  nextAdminServerRegistry:
+    "apps/nextjs/src/mod/registry.admin-server.generated.ts",
   nextEnv: "apps/nextjs/src/mod/env.generated.ts",
   nextLockModule: "apps/nextjs/src/mod/lock.generated.ts",
   nextTranspileJson: "apps/nextjs/mod-packages.generated.json",

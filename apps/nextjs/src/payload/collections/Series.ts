@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { isStaff, publishedOrStaff } from "../access";
 import { accessLevelField } from "../fields/access-level";
 import { generatedImageFields } from "../fields/generated-images";
@@ -46,7 +48,7 @@ export const Series: CollectionConfig = {
   folders: true,
   admin: {
     useAsTitle: "title",
-    group: "Content",
+    ...inSection("content", 50),
     defaultColumns: ["title", "kind", "_status"],
   },
   versions: { drafts: { schedulePublish: true }, maxPerDoc: 25 },

@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { childOf } from "@acme/mod-kit";
+
 import { isStaff, publishedOrStaff } from "../access";
 import { slugField } from "../fields/slug";
 
@@ -16,7 +18,7 @@ export const Lessons: CollectionConfig = {
   folders: true,
   admin: {
     useAsTitle: "title",
-    group: "Content",
+    ...childOf("series"),
     defaultColumns: ["title", "course", "module", "order", "_status"],
   },
   versions: { drafts: { schedulePublish: true }, maxPerDoc: 25 },

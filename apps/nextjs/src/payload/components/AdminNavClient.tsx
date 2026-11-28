@@ -9,6 +9,7 @@ import {
   ChevronIcon,
   GearIcon,
   Link,
+  Pill,
   Popup,
   useConfig,
   useNav,
@@ -17,24 +18,44 @@ import {
 } from "@payloadcms/ui";
 import { formatAdminURL, PREFERENCE_KEYS } from "payload/shared";
 
-export interface AdminNavGroup {
-  label: string;
-  entities: {
-    slug: string;
-    type: "collection" | "global";
-    label: string;
-  }[];
+import type { NavBadge, NavGroup, NavItem } from "~/lib/admin/nav-model";
+import { formatBadgeCount, isNavItemActive } from "~/lib/admin/nav-model";
+
+import "./nav/nav.css";
+
+const PILL_STYLE = {
+  default: "light-gray",
+  warning: "warning",
+  error: "error",
+} as const;
+
+function CountPill({ badge, label }: { badge: NavBadge; label: string }) {
+  return (
+    <Pill
+      aria-label={`${badge.count} in ${label}`}
+      className="kit-nav__pill"
+      pillStyle={PILL_STYLE[badge.tone]}
+      size="small"
+    >
+      {formatBadgeCount(badge.count)}
+    </Pill>
+  );
 }
 
 /**
- * The admin sidebar's collection groups as an accordion (see AdminNav.tsx).
+ * The admin sidebar's links (see AdminNav.tsx), from the nav model:
  *
- * - Only one group is open at a time: opening a group closes the others.
- * - The group holding the current page is open on load (server-rendered, so
- *   nothing animates or flickers), and again whenever navigation lands on a
- *   page in another group. Its link is bold via Payload's active indicator.
- * - With no active page in the nav (the dashboard, a custom view), the last
- *   group the user opened stays open, from the `nav` preference.
+ * - Home and Browse by Folder first, then the kit's sections, then a
+ *   "Modules" label with one group per module, then Settings and System.
+ * - The groups are an accordion: only one is open at a time. The group
+ *   holding the current page is open on load (server-rendered, so nothing
+ *   animates or flickers), and again whenever navigation lands in another
+ *   group. A child page (a lesson) keeps its parent's link (Series) active.
+ * - With no page in the nav active (Home, a custom view), the last group the
+ *   user opened stays open, from the `nav` preference; before they've opened
+ *   any, all are closed.
+ * - A link with work waiting shows a count pill; a closed group shows the sum
+ *   of its links' counts.
  *
  * Markup and class names mirror Payload's NavGroup / DefaultNavClient so the
  * stock nav styles apply unchanged.
@@ -43,10 +64,10 @@ export function AdminNavGroups({
   groups,
   preferredOpenGroup,
 }: {
-  groups: AdminNavGroup[];
+  groups: NavGroup[];
   preferredOpenGroup: string | null;
 }) {
-  const pathname = usePathname();
+  const fullPathname = usePathname();
   const {
     config: {
       admin: {
@@ -59,22 +80,20 @@ export function AdminNavGroups({
   const { setPreference } = usePreferences();
   const { navOpen } = useNav();
 
-  const hrefFor = (entity: AdminNavGroup["entities"][number]) =>
-    formatAdminURL({
-      adminRoute,
-      path:
-        entity.type === "global"
-          ? `/globals/${entity.slug}`
-          : `/collections/${entity.slug}`,
-    });
-  const isActive = (href: string) =>
-    pathname.startsWith(href) &&
-    ["/", undefined].includes(pathname[href.length]);
+  // The path inside the admin (`/collections/posts`), `/` for Home.
+  const pathname =
+    fullPathname === adminRoute
+      ? "/"
+      : fullPathname.startsWith(`${adminRoute}/`)
+        ? fullPathname.slice(adminRoute.length)
+        : fullPathname;
+  const hrefFor = (path: string) =>
+    formatAdminURL({ adminRoute, path: path as `/${string}` });
 
   const activeGroup =
     groups.find((group) =>
-      group.entities.some((entity) => isActive(hrefFor(entity))),
-    )?.label ?? null;
+      group.items.some((item) => isNavItemActive(item, pathname)),
+    )?.key ?? null;
 
   const [openGroup, setOpenGroup] = useState<string | null>(
     activeGroup ?? preferredOpenGroup,
@@ -93,99 +112,146 @@ export function AdminNavGroups({
     }
   }
 
-  const toggle = (label: string) => {
-    const next = openGroup === label ? null : label;
+  const toggle = (key: string) => {
+    const next = openGroup === key ? null : key;
     setAnimate(true);
     setOpenGroup(next);
-    // Keep Payload's `nav` preference in step, so the dashboard reopens the
-    // group the user last had open.
+    // Keep Payload's `nav` preference in step, so Home reopens the group the
+    // user last had open.
     void setPreference(
       PREFERENCE_KEYS.NAV,
       {
         groups: Object.fromEntries(
-          groups.map((group) => [group.label, { open: group.label === next }]),
+          groups.map((group) => [group.key, { open: group.key === next }]),
         ),
       },
       true,
     );
   };
 
+  const renderItem = (item: NavItem) => {
+    const active = isNavItemActive(item, pathname);
+    const href = hrefFor(item.path);
+    const content = (
+      <>
+        {active ? (
+          <div className="nav__link-indicator kit-nav__marker" />
+        ) : null}
+        <span className="nav__link-label">{item.label}</span>
+        {item.badge ? (
+          <CountPill badge={item.badge} label={item.label} />
+        ) : null}
+      </>
+    );
+    const className = item.badge ? "nav__link kit-nav__link" : "nav__link";
+    return pathname === item.path ? (
+      <div aria-current="page" className={className} id={item.id} key={item.id}>
+        {content}
+      </div>
+    ) : (
+      <Link
+        aria-current={active ? "page" : undefined}
+        className={className}
+        href={href}
+        id={item.id}
+        key={item.id}
+        prefetch={false}
+      >
+        {content}
+      </Link>
+    );
+  };
+
+  const renderGroup = (group: NavGroup) => {
+    const collapsed = openGroup !== group.key;
+    return (
+      <div
+        className={["nav-group", collapsed && "nav-group--collapsed"]
+          .filter(Boolean)
+          .join(" ")}
+        id={`nav-group-${group.key.replace(":", "-")}`}
+        key={group.key}
+      >
+        <button
+          aria-expanded={!collapsed}
+          className={`nav-group__toggle nav-group__toggle--${collapsed ? "collapsed" : "open"}`}
+          onClick={() => toggle(group.key)}
+          tabIndex={navOpen ? 0 : -1}
+          type="button"
+        >
+          <div className="nav-group__label">{group.label}</div>
+          <div className="kit-nav__group-end">
+            {/* Closed: the group carries its links' counts. Open: they do. */}
+            {collapsed && group.badge ? (
+              <CountPill badge={group.badge} label={group.label} />
+            ) : null}
+            <div className="nav-group__indicator">
+              <ChevronIcon
+                className="nav-group__indicator"
+                direction={collapsed ? undefined : "up"}
+              />
+            </div>
+          </div>
+        </button>
+        <AnimateHeight
+          duration={animate ? 200 : 0}
+          height={collapsed ? 0 : "auto"}
+        >
+          <div className="nav-group__content">
+            {group.items.map(renderItem)}
+          </div>
+        </AnimateHeight>
+      </div>
+    );
+  };
+
+  const zone = (name: NavGroup["zone"]) =>
+    groups.filter((group) => group.zone === name);
+  const moduleGroups = zone("modules");
+  const settingsGroups = zone("settings");
   const folderURL = formatAdminURL({ adminRoute, path: foldersRoute });
+  const onHome = pathname === "/";
 
   return (
     <>
+      {onHome ? (
+        <div
+          aria-current="page"
+          className="nav__link kit-nav__home"
+          id="nav-home"
+        >
+          <div className="nav__link-indicator kit-nav__marker" />
+          <span className="nav__link-label">Home</span>
+        </div>
+      ) : (
+        <Link
+          className="nav__link kit-nav__home"
+          href={hrefFor("/")}
+          id="nav-home"
+          prefetch={false}
+        >
+          <span className="nav__link-label">Home</span>
+        </Link>
+      )}
       {folders && folders.browseByFolder ? (
-        <BrowseByFolderButton active={pathname.startsWith(folderURL)} />
+        <BrowseByFolderButton active={fullPathname.startsWith(folderURL)} />
       ) : null}
-      {groups.map((group) => {
-        const collapsed = openGroup !== group.label;
-        return (
-          <div
-            key={group.label}
-            className={[
-              "nav-group",
-              group.label,
-              collapsed && "nav-group--collapsed",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-            id={`nav-group-${group.label}`}
-          >
-            <button
-              aria-expanded={!collapsed}
-              className={`nav-group__toggle nav-group__toggle--${collapsed ? "collapsed" : "open"}`}
-              onClick={() => toggle(group.label)}
-              tabIndex={navOpen ? 0 : -1}
-              type="button"
-            >
-              <div className="nav-group__label">{group.label}</div>
-              <div className="nav-group__indicator">
-                <ChevronIcon
-                  className="nav-group__indicator"
-                  direction={collapsed ? undefined : "up"}
-                />
-              </div>
-            </button>
-            <AnimateHeight
-              duration={animate ? 200 : 0}
-              height={collapsed ? 0 : "auto"}
-            >
-              <div className="nav-group__content">
-                {group.entities.map((entity) => {
-                  const href = hrefFor(entity);
-                  const id =
-                    entity.type === "global"
-                      ? `nav-global-${entity.slug}`
-                      : `nav-${entity.slug}`;
-                  const label = (
-                    <>
-                      {isActive(href) ? (
-                        <div className="nav__link-indicator" />
-                      ) : null}
-                      <span className="nav__link-label">{entity.label}</span>
-                    </>
-                  );
-                  return pathname === href ? (
-                    <div key={id} className="nav__link" id={id}>
-                      {label}
-                    </div>
-                  ) : (
-                    <Link
-                      key={id}
-                      className="nav__link"
-                      href={href}
-                      id={id}
-                      prefetch={false}
-                    >
-                      {label}
-                    </Link>
-                  );
-                })}
-              </div>
-            </AnimateHeight>
+      {zone("main").map(renderGroup)}
+      {moduleGroups.length > 0 ? (
+        <>
+          <div className="kit-nav__zone-label">
+            Modules
+            <span aria-hidden="true" className="kit-nav__zone-line" />
           </div>
-        );
-      })}
+          {moduleGroups.map(renderGroup)}
+        </>
+      ) : null}
+      {settingsGroups.length > 0 ? (
+        <>
+          <div aria-hidden="true" className="kit-nav__zone-rule" />
+          {settingsGroups.map(renderGroup)}
+        </>
+      ) : null}
     </>
   );
 }

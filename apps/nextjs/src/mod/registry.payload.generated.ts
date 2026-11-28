@@ -4,9 +4,12 @@
 // `pnpm test` via apps/nextjs/src/mod/registry-drift.test.ts.
 import type { CollectionConfig, Config, GlobalConfig } from "payload";
 
+import type { AdminSection } from "@acme/mod-kit";
 import type { ModuleSettings, ModSeedStep } from "@acme/mod-kit/payload";
-import { composeCollectionTabs, composeSettingsTabs } from "@acme/mod-kit/payload";
+import { composeCollectionTabs, composeSettingsTabs, placeModuleCollections } from "@acme/mod-kit/payload";
 import { registerModAdapters } from "@acme/mod-kit/server";
+
+import { isModuleDisabledCached } from "../lib/mod/disabled-cache";
 
 import * as payload_billing from "@acme/mod-billing/payload";
 import * as payload_billing_adapter_stripe from "@acme/mod-billing-adapter-stripe/payload";
@@ -30,9 +33,9 @@ const chatSettings = composeSettingsTabs(payload_chat.settings, [
 ]);
 
 export const modCollections: CollectionConfig[] = composeCollectionTabs([
-  ...payload_billing.collections,
-  ...payload_chat.collections,
-  ...payload_docs.collections,
+  ...placeModuleCollections({ slug: "billing", name: "Billing", section: "commerce" }, payload_billing.collections, isModuleDisabledCached),
+  ...placeModuleCollections({ slug: "chat", name: "AI Chat", section: "module" }, payload_chat.collections, isModuleDisabledCached),
+  ...placeModuleCollections({ slug: "docs", name: "Docs", section: "content" }, payload_docs.collections, isModuleDisabledCached),
 ], [
   ...payload_billing_adapter_stripe.collectionTabs,
 ]);
@@ -80,6 +83,31 @@ export const modSettings: Record<string, ModuleSettings> = {
 export const modAdminSettings: { slug: string; page?: string }[] = [
   { slug: "billing" },
   { slug: "billing-adapter-stripe", page: "billing" },
+];
+
+/**
+ * Every installed module, as the /admin sidebar sees it: its section (or
+ * "module" for a group of its own), whether it owns that section, and
+ * whether it has a settings page. See lib/admin/nav-model.ts.
+ */
+export interface ModAdminNavEntry {
+  slug: string;
+  name: string;
+  section: AdminSection | "module";
+  ownsSection: boolean;
+  hasSettings: boolean;
+}
+
+export const modAdminNav: ModAdminNavEntry[] = [
+  { slug: "billing", name: "Billing", section: "commerce", ownsSection: true, hasSettings: true },
+  { slug: "billing-adapter-stripe", name: "Stripe", section: "module", ownsSection: false, hasSettings: false },
+  { slug: "chat", name: "AI Chat", section: "module", ownsSection: false, hasSettings: true },
+  { slug: "chat-adapter-sendblue", name: "Sendblue Adapter", section: "module", ownsSection: false, hasSettings: false },
+  { slug: "chat-adapter-slack", name: "Slack Adapter", section: "module", ownsSection: false, hasSettings: false },
+  { slug: "dashboard", name: "Dashboard", section: "module", ownsSection: false, hasSettings: false },
+  { slug: "docs", name: "Docs", section: "content", ownsSection: false, hasSettings: true },
+  { slug: "notifications", name: "Notifications", section: "module", ownsSection: false, hasSettings: false },
+  { slug: "reminders", name: "Reminders", section: "module", ownsSection: false, hasSettings: false },
 ];
 
 // Adapters (manifest adapter.for), loaded lazily on first use so the

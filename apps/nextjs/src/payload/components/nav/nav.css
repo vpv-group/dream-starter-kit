@@ -1,0 +1,67 @@
+/*
+ * The /admin sidebar (AdminNav). Payload's own nav classes do the work; these
+ * rules only add what the kit's sidebar has on top: the brand-colored active
+ * marker, count pills, and the zone label. Payload's layer, spacing and theme
+ * variables throughout.
+ */
+@layer payload-default {
+  /* The active marker takes the theme's primary color (the kit's own
+     component draws it, so no Payload class is restyled). */
+  .nav .kit-nav__marker {
+    background: var(--kit-brand, var(--theme-text));
+  }
+
+  /* A link or group header with a count pill: label left, pill right. */
+  .nav .kit-nav__link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--base) * 0.4);
+  }
+
+  /* The pill must not make its row taller than a row without one. */
+  .nav .kit-nav__pill {
+    flex-shrink: 0;
+    margin-block: calc(var(--base) * -0.25);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nav-group__toggle .kit-nav__group-end {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--base) * 0.3);
+  }
+
+  /* "Modules": a label with a rule, between the sections and module groups. */
+  .kit-nav__zone-label {
+    display: flex;
+    flex: none;
+    align-self: stretch;
+    align-items: center;
+    gap: calc(var(--base) * 0.4);
+    margin: calc(var(--base) * 0.75) 0 calc(var(--base) * 0.25);
+    color: var(--theme-elevation-400);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  /* The rule itself: beside the label, or on its own above Settings. The nav
+     is a flex column, so it must not grow. */
+  .kit-nav__zone-line {
+    flex: 1 1 0;
+    height: 1px;
+    background: var(--theme-elevation-150);
+  }
+
+  .kit-nav__zone-rule {
+    flex: none;
+    align-self: stretch;
+    height: 1px;
+    margin: calc(var(--base) * 0.75) 0 calc(var(--base) * 0.25);
+    background: var(--theme-elevation-150);
+  }
+
+  .kit-nav__home {
+    margin-bottom: calc(var(--base) * 0.25);
+  }
+}

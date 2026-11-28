@@ -1,5 +1,7 @@
 import type { GlobalConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { anyone, isStaff } from "../access";
 
 /**
@@ -11,7 +13,7 @@ import { anyone, isStaff } from "../access";
 export const ProfileFields: GlobalConfig = {
   slug: "profile-fields",
   admin: {
-    group: "System",
+    ...inSection("settings", 40),
     description: "Custom member profile fields stored in users.customFields.",
   },
   access: { read: anyone, update: isStaff },

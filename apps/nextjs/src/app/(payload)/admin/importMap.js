@@ -50,9 +50,9 @@ import { AdminNav as AdminNav_5ba77d1ae4e48f9dcf3743b1eca31611 } from '~/payload
 import { ThemePreviewBar as ThemePreviewBar_c4dd2cdb35507a409dc50b8d460c0e31 } from '~/payload/components/theme/ThemePreviewBar'
 import { UpdatesAlert as UpdatesAlert_b025c112672c8d6534fe251b489ece7f } from '~/payload/components/updates/UpdatesAlert'
 import { LogoutButton as LogoutButton_6c9a924bbf94f383766dffe3be60632c } from '~/payload/components/LogoutButton'
+import { SettingsMenu as SettingsMenu_c06b31af76929e9af5bfd327f8c8a95b } from '~/payload/components/nav/SettingsMenu'
 import { BrandIcon as BrandIcon_7f003298658d3b7c758be66cf37cc99a } from '~/payload/components/BrandIcon'
 import { BrandLogo as BrandLogo_11d3156590230f2611ead54e0eaf3582 } from '~/payload/components/BrandLogo'
-import { UpdatesNavLink as UpdatesNavLink_7eac3bed3229399f6be63d5ba2b6a487 } from '~/payload/components/updates/UpdatesNavLink'
 import { SeedGate as SeedGate_579c462e1297910adc75e16d2ce018f6 } from '~/payload/components/SeedGate'
 import { FinishSetupRow as FinishSetupRow_8b54354c83d7c62192b0d29f0d02675b } from '~/payload/components/FinishSetupRow'
 import { DreamSiteSync as DreamSiteSync_951a3f05120106343841bbe15f165aff } from '~/payload/components/DreamSiteSync'
@@ -118,9 +118,9 @@ export const importMap = {
   "~/payload/components/theme/ThemePreviewBar#ThemePreviewBar": ThemePreviewBar_c4dd2cdb35507a409dc50b8d460c0e31,
   "~/payload/components/updates/UpdatesAlert#UpdatesAlert": UpdatesAlert_b025c112672c8d6534fe251b489ece7f,
   "~/payload/components/LogoutButton#LogoutButton": LogoutButton_6c9a924bbf94f383766dffe3be60632c,
+  "~/payload/components/nav/SettingsMenu#SettingsMenu": SettingsMenu_c06b31af76929e9af5bfd327f8c8a95b,
   "~/payload/components/BrandIcon#BrandIcon": BrandIcon_7f003298658d3b7c758be66cf37cc99a,
   "~/payload/components/BrandLogo#BrandLogo": BrandLogo_11d3156590230f2611ead54e0eaf3582,
-  "~/payload/components/updates/UpdatesNavLink#UpdatesNavLink": UpdatesNavLink_7eac3bed3229399f6be63d5ba2b6a487,
   "~/payload/components/SeedGate#SeedGate": SeedGate_579c462e1297910adc75e16d2ce018f6,
   "~/payload/components/FinishSetupRow#FinishSetupRow": FinishSetupRow_8b54354c83d7c62192b0d29f0d02675b,
   "~/payload/components/DreamSiteSync#DreamSiteSync": DreamSiteSync_951a3f05120106343841bbe15f165aff,

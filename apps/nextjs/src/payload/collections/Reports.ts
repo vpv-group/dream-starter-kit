@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { isStaff } from "../access";
 import { assignOwner } from "../hooks/assign-owner";
 import { incrementReportCount } from "../hooks/report-count";
@@ -14,7 +16,7 @@ import { uniquePolymorphic } from "../hooks/unique-polymorphic";
 export const Reports: CollectionConfig = {
   slug: "reports",
   admin: {
-    group: "Community",
+    ...inSection("community", 60),
     defaultColumns: ["reporter", "target", "reason", "status", "createdAt"],
     description: "Moderation queue for member-reported content.",
   },

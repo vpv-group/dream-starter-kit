@@ -135,6 +135,16 @@ export function validateManifest(m: ModuleManifest): string[] {
       );
     }
   }
+  if (m.admin.ownsSection && m.admin.section === "module") {
+    errors.push(
+      `[${m.slug}] admin.ownsSection needs admin.section set to one of the kit's sections`,
+    );
+  }
+  if (m.admin.ownsSection && !m.cms.hasSettings) {
+    errors.push(
+      `[${m.slug}] admin.ownsSection links the module's settings page, so it needs cms.hasSettings`,
+    );
+  }
   if (m.cms.hasCollectionTabs && !m.cms.settingsTabFor) {
     errors.push(
       `[${m.slug}] cms.hasCollectionTabs needs cms.settingsTabFor (collection tabs go to the same target module)`,

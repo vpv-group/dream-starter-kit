@@ -1,5 +1,7 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { isStaff } from "../access";
 
 /**
@@ -32,13 +34,14 @@ export const resetAttemptsOnReschedule: CollectionBeforeChangeHook = ({
  */
 export const Notifications: CollectionConfig = {
   slug: "notifications",
+  labels: { singular: "Push Notification", plural: "Push Notifications" },
   // The dispatcher's "due and scheduled" scan.
   indexes: [{ fields: ["status", "scheduledAt"] }],
   trash: true,
   hooks: { beforeChange: [resetAttemptsOnReschedule] },
   admin: {
     useAsTitle: "title",
-    group: "Marketing",
+    ...inSection("marketing", 10),
     defaultColumns: ["title", "channel", "status", "scheduledAt", "sentAt"],
   },
   access: {

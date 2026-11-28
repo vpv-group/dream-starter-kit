@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { generatePreviewPath, previewBreakpoints } from "../../lib/preview";
 import { isStaff, premiumFieldAccess, publishedOrStaff } from "../access";
 import { accessLevelField } from "../fields/access-level";
@@ -32,7 +34,7 @@ export const Posts: CollectionConfig = {
   folders: true,
   admin: {
     useAsTitle: "title",
-    group: "Content",
+    ...inSection("content", 10),
     defaultColumns: ["title", "authorName", "publishedAt", "_status"],
     listSearchableFields: ["title", "excerpt"],
     // Live Preview: the admin iframe loads /next/preview, which enables draft

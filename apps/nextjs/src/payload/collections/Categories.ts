@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { anyone, isStaff } from "../access";
 import { slugField } from "../fields/slug";
 
@@ -13,7 +15,7 @@ export const Categories: CollectionConfig = {
   trash: true,
   admin: {
     useAsTitle: "title",
-    group: "Content",
+    ...inSection("content", 900),
     defaultColumns: ["title", "slug", "featured", "displayOrder"],
   },
   defaultPopulate: { title: true, slug: true },

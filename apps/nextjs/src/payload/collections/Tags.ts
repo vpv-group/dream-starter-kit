@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { anyone, isStaff } from "../access";
 import { slugField } from "../fields/slug";
 
@@ -12,7 +14,7 @@ export const Tags: CollectionConfig = {
   slug: "tags",
   admin: {
     useAsTitle: "title",
-    group: "Content",
+    ...inSection("content", 905),
     defaultColumns: ["title", "slug", "group"],
     // Managed inline from the Tag Groups page (the `tags` join below), so the
     // flat list is hidden from the nav to keep one entry point. Ungrouped tags
@@ -44,7 +46,7 @@ export const TagGroups: CollectionConfig = {
   slug: "tag-groups",
   admin: {
     useAsTitle: "title",
-    group: "Content",
+    ...inSection("content", 910),
     defaultColumns: ["title", "slug", "displayOrder"],
   },
   defaultPopulate: { title: true, slug: true },

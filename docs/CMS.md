@@ -127,6 +127,59 @@ caller's Supabase session and JIT-provisions a `cms.users` row (linked by
 | `sync-with-providers` (billing) | afterChange on plans/coupons → each payment provider's `syncPlan`/`syncCoupon` (Stripe: create/update product, **recreate + archive** immutable prices/coupons); status lands on `syncStatus`/`syncError` |
 | `validate-custom-fields`        | Validates `users.customFields` against the `profile-fields` global                                                                                                                                        |
 
+## Admin sidebar: sections, not free-text groups
+
+The `/admin` sidebar is built from a fixed list of **sections** in
+`@acme/mod-kit` (`ADMIN_SECTIONS`): Content, Community, People, Sales, Support,
+Operations, Commerce, Marketing, Insights, Channels, then Settings and System.
+A section with nothing in it isn't shown. A collection or global never sets
+`admin.group` to a string by hand:
+
+```ts
+import { childOf, inSection } from "@acme/mod-kit";
+
+admin: { ...inSection("content", 20), useAsTitle: "title" }, // a link in Content
+admin: { ...childOf("series"), useAsTitle: "title" }, // no link; Series stays active
+```
+
+- `inSection(section, order)` places a link (lower order first; core content
+  uses 10–100, the shared libraries 900+).
+- `childOf(parentSlug)` gives a collection or global its pages without a link
+  of its own (`admin.group: false`); the parent's link is the active one on
+  the child's pages. Today: `lessons` → `series`, `community-spaces` →
+  `space-groups`, `enrollments` → `users`, `form-submissions` → `forms`,
+  `native-navigation` → `nav-items`.
+- The sidebar itself is `payload/components/AdminNav.tsx`, rendering the pure
+  model in `lib/admin/nav-model.ts`: Home, the sections, a **Modules** zone
+  (one group per module that keeps its own pages), then Settings and System.
+  Only one group is open at a time, and none on Home until the user opens one.
+- **Count pills** (`lib/admin/nav-badges.ts`): open reports, failed push
+  notifications and failed background jobs, plus what modules add. A closed
+  group shows the sum of its links' counts. Counts are read as the signed-in
+  user, cached for 60 seconds, and left out when they take over 1.5 seconds.
+- **Background Jobs** (Payload's `payload-jobs` collection) is listed
+  read-only under System for admins.
+- The gear at the foot of the sidebar (`nav/SettingsMenu.tsx`) links Modules,
+  Updates and Your Account.
+
+Where each collection and global sits:
+
+| Section   | Links (in order)                                                                                                    |
+| --------- | ------------------------------------------------------------------------------------------------------------------- |
+| Content   | Posts · Videos · Audio · Photos · Series · Events · Locations · Docs (module) · Categories · Tag Groups · Media     |
+| Community | Space Groups · Community Posts · Comments · Reviews · Reports                                                       |
+| People    | Users · Private Feeds (`feed-tokens`)                                                                               |
+| Commerce  | Plans · Coupons · Subscriptions · Billing Settings (all from the billing module)                                    |
+| Marketing | Push Notifications (`notifications`) · Banners · Forms                                                              |
+| Channels  | Pages · Legal Pages (`legal`) · Navigation (`nav-items`) · App Onboarding (`onboarding`)                            |
+| Settings  | Site Settings · Theme Settings · Authentication · Profile Fields · AI Settings                                      |
+| System    | Modules (`kit-modules`) · Updates · Background Jobs · Site License                                                  |
+
+Labels changed; **slugs and URLs did not** (the renames in
+`docs/design/admin-navigation/PLAN.md` §16 are a later release). The group
+headings below (Content group, People group, …) describe the data, not the
+sidebar.
+
 ---
 
 ## Content group

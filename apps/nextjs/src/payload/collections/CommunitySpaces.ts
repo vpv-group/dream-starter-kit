@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { childOf } from "@acme/mod-kit";
+
 import { anyone, isStaff } from "../access";
 import { accessLevelField } from "../fields/access-level";
 import { slugField } from "../fields/slug";
@@ -16,12 +18,11 @@ export const CommunitySpaces: CollectionConfig = {
   trash: true,
   admin: {
     useAsTitle: "name",
-    group: "Community",
+    ...childOf("space-groups"),
     defaultColumns: ["name", "spaceGroup", "accessLevel", "order"],
-    // Managed inline from the Space Groups page (the `spaces` join there).
-    // `spaceGroup` is required, so every space is reachable from its group;
-    // hide the standalone list to keep one entry point.
-    hidden: true,
+    // A child of Space Groups (no sidebar link of its own): spaces are
+    // managed from their group's page (the `spaces` join there), and Space
+    // Groups stays the active link while a space is open.
   },
   defaultPopulate: { name: true, slug: true, accessLevel: true },
   access: {

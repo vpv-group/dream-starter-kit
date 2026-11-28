@@ -7,4 +7,5 @@
  * `@acme/mod-kit/payload`.
  */
 export * from "./manifest";
+export * from "./admin-sections";
 export * from "./validate";

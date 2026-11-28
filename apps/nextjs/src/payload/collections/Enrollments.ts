@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { childOf } from "@acme/mod-kit";
+
 import { isStaff, ownsOrStaff } from "../access";
 
 /**
@@ -12,7 +14,7 @@ import { isStaff, ownsOrStaff } from "../access";
 export const Enrollments: CollectionConfig = {
   slug: "enrollments",
   admin: {
-    group: "People",
+    ...childOf("users"),
     defaultColumns: ["user", "course", "status", "enrolledAt"],
   },
   indexes: [{ fields: ["user", "course"], unique: true }],

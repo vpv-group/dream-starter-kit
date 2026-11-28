@@ -440,3 +440,45 @@ describe("database.triggersOn", () => {
     expect(validateManifestSet([other, crm])).toHaveLength(1);
   });
 });
+
+describe("admin placement", () => {
+  it("accepts a module that owns one of the kit's sections", () => {
+    const m = defineModule({
+      ...base,
+      slug: "billing",
+      admin: { section: "commerce", ownsSection: true },
+      cms: { hasSettings: true },
+    });
+    expect(validateManifest(m)).toEqual([]);
+  });
+
+  it("requires a real section and a settings page to own a section", () => {
+    const noSection = defineModule({
+      ...base,
+      slug: "billing",
+      admin: { ownsSection: true },
+      cms: { hasSettings: true },
+    });
+    expect(validateManifest(noSection).join("\n")).toMatch(
+      /ownsSection needs admin\.section/,
+    );
+    const noSettings = defineModule({
+      ...base,
+      slug: "billing",
+      admin: { section: "commerce", ownsSection: true },
+    });
+    expect(validateManifest(noSettings).join("\n")).toMatch(
+      /needs cms\.hasSettings/,
+    );
+  });
+
+  it("rejects a section the kit doesn't have", () => {
+    expect(() =>
+      defineModule({
+        ...base,
+        slug: "billing",
+        admin: { section: "money" as never },
+      }),
+    ).toThrow();
+  });
+});

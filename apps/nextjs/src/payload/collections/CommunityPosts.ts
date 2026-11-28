@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { ownsOrStaff, staffFieldAccess } from "../access";
 import { accessLevelField } from "../fields/access-level";
 import { commentsEnabledField } from "../fields/comments-enabled";
@@ -20,7 +22,7 @@ export const CommunityPosts: CollectionConfig = {
   trash: true,
   admin: {
     useAsTitle: "title",
-    group: "Community",
+    ...inSection("community", 20),
     defaultColumns: ["title", "authorName", "space", "status", "publishedAt"],
   },
   access: {

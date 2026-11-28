@@ -7,6 +7,10 @@
       "types": "./dist/index.d.ts",
       "default": "./src/index.ts"
     },
+    "./admin": {
+      "types": "./dist/admin.d.ts",
+      "default": "./src/admin.ts"
+    },
     "./cron": {
       "types": "./dist/cron.d.ts",
       "default": "./src/cron.ts"

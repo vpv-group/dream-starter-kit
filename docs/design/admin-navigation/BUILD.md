@@ -25,7 +25,7 @@ The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
 | --- | --------------------------------- | ------------------ | ------ |
 | 0   | Adopt the plan                    | —                  | Done   |
 | 1   | One theme for `/admin`            | W25, dark frames   | Done   |
-| 2   | Sidebar and sections              | W1, W2, W5, M1     | To do  |
+| 2   | Sidebar and sections              | W1, W2, W5, M1     | Done   |
 | 3   | Families, tabs and the Users page | W11–W16, M3–M5, T1 | To do  |
 | 4   | Home and alerts                   | W6–W10, M2, T2     | To do  |
 | 5   | Settings hub and module pages     | W20–W24            | To do  |
@@ -67,6 +67,22 @@ link; an `admin.hidden` function hides a disabled module's collection.
 - Nav model: zones, order, parent highlighting, disabled modules, count pills
   on links and summed on closed groups.
 - Core and billing badges; Background Jobs under System; the gear menu.
+
+Result: proven on real pages. Lessons (`childOf("series")`) keeps its list
+and edit pages and lights Series in the sidebar; a module switched off on its
+Modules row drops out of the nav and its routes. The admin-only label and
+placement changes make no schema diff.
+
+- A module places its collections with manifest `admin.section`
+  (`placeModuleCollections` in the generated payload registry), not per
+  collection in the manifest: one collection that belongs elsewhere uses
+  `inSection()` itself (docs → Content).
+- Carried into later phases: the **Updates** count pill arrives with the
+  attention API (phase 4); **Private Feeds** (People) and **Tag Groups**
+  (Content) stay as links until phase 3 moves them into the Users tabs and the
+  Categories family tabs; **All Settings** joins the gear menu in phase 5.
+- Below 1441 px Payload starts with the sidebar closed (its own behavior), so
+  the sidebar spec runs at 1600 px.
 
 ### Phase 3 — Families, tabs and the Users page
 

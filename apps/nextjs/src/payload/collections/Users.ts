@@ -1,6 +1,8 @@
 import type { CollectionConfig } from "payload";
 import { defaultTimezones } from "payload/shared";
 
+import { inSection } from "@acme/mod-kit";
+
 import {
   adminFieldAccess,
   canAccessAdmin,
@@ -66,7 +68,7 @@ export const Users: CollectionConfig = {
   defaultPopulate: { displayName: true, username: true, avatar: true },
   admin: {
     useAsTitle: "displayName",
-    group: "People",
+    ...inSection("people", 10),
     defaultColumns: ["displayName", "email", "roles", "memberStatus"],
     listSearchableFields: ["email", "displayName", "username"],
     description:

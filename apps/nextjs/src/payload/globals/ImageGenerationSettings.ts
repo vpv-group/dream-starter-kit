@@ -8,6 +8,7 @@ import {
   DEFAULT_IMAGE_SYSTEM_PROMPT,
   IMAGE_GENERATION_MODELS,
 } from "@acme/config";
+import { inSection } from "@acme/mod-kit";
 
 import { isStaff } from "../access";
 
@@ -28,9 +29,9 @@ import { isStaff } from "../access";
  */
 export const ImageGenerationSettings: GlobalConfig = {
   slug: "image-generation-settings",
-  label: "Image Generation",
+  label: "AI Settings",
   admin: {
-    group: "System",
+    ...inSection("settings", 60),
     description:
       "Auto-generate content images from a text prompt (the `imagePrompt` " +
       "field on image-enabled collections and the generate_media MCP tool). " +

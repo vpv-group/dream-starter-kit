@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
 import { anyone, isAdmin } from "@acme/mod-kit/payload";
 
 import { syncCouponWithProviders } from "../hooks/sync-with-providers";
@@ -21,10 +22,10 @@ import { syncCouponWithProviders } from "../hooks/sync-with-providers";
 export const Coupons: CollectionConfig = {
   slug: "mod-billing-coupons",
   // Namespaced slug + clean admin label (see Plans.ts).
-  labels: { singular: "Billing Coupon", plural: "Billing Coupons" },
+  labels: { singular: "Coupon", plural: "Coupons" },
   admin: {
+    ...inSection("commerce", 20),
     useAsTitle: "name",
-    group: "Commerce",
     defaultColumns: ["name", "discountType", "value", "duration", "syncStatus"],
     description:
       "Discounts synced to your payment providers on save. Changing " +

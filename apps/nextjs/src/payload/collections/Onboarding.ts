@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { anyone, isStaff } from "../access";
 import { destinationField } from "../fields/destination";
 
@@ -11,9 +13,10 @@ import { destinationField } from "../fields/destination";
  */
 export const Onboarding: CollectionConfig = {
   slug: "onboarding",
+  labels: { singular: "Onboarding Screen", plural: "App Onboarding" },
   admin: {
     useAsTitle: "title",
-    group: "Marketing",
+    ...inSection("channels", 40),
     defaultColumns: ["title", "order", "isFinalSlide", "active"],
   },
   defaultSort: "order",

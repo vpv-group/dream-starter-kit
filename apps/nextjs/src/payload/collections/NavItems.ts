@@ -5,6 +5,8 @@ import type {
   Where,
 } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { anyone, isStaff } from "../access";
 
 const COMPONENTS = "~/payload/components/navigation";
@@ -84,10 +86,10 @@ const validateParent: RelationshipFieldSingleValidation = async (
  */
 export const NavItems: CollectionConfig = {
   slug: "nav-items",
-  labels: { singular: "Navigation item", plural: "Navigation" },
+  labels: { singular: "Navigation Item", plural: "Navigation" },
   orderable: true,
   admin: {
-    group: "Modules",
+    ...inSection("channels", 30),
     useAsTitle: "label",
     defaultColumns: ["label", "parent", "href", "platforms", "enabled"],
     description:

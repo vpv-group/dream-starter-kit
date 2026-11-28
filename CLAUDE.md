@@ -422,21 +422,27 @@ Rules that keep modules modular:
 
 For **content and member engagement** (anything that isn't security-critical
 RLS-client state), add a **Payload collection**, not a Supabase table. The CMS ships
-a full registry across six admin groups — **Content** (posts, videos incl. vertical
+a full registry: **Content** (posts, videos incl. vertical
 shorts, audio/podcast episodes, photos, series/courses + lessons, locations, events,
 categories/tags), **Community** (space-groups → community-spaces → community-posts,
-one threaded `comments` system, a `reports` moderation queue), **People** (users,
-feed-tokens, enrollments, reviews), **Commerce**
-(plans/coupons/subscriptions), **Marketing** (pages, onboarding, banners,
-notifications, forms) and **System** (the `legal` documents collection —
-rendered under /legal with a TOC sidebar — alongside the settings globals). Collections live in the `cms` schema and are governed by
+one threaded `comments` system, reviews, a `reports` moderation queue), **People** (users,
+feed-tokens, enrollments), **Commerce**
+(plans/coupons/subscriptions, from billing), **Marketing** (banners,
+notifications, forms), **Channels** (pages, the `legal` documents collection —
+rendered under /legal with a TOC sidebar — navigation, onboarding), then
+**Settings** and **System** (the settings globals, Modules, Updates, Background
+Jobs). Those are the `/admin` sidebar's **sections** (`ADMIN_SECTIONS` in
+`@acme/mod-kit`; docs/CMS.md → Admin sidebar): place a collection with
+`inSection("content", order)` or, for one that lives under a parent,
+`childOf("series")` — never a hand-written `admin.group` string. Collections live in the `cms` schema and are governed by
 **Payload's role-based access-control, not RLS** (`payload/access/index.ts`:
 `isAdmin`/`isStaff`/`publishedOrStaff`/`ownsOrStaff`…; owner-scoped collections force
 the owner on create via `payload/hooks/assign-owner.ts`).
 
 1. **Collection.** Add a config in `apps/nextjs/src/payload/collections/` (copy
    `Posts.ts` for editorial content, `Enrollments.ts` for owner-scoped member data).
-   Set fields, `slug`, `admin.group`, and `access` (e.g. `publishedOrStaff` reads).
+   Set fields, `slug`, its sidebar section (`...inSection("content", 50)`), Title Case
+   `labels`, and `access` (e.g. `publishedOrStaff` reads).
    Reusable field helpers live in `payload/fields/` (slug, link, accessLevel,
    commentsEnabled, destination).
 2. **Register it** in `apps/nextjs/src/payload.config.ts` (`collections: [...]`).

@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
-import type { Payload } from "payload";
+import type { CollectionConfig, Payload } from "payload";
 import { describe, expect, it } from "vitest";
 
+import { childOf, inSection } from "./admin-sections";
 import {
   adapterGroupName,
   composeSettingsTabs,
@@ -9,6 +10,7 @@ import {
   defineModuleSettings,
   getAdapterSettings,
   getModuleSettings,
+  placeModuleCollections,
   ROW_LABEL_COMPONENT,
   settingsGroupName,
   updateModuleSettings,
@@ -179,5 +181,107 @@ describe("ROW_LABEL_COMPONENT", () => {
       "utf8",
     );
     expect(importMap).toContain(`"${ROW_LABEL_COMPONENT}"`);
+  });
+});
+
+describe("placeModuleCollections", () => {
+  const plans: CollectionConfig = { slug: "mod-billing-plans", fields: [] };
+
+  it("puts an unplaced collection in the module's section", () => {
+    const [placed] = placeModuleCollections(
+      { slug: "billing", name: "Billing", section: "commerce" },
+      [plans],
+    );
+    expect(placed?.admin?.group).toBe("Commerce");
+    expect(placed?.admin?.custom).toMatchObject({
+      navSection: "commerce",
+      modSlug: "billing",
+    });
+  });
+
+  it("gives a module without a section its own group", () => {
+    const [placed] = placeModuleCollections(
+      { slug: "chat", name: "AI Chat", section: "module" },
+      [{ slug: "mod-chat-skills", fields: [], admin: { custom: { a: 1 } } }],
+    );
+    expect(placed?.admin?.group).toBe("AI Chat");
+    expect(placed?.admin?.custom).toEqual({
+      a: 1,
+      navModule: "chat",
+      modSlug: "chat",
+    });
+  });
+
+  it("keeps a collection that placed itself, and a child's hidden link", () => {
+    const [own, child] = placeModuleCollections(
+      { slug: "docs", name: "Docs", section: "module" },
+      [
+        { slug: "mod-docs-pages", fields: [], admin: inSection("content", 80) },
+        {
+          slug: "mod-docs-notes",
+          fields: [],
+          admin: childOf("mod-docs-pages"),
+        },
+      ],
+    );
+    expect(own?.admin?.group).toBe("Content");
+    expect(own?.admin?.custom).toMatchObject({
+      navSection: "content",
+      navOrder: 80,
+      modSlug: "docs",
+    });
+    expect(child?.admin?.group).toBe(false);
+    expect(child?.admin?.custom).toMatchObject({
+      navParent: "mod-docs-pages",
+    });
+  });
+
+  it("hides a disabled module's collections, and keeps the collection's own rule", () => {
+    let disabled = false;
+    const [placed, staffOnly] = placeModuleCollections(
+      { slug: "billing", name: "Billing", section: "commerce" },
+      [
+        plans,
+        {
+          slug: "mod-billing-coupons",
+          fields: [],
+          admin: { hidden: ({ user }) => !user },
+        },
+      ],
+      () => disabled,
+    );
+    const hidden = (c: CollectionConfig | undefined, user: unknown) => {
+      const rule = c?.admin?.hidden;
+      return typeof rule === "function" ? rule({ user } as never) : rule;
+    };
+    expect(hidden(placed, {})).toBe(false);
+    expect(hidden(staffOnly, null)).toBe(true);
+    expect(hidden(staffOnly, {})).toBe(false);
+    disabled = true;
+    expect(hidden(placed, {})).toBe(true);
+    expect(hidden(staffOnly, {})).toBe(true);
+  });
+
+  it("leaves `hidden: true` alone and adds no rule without a disabled check", () => {
+    const [always] = placeModuleCollections(
+      { slug: "billing", name: "Billing", section: "commerce" },
+      [{ slug: "mod-billing-x", fields: [], admin: { hidden: true } }],
+      () => false,
+    );
+    expect(always?.admin?.hidden).toBe(true);
+    const [plain] = placeModuleCollections(
+      { slug: "billing", name: "Billing", section: "commerce" },
+      [plans],
+    );
+    expect(plain?.admin?.hidden).toBeUndefined();
+  });
+
+  it("rejects a hand-written group", () => {
+    expect(() =>
+      placeModuleCollections(
+        { slug: "billing", name: "Billing", section: "commerce" },
+        [{ slug: "mod-billing-x", fields: [], admin: { group: "Money" } }],
+      ),
+    ).toThrow(/admin\.group/);
   });
 });

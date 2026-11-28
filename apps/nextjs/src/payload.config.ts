@@ -10,6 +10,8 @@ import { s3Storage } from "@payloadcms/storage-s3";
 import { buildConfig } from "payload";
 import sharp from "sharp";
 
+import { childOf, inSection } from "@acme/mod-kit";
+
 import type { SmtpEnv } from "./lib/email/smtp";
 import type { S3ConfigSource } from "./lib/s3-config";
 import { resolveCmsCredentials } from "./lib/cms/derived-credentials";
@@ -28,7 +30,7 @@ import {
   modPayloadMigrations,
   modPlugins,
 } from "./mod/registry.payload.generated";
-import { isStaff } from "./payload/access";
+import { isAdmin, isStaff } from "./payload/access";
 import { Audio } from "./payload/collections/Audio";
 import { Banners } from "./payload/collections/Banners";
 import { Categories } from "./payload/collections/Categories";
@@ -196,8 +198,10 @@ export default buildConfig({
       // default logout can't end the session. Replace it with one that signs out
       // of Supabase and returns to the host root. See payload/components/LogoutButton.tsx.
       logout: { Button: "~/payload/components/LogoutButton#LogoutButton" },
-      // Sidebar with accordion groups: one open at a time, and the group of
-      // the current page open on load. See payload/components/AdminNav.tsx.
+      // The sidebar: Home, the kit's sections, a group per module, then
+      // Settings and System; built from what's installed, enabled and
+      // readable. Groups are an accordion. See payload/components/AdminNav.tsx
+      // and docs/design/admin-navigation/PLAN.md §5.
       Nav: "~/payload/components/AdminNav#AdminNav",
       // "Updates available" bar above every admin page, with Update /
       // Update all, when the kit or a module is behind (admins only;
@@ -208,10 +212,10 @@ export default buildConfig({
         "~/payload/components/theme/ThemePreviewBar#ThemePreviewBar",
         "~/payload/components/updates/UpdatesAlert#UpdatesAlert",
       ],
-      // "Updates" link for admins (payload/components/updates/).
-      afterNavLinks: [
-        "~/payload/components/updates/UpdatesNavLink#UpdatesNavLink",
-      ],
+      // The gear menu at the foot of the sidebar: Modules, Updates and Your
+      // Account (payload/components/nav/SettingsMenu.tsx). "Updates" itself
+      // is a System link in the sidebar (AdminNav).
+      settingsMenu: ["~/payload/components/nav/SettingsMenu#SettingsMenu"],
       // Module install/update/remove lives on the Modules collection screen
       // (payload/collections/KitModules.ts + payload/components/modules/).
       views: {
@@ -301,6 +305,27 @@ export default buildConfig({
   // may also trigger it. Never `autoRun` — it doesn't work on serverless.
   jobs: {
     tasks: coreTasks,
+    // Show Payload's jobs collection under System as "Background Jobs",
+    // read-only and for admins. With `deleteJobOnComplete`, what's listed is
+    // the work still waiting and the work that failed.
+    jobsCollectionOverrides: ({ defaultJobsCollection }) => ({
+      ...defaultJobsCollection,
+      labels: { singular: "Background Job", plural: "Background Jobs" },
+      admin: {
+        ...defaultJobsCollection.admin,
+        ...inSection("system", 30),
+        hidden: false,
+        description:
+          "Work that runs in the background. Finished jobs are removed, so this lists what is waiting and what failed.",
+      },
+      access: {
+        ...defaultJobsCollection.access,
+        read: isAdmin,
+        create: () => false,
+        update: () => false,
+        delete: isAdmin,
+      },
+    }),
     access: {
       run: ({ req }) =>
         Boolean(req.user) ||
@@ -515,7 +540,7 @@ export default buildConfig({
       },
       redirectRelationships: ["pages"],
       formOverrides: {
-        admin: { group: "Marketing" },
+        admin: { ...inSection("marketing", 30) },
         // Surface a form's submissions inline (inverse of form-submissions.form)
         // so the form is the single page for both — submissions are hidden from
         // the nav below.
@@ -534,7 +559,7 @@ export default buildConfig({
         ],
       },
       formSubmissionOverrides: {
-        admin: { group: "Marketing", hidden: true },
+        admin: { ...childOf("forms"), hidden: true },
         access: { read: isStaff, delete: isStaff },
       },
     }),

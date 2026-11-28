@@ -1,6 +1,8 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload";
 import sharp from "sharp";
 
+import { inSection } from "@acme/mod-kit";
+
 import { anyone, isStaff } from "../access";
 
 /**
@@ -45,7 +47,7 @@ export const Media: CollectionConfig = {
     update: isStaff,
     delete: isStaff,
   },
-  admin: { group: "Content" },
+  admin: { ...inSection("content", 920) },
   defaultPopulate: {
     url: true,
     alt: true,

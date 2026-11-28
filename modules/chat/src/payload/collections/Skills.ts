@@ -14,10 +14,11 @@ import { slugField } from "../fields/slug";
  */
 export const Skills: CollectionConfig = {
   slug: "mod-chat-skills",
-  labels: { singular: "Chat Skill", plural: "Chat Skills" },
+  // No group here: the module has its own sidebar group ("AI Chat", manifest
+  // admin.section), so the link reads AI Chat › Skills.
+  labels: { singular: "Skill", plural: "Skills" },
   admin: {
     useAsTitle: "name",
-    group: "AI Chat",
     defaultColumns: ["name", "category", "priority", "isEnabled"],
     description:
       "Routable assistant personas. When a user's message matches a skill's " +

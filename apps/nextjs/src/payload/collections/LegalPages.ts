@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { generatePreviewPath, previewBreakpoints } from "../../lib/preview";
 import { isStaff, publishedOrStaff } from "../access";
 import { slugField } from "../fields/slug";
@@ -14,11 +16,11 @@ import { slugField } from "../fields/slug";
  */
 export const LegalPages: CollectionConfig = {
   slug: "legal",
-  labels: { singular: "Legal Page", plural: "Legal" },
+  labels: { singular: "Legal Page", plural: "Legal Pages" },
   trash: true,
   admin: {
     useAsTitle: "title",
-    group: "System",
+    ...inSection("channels", 15),
     defaultColumns: ["title", "slug", "effectiveDate", "_status"],
     // Live Preview: the admin iframe loads /next/preview, which enables draft
     // mode and renders the document's draft at /legal/<slug>.

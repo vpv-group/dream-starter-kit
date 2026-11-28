@@ -1,5 +1,7 @@
 import type { GlobalConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { anyone, isStaff } from "../access";
 
 /**
@@ -29,7 +31,7 @@ export const AuthenticationSettings: GlobalConfig = {
   slug: "authentication-settings",
   label: "Authentication",
   admin: {
-    group: "System",
+    ...inSection("settings", 30),
     description:
       "Choose the default sign-in method and which methods the auth screens " +
       "offer, plus sign-up access rules and copy. This controls the UI and " +

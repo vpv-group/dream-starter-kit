@@ -1,5 +1,7 @@
 import type { GlobalConfig } from "payload";
 
+import { childOf } from "@acme/mod-kit";
+
 import { isStaff, publishedOrStaff } from "../access";
 
 /**
@@ -18,9 +20,9 @@ import { isStaff, publishedOrStaff } from "../access";
  */
 export const NativeNavigation: GlobalConfig = {
   slug: "native-navigation",
-  label: "Native navigation",
+  label: "App Navigation",
   admin: {
-    group: "Modules",
+    ...childOf("nav-items"),
     hidden: true,
     description:
       "The iOS and Android app tab bar. Edit it from Navigation → iOS and Android App.",
