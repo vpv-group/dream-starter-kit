@@ -21,8 +21,23 @@ export const CommunitySpaces: CollectionConfig = {
     ...childOf("space-groups"),
     defaultColumns: ["name", "spaceGroup", "accessLevel", "order"],
     // A child of Space Groups (no sidebar link of its own): spaces are
-    // managed from their group's page (the `spaces` join there), and Space
-    // Groups stays the active link while a space is open.
+    // managed from their group's page (the `spaces` join there) or the
+    // Spaces tab, and Space Groups stays the active link while one is open.
+    description: "Every space, across all groups.",
+    components: {
+      Description: {
+        path: "~/payload/components/family/FamilyTabs#FamilyListDescription",
+        clientProps: { family: "spaces" },
+      },
+      edit: {
+        beforeDocumentControls: [
+          {
+            path: "~/payload/components/family/ParentBreadcrumb#ParentBreadcrumb",
+            clientProps: { field: "spaceGroup", parent: "space-groups" },
+          },
+        ],
+      },
+    },
   },
   defaultPopulate: { name: true, slug: true, accessLevel: true },
   access: {

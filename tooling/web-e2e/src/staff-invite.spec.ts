@@ -36,7 +36,9 @@ test("inviting a staff user from /admin → accept invite → /admin", async ({
   await page.goto("/admin/collections/users/create");
   // Target Payload's stable field ids — the users form now carries the full
   // member profile (Display Name / First Name / …), so label text is ambiguous.
-  await page.locator("#field-email").fill(email);
+  // The invite's email sits above the tabs on the create page (it's on the
+  // Contact tab once the user exists).
+  await page.locator("#field-inviteEmail").fill(email);
   await page.locator("#field-name").fill("Invited Editor");
   // The role decides staff access (a Member-only invite is an app user), so
   // pick Editor in the Roles multi-select before saving.

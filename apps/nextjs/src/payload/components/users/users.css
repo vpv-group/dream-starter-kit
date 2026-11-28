@@ -1,0 +1,58 @@
+/*
+ * Users edit view: the Change Password button and modal, and the invite
+ * email on the create page. Payload's variables, sizes and breakpoints.
+ */
+@layer payload-default {
+  .kit-change-password .confirmation-modal__content {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.75);
+  }
+  .kit-change-password .confirmation-modal__content > h1,
+  .kit-change-password .confirmation-modal__content > p {
+    margin: 0;
+  }
+  .kit-change-password .field-type {
+    margin: 0;
+  }
+  .kit-change-password .field-type input {
+    width: 100%;
+  }
+  .kit-change-password__hint {
+    color: var(--theme-elevation-500);
+  }
+  .kit-change-password__error {
+    color: var(--theme-error-500);
+  }
+  .kit-change-password__link {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .kit-change-password__link:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  /* Phones: the action lives in the document's ⋯ menu instead. */
+  .kit-change-password__menu-item {
+    display: none;
+  }
+  @media (max-width: 768px) {
+    .kit-change-password__button {
+      display: none;
+    }
+    .kit-change-password__menu-item {
+      display: flex;
+    }
+  }
+
+  .kit-invite-email {
+    margin-bottom: var(--base);
+  }
+}

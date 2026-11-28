@@ -74,6 +74,11 @@ export interface NavModelInput {
   badges: { path: string; count: number; tone?: NavTone }[];
   /** Admins get the modules' settings links. */
   isAdmin: boolean;
+  /**
+   * Custom-view paths that belong to a link, by its collection or global
+   * slug (`NAV_EXTRA_PATHS`): the link stays active on them.
+   */
+  extraPaths?: Record<string, string[]>;
 }
 
 const TONE_RANK: Record<NavTone, number> = { default: 0, warning: 1, error: 2 };
@@ -191,7 +196,11 @@ export function buildNavModel(input: NavModelInput): NavGroup[] {
           : `nav-${entity.slug}`,
       label: entity.label,
       path,
-      match: [path, ...(childPaths.get(entity.slug) ?? [])],
+      match: [
+        path,
+        ...(childPaths.get(entity.slug) ?? []),
+        ...(input.extraPaths?.[entity.slug] ?? []),
+      ],
       order: navOrder ?? 100,
     });
   }

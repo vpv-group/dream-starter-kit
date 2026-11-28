@@ -266,4 +266,16 @@ describe("formatBadgeCount", () => {
     expect(formatBadgeCount(99)).toBe("99");
     expect(formatBadgeCount(100)).toBe("99+");
   });
+
+  it("keeps a link active on the custom views that belong to it", () => {
+    const groups = buildNavModel(
+      input({ extraPaths: { posts: ["/posts-calendar"] } }),
+    );
+    const posts = groups
+      .flatMap((g) => g.items)
+      .find((i) => i.id === "nav-posts");
+    if (!posts) throw new Error("Posts link missing");
+    expect(isNavItemActive(posts, "/posts-calendar")).toBe(true);
+    expect(isNavItemActive(posts, "/updates")).toBe(false);
+  });
 });

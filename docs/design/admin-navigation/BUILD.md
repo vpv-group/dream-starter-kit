@@ -26,7 +26,7 @@ The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
 | 0   | Adopt the plan                    | —                  | Done   |
 | 1   | One theme for `/admin`            | W25, dark frames   | Done   |
 | 2   | Sidebar and sections              | W1, W2, W5, M1     | Done   |
-| 3   | Families, tabs and the Users page | W11–W16, M3–M5, T1 | To do  |
+| 3   | Families, tabs and the Users page | W11–W16, M3–M5, T1 | Done   |
 | 4   | Home and alerts                   | W6–W10, M2, T2     | To do  |
 | 5   | Settings hub and module pages     | W20–W24            | To do  |
 | 6   | Saved views and Group By          | W11, W27           | To do  |
@@ -96,6 +96,32 @@ Prove first: regrouping fields into tabs makes no schema diff; a tab hidden by
   billing module), Enrollments, Private Feeds; a tidy side panel.
 - Change Password button and modal; Send Reset Email Instead.
 
+Result: proven on real pages, and `pnpm cms:migrate:create` reports no schema
+change (fields only moved between unnamed tabs and the side panel; the new
+tabs hold joins).
+
+- **Users**: Profile · Contact · Preferences · Tags · Enrollments · Private
+  Feeds, then module tabs (billing's Subscriptions, through a collection tab
+  with `target: "core"`). Side panel: Avatar, Roles, Account Status, Last
+  Active and a closed Technical group. The Stripe Customer ID stays a core
+  field (Technical) in this run: moving a stored column into a module is a
+  data change.
+- **Create New** asks for the invite's email above the tabs, because the
+  email now lives on the Contact tab and an invite needs nothing else.
+- **Change Password**: a Payload `Modal` from `beforeDocumentControls`; in the
+  ⋯ menu below 768 px. "Send Reset Email Instead" confirms inside the same
+  modal, then emails a one-time `token_hash` link
+  (`/api/cms/user-password-reset`).
+- **Series**: tabs by kind with `admin.condition`; the SEO plugin's fields are
+  placed by hand so they get a tab.
+- **Family tabs** in the list's description slot, with Payload's own tab
+  classes; **parent breadcrumbs** on lessons, spaces, enrollments and private
+  feeds.
+- **Navigation → iOS & Android App** is a custom view at
+  `/admin/navigation/app`, not the global's own route: the editor saves
+  drafts and publishes by itself, and Payload's document controls on a global
+  page would be a second, competing set of Save buttons.
+
 ### Phase 4 — Home and alerts
 
 Prove first: a dashboard widget from a module package renders after
@@ -145,4 +171,8 @@ Where the build knowingly differs from the wireframes.
 | Module tabs differ between W21 and W22                                              | One style (family tabs) on both                                   | Consistency                                                       |
 | Counts in tab labels ("Lessons (12)", "Enrollments (3)")                            | Plain tab labels; the count shows in the table heading in the tab | Payload tab labels are static                                     |
 | Count pills unchanged for editors and on a fresh install (W05, W07)                 | Pills show real counts for what that user can see                 | The drawings reuse sample data                                    |
+| Subscriptions before Enrollments in the Users tabs (W12)                            | Module tabs come after the page's own tabs                        | One rule for every module tab                                     |
+| Lessons drag to reorder (W15)                                                       | Sorted by each lesson's Order number                              | A join's `orderable` adds a column: a data change, not this run   |
+| Workspaces tab, Activity tab, Resend Invite on Users (W12)                          | Appear when those features are built                              | Out of this run                                                   |
+| Series side panel: Status, Publish Date, Author (W15)                               | Payload's own status bar; no Author field exists                  | No new fields in this run                                         |
 | Checkboxes and links in the draft accent (W25)                                      | Payload's style                                                   | Only buttons and the nav marker take the brand color (PLAN §13.2) |

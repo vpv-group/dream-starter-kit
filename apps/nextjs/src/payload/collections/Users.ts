@@ -41,12 +41,12 @@ import { validateCustomFields } from "../hooks/validate-custom-fields";
  *
  * Edits to the login email, display name, phone and job title write through to
  * Supabase (hooks/sync-user-to-supabase.ts); admins set passwords from the
- * sidebar "Password" panel (never stored here). See docs/AUTH.md → Account
- * settings.
+ * Change Password button (a modal; never stored here). See docs/AUTH.md →
+ * Account settings.
  *
  * Creating a user here (new email) emails them a Supabase invite; the chosen
- * roles decide whether they get staff access (invite-user.ts). The "User tags"
- * UI manages the Supabase `public.user_tags` segmentation (incl. the auto
+ * roles decide whether they get staff access (invite-user.ts). The Tags tab's
+ * "User tags" panel manages the Supabase `public.user_tags` segmentation (incl. the auto
  * plan-name tag from the Stripe webhook) — distinct from the CMS `tags`
  * relationship fields used for member interests. See payload/hooks/invite-user.ts.
  *
@@ -69,13 +69,30 @@ export const Users: CollectionConfig = {
   admin: {
     useAsTitle: "displayName",
     ...inSection("people", 10),
-    defaultColumns: ["displayName", "email", "roles", "memberStatus"],
+    defaultColumns: [
+      "displayName",
+      "email",
+      "roles",
+      "memberStatus",
+      "lastActiveAt",
+    ],
     listSearchableFields: ["email", "displayName", "username"],
     description:
       "Every app user: members and staff. Adding a user with a new email " +
       "sends them an invite. Roles decide staff access: Admin, Editor and " +
-      "Author can sign in to /admin; Member is an app user only. Open a " +
-      "user to manage their user tags (including the plan-name tag).",
+      "Author can sign in to /admin; Member is an app user only.",
+    components: {
+      edit: {
+        // Admins: Change Password opens a modal (never stored in the CMS).
+        // Below 768 px the same action is in the ⋯ menu.
+        beforeDocumentControls: [
+          "~/payload/components/users/ChangePassword#ChangePasswordButton",
+        ],
+        editMenuItems: [
+          "~/payload/components/users/ChangePassword#ChangePasswordMenuItem",
+        ],
+      },
+    },
   },
   hooks: {
     beforeChange: [inviteUserOnCreate, syncUserToSupabase],
@@ -89,54 +106,23 @@ export const Users: CollectionConfig = {
     delete: isAdmin,
   },
   fields: [
-    // With the local strategy disabled Payload drops its built-in email field, so
-    // we define our own — populated from the Supabase profile by the SSO bridge.
-    // Supabase Auth owns it: an admin edit writes through (hooks/sync-user-to-
-    // supabase.ts) and a member's confirmed change on /profile flows back via
-    // the signup mirror (lib/cms/mirror-user.ts). Admin-only, so editors can't
-    // change their own login email here (they use /profile, with confirmation).
     {
-      name: "email",
-      type: "email",
-      index: true,
-      access: { update: adminFieldAccess },
+      // Create New: the invite's email, above the tabs (it lives on the
+      // Contact tab once the user exists). Edits the same `email` value.
+      name: "inviteEmail",
+      type: "ui",
       admin: {
-        description:
-          "Login email. Changing it updates the Supabase account immediately " +
-          "(no confirmation email) — members change their own on /profile.",
-      },
-    },
-    { name: "name", label: "Account Name", type: "text" },
-    {
-      name: "displayName",
-      type: "text",
-      admin: {
-        description: "Public display name. Falls back to the account name.",
-      },
-      hooks: {
-        beforeValidate: [
-          ({ value, data, originalDoc }) => {
-            if (typeof value === "string" && value.trim()) return value;
-            const source = (data ?? originalDoc ?? {}) as {
-              name?: string | null;
-              email?: string | null;
-            };
-            return source.name ?? source.email?.split("@")[0] ?? undefined;
-          },
-        ],
+        condition: (data) => !data.id,
+        components: {
+          Field: "~/payload/components/users/InviteEmailField#InviteEmailField",
+        },
       },
     },
     {
-      name: "supabaseUserId",
-      label: "Supabase User ID",
-      type: "text",
-      unique: true,
-      index: true,
-      admin: {
-        readOnly: true,
-        description:
-          "Linked Supabase auth user ID (managed by the SSO bridge).",
-      },
+      name: "avatar",
+      type: "upload",
+      relationTo: "media",
+      admin: { position: "sidebar" },
     },
     {
       // No `saveToJWT`: it is inert under the SSO strategy — Payload never
@@ -176,11 +162,74 @@ export const Users: CollectionConfig = {
       admin: { position: "sidebar" },
     },
     {
+      name: "lastActiveAt",
+      label: "Last Active",
+      type: "date",
+      admin: {
+        position: "sidebar",
+        readOnly: true,
+        date: { pickerAppearance: "dayAndTime" },
+        description: "Updated when they open the app.",
+      },
+    },
+    {
+      // Read-only ids, for support. Closed by default.
+      type: "collapsible",
+      label: "Technical",
+      admin: { position: "sidebar", initCollapsed: true },
+      fields: [
+        {
+          name: "supabaseUserId",
+          label: "Supabase User ID",
+          type: "text",
+          unique: true,
+          index: true,
+          admin: {
+            readOnly: true,
+            description:
+              "Linked Supabase auth user ID (managed by the SSO bridge).",
+          },
+        },
+        {
+          name: "stripeCustomerID",
+          label: "Stripe Customer ID",
+          type: "text",
+          // Looked up by the Stripe webhook.
+          index: true,
+          access: { read: staffFieldAccess },
+          admin: { readOnly: true },
+        },
+      ],
+    },
+    {
       type: "tabs",
       tabs: [
         {
           label: "Profile",
           fields: [
+            {
+              name: "displayName",
+              type: "text",
+              admin: {
+                description:
+                  "Public display name. Falls back to the account name.",
+              },
+              hooks: {
+                beforeValidate: [
+                  ({ value, data, originalDoc }) => {
+                    if (typeof value === "string" && value.trim()) return value;
+                    const source = (data ?? originalDoc ?? {}) as {
+                      name?: string | null;
+                      email?: string | null;
+                    };
+                    return (
+                      source.name ?? source.email?.split("@")[0] ?? undefined
+                    );
+                  },
+                ],
+              },
+            },
+            { name: "name", label: "Account Name", type: "text" },
             {
               name: "username",
               type: "text",
@@ -196,7 +245,6 @@ export const Users: CollectionConfig = {
               ],
             },
             { name: "pronouns", type: "text" },
-            { name: "avatar", type: "upload", relationTo: "media" },
             {
               name: "coverImage",
               type: "upload",
@@ -263,18 +311,6 @@ export const Users: CollectionConfig = {
               admin: { description: "How they found the app (optional)." },
             },
             {
-              name: "tags",
-              type: "relationship",
-              relationTo: "tags",
-              hasMany: true,
-              access: { update: staffFieldAccess },
-              admin: {
-                description:
-                  "Admin segmentation via CMS tags — distinct from the " +
-                  "Supabase plan-name user tags in the User Tags panel below.",
-              },
-            },
-            {
               name: "customFields",
               type: "json",
               validate: validateCustomFields,
@@ -289,6 +325,23 @@ export const Users: CollectionConfig = {
         {
           label: "Contact",
           fields: [
+            // With the local strategy disabled Payload drops its built-in email field, so
+            // we define our own — populated from the Supabase profile by the SSO bridge.
+            // Supabase Auth owns it: an admin edit writes through (hooks/sync-user-to-
+            // supabase.ts) and a member's confirmed change on /profile flows back via
+            // the signup mirror (lib/cms/mirror-user.ts). Admin-only, so editors can't
+            // change their own login email here (they use /profile, with confirmation).
+            {
+              name: "email",
+              type: "email",
+              index: true,
+              access: { update: adminFieldAccess },
+              admin: {
+                description:
+                  "Login email. Changing it updates the Supabase account immediately " +
+                  "(no confirmation email) — members change their own on /profile.",
+              },
+            },
             {
               name: "phone",
               type: "text",
@@ -406,69 +459,68 @@ export const Users: CollectionConfig = {
               type: "checkbox",
               defaultValue: false,
             },
+          ],
+        },
+        {
+          label: "Tags",
+          fields: [
             {
-              name: "lastActiveAt",
-              label: "Last Active",
-              type: "date",
+              name: "tags",
+              type: "relationship",
+              relationTo: "tags",
+              hasMany: true,
+              access: { update: staffFieldAccess },
               admin: {
-                readOnly: true,
-                description: "Updated on app launch.",
+                description:
+                  "Tags you add to sort members into groups. The plan and " +
+                  "billing tags below are kept up to date for you.",
+              },
+            },
+            {
+              name: "tagsManager",
+              type: "ui",
+              admin: {
+                components: {
+                  Field: "~/payload/components/UserTagsManager#UserTagsManager",
+                },
               },
             },
           ],
         },
         {
-          label: "Billing",
+          label: "Enrollments",
           fields: [
             {
-              name: "stripeCustomerID",
-              label: "Stripe Customer ID",
-              type: "text",
-              // Looked up by the Stripe webhook.
-              index: true,
-              access: { read: staffFieldAccess },
-              admin: { readOnly: true },
+              name: "enrollments",
+              type: "join",
+              collection: "enrollments",
+              on: "user",
+              defaultSort: "-enrolledAt",
+              admin: {
+                defaultColumns: ["course", "status", "enrolledAt"],
+              },
             },
           ],
         },
+        {
+          label: "Private Feeds",
+          description:
+            "Private podcast feed links for this member. Revoke one to cut off access.",
+          fields: [
+            {
+              name: "privateFeeds",
+              type: "join",
+              collection: "feed-tokens",
+              on: "user",
+              admin: {
+                defaultColumns: ["show", "revoked", "lastAccessedAt"],
+              },
+            },
+          ],
+        },
+        // Modules add their tabs after these (billing: Subscriptions), through
+        // the collection-tabs seam: payload.config.ts → modCoreCollectionTabs.
       ],
-    },
-    {
-      // Billing (system module) coupling — delete this join if you remove
-      // the billing module.
-      name: "subscriptions",
-      type: "join",
-      collection: "mod-billing-subscriptions",
-      on: "user",
-    },
-    {
-      name: "enrollments",
-      type: "join",
-      collection: "enrollments",
-      on: "user",
-    },
-    {
-      name: "tagsManager",
-      type: "ui",
-      admin: {
-        components: {
-          Field: "~/payload/components/UserTagsManager#UserTagsManager",
-        },
-      },
-    },
-    {
-      // Set the member's Supabase password (admin only) — the value goes
-      // straight to /api/cms/user-password and is never stored in the CMS.
-      name: "passwordManager",
-      type: "ui",
-      admin: {
-        position: "sidebar",
-        condition: (_data, _sibling, { user }) =>
-          Boolean(user?.roles.includes("admin")),
-        components: {
-          Field: "~/payload/components/UserPasswordField#UserPasswordField",
-        },
-      },
     },
   ],
 };

@@ -34,8 +34,8 @@ import { NATIVE_HOME_HREF } from "@acme/app";
 import { resolveNavIcon } from "~/components/nav-icons";
 
 /**
- * Below the Navigation table (collection `afterList`): the "iOS and
- * Android App" section. Staff drag the native menu rows into order, pick a
+ * Navigation → iOS & Android App (/admin/navigation/app, AppNavigationView):
+ * the native tab bar editor. Staff drag the native menu rows into order, pick a
  * 3- or 4-tab bar, and hide rows on native (deep link only). The first N
  * visible rows are the tab bar; every visible row is listed on the app's
  * More (Android) / Search (iOS) screen, so the rest are reachable there. Saved to the versioned
@@ -259,10 +259,9 @@ export function NativeNavigationEditor() {
   };
 
   return (
-    <div className="gutter gutter--left gutter--right">
+    <div>
       <section className="kit-nav-section kit-nav-native">
         <header>
-          <h2 className="kit-nav-section__title">iOS and Android App</h2>
           <p className="kit-nav-section__hint">
             The native app&apos;s bottom tab bar. Drag to reorder: the first{" "}
             {tabCount} visible items are tabs. Every visible item is listed

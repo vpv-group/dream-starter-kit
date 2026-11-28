@@ -686,6 +686,37 @@ admin: {
   `apps/nextjs/src/mod/registry.admin-server.generated.ts` and banned from
   the Expo bundle by lint.
 
+### Adding a tab to one of the kit's pages
+
+A module can add a tab to a kit collection's edit page without the kit
+importing it: export `collectionTabs` from `./payload` (manifest
+`cms.hasCollectionTabs: true`) with `target: "core"`.
+
+```ts
+// modules/billing/src/payload/collection-tabs.ts
+export const collectionTabs = [
+  defineAdapterCollectionTab({
+    slug: "billing",
+    target: "core", // one of the kit's own collections
+    collection: "users",
+    label: "Subscriptions",
+    fields: [
+      { name: "subscriptions", type: "join", collection: "mod-billing-subscriptions", on: "user" },
+    ],
+  }),
+];
+```
+
+The generated registry exports these as `modCoreCollectionTabs`, and
+`payload.config.ts` merges them into the kit's collections
+(`composeCollectionTabs`). The tab is unnamed, so its fields sit at the
+document root, and it comes after the collection's own tabs. The target must
+have a top-level `tabs` field (Users does); a tab for a collection that
+isn't there stops the app at boot. Prefer a **join** (nothing is stored on
+the kit's collection); a stored field means a Payload migration when the
+module is added or removed. Adapters use the same helper with their target
+module's slug (the Stripe ids on billing's Plans).
+
 ### Connect GitHub (once)
 
 Updates and installs happen as **pull requests on your repository**, opened by

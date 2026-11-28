@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { inSection } from "@acme/mod-kit";
+import { childOf, inSection } from "@acme/mod-kit";
 
 import { anyone, isStaff } from "../access";
 import { slugField } from "../fields/slug";
@@ -46,8 +46,17 @@ export const TagGroups: CollectionConfig = {
   slug: "tag-groups",
   admin: {
     useAsTitle: "title",
-    ...inSection("content", 910),
+    // The second tab of the Categories family: no sidebar link of its own.
+    ...childOf("categories"),
     defaultColumns: ["title", "slug", "displayOrder"],
+    description:
+      "Sets of tags, such as Topic or Format. Open a group to manage its tags.",
+    components: {
+      Description: {
+        path: "~/payload/components/family/FamilyTabs#FamilyListDescription",
+        clientProps: { family: "taxonomy" },
+      },
+    },
   },
   defaultPopulate: { title: true, slug: true },
   access: {

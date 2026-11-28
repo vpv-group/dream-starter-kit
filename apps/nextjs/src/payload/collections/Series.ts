@@ -1,4 +1,11 @@
 import type { CollectionConfig } from "payload";
+import {
+  MetaDescriptionField,
+  MetaImageField,
+  MetaTitleField,
+  OverviewField,
+  PreviewField,
+} from "@payloadcms/plugin-seo/fields";
 
 import { inSection } from "@acme/mod-kit";
 
@@ -66,13 +73,240 @@ export const Series: CollectionConfig = {
     ],
   },
   fields: [
-    { name: "title", type: "text", required: true },
+    {
+      type: "tabs",
+      tabs: [
+        {
+          label: "Overview",
+          fields: [
+            { name: "title", type: "text", required: true },
+            { name: "description", type: "richText" },
+            {
+              name: "parentSeries",
+              type: "relationship",
+              relationTo: "series",
+              admin: { description: "Seasons under a parent series." },
+            },
+            {
+              // Podcast show (channel) metadata → the RSS <channel> + itunes:/podcast:
+              // namespaces. Episode-level fields live on `audio`.
+              name: "podcast",
+              type: "group",
+              admin: { condition: (data) => data.kind === "podcast" },
+              fields: [
+                { name: "itunesAuthor", type: "text" },
+                {
+                  name: "owner",
+                  type: "group",
+                  fields: [
+                    { name: "name", type: "text" },
+                    { name: "email", type: "email" },
+                  ],
+                },
+                { name: "summary", type: "textarea" },
+                {
+                  name: "artwork",
+                  type: "upload",
+                  relationTo: "media",
+                  admin: { description: "Square show art, ≥1400×1400." },
+                },
+                {
+                  name: "category",
+                  type: "select",
+                  options: APPLE_PODCAST_CATEGORIES,
+                },
+                {
+                  name: "subcategory",
+                  type: "select",
+                  options: APPLE_PODCAST_CATEGORIES,
+                },
+                { name: "explicit", type: "checkbox", defaultValue: false },
+                {
+                  name: "type",
+                  type: "select",
+                  defaultValue: "episodic",
+                  options: [
+                    { label: "Episodic", value: "episodic" },
+                    { label: "Serial", value: "serial" },
+                  ],
+                },
+                { name: "language", type: "text", defaultValue: "en" },
+                { name: "copyright", type: "text" },
+                {
+                  name: "link",
+                  type: "text",
+                  admin: { description: "Show website URL." },
+                },
+                {
+                  name: "podcastGuid",
+                  type: "text",
+                  admin: { description: "Stable UUID for podcast:guid." },
+                },
+                { name: "locked", type: "checkbox", defaultValue: false },
+                {
+                  name: "lockedOwner",
+                  type: "email",
+                  admin: { condition: (_, s) => Boolean(s.locked) },
+                },
+                {
+                  name: "funding",
+                  type: "array",
+                  fields: [
+                    { name: "url", type: "text", required: true },
+                    { name: "label", type: "text" },
+                  ],
+                },
+                { name: "complete", type: "checkbox", defaultValue: false },
+                { name: "newFeedUrl", label: "New Feed URL", type: "text" },
+                {
+                  name: "isPrivate",
+                  type: "checkbox",
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      "Members-only feed (forces itunes:block; served via feed-tokens).",
+                  },
+                },
+              ],
+            },
+            {
+              // Course/drip settings (kind: course). Lessons point back via
+              // lessons.course; enrollment anchors relative drip.
+              name: "course",
+              type: "group",
+              admin: { condition: (data) => data.kind === "course" },
+              fields: [
+                {
+                  name: "instructors",
+                  type: "relationship",
+                  relationTo: "users",
+                  hasMany: true,
+                },
+                { name: "summary", type: "textarea" },
+                { name: "dripEnabled", type: "checkbox", defaultValue: false },
+                {
+                  name: "dripAnchor",
+                  type: "select",
+                  defaultValue: "enrollment",
+                  options: [
+                    { label: "Enrollment (relative)", value: "enrollment" },
+                    { label: "Fixed date (absolute)", value: "fixed_date" },
+                  ],
+                },
+                {
+                  name: "certificateOnComplete",
+                  type: "checkbox",
+                  defaultValue: false,
+                },
+                { name: "estimatedHours", type: "number", min: 0 },
+              ],
+            },
+          ],
+        },
+        {
+          // Children by kind: a course has lessons, a podcast show or album
+          // has audio episodes, a series, season or playlist has videos (a
+          // plain series may hold both). A tab that can't apply is hidden.
+          label: "Lessons",
+          admin: { condition: (data) => data.kind === "course" },
+          fields: [
+            {
+              name: "lessons",
+              type: "join",
+              collection: "lessons",
+              on: "course",
+              defaultSort: "order",
+              admin: {
+                defaultColumns: ["title", "module", "order", "_status"],
+              },
+            },
+          ],
+        },
+        {
+          label: "Episodes",
+          admin: {
+            condition: (data) =>
+              ["podcast", "album", "series"].includes(data.kind as string),
+          },
+          fields: [
+            {
+              name: "audioEpisodes",
+              type: "join",
+              collection: "audio",
+              on: "series",
+            },
+          ],
+        },
+        {
+          label: "Videos",
+          admin: {
+            condition: (data) =>
+              ["series", "season", "playlist"].includes(data.kind as string),
+          },
+          fields: [
+            {
+              name: "videoEpisodes",
+              type: "join",
+              collection: "videos",
+              on: "series",
+            },
+          ],
+        },
+        {
+          label: "Access",
+          fields: [
+            {
+              name: "requiredPlans",
+              type: "relationship",
+              relationTo: "mod-billing-plans",
+              hasMany: true,
+              admin: {
+                description:
+                  "Plans that unlock this show or course, when Access Level is Premium.",
+              },
+            },
+          ],
+        },
+        {
+          label: "Media",
+          fields: [
+            { name: "coverArt", type: "upload", relationTo: "media" },
+            { name: "featuredImage", type: "upload", relationTo: "media" },
+            ...generatedImageFields(seriesImages),
+          ],
+        },
+        {
+          // The SEO plugin's fields, placed by hand so they get a tab here
+          // (the plugin's own `tabbedUI` would move every listed collection's
+          // side-panel fields into a tab). Same `meta` group as before.
+          name: "meta",
+          label: "SEO",
+          fields: [
+            OverviewField({
+              titlePath: "meta.title",
+              descriptionPath: "meta.description",
+              imagePath: "meta.image",
+            }),
+            MetaTitleField({}),
+            MetaDescriptionField({}),
+            MetaImageField({ relationTo: "media" }),
+            PreviewField({
+              titlePath: "meta.title",
+              descriptionPath: "meta.description",
+            }),
+          ],
+        },
+      ],
+    },
+    // Side panel: what kind of series it is, where it's filed, how it's listed.
     slugField(),
+    accessLevelField(),
     {
       name: "kind",
       type: "select",
       required: true,
       defaultValue: "series",
+      admin: { position: "sidebar" },
       options: [
         { label: "Series", value: "series" },
         { label: "Season", value: "season" },
@@ -82,32 +316,19 @@ export const Series: CollectionConfig = {
         { label: "Course", value: "course" },
       ],
     },
-    { name: "description", type: "richText" },
-    { name: "coverArt", type: "upload", relationTo: "media" },
-    { name: "featuredImage", type: "upload", relationTo: "media" },
-    {
-      name: "parentSeries",
-      type: "relationship",
-      relationTo: "series",
-      admin: { description: "Seasons under a parent series." },
-    },
     {
       name: "categories",
       type: "relationship",
       relationTo: "categories",
       hasMany: true,
+      admin: { position: "sidebar" },
     },
-    { name: "tags", type: "relationship", relationTo: "tags", hasMany: true },
-    accessLevelField(),
     {
-      name: "requiredPlans",
+      name: "tags",
       type: "relationship",
-      relationTo: "mod-billing-plans",
+      relationTo: "tags",
       hasMany: true,
-      admin: {
-        position: "sidebar",
-        description: "Plans that unlock this show/course (premium gating).",
-      },
+      admin: { position: "sidebar" },
     },
     { name: "displayOrder", type: "number", admin: { position: "sidebar" } },
     {
@@ -116,138 +337,5 @@ export const Series: CollectionConfig = {
       defaultValue: false,
       admin: { position: "sidebar" },
     },
-    {
-      // Podcast show (channel) metadata → the RSS <channel> + itunes:/podcast:
-      // namespaces. Episode-level fields live on `audio`.
-      name: "podcast",
-      type: "group",
-      admin: { condition: (data) => data.kind === "podcast" },
-      fields: [
-        { name: "itunesAuthor", type: "text" },
-        {
-          name: "owner",
-          type: "group",
-          fields: [
-            { name: "name", type: "text" },
-            { name: "email", type: "email" },
-          ],
-        },
-        { name: "summary", type: "textarea" },
-        {
-          name: "artwork",
-          type: "upload",
-          relationTo: "media",
-          admin: { description: "Square show art, ≥1400×1400." },
-        },
-        {
-          name: "category",
-          type: "select",
-          options: APPLE_PODCAST_CATEGORIES,
-        },
-        {
-          name: "subcategory",
-          type: "select",
-          options: APPLE_PODCAST_CATEGORIES,
-        },
-        { name: "explicit", type: "checkbox", defaultValue: false },
-        {
-          name: "type",
-          type: "select",
-          defaultValue: "episodic",
-          options: [
-            { label: "Episodic", value: "episodic" },
-            { label: "Serial", value: "serial" },
-          ],
-        },
-        { name: "language", type: "text", defaultValue: "en" },
-        { name: "copyright", type: "text" },
-        {
-          name: "link",
-          type: "text",
-          admin: { description: "Show website URL." },
-        },
-        {
-          name: "podcastGuid",
-          type: "text",
-          admin: { description: "Stable UUID for podcast:guid." },
-        },
-        { name: "locked", type: "checkbox", defaultValue: false },
-        {
-          name: "lockedOwner",
-          type: "email",
-          admin: { condition: (_, s) => Boolean(s.locked) },
-        },
-        {
-          name: "funding",
-          type: "array",
-          fields: [
-            { name: "url", type: "text", required: true },
-            { name: "label", type: "text" },
-          ],
-        },
-        { name: "complete", type: "checkbox", defaultValue: false },
-        { name: "newFeedUrl", label: "New Feed URL", type: "text" },
-        {
-          name: "isPrivate",
-          type: "checkbox",
-          defaultValue: false,
-          admin: {
-            description:
-              "Members-only feed (forces itunes:block; served via feed-tokens).",
-          },
-        },
-      ],
-    },
-    {
-      // Course/drip settings (kind: course). Lessons point back via
-      // lessons.course; enrollment anchors relative drip.
-      name: "course",
-      type: "group",
-      admin: { condition: (data) => data.kind === "course" },
-      fields: [
-        {
-          name: "instructors",
-          type: "relationship",
-          relationTo: "users",
-          hasMany: true,
-        },
-        { name: "summary", type: "textarea" },
-        { name: "dripEnabled", type: "checkbox", defaultValue: false },
-        {
-          name: "dripAnchor",
-          type: "select",
-          defaultValue: "enrollment",
-          options: [
-            { label: "Enrollment (relative)", value: "enrollment" },
-            { label: "Fixed date (absolute)", value: "fixed_date" },
-          ],
-        },
-        {
-          name: "certificateOnComplete",
-          type: "checkbox",
-          defaultValue: false,
-        },
-        { name: "estimatedHours", type: "number", min: 0 },
-      ],
-    },
-    {
-      name: "videoEpisodes",
-      type: "join",
-      collection: "videos",
-      on: "series",
-    },
-    {
-      name: "audioEpisodes",
-      type: "join",
-      collection: "audio",
-      on: "series",
-    },
-    {
-      name: "lessons",
-      type: "join",
-      collection: "lessons",
-      on: "course",
-    },
-    ...generatedImageFields(seriesImages),
   ],
 };

@@ -94,14 +94,15 @@ export const NavItems: CollectionConfig = {
     defaultColumns: ["label", "parent", "href", "platforms", "enabled"],
     description:
       "The app menus. New modules add their entries here automatically on install.",
-    // The table is the web app menu; native-only rows are managed in the
-    // "iOS and Android App" section below it.
+    // The table is the web app menu; native-only rows are managed on the
+    // family's second tab, iOS & Android App (/admin/navigation/app).
     baseFilter: () => ({ platforms: { in: ["web"] } }),
     components: {
+      Description: {
+        path: "~/payload/components/family/FamilyTabs#FamilyListDescription",
+        clientProps: { family: "navigation" },
+      },
       beforeListTable: [`${COMPONENTS}/WebAppHeader#WebAppHeader`],
-      afterList: [
-        `${COMPONENTS}/NativeNavigationEditor#NativeNavigationEditor`,
-      ],
     },
   },
   access: {

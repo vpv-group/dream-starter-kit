@@ -5,8 +5,8 @@
 import type { CollectionConfig, Config, GlobalConfig } from "payload";
 
 import type { AdminSection } from "@acme/mod-kit";
-import type { ModuleSettings, ModSeedStep } from "@acme/mod-kit/payload";
-import { composeCollectionTabs, composeSettingsTabs, placeModuleCollections } from "@acme/mod-kit/payload";
+import type { AdapterCollectionTab, ModuleSettings, ModSeedStep } from "@acme/mod-kit/payload";
+import { composeCollectionTabs, composeSettingsTabs, coreCollectionTabs, moduleCollectionTabs, placeModuleCollections } from "@acme/mod-kit/payload";
 import { registerModAdapters } from "@acme/mod-kit/server";
 
 import { isModuleDisabledCached } from "../lib/mod/disabled-cache";
@@ -32,13 +32,22 @@ const chatSettings = composeSettingsTabs(payload_chat.settings, [
   payload_chat_adapter_slack.settings,
 ]);
 
+const collectionTabs: AdapterCollectionTab[] = [
+  ...payload_billing.collectionTabs,
+  ...payload_billing_adapter_stripe.collectionTabs,
+];
+
 export const modCollections: CollectionConfig[] = composeCollectionTabs([
   ...placeModuleCollections({ slug: "billing", name: "Billing", section: "commerce" }, payload_billing.collections, isModuleDisabledCached),
   ...placeModuleCollections({ slug: "chat", name: "AI Chat", section: "module" }, payload_chat.collections, isModuleDisabledCached),
   ...placeModuleCollections({ slug: "docs", name: "Docs", section: "content" }, payload_docs.collections, isModuleDisabledCached),
-], [
-  ...payload_billing_adapter_stripe.collectionTabs,
-]);
+], moduleCollectionTabs(collectionTabs));
+
+/**
+ * Tabs modules add to the kit's own collections (`target: "core"`), e.g.
+ * billing's Subscriptions tab on Users. payload.config.ts merges them in.
+ */
+export const modCoreCollectionTabs: AdapterCollectionTab[] = coreCollectionTabs(collectionTabs);
 
 export const modGlobals: GlobalConfig[] = [
   billingSettings.global,

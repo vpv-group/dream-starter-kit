@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { inSection } from "@acme/mod-kit";
+import { childOf } from "@acme/mod-kit";
 
 import { ownsOrStaff } from "../access";
 import { assignOwner } from "../hooks/assign-owner";
@@ -16,10 +16,21 @@ export const FeedTokens: CollectionConfig = {
   labels: { singular: "Private Feed", plural: "Private Feeds" },
   admin: {
     useAsTitle: "token",
-    ...inSection("people", 30),
+    // Managed from the member's page (Users → Private Feeds tab).
+    ...childOf("users"),
     defaultColumns: ["user", "show", "revoked", "lastAccessedAt"],
     description:
       "Private podcast feed links, one per member and show. Revoke one to cut off access.",
+    components: {
+      edit: {
+        beforeDocumentControls: [
+          {
+            path: "~/payload/components/family/ParentBreadcrumb#ParentBreadcrumb",
+            clientProps: { field: "user", parent: "users" },
+          },
+        ],
+      },
+    },
   },
   access: {
     read: ownsOrStaff(),

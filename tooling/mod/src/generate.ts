@@ -451,10 +451,12 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
     rows.length === 0 ? "{}" : `{\n${rows.join("\n")}\n}`;
 
   const composeNames = [
-    ...(collectionTabs.length > 0 ? ["composeCollectionTabs"] : []),
+    ...(collectionTabs.length > 0
+      ? ["composeCollectionTabs", "coreCollectionTabs", "moduleCollectionTabs"]
+      : []),
     ...(settingsConsts.length > 0 ? ["composeSettingsTabs"] : []),
     ...(collections.length > 0 ? ["placeModuleCollections"] : []),
-  ];
+  ].sort((a, b) => a.localeCompare(b));
   const composeImport =
     composeNames.length > 0
       ? `import { ${composeNames.join(", ")} } from "@acme/mod-kit/payload";\n`
@@ -471,23 +473,37 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
     const m = e.manifest;
     return `  { slug: ${quote(m.slug)}, name: ${quote(m.name)}, section: ${quote(m.admin.section)}, ownsSection: ${m.admin.ownsSection}, hasSettings: ${m.cms.hasSettings} },`;
   });
+  // Tabs modules add to other collections: to another module's (merged in
+  // here) or to one of the kit's own (merged in by payload.config.ts).
+  const tabsConst =
+    collectionTabs.length > 0
+      ? `\nconst collectionTabs: AdapterCollectionTab[] = ${arr(collectionTabs)};\n`
+      : "";
   const collectionsExpr =
     collectionTabs.length > 0
-      ? `composeCollectionTabs(${arr(collections)}, ${arr(collectionTabs)})`
+      ? `composeCollectionTabs(${arr(collections)}, moduleCollectionTabs(collectionTabs))`
       : arr(collections);
+  const coreTabsExpr =
+    collectionTabs.length > 0 ? "coreCollectionTabs(collectionTabs)" : "[]";
 
   return `${ESLINT_OFF}${HEADER}import type { CollectionConfig, Config, GlobalConfig } from "payload";
 
 import type { AdminSection } from "@acme/mod-kit";
-import type { ModuleSettings, ModSeedStep } from "@acme/mod-kit/payload";
+import type { AdapterCollectionTab, ModuleSettings, ModSeedStep } from "@acme/mod-kit/payload";
 ${composeImport}${loaderImport}${disabledImport}${imports.length > 0 ? `\n${imports.join("\n")}\n` : ""}
 export interface ModPayloadMigration {
   name: string;
   up: (args: any) => Promise<void>;
   down: (args: any) => Promise<void>;
 }
-${settingsConsts.length > 0 ? `\n${settingsConsts.join("\n")}\n` : ""}
+${settingsConsts.length > 0 ? `\n${settingsConsts.join("\n")}\n` : ""}${tabsConst}
 export const modCollections: CollectionConfig[] = ${collectionsExpr};
+
+/**
+ * Tabs modules add to the kit's own collections (\`target: "core"\`), e.g.
+ * billing's Subscriptions tab on Users. payload.config.ts merges them in.
+ */
+export const modCoreCollectionTabs: AdapterCollectionTab[] = ${coreTabsExpr};
 
 export const modGlobals: GlobalConfig[] = ${arr(globals)};
 

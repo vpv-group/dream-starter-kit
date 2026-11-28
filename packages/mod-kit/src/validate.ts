@@ -145,11 +145,6 @@ export function validateManifest(m: ModuleManifest): string[] {
       `[${m.slug}] admin.ownsSection links the module's settings page, so it needs cms.hasSettings`,
     );
   }
-  if (m.cms.hasCollectionTabs && !m.cms.settingsTabFor) {
-    errors.push(
-      `[${m.slug}] cms.hasCollectionTabs needs cms.settingsTabFor (collection tabs go to the same target module)`,
-    );
-  }
   if (Object.keys(m.slots.web).length > 0 && !m.platforms.web) {
     errors.push(`[${m.slug}] declares web slots but platforms.web is false`);
   }

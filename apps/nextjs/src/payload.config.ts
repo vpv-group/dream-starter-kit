@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { CollectionConfig } from "payload";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { nodemailerAdapter } from "@payloadcms/email-nodemailer";
 import { formBuilderPlugin } from "@payloadcms/plugin-form-builder";
@@ -11,6 +12,7 @@ import { buildConfig } from "payload";
 import sharp from "sharp";
 
 import { childOf, inSection } from "@acme/mod-kit";
+import { composeCollectionTabs } from "@acme/mod-kit/payload";
 
 import type { SmtpEnv } from "./lib/email/smtp";
 import type { S3ConfigSource } from "./lib/s3-config";
@@ -26,6 +28,7 @@ import { resolveSmtpConfig } from "./lib/email/smtp";
 import { resolveS3Config } from "./lib/s3-config";
 import {
   modCollections,
+  modCoreCollectionTabs,
   modGlobals,
   modPayloadMigrations,
   modPlugins,
@@ -121,6 +124,44 @@ const s3 = resolveS3Config(process.env as S3ConfigSource) ?? {
   forcePathStyle: true as const,
   credentials: { accessKeyId: "", secretAccessKey: "" },
 };
+
+/** The kit's own collections (modules' come from the generated registry). */
+const CORE_COLLECTIONS: CollectionConfig[] = [
+  // People
+  Users,
+  FeedTokens,
+  Enrollments,
+  Reviews,
+  // Content
+  Media,
+  Posts,
+  Videos,
+  Audio,
+  Photos,
+  Series,
+  Lessons,
+  Locations,
+  Events,
+  Categories,
+  Tags,
+  TagGroups,
+  // Community
+  SpaceGroups,
+  CommunitySpaces,
+  CommunityPosts,
+  Comments,
+  Reports,
+  // Marketing
+  Pages,
+  Onboarding,
+  Banners,
+  Notifications,
+  // System
+  LegalPages,
+  // Modules (framework-owned: install registry + CMS-driven menu)
+  KitModules,
+  NavItems,
+];
 
 export default buildConfig({
   ...(buildPhase ? { logger: { options: { level: "silent" } } } : {}),
@@ -231,6 +272,13 @@ export default buildConfig({
           Component: "~/payload/components/updates/UpdatesView#UpdatesView",
           path: "/updates",
         },
+        // /admin/navigation/app — Navigation → iOS & Android App (the native
+        // tab bar editor; the second tab of the Navigation family).
+        appNavigation: {
+          Component:
+            "~/payload/components/navigation/AppNavigationView#AppNavigationView",
+          path: "/navigation/app",
+        },
       },
     },
   },
@@ -241,40 +289,9 @@ export default buildConfig({
     api: "/cms-api",
   },
   collections: [
-    // People
-    Users,
-    FeedTokens,
-    Enrollments,
-    Reviews,
-    // Content
-    Media,
-    Posts,
-    Videos,
-    Audio,
-    Photos,
-    Series,
-    Lessons,
-    Locations,
-    Events,
-    Categories,
-    Tags,
-    TagGroups,
-    // Community
-    SpaceGroups,
-    CommunitySpaces,
-    CommunityPosts,
-    Comments,
-    Reports,
-    // Marketing
-    Pages,
-    Onboarding,
-    Banners,
-    Notifications,
-    // System
-    LegalPages,
-    // Modules (framework-owned: install registry + CMS-driven menu)
-    KitModules,
-    NavItems,
+    // The kit's own collections, plus the tabs modules add to them (billing's
+    // Subscriptions tab on Users: the collection-tabs seam, docs/MODULES.md).
+    ...composeCollectionTabs(CORE_COLLECTIONS, modCoreCollectionTabs),
     // Installed modules' collections (generated registry — `pnpm mod sync`)
     ...modCollections,
   ]
@@ -516,7 +533,7 @@ export default buildConfig({
         "legal",
         "events",
         "locations",
-        "series",
+        // Series places the same `meta` fields itself, in its SEO tab.
       ],
       uploadsCollection: "media",
     }),

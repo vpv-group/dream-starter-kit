@@ -20,6 +20,17 @@ export const Lessons: CollectionConfig = {
     useAsTitle: "title",
     ...childOf("series"),
     defaultColumns: ["title", "course", "module", "order", "_status"],
+    // A lesson's breadcrumb runs through its course.
+    components: {
+      edit: {
+        beforeDocumentControls: [
+          {
+            path: "~/payload/components/family/ParentBreadcrumb#ParentBreadcrumb",
+            clientProps: { field: "course", parent: "series" },
+          },
+        ],
+      },
+    },
   },
   versions: { drafts: { schedulePublish: true }, maxPerDoc: 25 },
   access: {

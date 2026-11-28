@@ -19,6 +19,14 @@ export const SpaceGroups: CollectionConfig = {
     useAsTitle: "name",
     ...inSection("community", 10),
     defaultColumns: ["name", "accessLevel", "order"],
+    description: "The sections of your community. Each one holds spaces.",
+    // Space Groups · Spaces share one sidebar link (lib/admin/families.ts).
+    components: {
+      Description: {
+        path: "~/payload/components/family/FamilyTabs#FamilyListDescription",
+        clientProps: { family: "spaces" },
+      },
+    },
   },
   defaultPopulate: { name: true, slug: true, accessLevel: true },
   access: {

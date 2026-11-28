@@ -475,10 +475,19 @@ describe("adapters, services and slots", () => {
   it("composes adapter settings + collection tabs and registers loaders in the payload registry", () => {
     const payload = buildNextPayloadRegistry([core, stripe]);
     expect(payload).toContain(
-      "import { composeCollectionTabs, composeSettingsTabs, placeModuleCollections } from",
+      "import { composeCollectionTabs, composeSettingsTabs, coreCollectionTabs, moduleCollectionTabs, placeModuleCollections } from",
     );
     expect(payload).toContain(
       "...payload_billing_adapter_stripe.collectionTabs,",
+    );
+    // Tabs on other modules' collections merge here; tabs on the kit's own
+    // are handed to payload.config.ts.
+    expect(payload).toContain("moduleCollectionTabs(collectionTabs))");
+    expect(payload).toContain(
+      "modCoreCollectionTabs: AdapterCollectionTab[] = coreCollectionTabs(collectionTabs);",
+    );
+    expect(buildNextPayloadRegistry([chat])).toContain(
+      "modCoreCollectionTabs: AdapterCollectionTab[] = [];",
     );
     expect(payload).toContain(
       "const billingSettings = composeSettingsTabs(payload_billing.settings, [",

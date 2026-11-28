@@ -434,7 +434,10 @@ rendered under /legal with a TOC sidebar — navigation, onboarding), then
 Jobs). Those are the `/admin` sidebar's **sections** (`ADMIN_SECTIONS` in
 `@acme/mod-kit`; docs/CMS.md → Admin sidebar): place a collection with
 `inSection("content", order)` or, for one that lives under a parent,
-`childOf("series")` — never a hand-written `admin.group` string. Collections live in the `cms` schema and are governed by
+`childOf("series")` — never a hand-written `admin.group` string. Sibling lists
+share one link through **family tabs** (`lib/admin/families.ts`), and a module
+adds a tab to a kit page with a `target: "core"` collection tab
+(docs/MODULES.md → Adding a tab to one of the kit's pages). Collections live in the `cms` schema and are governed by
 **Payload's role-based access-control, not RLS** (`payload/access/index.ts`:
 `isAdmin`/`isStaff`/`publishedOrStaff`/`ownsOrStaff`…; owner-scoped collections force
 the owner on create via `payload/hooks/assign-owner.ts`).
@@ -494,7 +497,8 @@ mirror also keeps `cms.users.email` equal to the Supabase login email, and
 on both addresses), password (reauthentication nonce when the session is >24h)
 and profile/phone on `/profile` (web + native, `@acme/app` hooks); admins edit
 the same in `/admin` → Users, written through to Supabase by
-`payload/hooks/sync-user-to-supabase.ts` + the `/api/cms/user-password` panel
+`payload/hooks/sync-user-to-supabase.ts` + the **Change Password** modal
+(`/api/cms/user-password`, or a reset email via `/api/cms/user-password-reset`)
 (see `docs/AUTH.md` → Account settings). Access is
 **default-deny**: only users with `profiles.is_staff = true` get in — **the bridge
 authenticates staff only for now**; member-scoped collections carry correct

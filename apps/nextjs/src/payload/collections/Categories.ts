@@ -17,6 +17,14 @@ export const Categories: CollectionConfig = {
     useAsTitle: "title",
     ...inSection("content", 900),
     defaultColumns: ["title", "slug", "featured", "displayOrder"],
+    description: "Group your content so members can browse it.",
+    // Categories · Tag Groups share one sidebar link (lib/admin/families.ts).
+    components: {
+      Description: {
+        path: "~/payload/components/family/FamilyTabs#FamilyListDescription",
+        clientProps: { family: "taxonomy" },
+      },
+    },
   },
   defaultPopulate: { title: true, slug: true },
   access: {

@@ -177,9 +177,11 @@ export const moduleManifestSchema = z.object({
       settingsTabFor: z.string().min(1).optional(),
       /**
        * `./payload` exports `collectionTabs` (`defineAdapterCollectionTab`):
-       * unnamed tabs merged into collections of the module named by
-       * `settingsTabFor` (e.g. Stripe ids on billing's Plans). Unnamed tabs
-       * keep their fields at the document root, so DB columns don't move.
+       * unnamed tabs merged into another collection — one of the module named
+       * by `settingsTabFor` (Stripe ids on billing's Plans), or one of the
+       * kit's own with `target: "core"` (billing's Subscriptions tab on
+       * Users). Unnamed tabs keep their fields at the document root, so DB
+       * columns don't move.
        */
       hasCollectionTabs: z.boolean().default(false),
     })

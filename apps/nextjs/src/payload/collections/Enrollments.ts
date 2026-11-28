@@ -16,6 +16,17 @@ export const Enrollments: CollectionConfig = {
   admin: {
     ...childOf("users"),
     defaultColumns: ["user", "course", "status", "enrolledAt"],
+    // Managed from the member's page (Users → Enrollments tab).
+    components: {
+      edit: {
+        beforeDocumentControls: [
+          {
+            path: "~/payload/components/family/ParentBreadcrumb#ParentBreadcrumb",
+            clientProps: { field: "user", parent: "users" },
+          },
+        ],
+      },
+    },
   },
   indexes: [{ fields: ["user", "course"], unique: true }],
   access: {

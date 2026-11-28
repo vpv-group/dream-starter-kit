@@ -81,9 +81,10 @@ caller's Supabase session and JIT-provisions a `cms.users` row (linked by
   `email`, `displayName`, `phone` and `jobTitle` write through to Supabase
   (`payload/hooks/sync-user-to-supabase.ts` — email via
   `auth.admin.updateUserById`, pre-confirmed; the rest to `profiles` +
-  `user_metadata`), and the sidebar **Password** panel
-  (`components/UserPasswordField.tsx` → `POST /api/cms/user-password`, admin role)
-  sets a member's password without storing it. The other direction:
+  `user_metadata`), and **Change Password** on a user's page (a modal,
+  `components/users/ChangePassword.tsx` → `POST /api/cms/user-password`, admin
+  role) sets a member's password without storing it, or emails them a reset
+  link instead (`POST /api/cms/user-password-reset`). The other direction:
   `ensureCmsUser` keeps `cms.users.email` equal to the Supabase login email on every
   mirror call, and a `/profile` save posts `{ syncProfile: true }` to
   `/api/cms/mirror-self`, which copies display name / phone / job title from the
@@ -147,8 +148,15 @@ admin: { ...childOf("series"), useAsTitle: "title" }, // no link; Series stays a
 - `childOf(parentSlug)` gives a collection or global its pages without a link
   of its own (`admin.group: false`); the parent's link is the active one on
   the child's pages. Today: `lessons` → `series`, `community-spaces` →
-  `space-groups`, `enrollments` → `users`, `form-submissions` → `forms`,
-  `native-navigation` → `nav-items`.
+  `space-groups`, `enrollments` and `feed-tokens` → `users`, `tag-groups` →
+  `categories`, `form-submissions` → `forms`, `native-navigation` →
+  `nav-items`. A child's edit page shows a breadcrumb through its parent
+  record (`family/ParentBreadcrumb.tsx`: Series / Intro to Pottery / Lesson).
+- **Family tabs** (`lib/admin/families.ts`, `family/FamilyTabs.tsx`): sibling
+  lists that share one sidebar link show tabs under the page title —
+  Categories · Tag Groups, Space Groups · Spaces, and Navigation's Web App ·
+  iOS & Android App. Add a family there and set each member's
+  `admin.components.Description` to `FamilyListDescription`.
 - The sidebar itself is `payload/components/AdminNav.tsx`, rendering the pure
   model in `lib/admin/nav-model.ts`: Home, the sections, a **Modules** zone
   (one group per module that keeps its own pages), then Settings and System.
@@ -166,9 +174,9 @@ Where each collection and global sits:
 
 | Section   | Links (in order)                                                                                                    |
 | --------- | ------------------------------------------------------------------------------------------------------------------- |
-| Content   | Posts · Videos · Audio · Photos · Series · Events · Locations · Docs (module) · Categories · Tag Groups · Media     |
+| Content   | Posts · Videos · Audio · Photos · Series · Events · Locations · Docs (module) · Categories · Media                  |
 | Community | Space Groups · Community Posts · Comments · Reviews · Reports                                                       |
-| People    | Users · Private Feeds (`feed-tokens`)                                                                               |
+| People    | Users                                                                                                               |
 | Commerce  | Plans · Coupons · Subscriptions · Billing Settings (all from the billing module)                                    |
 | Marketing | Push Notifications (`notifications`) · Banners · Forms                                                              |
 | Channels  | Pages · Legal Pages (`legal`) · Navigation (`nav-items`) · App Onboarding (`onboarding`)                            |
@@ -237,6 +245,16 @@ RSS metadata: iTunes author/owner/category, artwork, `podcastGuid`, funding,
 `dripEnabled` + `dripAnchor`, `certificateOnComplete`, `estimatedHours`); joins
 `videoEpisodes`/`audioEpisodes`/`lessons`. **Access:** read `publishedOrStaff`;
 write `isStaff`. Drafts · trash · folders.
+
+The edit page is tabs: **Overview** · the children for its kind (**Lessons**
+for a course, sorted by each lesson's `order`; **Episodes** for a podcast show
+or album; **Videos** for a season or playlist; a plain series shows both) ·
+**Access** (`requiredPlans`) · **Media** · **SEO**. A tab that can't apply to
+the kind is hidden (`admin.condition`). Slug, access level, kind, categories,
+tags, display order and featured are in the side panel. Series places the SEO
+plugin's `meta` fields itself (`@payloadcms/plugin-seo/fields`) to give them a
+tab, so it isn't in the plugin's `collections` list; the stored `meta` group
+is the same.
 
 ### `lessons` — course lessons with drip release
 
@@ -345,19 +363,25 @@ read/update/delete `isStaff`.
 
 ### `users` — members & staff (auth collection)
 
-SSO from Supabase (`supabaseStrategy`, local strategy disabled). **Fields:**
-`email`, `name`, `displayName`, read-only unique `supabaseUserId`, admin-only
-`roles[]`\*, staff-only `memberStatus`
-(`active`/`invited`/`suspended`/`banned`); **Profile tab** (`username`,
-`firstName`/`lastName`, `pronouns`, `avatar`/`coverImage`, `headline`, `bio`,
-`location`, `website`, `company`/`jobTitle`, `socialLinks`, `interests` (tags),
-`profileVisibility`, `customFields` validated against the `profile-fields`
-global, staff-managed `tags`); **Contact tab** (phone, DOB, timezone, language,
-address); **Preferences tab** (push/SMS/marketing opt-ins,
-`notificationPreferences`, `onboardingCompleted`, `lastActiveAt`); **Billing
-tab** (read-only `stripeCustomerID`); joins
-`subscriptions`/`enrollments`/`devices`; UI fields `tagsManager` and the
-admin-only `passwordManager`. `email` is admin-only to update and, like
+SSO from Supabase (`supabaseStrategy`, local strategy disabled). The page is
+tabs plus a short side panel:
+
+| Where             | Fields                                                                                                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Side panel**    | `avatar`, admin-only `roles[]`\*, staff-only `memberStatus` (`active`/`invited`/`suspended`/`banned`), read-only `lastActiveAt`, and a closed **Technical** group with the read-only `supabaseUserId` and `stripeCustomerID`   |
+| **Profile**       | `displayName`, `name`, `username`, `firstName`/`lastName`, `pronouns`, `coverImage`, `headline`, `bio`, `location`, `website`, `company`/`jobTitle`, `socialLinks`, `interests` (tags), `profileVisibility`, `customFields`     |
+| **Contact**       | `email`, phone, DOB, timezone, language, address                                                                                                                                                                               |
+| **Preferences**   | push/SMS/marketing opt-ins, `notificationPreferences`, `onboardingCompleted`                                                                                                                                                   |
+| **Tags**          | staff-managed `tags`, and the User Tags panel (`tagsManager`: plan and billing tags in `public.user_tags`)                                                                                                                     |
+| **Enrollments**   | join → `enrollments` (Add New opens a drawer)                                                                                                                                                                                  |
+| **Private Feeds** | join → `feed-tokens`                                                                                                                                                                                                           |
+| **Subscriptions** | join → `mod-billing-subscriptions`, read-only. Added by the **billing module** (a collection tab with `target: "core"`, docs/MODULES.md), so it goes when billing is removed                                                    |
+
+On **Create New**, the invite's email is asked for above the tabs
+(`InviteEmailField`; it edits the same `email`). Admins get a **Change
+Password** button next to Save (in the ⋯ menu on phones). Enrollments and
+Private Feeds have no sidebar link: they are children of Users (`childOf`),
+and their breadcrumb runs through the member. `email` is admin-only to update and, like
 `displayName`/`phone`/`jobTitle`, writes through to Supabase on save
 (`sync-user-to-supabase` hook); `roles` (admin-only) writes through as
 `profiles.is_staff`. **Access:** admin panel
@@ -371,6 +395,8 @@ signed-in user by `mod_notifications_register_push_token`). The former
 
 ### `feed-tokens` — private podcast feed tokens
 
+Labelled **Private Feeds**; managed from a member's page (Users → Private
+Feeds tab), with no sidebar link of its own.
 Opaque per-member tokens embedded in private RSS URLs. **Fields:** read-only
 unique `token`_ (UUID default), `user`_, `show` (podcast series), `revoked`,
 `lastAccessedAt`. **Access:** create any user; the rest `ownsOrStaff`.
@@ -599,8 +625,9 @@ The screen has two sections:
   deleted; deleting one moves its items back to the top level. A group with
   no visible items, or whose own row is off or hidden for the user, isn't
   shown, nor are its items. Native ignores `parent` (`lib/mod/nav-tree.ts`).
-- **iOS and Android App** — the native tab bar editor
-  (`payload/components/navigation/NativeNavigationEditor.tsx`), saved to
+- **iOS & Android App** (the family's second tab, `/admin/navigation/app`,
+  `payload/components/navigation/AppNavigationView.tsx`) — the native tab bar
+  editor (`NativeNavigationEditor.tsx`), saved to
   the `native-navigation` global (below). Staff drag the native rows into
   an order of their own, choose a **3- or 4-tab** bar, **hide** rows on
   native, and optionally override a row's native icons (SF Symbol / Material

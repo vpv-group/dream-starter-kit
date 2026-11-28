@@ -111,16 +111,17 @@ export interface Config {
   };
   collectionsJoins: {
     users: {
-      subscriptions: "mod-billing-subscriptions";
       enrollments: "enrollments";
+      privateFeeds: "feed-tokens";
+      subscriptions: "mod-billing-subscriptions";
     };
     posts: {
       comments: "comments";
     };
     series: {
-      videoEpisodes: "videos";
-      audioEpisodes: "audio";
       lessons: "lessons";
+      audioEpisodes: "audio";
+      videoEpisodes: "videos";
     };
     locations: {
       reviews: "reviews";
@@ -294,31 +295,33 @@ export interface UserAuthOperations {
   };
 }
 /**
- * Every app user: members and staff. Adding a user with a new email sends them an invite. Roles decide staff access: Admin, Editor and Author can sign in to /admin; Member is an app user only. Open a user to manage their user tags (including the plan-name tag).
+ * Every app user: members and staff. Adding a user with a new email sends them an invite. Roles decide staff access: Admin, Editor and Author can sign in to /admin; Member is an app user only.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
   id: number;
-  /**
-   * Login email. Changing it updates the Supabase account immediately (no confirmation email) — members change their own on /profile.
-   */
-  email?: string | null;
-  name?: string | null;
-  /**
-   * Public display name. Falls back to the account name.
-   */
-  displayName?: string | null;
-  /**
-   * Linked Supabase auth user ID (managed by the SSO bridge).
-   */
-  supabaseUserId?: string | null;
+  avatar?: (number | null) | Media;
   /**
    * Admin, Editor and Author can sign in to /admin; Member is an app user only. Saving updates their staff access.
    */
   roles: ("admin" | "editor" | "author" | "member")[];
   memberStatus?: ("active" | "invited" | "suspended" | "banned") | null;
+  /**
+   * Updated when they open the app.
+   */
+  lastActiveAt?: string | null;
+  /**
+   * Linked Supabase auth user ID (managed by the SSO bridge).
+   */
+  supabaseUserId?: string | null;
+  stripeCustomerID?: string | null;
+  /**
+   * Public display name. Falls back to the account name.
+   */
+  displayName?: string | null;
+  name?: string | null;
   /**
    * Public handle / profile URL slug.
    */
@@ -326,7 +329,6 @@ export interface User {
   firstName?: string | null;
   lastName?: string | null;
   pronouns?: string | null;
-  avatar?: (number | null) | Media;
   /**
    * Profile banner image.
    */
@@ -362,10 +364,6 @@ export interface User {
    */
   referralSource?: string | null;
   /**
-   * Admin segmentation via CMS tags — distinct from the Supabase plan-name user tags in the User Tags panel below.
-   */
-  tags?: (number | Tag)[] | null;
-  /**
    * Values for the custom member fields defined in the profile-fields global.
    */
   customFields?:
@@ -377,6 +375,10 @@ export interface User {
     | number
     | boolean
     | null;
+  /**
+   * Login email. Changing it updates the Supabase account immediately (no confirmation email) — members change their own on /profile.
+   */
+  email?: string | null;
   /**
    * Contact phone (not a login). Required before any SMS send. Synced with the member's profile on save.
    */
@@ -463,17 +465,21 @@ export interface User {
   };
   onboardingCompleted?: boolean | null;
   /**
-   * Updated on app launch.
+   * Tags you add to sort members into groups. The plan and billing tags below are kept up to date for you.
    */
-  lastActiveAt?: string | null;
-  stripeCustomerID?: string | null;
-  subscriptions?: {
-    docs?: (number | ModBillingSubscription)[];
+  tags?: (number | Tag)[] | null;
+  enrollments?: {
+    docs?: (number | Enrollment)[];
     hasNextPage?: boolean;
     totalDocs?: number;
   };
-  enrollments?: {
-    docs?: (number | Enrollment)[];
+  privateFeeds?: {
+    docs?: (number | FeedToken)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  subscriptions?: {
+    docs?: (number | ModBillingSubscription)[];
     hasNextPage?: boolean;
     totalDocs?: number;
   };
@@ -554,6 +560,8 @@ export interface Tag {
   createdAt: string;
 }
 /**
+ * Sets of tags, such as Topic or Format. Open a group to manage its tags.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "tag-groups".
  */
@@ -756,6 +764,8 @@ export interface Post {
   _status?: ("draft" | "published") | null;
 }
 /**
+ * Group your content so members can browse it.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "categories".
  */
@@ -956,6 +966,8 @@ export interface CommunityPost {
   deletedAt?: string | null;
 }
 /**
+ * Every space, across all groups.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "community-spaces".
  */
@@ -1000,6 +1012,8 @@ export interface CommunitySpace {
   deletedAt?: string | null;
 }
 /**
+ * The sections of your community. Each one holds spaces.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "space-groups".
  */
@@ -1134,7 +1148,7 @@ export interface ModBillingPlan {
   createdAt: string;
 }
 /**
- * Read-only copy written by the payment providers' webhooks. Manage billing in the provider; author the catalog under Plans.
+ * Members' subscriptions, written by your payment providers. Read-only: change a subscription in the provider, and plans under Plans.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "mod-billing-subscriptions".
@@ -1616,8 +1630,6 @@ export interface Video {
 export interface Series {
   id: number;
   title: string;
-  slug: string;
-  kind: "series" | "season" | "playlist" | "album" | "podcast" | "course";
   description?: {
     root: {
       type: string;
@@ -1633,24 +1645,10 @@ export interface Series {
     };
     [k: string]: unknown;
   } | null;
-  coverArt?: (number | null) | Media;
-  featuredImage?: (number | null) | Media;
   /**
    * Seasons under a parent series.
    */
   parentSeries?: (number | null) | Series;
-  categories?: (number | Category)[] | null;
-  tags?: (number | Tag)[] | null;
-  /**
-   * Who can view this content in the app.
-   */
-  accessLevel?: ("public" | "members" | "premium") | null;
-  /**
-   * Plans that unlock this show/course (premium gating).
-   */
-  requiredPlans?: (number | ModBillingPlan)[] | null;
-  displayOrder?: number | null;
-  featured?: boolean | null;
   podcast?: {
     itunesAuthor?: string | null;
     owner?: {
@@ -1744,8 +1742,8 @@ export interface Series {
     certificateOnComplete?: boolean | null;
     estimatedHours?: number | null;
   };
-  videoEpisodes?: {
-    docs?: (number | Video)[];
+  lessons?: {
+    docs?: (number | Lesson)[];
     hasNextPage?: boolean;
     totalDocs?: number;
   };
@@ -1754,11 +1752,17 @@ export interface Series {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
-  lessons?: {
-    docs?: (number | Lesson)[];
+  videoEpisodes?: {
+    docs?: (number | Video)[];
     hasNextPage?: boolean;
     totalDocs?: number;
   };
+  /**
+   * Plans that unlock this show or course, when Access Level is Premium.
+   */
+  requiredPlans?: (number | ModBillingPlan)[] | null;
+  coverArt?: (number | null) | Media;
+  featuredImage?: (number | null) | Media;
   /**
    * Describe the image(s) to generate. On save, empty slots above are filled via the AI Gateway. Clear a slot to regenerate just that one.
    */
@@ -1799,6 +1803,78 @@ export interface Series {
      */
     image?: (number | null) | Media;
   };
+  slug: string;
+  /**
+   * Who can view this content in the app.
+   */
+  accessLevel?: ("public" | "members" | "premium") | null;
+  kind: "series" | "season" | "playlist" | "album" | "podcast" | "course";
+  categories?: (number | Category)[] | null;
+  tags?: (number | Tag)[] | null;
+  displayOrder?: number | null;
+  featured?: boolean | null;
+  folder?: (number | null) | FolderInterface;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ("draft" | "published") | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lessons".
+ */
+export interface Lesson {
+  id: number;
+  title: string;
+  slug: string;
+  course: number | Series;
+  /**
+   * Section/module label for grouping.
+   */
+  module?: string | null;
+  /**
+   * Sequence within the course.
+   */
+  order?: number | null;
+  content?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  video?: (number | null) | Video;
+  audio?: (number | null) | Audio;
+  /**
+   * Downloadable resources.
+   */
+  attachments?: (number | Media)[] | null;
+  /**
+   * Estimated minutes.
+   */
+  duration?: number | null;
+  /**
+   * Free preview — bypasses gating.
+   */
+  preview?: boolean | null;
+  dripType?: ("none" | "scheduled" | "relative") | null;
+  releaseAt?: string | null;
+  releaseAfterDays?: number | null;
+  dripMode?: ("gate_content" | "notify_only") | null;
+  notifyPush?: boolean | null;
+  notifyEmail?: boolean | null;
+  /**
+   * Computed release time for countdowns (scheduled drip only; relative drip is resolved per user from the enrollment).
+   */
+  unlocksAt?: string | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
@@ -1956,68 +2032,6 @@ export interface Audio {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "lessons".
- */
-export interface Lesson {
-  id: number;
-  title: string;
-  slug: string;
-  course: number | Series;
-  /**
-   * Section/module label for grouping.
-   */
-  module?: string | null;
-  /**
-   * Sequence within the course.
-   */
-  order?: number | null;
-  content?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ("ltr" | "rtl") | null;
-      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  video?: (number | null) | Video;
-  audio?: (number | null) | Audio;
-  /**
-   * Downloadable resources.
-   */
-  attachments?: (number | Media)[] | null;
-  /**
-   * Estimated minutes.
-   */
-  duration?: number | null;
-  /**
-   * Free preview — bypasses gating.
-   */
-  preview?: boolean | null;
-  dripType?: ("none" | "scheduled" | "relative") | null;
-  releaseAt?: string | null;
-  releaseAfterDays?: number | null;
-  dripMode?: ("gate_content" | "notify_only") | null;
-  notifyPush?: boolean | null;
-  notifyEmail?: boolean | null;
-  /**
-   * Computed release time for countdowns (scheduled drip only; relative drip is resolved per user from the enrollment).
-   */
-  unlocksAt?: string | null;
-  folder?: (number | null) | FolderInterface;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-  _status?: ("draft" | "published") | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2508,7 +2522,7 @@ export interface Enrollment {
   createdAt: string;
 }
 /**
- * Tokenized private podcast feed URLs.
+ * Private podcast feed links, one per member and show. Revoke one to cut off access.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "feed-tokens".
@@ -3406,6 +3420,8 @@ export interface PayloadKv {
     | null;
 }
 /**
+ * Work that runs in the background. Finished jobs are removed, so this lists what is waiting and what failed.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs".
  */
@@ -3591,17 +3607,18 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
-  email?: T;
-  name?: T;
-  displayName?: T;
-  supabaseUserId?: T;
+  avatar?: T;
   roles?: T;
   memberStatus?: T;
+  lastActiveAt?: T;
+  supabaseUserId?: T;
+  stripeCustomerID?: T;
+  displayName?: T;
+  name?: T;
   username?: T;
   firstName?: T;
   lastName?: T;
   pronouns?: T;
-  avatar?: T;
   coverImage?: T;
   headline?: T;
   bio?: T;
@@ -3623,8 +3640,8 @@ export interface UsersSelect<T extends boolean = true> {
   interests?: T;
   profileVisibility?: T;
   referralSource?: T;
-  tags?: T;
   customFields?: T;
+  email?: T;
   phone?: T;
   dateOfBirth?: T;
   timezone?: T;
@@ -3651,10 +3668,10 @@ export interface UsersSelect<T extends boolean = true> {
         productUpdates?: T;
       };
   onboardingCompleted?: T;
-  lastActiveAt?: T;
-  stripeCustomerID?: T;
-  subscriptions?: T;
+  tags?: T;
   enrollments?: T;
+  privateFeeds?: T;
+  subscriptions?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -4036,18 +4053,8 @@ export interface PhotosSelect<T extends boolean = true> {
  */
 export interface SeriesSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
-  kind?: T;
   description?: T;
-  coverArt?: T;
-  featuredImage?: T;
   parentSeries?: T;
-  categories?: T;
-  tags?: T;
-  accessLevel?: T;
-  requiredPlans?: T;
-  displayOrder?: T;
-  featured?: T;
   podcast?:
     | T
     | {
@@ -4091,9 +4098,12 @@ export interface SeriesSelect<T extends boolean = true> {
         certificateOnComplete?: T;
         estimatedHours?: T;
       };
-  videoEpisodes?: T;
-  audioEpisodes?: T;
   lessons?: T;
+  audioEpisodes?: T;
+  videoEpisodes?: T;
+  requiredPlans?: T;
+  coverArt?: T;
+  featuredImage?: T;
   imagePrompt?: T;
   imageAlt?: T;
   imageHero?: T;
@@ -4109,6 +4119,13 @@ export interface SeriesSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  slug?: T;
+  accessLevel?: T;
+  kind?: T;
+  categories?: T;
+  tags?: T;
+  displayOrder?: T;
+  featured?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -5936,7 +5953,7 @@ export interface DreamSite {
   createdAt?: string | null;
 }
 /**
- * The iOS and Android app tab bar. Edit it from Navigation → iOS and Android App.
+ * The iOS and Android app tab bar. Edit it from Navigation → iOS & Android App.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "native-navigation".

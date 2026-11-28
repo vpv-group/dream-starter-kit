@@ -240,7 +240,8 @@ security-relevant ones, by email:
 | --- | --- | --- |
 | Email (after the 2nd link) | "Email address changed" — `?notice=email-changed` on the `emailRedirectTo` | — (both addresses already got a confirmation link) |
 | Password (member) | "Password changed" | Supabase **Password changed** security notification ([`password_changed_notification.html`](../supabase/templates/password_changed_notification.html), `[auth.email.notification.password_changed]`) |
-| Password (admin reset) | "Password updated." in the admin panel | App email "Your password was changed" (`/api/cms/user-password`) — Supabase doesn't notify for admin updates |
+| Password (admin reset) | "Password changed for <name>." in the admin panel (Users → Change Password) | App email "Your password was changed" (`/api/cms/user-password`) — Supabase doesn't notify for admin updates |
+| Reset link (admin sends) | "Reset email sent to <name>." (Change Password → Send Reset Email Instead) | App email "Set a new password" with a one-time link (`/api/cms/user-password-reset` → `/confirm-email?type=recovery` → `/reset-password`) |
 | Phone added / changed / removed | "Phone number changed" / "…removed" | App email (`payload/hooks/notify-contact-change.ts`, number masked to its last 4 digits) — member or admin edit |
 
 App emails go through Payload's nodemailer adapter (`payload.config.ts`

@@ -113,5 +113,7 @@ export default defineModule({
     hasMigrations: true,
     hasSeed: true,
     hasSettings: true,
+    // The Subscriptions tab on the kit's Users page (payload/collection-tabs).
+    hasCollectionTabs: true,
   },
 });

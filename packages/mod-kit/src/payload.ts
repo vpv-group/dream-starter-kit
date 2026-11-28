@@ -480,16 +480,24 @@ export async function getAdapterSettings<
 }
 
 /* -------------------------------------------------------------------------- */
-/* Collection tabs — adapter fields merged into a target module's collection   */
-/* (e.g. the Stripe adapter's product/price ids on billing's Plans).           */
+/* Collection tabs — a module's fields merged into another collection:         */
+/* an adapter's into its target module's (the Stripe adapter's product/price   */
+/* ids on billing's Plans), or any module's into one of the kit's own          */
+/* collections (billing's Subscriptions tab on Users).                         */
 /* -------------------------------------------------------------------------- */
+
+/** `target` of a tab that goes on one of the kit's own collections. */
+export const CORE_COLLECTION_TARGET = "core";
 
 export interface AdapterCollectionTabOptions {
   /** The contributing module's slug. */
   slug: string;
-  /** Target module slug (the adapter's `cms.settingsTabFor`). */
+  /**
+   * Who owns the target collection: a module's slug (the adapter's
+   * `cms.settingsTabFor`), or `"core"` for one of the kit's own collections.
+   */
   target: string;
-  /** The target collection slug, e.g. "mod-billing-plans". */
+  /** The target collection slug, e.g. "mod-billing-plans" or "users". */
   collection: string;
   /** Tab label, e.g. "Stripe". */
   label: string;
@@ -500,16 +508,34 @@ export interface AdapterCollectionTabOptions {
 export type AdapterCollectionTab = AdapterCollectionTabOptions;
 
 /**
- * Define an UNNAMED tab an adapter adds to a target module's collection.
- * Unnamed tabs keep their fields at the document root, so adding or removing
- * the adapter never moves columns. The target collection must have a
- * top-level `tabs` field; the generated payload registry merges the tab in
- * via `composeCollectionTabs`.
+ * Define an UNNAMED tab a module adds to another collection: an adapter to
+ * its target module's, or any module to one of the kit's own
+ * (`target: "core"`, e.g. a Subscriptions tab on `users`). Unnamed tabs keep
+ * their fields at the document root, so adding or removing the module never
+ * moves columns. The target collection must have a top-level `tabs` field;
+ * the tab is added after the collection's own tabs. The generated payload
+ * registry merges module-targeted tabs in via `composeCollectionTabs`, and
+ * the Payload config does the same for the kit's collections with
+ * `modCoreCollectionTabs`.
  */
 export function defineAdapterCollectionTab(
   opts: AdapterCollectionTabOptions,
 ): AdapterCollectionTab {
   return { ...opts };
+}
+
+/** The tabs that go on the kit's own collections (`target: "core"`). */
+export function coreCollectionTabs(
+  tabs: AdapterCollectionTab[],
+): AdapterCollectionTab[] {
+  return tabs.filter((t) => t.target === CORE_COLLECTION_TARGET);
+}
+
+/** The tabs that go on other modules' collections. */
+export function moduleCollectionTabs(
+  tabs: AdapterCollectionTab[],
+): AdapterCollectionTab[] {
+  return tabs.filter((t) => t.target !== CORE_COLLECTION_TARGET);
 }
 
 /**

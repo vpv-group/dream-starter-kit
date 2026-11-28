@@ -11,6 +11,7 @@ import { RenderServerComponent } from "@payloadcms/ui/elements/RenderServerCompo
 import { PREFERENCE_KEYS } from "payload/shared";
 
 import type { NavEntity, NavLink } from "~/lib/admin/nav-model";
+import { NAV_EXTRA_PATHS } from "~/lib/admin/families";
 import { getNavBadges } from "~/lib/admin/nav-badges";
 import { buildNavModel } from "~/lib/admin/nav-model";
 import { disabledModuleSlugs } from "~/lib/mod/enabled";
@@ -151,6 +152,7 @@ export async function AdminNav(props: ServerProps & { req?: PayloadRequest }) {
     disabledModules,
     badges: req ? await getNavBadges(req, disabledModules) : [],
     isAdmin,
+    extraPaths: NAV_EXTRA_PATHS,
   });
 
   // The group to open when no page in the nav is active (Home): the one the

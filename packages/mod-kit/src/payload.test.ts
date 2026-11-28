@@ -5,11 +5,15 @@ import { describe, expect, it } from "vitest";
 import { childOf, inSection } from "./admin-sections";
 import {
   adapterGroupName,
+  composeCollectionTabs,
   composeSettingsTabs,
+  coreCollectionTabs,
+  defineAdapterCollectionTab,
   defineAdapterSettings,
   defineModuleSettings,
   getAdapterSettings,
   getModuleSettings,
+  moduleCollectionTabs,
   placeModuleCollections,
   ROW_LABEL_COMPONENT,
   settingsGroupName,
@@ -283,5 +287,61 @@ describe("placeModuleCollections", () => {
         [{ slug: "mod-billing-x", fields: [], admin: { group: "Money" } }],
       ),
     ).toThrow(/admin\.group/);
+  });
+});
+
+describe("collection tabs on the kit's own collections", () => {
+  const stripeTab = defineAdapterCollectionTab({
+    slug: "billing-adapter-stripe",
+    target: "billing",
+    collection: "mod-billing-plans",
+    label: "Stripe",
+    fields: [{ name: "stripePriceId", type: "text" }],
+  });
+  const usersTab = defineAdapterCollectionTab({
+    slug: "billing",
+    target: "core",
+    collection: "users",
+    label: "Subscriptions",
+    fields: [
+      {
+        name: "subscriptions",
+        type: "join",
+        collection: "mod-billing-subscriptions",
+        on: "user",
+      },
+    ],
+  });
+  const users: CollectionConfig = {
+    slug: "users",
+    fields: [
+      { name: "email", type: "email" },
+      { type: "tabs", tabs: [{ label: "Profile", fields: [] }] },
+    ],
+  };
+
+  it("splits tabs by who owns the target collection", () => {
+    expect(coreCollectionTabs([stripeTab, usersTab])).toEqual([usersTab]);
+    expect(moduleCollectionTabs([stripeTab, usersTab])).toEqual([stripeTab]);
+  });
+
+  it("adds a module's tab after the kit collection's own tabs", () => {
+    const [composed] = composeCollectionTabs([users], [usersTab]);
+    const tabs = composed?.fields.find((f) => f.type === "tabs");
+    expect(tabs?.type === "tabs" && tabs.tabs.map((t) => t.label)).toEqual([
+      "Profile",
+      "Subscriptions",
+    ]);
+    // The kit's own definition isn't touched.
+    expect(users.fields[1]).toMatchObject({ tabs: [{ label: "Profile" }] });
+  });
+
+  it("fails loudly when the kit collection isn't there or has no tabs", () => {
+    expect(() => composeCollectionTabs([], [usersTab])).toThrow(
+      /targets "users", which isn't installed/,
+    );
+    expect(() =>
+      composeCollectionTabs([{ slug: "users", fields: [] }], [usersTab]),
+    ).toThrow(/no top-level "tabs" field/);
   });
 });
