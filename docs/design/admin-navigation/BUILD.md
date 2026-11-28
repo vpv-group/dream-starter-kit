@@ -1,0 +1,124 @@
+# Admin redesign: build log
+
+The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
+[meetdream.com wireframes](https://claude.ai/artifact/1kcXppMeTL88yy37Yi4XSR)
+(W1–W33, phone M1–M5, tablet T1–T2). One commit per phase on
+`claude/eager-gates-yz34xr`.
+
+## Rules for every phase
+
+- Payload components and Payload CSS only in `/admin`. Colors and fonts come
+  from the published `theme-settings` global through Payload's CSS variables.
+- No stored-data changes in this run: URL slugs stay as they are, and no
+  content collection moves into a module.
+- Each phase starts by proving its riskiest unknown on a real page ("Prove
+  first" below), and ends green on `pnpm typecheck && pnpm lint && pnpm test`,
+  with screenshots at 1440, 810 and 390 px in light and dark.
+- After a change under `modules/` or to a manifest: `pnpm mod sync`. After a
+  Payload schema change: `pnpm cms:gen-types` and `pnpm cms:migrate:create`.
+  After adding a component path to the Payload config:
+  `pnpm -F @acme/nextjs payload generate:importmap`.
+
+## Phases
+
+| #   | Phase                             | Wireframes         | Status |
+| --- | --------------------------------- | ------------------ | ------ |
+| 0   | Adopt the plan                    | —                  | Done   |
+| 1   | One theme for `/admin`            | W25, dark frames   | To do  |
+| 2   | Sidebar and sections              | W1, W2, W5, M1     | To do  |
+| 3   | Families, tabs and the Users page | W11–W16, M3–M5, T1 | To do  |
+| 4   | Home and alerts                   | W6–W10, M2, T2     | To do  |
+| 5   | Settings hub and module pages     | W20–W24            | To do  |
+| 6   | Saved views and Group By          | W11, W27           | To do  |
+| 7   | Responsive and accessibility pass | M1–M5, T1–T2       | To do  |
+
+### Phase 1 — One theme for `/admin`
+
+Prove first: an unlayered `<style>` from the provider beats Payload's
+`@layer payload-default` variables in both modes, with no flash in dark mode.
+
+- `lib/theme/payload-theme.ts#themeToPayloadCss`: the elevation scale, text,
+  background, input and border variables, the error scale (from `destructive`),
+  the success scale (from `primary`), fonts, radius and focus outline, for
+  `:root` and `html[data-theme='dark']`; Payload's primary-button variables
+  from `primary` (PLAN §13.2).
+- Contrast guard: a mode that fails 4.5:1 falls back to Payload's defaults.
+- Shared `lib/theme/fonts.ts` for the front end and the admin.
+- Theme Settings › Admin tab: Admin Colors, Preview in Admin, contrast result.
+- `admin-theme.ts` (the fixed palette) is removed.
+
+### Phase 2 — Sidebar and sections
+
+Prove first: `admin.group: false` keeps a child's routes and drops its nav
+link; an `admin.hidden` function hides a disabled module's collection.
+
+- Section registry with `inSection()` / `childOf()` in `@acme/mod-kit`.
+- Title Case labels and section placement for core collections and globals.
+- Manifest placements and generator support; `pnpm mod sync` rejects unknown
+  groups.
+- Nav model: zones, order, parent highlighting, disabled modules, count pills
+  on links and summed on closed groups.
+- Core and billing badges; Background Jobs under System; the gear menu.
+
+### Phase 3 — Families, tabs and the Users page
+
+Prove first: regrouping fields into tabs makes no schema diff; a tab hidden by
+`admin.condition`; a join's Add New drawer for a child collection; a Payload
+`Modal` opened from the document controls.
+
+- `FamilyTabs` above sibling lists (Categories, Space Groups, Navigation).
+- Series tabs with Lessons, Episodes and Videos by kind.
+- Users tabs: Profile, Contact, Preferences, Tags, Subscriptions (from the
+  billing module), Enrollments, Private Feeds; a tidy side panel.
+- Change Password button and modal; Send Reset Email Instead.
+
+### Phase 4 — Home and alerts
+
+Prove first: a dashboard widget from a module package renders after
+`generate:importmap`; `defaultLayout({ req })` branches on roles.
+
+- Attention, setup and widget types in `@acme/mod-kit`; module providers.
+- Home widgets on Payload's modular dashboard.
+- Alerts bell, popup and `/admin/alerts`; one critical bar in the header.
+
+### Phase 5 — Settings hub and module pages
+
+- `/admin/settings`, `/admin/connections`, `/admin/modules/:slug` and
+  `/admin/modules/:slug/settings`.
+- Modules list columns and the Install Module action.
+- Billing and Stripe admin panels rebuilt with Payload components; Tailwind
+  removed from the admin; a lint rule keeps it out.
+- Module pinning in the sidebar.
+
+### Phase 6 — Saved views and Group By
+
+- Query presets and `groupBy` on lists; seeded shared presets.
+- Subscriptions stats row.
+
+### Phase 7 — Responsive and accessibility pass
+
+- Playwright projects for phone, tablet and desktop; accessibility checks.
+
+## Not in this run
+
+W17–W19 record actions, W26–W33 (search, export, redirects, version history,
+rich-text blocks, AI Agents, job retry), comment moderation, View as User, the
+AI Assistant widget, the Workspaces mirror, slug renames (PLAN §16) and module
+extraction (PLAN §22).
+
+## Deviation register
+
+Where the build knowingly differs from the wireframes.
+
+| Wireframe                                                                           | Build                                                             | Why                                                               |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Sidebar 260 px, header 56 px, 40 px buttons, pill-shaped document tabs              | Payload's own sizes and document tabs                             | Payload styling only                                              |
+| Blue info banners (W21, W25)                                                        | Payload's default banner unless Payload 3.94 ships an info style  | No info style in Payload's CSS                                    |
+| Workspaces, Redirects, AI Agents, Exports, Search Index links; header Search button | Appear when those features are built                              | Out of this run                                                   |
+| New slugs in URLs                                                                   | Old slugs with new labels                                         | Slug renames are a later release                                  |
+| Videos, Audio, Photos, Events, Locations shown as optional                          | Still core in this run                                            | Extraction is a later release                                     |
+| Dark pills, cards and modals not drawn                                              | Generated from the theme's dark tokens                            | Only W1 was drawn in dark                                         |
+| Module tabs differ between W21 and W22                                              | One style (family tabs) on both                                   | Consistency                                                       |
+| Counts in tab labels ("Lessons (12)", "Enrollments (3)")                            | Plain tab labels; the count shows in the table heading in the tab | Payload tab labels are static                                     |
+| Count pills unchanged for editors and on a fresh install (W05, W07)                 | Pills show real counts for what that user can see                 | The drawings reuse sample data                                    |
+| Checkboxes and links in the draft accent (W25)                                      | Payload's style                                                   | Only buttons and the nav marker take the brand color (PLAN §13.2) |

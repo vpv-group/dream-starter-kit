@@ -1,9 +1,13 @@
 # Admin navigation, pages and theme: a Shopify-style, module-driven `/admin`
 
-Status: **plan v2.1, decisions applied, ready for wireframes** · Kit 2.7.2 · Payload 3.94 · Owner: kit core (Vincent)
+Status: **adopted Nov 28, 2026** (plan v2.2); build log in [BUILD.md](BUILD.md) · Kit 2.7.2 · Payload 3.94 · Owner: kit core (Vincent)
 
-This is the handoff to **Claude Design** for wireframes of the Payload `/admin`
-panel, and the build brief that follows them. It covers:
+This is the adopted spec for the Payload `/admin` panel. It was the handoff to
+**Claude Design** for the wireframes (page 2 of
+[meetdream.com wireframes](https://claude.ai/artifact/1kcXppMeTL88yy37Yi4XSR)), and is the
+build brief the phases in [BUILD.md](BUILD.md) follow. Where a wireframe and this
+plan differ, BUILD.md's deviation register says which one the build follows.
+It covers:
 
 - the **site map and menu**, built from the modules that are installed and
   enabled, ready for the whole 127-module catalogue;
@@ -309,6 +313,9 @@ Hard rules for Claude Design and for the code.
 - Work to do only (open reports, past-due subscriptions, failed pushes,
   updates available), never totals. `99+` above 99; hidden at 0.
 - Provided by modules (§17.5), cached 60 s per role.
+- **A closed group shows the sum of its links' counts** in the most urgent
+  tone among them (decided with the wireframes, Nov 28, 2026). When the group
+  is open, the pills show on its links and the header has none.
 
 ---
 
@@ -614,8 +621,11 @@ System      Modules · Updates · Audit Log · Monitoring · Background Jobs ·
             Exports · Search Index · Advanced Config · Site License
 ```
 
-Even at 127 modules, no section has more than eight links, because children
-live in family tabs (§9).
+Children live in family tabs (§9), which keeps sections short, but not under
+eight links everywhere: with every catalogue module installed, Content has 13
+links, Settings 12, and Channels and System 9 each (the W4 wireframe flags
+this). If a section grows past about ten, split it or move links into a
+family before adding more.
 
 ---
 
@@ -1296,12 +1306,15 @@ theme" rule in `CLAUDE.md` (update that section).
 | `--style-radius-s`, `-m`, `-l`                                    | `--radius` − 4px, − 2px, as is (min 2px)                                   |                                                                                                              |
 | `--base`, `--base-body-size`, `--nav-width`, breakpoints          | **unchanged**                                                              | Payload's density and layout stay Payload's                                                                  |
 
-**No class overrides (decision Q12).** Payload's primary button, active nav
-item, checkboxes and links are built from its elevation scale, not a
-"primary" variable, so they keep Payload's neutral style. The brand shows
-through what variables reach: backgrounds and surfaces (elevation scale),
-text, borders, the error scale, focus rings (`--accessibility-outline` from
-`--ring`), fonts and corner radius. No stylesheet targets Payload classes.
+**Brand color through Payload's own variables (decision Q12, revised with the
+wireframes on Nov 28, 2026).** Payload's primary button reads three variables
+of its own: `--bg-color`, `--color` and `--hover-bg`. The theme sets those
+three on `.btn--style-primary` from `primary` and `primaryForeground`, so Save
+and Publish take the brand color. The active marker in the sidebar is drawn by
+the kit's own nav component and uses `primary` too. The `--theme-success-*`
+scale is built from `primary`, which carries the brand into focus rings, text
+selection and success pills. Nothing else targets a Payload class: checkboxes
+and links keep Payload's style.
 
 ### 13.3 Where it's injected
 
@@ -2290,7 +2303,7 @@ module-provided (module slug), and section order numbers.
 | W1    | Sidebar, today's kit fully installed      | §7.1, Content open, Videos active; pills Reports 4, Subscriptions 2, Push Notifications 1, Background Jobs 1, Updates 2; Modules zone with AI Chat; Settings and System collapsed. + dark                                                                                                                                                                                                  |
 | W2    | Sidebar, minimal install                  | §7.2                                                                                                                                                                                                                                                                                                                                                                                       |
 | W3    | Sidebar, meet-dream                       | §7.3, Commerce open (Module Catalog)                                                                                                                                                                                                                                                                                                                                                       |
-| W4    | Sidebar, full catalogue                   | §7.4, Sales open (CRM, Quotes); proves no section exceeds eight links                                                                                                                                                                                                                                                                                                                      |
+| W4    | Sidebar, full catalogue                   | §7.4, Sales open (CRM, Quotes); shows section sizes with every module installed                                                                                                                                                                                                                                                                                                            |
 | W5    | Sidebar, editor                           | Home, Content, Community, Marketing, Channels (Pages, Legal Pages, Redirects, App Onboarding), AI Chat (Skills)                                                                                                                                                                                                                                                                            |
 | W6    | Home, admin, busy day                     | §18.1 with sample data: critical banner "Stripe events are failing · 12 in the last hour [Fix]"; pills Reports 4 · Past-Due Subscriptions 2 · Failed Jobs 1 · Updates 2; KPIs Members 1,240 (+38 in 7 days), Active Subscriptions 312 (+6), Monthly Revenue $5,870, Chat Conversations 88; Finish Setting Up 2 of 7; Recent Drafts; Latest Comments; module cards; All Collections. + dark |
 | W7    | Home, fresh install                       | Only info "Connect GitHub to get updates"; KPIs at 0; Finish Setting Up 1 of 7                                                                                                                                                                                                                                                                                                             |
@@ -2381,15 +2394,17 @@ Answered by Vincent on Nov 28, 2026. The sections above already reflect them.
 | Q9  | Editors see Users?                                  | **No**, admins only                                                                                                                                    | §25          |
 | Q10 | Build Home on Payload's experimental dashboard?     | **Yes**, version pinned, with the fallback                                                                                                             | §18.6        |
 | Q11 | View as User?                                       | **Yes, in v1**: audited, time-limited, off by default, sensitive actions blocked                                                                       | §11.27       |
-| Q12 | Brand accent stylesheet beyond Payload's variables? | **No**: variables only                                                                                                                                 | §13.2        |
+| Q12 | Brand accent stylesheet beyond Payload's variables? | **Revised Nov 28, 2026**: set Payload's primary-button variables and the kit's own nav marker from `primary`; no other class is targeted               | §13.2        |
 | Q13 | CSV import?                                         | **Content collections only**; never Users                                                                                                              | §23.5        |
 | Q14 | Workspaces in Payload?                              | **Yes**, a read-mostly mirror collection                                                                                                               | §11.3        |
 | Q15 | Title Case labels?                                  | **Yes**; sentence case for descriptions and messages                                                                                                   | §14.1        |
 
 ### Follow-ups, also decided
 
-| #   | Question                                     | Decision                                                                       | Where  |
-| --- | -------------------------------------------- | ------------------------------------------------------------------------------ | ------ |
-| Q16 | View as User on native too?                  | **Web only in v1**, after the session spike; native decided later              | §11.27 |
-| Q17 | AI Assistant write confirmations?            | **Confirm every write**; deletes and pushes open a confirmation modal          | §18.4  |
-| Q18 | Comments Need Approval default for new apps? | **Off**: comments appear immediately; staff hide them; Reports stays the queue | §11.11 |
+| #   | Question                                     | Decision                                                                                                                                         | Where    |
+| --- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| Q16 | View as User on native too?                  | **Web only in v1**, after the session spike; native decided later                                                                                | §11.27   |
+| Q17 | AI Assistant write confirmations?            | **Confirm every write**; deletes and pushes open a confirmation modal                                                                            | §18.4    |
+| Q18 | Comments Need Approval default for new apps? | **Off**: comments appear immediately; staff hide them; Reports stays the queue                                                                   | §11.11   |
+| Q19 | Count pill on a closed sidebar group?        | **Yes**: the sum of its links' counts, most urgent tone                                                                                          | §5.3     |
+| Q20 | Which branch and scope for the first build?  | Current branch; foundation first (theme, sidebar, families and Users, Home, settings hub, saved views); no slug renames or module extraction yet | BUILD.md |

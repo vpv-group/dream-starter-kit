@@ -12,7 +12,10 @@ setup is `docs/STRIPE.md`);
 `docs/NATIVE.md` is how modules bring native packages and config plugins;
 `docs/DESIGN-SYSTEM.md` is how app and module screens are built — follow it
 for any signed-in UI, and write components from it rather than copying
-third-party template code.)
+third-party template code;
+`docs/design/admin-navigation/PLAN.md` is the adopted plan for the `/admin`
+panel — its sections, tabs, overlays and theme — and `BUILD.md` beside it is
+the build log; follow them for any `/admin` work.)
 
 ## What this is
 
