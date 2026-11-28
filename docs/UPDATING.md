@@ -64,6 +64,19 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.8.0 — manage billing from MCP; coupons switch off in Stripe.**
+Billing 2.5.0 adds `billing_*` tools to `/mcp` to read, create, edit, delete
+and re-sync plans and coupons (docs/MCP.md → Billing tools). A coupon's
+**Active** switch now turns its Stripe promotion code off and on, and deleting
+a plan or coupon retires it in Stripe (billing-adapter-stripe 1.3.0); a plan
+whose product is missing from the Stripe account is recreated on save.
+Updates now wait until a kit release is published, so a just-tagged release
+is never offered before its attestation exists. `pnpm mod:align` also lines
+modules up with each other: two modules on different versions of a package
+the app doesn't declare move to the higher one within a major version
+(MODULES.md → One version of each shared package). No migrations or workflow
+changes.
+
 **New in 2.7.2 — custom paywalls reuse billing's modal.** Billing 2.3.0
 exports its paywall building blocks (`PaywallModal`, `PaywallOffer`,
 `useWebPaymentProvider` from `@acme/mod-billing/web`, and the paywall copy
