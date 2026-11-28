@@ -110,3 +110,28 @@ test("turning a module off asks first", async ({ page }) => {
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(enabled).toBeChecked();
 });
+
+test("a module group can be pinned to the top of the sidebar", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto("/admin/modules/chat", {
+    waitUntil: "networkidle",
+    timeout: 90_000,
+  });
+  const zoneLabels = page.locator("aside.nav .kit-nav__zone-label");
+  await expect(zoneLabels).toHaveText(["Modules"]);
+
+  // Pins are this person's own (their preferences).
+  await page.getByRole("button", { name: "Pin to Sidebar" }).click();
+  await expect(zoneLabels).toHaveText(["Pinned"], { timeout: 30_000 });
+  // On the module's own page, its Overview link is the active one.
+  await expect(page.locator("aside.nav #nav-overview-chat")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+
+  await page.getByRole("button", { name: "Unpin" }).click();
+  await expect(zoneLabels).toHaveText(["Modules"], { timeout: 30_000 });
+});

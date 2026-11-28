@@ -26,6 +26,7 @@
     "@acme/mod-billing": "workspace:*",
     "@acme/mod-kit": "workspace:*",
     "@acme/ui": "workspace:*",
+    "@payloadcms/ui": "catalog:",
     "@stripe/react-stripe-js": "^7.1.0",
     "@stripe/stripe-js": "^10.4.0",
     "@supabase/supabase-js": "catalog:",

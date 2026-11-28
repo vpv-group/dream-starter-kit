@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-import { Alert, AlertDescription, AlertTitle } from "@acme/ui/alert";
+import { Banner } from "@payloadcms/ui";
 
 /**
  * Billing's own panel on Modules → Billing (manifest
@@ -11,6 +10,8 @@ import { Alert, AlertDescription, AlertTitle } from "@acme/ui/alert";
  * no payment provider installed (a kit update can bring billing without the
  * Stripe adapter, docs/UPDATING.md), or none connected yet. Otherwise it
  * renders nothing — the provider's panel shows the details.
+ *
+ * Built with Payload's `Banner`, like the rest of /admin.
  */
 
 interface ProviderStatus {
@@ -51,34 +52,30 @@ export function AdminSettings() {
 
   if (providers.length === 0) {
     return (
-      <Alert variant="destructive" data-testid="billing-no-provider">
-        <AlertTitle>No payment provider installed</AlertTitle>
-        <AlertDescription>
-          <p>
-            Plans and pricing work, but nobody can pay: checkout and the paywall
-            say payments aren’t set up yet. Billing takes payments through a
-            payment-provider module. Add the Stripe one with{" "}
-            <code>pnpm mod add billing-adapter-stripe</code> (or from Modules →
-            Browse), then connect Stripe here.
-          </p>
-        </AlertDescription>
-      </Alert>
+      <div data-testid="billing-no-provider">
+        <Banner type="error">
+          <strong>No payment provider installed.</strong> Plans and pricing
+          work, but nobody can pay: checkout and the paywall say payments aren’t
+          set up yet. Billing takes payments through a payment-provider module.
+          Add the Stripe one with{" "}
+          <code>pnpm mod add billing-adapter-stripe</code> (or from Modules →
+          Install Module), then connect Stripe here.
+        </Banner>
+      </div>
     );
   }
 
   if (!providers.some((p) => p.configured)) {
     return (
-      <Alert data-testid="billing-not-connected">
-        <AlertTitle>No payment provider is connected yet</AlertTitle>
-        <AlertDescription>
-          <p>
-            {providers.map((p) => p.label).join(", ")}{" "}
-            {providers.length === 1 ? "is" : "are"} installed but not set up, so
-            checkout and the paywall say payments aren’t set up yet. Connect one
-            below.
-          </p>
-        </AlertDescription>
-      </Alert>
+      <div data-testid="billing-not-connected">
+        <Banner type="default">
+          <strong>No payment provider is connected yet.</strong>{" "}
+          {providers.map((p) => p.label).join(", ")}{" "}
+          {providers.length === 1 ? "is" : "are"} installed but not set up, so
+          checkout and the paywall say payments aren’t set up yet. Connect one
+          below.
+        </Banner>
+      </div>
     );
   }
 

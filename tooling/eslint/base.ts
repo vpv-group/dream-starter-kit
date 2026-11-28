@@ -81,6 +81,28 @@ export const baseConfig = defineConfig(
     },
   },
   {
+    // The Payload /admin is built from Payload's own components and CSS
+    // (docs/DESIGN-SYSTEM.md → The admin panel). The app's shadcn components
+    // are styled by Tailwind, which the admin doesn't load, so they must not
+    // be imported into admin code: the kit's admin components, and a
+    // module's `./admin` settings component.
+    files: [
+      "**/src/admin/**/*.{ts,tsx}",
+      "**/src/payload/components/**/*.{ts,tsx}",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "ImportDeclaration[source.value=/^(@acme\\/ui($|\\/)|~\\/components\\/ui\\/)/]",
+          message:
+            "Admin code uses Payload's components (@payloadcms/ui) and the kit's admin classes, not the app's shadcn components: the admin doesn't load Tailwind.",
+        },
+      ],
+    },
+  },
+  {
     linterOptions: { reportUnusedDisableDirectives: true },
     languageOptions: {
       parserOptions: {

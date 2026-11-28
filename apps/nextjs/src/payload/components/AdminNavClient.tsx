@@ -45,8 +45,9 @@ function CountPill({ badge, label }: { badge: NavBadge; label: string }) {
 /**
  * The admin sidebar's links (see AdminNav.tsx), from the nav model:
  *
- * - Home and Browse by Folder first, then the kit's sections, then a
- *   "Modules" label with one group per module, then Settings and System.
+ * - Home and Browse by Folder first, then the kit's sections, then the
+ *   module groups this person pinned ("Pinned") and the rest ("Modules"),
+ *   then Settings and System.
  * - The groups are an accordion: only one is open at a time. The group
  *   holding the current page is open on load (server-rendered, so nothing
  *   animates or flickers), and again whenever navigation lands in another
@@ -207,7 +208,9 @@ export function AdminNavGroups({
 
   const zone = (name: NavGroup["zone"]) =>
     groups.filter((group) => group.zone === name);
-  const moduleGroups = zone("modules");
+  // A person's pinned module groups come first, under their own label.
+  const pinnedGroups = zone("modules").filter((group) => group.pinned);
+  const otherModuleGroups = zone("modules").filter((group) => !group.pinned);
   const settingsGroups = zone("settings");
   const folderURL = formatAdminURL({ adminRoute, path: foldersRoute });
   const onHome = pathname === "/";
@@ -237,13 +240,22 @@ export function AdminNavGroups({
         <BrowseByFolderButton active={fullPathname.startsWith(folderURL)} />
       ) : null}
       {zone("main").map(renderGroup)}
-      {moduleGroups.length > 0 ? (
+      {pinnedGroups.length > 0 ? (
+        <>
+          <div className="kit-nav__zone-label">
+            Pinned
+            <span aria-hidden="true" className="kit-nav__zone-line" />
+          </div>
+          {pinnedGroups.map(renderGroup)}
+        </>
+      ) : null}
+      {otherModuleGroups.length > 0 ? (
         <>
           <div className="kit-nav__zone-label">
             Modules
             <span aria-hidden="true" className="kit-nav__zone-line" />
           </div>
-          {moduleGroups.map(renderGroup)}
+          {otherModuleGroups.map(renderGroup)}
         </>
       ) : null}
       {settingsGroups.length > 0 ? (

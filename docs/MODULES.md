@@ -356,8 +356,22 @@ fields })` from `./payload` and set `cms.hasSettings: true`. The fields
   `AdminSettings` component from a `./admin` entry. It renders on the
   module's page inside the admin's Supabase + react-query providers
   (`ModAdminProviders`), so the module's own hooks work as the signed-in
-  staff user. RLS still decides what they can do. Tailwind classes in
-  `modules/**` are picked up by the admin stylesheet.
+  staff user. RLS still decides what they can do. **Build it with Payload's
+  components**, not the app's: the admin doesn't load Tailwind, and lint
+  rejects `@acme/ui` in `src/admin`. Use `Button`, `Pill` and `Banner` from
+  `@payloadcms/ui` (add it to the module's dependencies) and the kit's panel
+  classes, which the wrapper loads so the module ships no CSS:
+
+  | Class                                                            | For                                            |
+  | ---------------------------------------------------------------- | ---------------------------------------------- |
+  | `kit-panels`                                                     | several panels, stacked                        |
+  | `card kit-panel`                                                 | one panel (`<section>`)                        |
+  | `kit-panel__header`, `kit-panel__title`, `kit-panel__description` | its heading (pills go inside the title)        |
+  | `kit-panel__body`                                                | its content                                    |
+  | `kit-panel__actions`                                             | a row of buttons                               |
+  | `kit-panel__muted`, `kit-panel__small`, `kit-panel__error`       | quieter text, smaller text, an error line      |
+
+  `modules/billing-adapter-stripe/src/admin/index.tsx` is the reference.
 
 **Access** (who may use a module): staff can set any menu item to
 **Staff only** or **Non-staff only** (`nav-items` `audience`; manifest nav

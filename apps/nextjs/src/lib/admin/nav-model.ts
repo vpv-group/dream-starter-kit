@@ -53,6 +53,8 @@ export interface NavItem {
   path: string;
   /** Paths under which this link is the active one (its own and its children's). */
   match: string[];
+  /** Paths inside `match` that belong to another link (a module's own Overview). */
+  except?: string[];
   badge?: NavBadge;
 }
 
@@ -64,6 +66,8 @@ export interface NavGroup {
   items: NavItem[];
   /** The sum of the items' counts, in the most urgent tone among them. */
   badge?: NavBadge;
+  /** A module's group this person pinned: listed first, under "Pinned". */
+  pinned?: boolean;
 }
 
 export interface NavModelInput {
@@ -79,7 +83,15 @@ export interface NavModelInput {
    * slug (`NAV_EXTRA_PATHS`): the link stays active on them.
    */
   extraPaths?: Record<string, string[]>;
+  /**
+   * Module slugs this person pinned, in pin order (their `nav-pins`
+   * preference). A pin for a module with no group here is ignored.
+   */
+  pinned?: string[];
 }
+
+/** The preference key a person's pinned module groups are stored under. */
+export const NAV_PINS_PREFERENCE_KEY = "nav-pins";
 
 const TONE_RANK: Record<NavTone, number> = { default: 0, warning: 1, error: 2 };
 
@@ -253,10 +265,40 @@ export function buildNavModel(input: NavModelInput): NavGroup[] {
     }
   }
 
+  // A module's own group starts with its page (Overview). System › Modules
+  // covers every module's page except those.
+  const overviewPaths: string[] = [];
+  for (const group of groups.values()) {
+    if (!group.key.startsWith("module:") || group.items.length === 0) continue;
+    const slug = group.key.slice("module:".length);
+    const path = `/modules/${slug}`;
+    overviewPaths.push(path);
+    group.items.push({
+      id: `nav-overview-${slug}`,
+      label: "Overview",
+      path,
+      match: [path],
+      order: -1,
+    });
+  }
+  for (const group of groups.values()) {
+    for (const item of group.items) {
+      if (item.id === "nav-kit-modules") item.except = overviewPaths;
+    }
+  }
+
   const zoneRank: Record<NavZone, number> = {
     main: 0,
     modules: 1,
     settings: 2,
+  };
+  // Pinned module groups first, in pin order; the rest by name.
+  const pins = input.pinned ?? [];
+  const pinRank = (group: DraftGroup): number => {
+    const index = group.key.startsWith("module:")
+      ? pins.indexOf(group.key.slice("module:".length))
+      : -1;
+    return index === -1 ? pins.length : index;
   };
   return [...groups.values()]
     .filter((group) => group.items.length > 0)
@@ -264,6 +306,7 @@ export function buildNavModel(input: NavModelInput): NavGroup[] {
       (a, b) =>
         zoneRank[a.zone] - zoneRank[b.zone] ||
         a.order - b.order ||
+        pinRank(a) - pinRank(b) ||
         a.label.localeCompare(b.label),
     )
     .map((group) => {
@@ -291,15 +334,16 @@ export function buildNavModel(input: NavModelInput): NavGroup[] {
         zone: group.zone,
         items,
         ...(badge ? { badge } : {}),
+        ...(pinRank(group) < pins.length ? { pinned: true } : {}),
       };
     });
 }
 
 /** Is `pathname` (admin-relative) on this item's page or one of its children's? */
 export function isNavItemActive(item: NavItem, pathname: string): boolean {
-  return item.match.some(
-    (path) => pathname === path || pathname.startsWith(`${path}/`),
-  );
+  const under = (path: string) =>
+    pathname === path || pathname.startsWith(`${path}/`);
+  return item.match.some(under) && !(item.except ?? []).some(under);
 }
 
 /** `99+` above 99. */

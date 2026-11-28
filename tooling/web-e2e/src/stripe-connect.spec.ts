@@ -152,7 +152,7 @@ test.describe("as staff", () => {
       ).toHaveCount(0);
     }).toPass({ timeout: 90_000 });
     await expect(
-      page.getByText("Not connected", { exact: true }),
+      page.getByText("Not Connected", { exact: true }),
     ).toBeVisible();
 
     // Stripe-hosted onboarding (the stub's page) returns before it's done.
@@ -415,7 +415,7 @@ test.describe("as staff, finally", () => {
       timeout: 30_000,
     });
     await page.reload();
-    await expect(page.getByText("Not connected", { exact: true })).toBeVisible({
+    await expect(page.getByText("Not Connected", { exact: true })).toBeVisible({
       timeout: 60_000,
     });
 

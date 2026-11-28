@@ -13,7 +13,8 @@ import { PREFERENCE_KEYS } from "payload/shared";
 import type { NavEntity, NavLink } from "~/lib/admin/nav-model";
 import { NAV_EXTRA_PATHS } from "~/lib/admin/families";
 import { getNavBadges } from "~/lib/admin/nav-badges";
-import { buildNavModel } from "~/lib/admin/nav-model";
+import { buildNavModel, NAV_PINS_PREFERENCE_KEY } from "~/lib/admin/nav-model";
+import { getAdminPreference } from "~/lib/admin/provider-utils";
 import { disabledModuleSlugs } from "~/lib/mod/enabled";
 import { modAdminNav } from "~/mod/registry.payload.generated";
 import { AdminNavGroups, SettingsMenuButton } from "./AdminNavClient";
@@ -167,6 +168,14 @@ export async function AdminNav(props: ServerProps & { req?: PayloadRequest }) {
     badges: req ? await getNavBadges(req, disabledModules) : [],
     isAdmin,
     extraPaths: NAV_EXTRA_PATHS,
+    pinned: req
+      ? ((
+          await getAdminPreference<{ pinned?: string[] }>(
+            req,
+            NAV_PINS_PREFERENCE_KEY,
+          ).catch(() => null)
+        )?.pinned ?? [])
+      : [],
   });
 
   // The group to open when no page in the nav is active (Home): the one the

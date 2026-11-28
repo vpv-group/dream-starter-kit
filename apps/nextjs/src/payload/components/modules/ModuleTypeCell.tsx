@@ -9,7 +9,10 @@ import { modAdminNav } from "~/mod/registry.payload.generated";
  * it).
  */
 export function ModuleTypeCell({ rowData }: DefaultServerCellComponentProps) {
-  const slug = (rowData as { slug?: unknown }).slug;
+  // Payload also renders a list cell where there's no row (the document
+  // page, for a `ui` field with no form component): show nothing there.
+  const slug = (rowData as { slug?: unknown } | undefined)?.slug;
+  if (typeof slug !== "string") return null;
   const entry = modAdminNav.find((m) => m.slug === slug);
   const parent = entry?.connectorFor
     ? modAdminNav.find((m) => m.slug === entry.connectorFor)

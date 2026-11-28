@@ -103,7 +103,7 @@ describe("buildNavModel", () => {
       "Community: Reports",
       "People: Users",
       "Commerce: Plans, Subscriptions, Billing Settings",
-      "AI Chat: Skills, Settings",
+      "AI Chat: Overview, Skills, Settings",
       "Settings: Site Settings",
       "System: Modules, Updates",
     ]);
@@ -277,5 +277,68 @@ describe("formatBadgeCount", () => {
     if (!posts) throw new Error("Posts link missing");
     expect(isNavItemActive(posts, "/posts-calendar")).toBe(true);
     expect(isNavItemActive(posts, "/updates")).toBe(false);
+  });
+
+  it("starts a module's own group with its page, and gives it that page", () => {
+    const groups = buildNavModel(input());
+    const chatGroup = groups.find((g) => g.key === "module:chat");
+    expect(chatGroup?.items.map((i) => i.label)).toEqual([
+      "Overview",
+      "Skills",
+      "Settings",
+    ]);
+    const overview = chatGroup?.items[0];
+    const modulesLink = groups
+      .flatMap((g) => g.items)
+      .find((i) => i.id === "nav-kit-modules");
+    if (!overview || !modulesLink) throw new Error("links missing");
+    // AI Chat's page lights AI Chat › Overview, not System › Modules too.
+    const withModulePages = {
+      ...modulesLink,
+      match: [...modulesLink.match, "/modules"],
+    };
+    withModulePages.except = modulesLink.except;
+    expect(isNavItemActive(overview, "/modules/chat")).toBe(true);
+    expect(isNavItemActive(withModulePages, "/modules/chat")).toBe(false);
+    // A module with no group of its own is still under System › Modules.
+    expect(isNavItemActive(withModulePages, "/modules/billing")).toBe(true);
+  });
+
+  it("lists pinned module groups first, in pin order", () => {
+    const crm: NavModule = {
+      slug: "crm",
+      name: "CRM",
+      section: "module",
+      ownsSection: false,
+      hasSettings: false,
+    };
+    const withCrm = input({
+      modules: [billing, chat, docs, crm],
+      entities: [
+        ...entities,
+        collection("mod-crm-accounts", "Accounts", {
+          group: "CRM",
+          custom: { navModule: "crm", modSlug: "crm" },
+        }),
+      ],
+    });
+    const moduleGroups = (pinned?: string[]) =>
+      buildNavModel({ ...withCrm, pinned })
+        .filter((g) => g.zone === "modules")
+        .map((g) => [g.label, g.pinned ?? false]);
+    // By name without pins.
+    expect(moduleGroups()).toEqual([
+      ["AI Chat", false],
+      ["CRM", false],
+    ]);
+    expect(moduleGroups(["crm"])).toEqual([
+      ["CRM", true],
+      ["AI Chat", false],
+    ]);
+    // A pin for a module that has no group here is ignored.
+    expect(moduleGroups(["billing", "gone", "chat"])).toEqual([
+      ["AI Chat", true],
+      ["CRM", false],
+    ]);
   });
 });

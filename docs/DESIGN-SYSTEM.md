@@ -417,7 +417,27 @@ tone is used consistently as a **dot** (tables, filters, board columns), a **bad
 | Domain composites | the owning module            | e.g. the CRM's record form, path, related lists and pipeline board, all built from the blocks above                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 Existing pages keep the current card look. The framed variant is opt-in
-(`<Card variant="framed">`), so adopting the system is incremental. The `/admin`
-panel is out of scope for these components: it is built from Payload's own
-components and takes its colors and fonts from the same theme
-(`lib/theme/payload-theme.ts`; see `docs/design/admin-navigation/PLAN.md`).
+(`<Card variant="framed">`), so adopting the system is incremental.
+
+### The admin panel
+
+The `/admin` panel is out of scope for these components. It is built from
+**Payload's own components and CSS only**, and takes its colors and fonts
+from the same theme (`lib/theme/payload-theme.ts`; see
+`docs/design/admin-navigation/PLAN.md`). The rules:
+
+- Components come from `@payloadcms/ui` (`Button`, `Pill`, `Banner`,
+  `Popup`, `Modal`, `ConfirmationModal`, `Drawer`, `Link`, the field inputs).
+  The admin loads no Tailwind, so `@acme/ui` and `~/components/ui` don't
+  work there; lint rejects them under `src/payload/components` and a
+  module's `src/admin`.
+- A kit admin component carries its own plain-CSS file, inside
+  `@layer payload-default`, using Payload's variables (`--theme-elevation-*`,
+  `--theme-success-*`, `--theme-error-*`, `--base`, `--style-radius-*`,
+  `--gutter-h`) and breakpoints (400, 768, 1024, 1440 px). Class names start
+  with `kit-`. Reuse Payload's classes where one fits (`card`, `banner`,
+  `tabs-field__tab-button`, `confirmation-modal`, `field-type`).
+- The only Payload class the kit restyles is `.btn--style-primary`, through
+  Payload's own button variables (PLAN §13.2).
+- Which overlay to use (toast, popup, modal, drawer, page) is in PLAN §12.
+- Labels are Title Case; sentences are sentence case.

@@ -724,12 +724,12 @@ The shared **app shell** (shadcn `dashboard-01`) wraps every authenticated page 
 front end and the admin), chosen at runtime via the global (`FONT_*_OPTIONS`); their CSS
 vars are set on `<html>`.
 
-**Payload admin styling:** the admin is built from Payload's own components and CSS. Kit
-admin components import their own plain-CSS file (in `@layer payload-default`, using
-Payload's variables and breakpoints). `(payload)/custom.css` still carries a Tailwind
-bridge (utilities without preflight) for the module settings panels that use shadcn
-components; it goes away when those are rebuilt (BUILD.md, phase 5). Don't add Tailwind
-or shadcn to new admin code.
+**Payload admin styling:** the admin is built from Payload's own components and CSS
+only: no Tailwind, no shadcn (lint rejects `@acme/ui` under `payload/components` and a
+module's `src/admin`). Kit admin components import their own plain-CSS file (in
+`@layer payload-default`, using Payload's variables and breakpoints); a module's settings
+component uses `@payloadcms/ui` and the kit's `kit-panel` classes. Rules:
+`docs/DESIGN-SYSTEM.md` → The admin panel.
 
 **Editing the theme.** `theme-settings` is a **standard, versioned Payload global** — no
 custom view — labelled **Theme Settings**, edited with Payload's native **Edit / API** tabs

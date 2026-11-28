@@ -37,6 +37,8 @@ export interface ModuleInfo {
   links: { label: string; path: string }[];
   /** What it reports as needing someone. */
   alerts: Alert[];
+  /** It has a sidebar group of its own (in the Modules zone), so it can be pinned. */
+  hasNavGroup: boolean;
 }
 
 export async function getModulesInfo(
@@ -84,6 +86,14 @@ export async function getModulesInfo(
           path: `/collections/${collection.slug}`,
         })),
       alerts: active.filter((alert) => alert.source === installed.slug),
+      hasNavGroup: req.payload.config.collections.some((collection) => {
+        const custom = collection.admin.custom as
+          { modSlug?: string; navModule?: string } | undefined;
+        return (
+          custom?.navModule === installed.slug &&
+          collection.admin.group !== false
+        );
+      }),
     };
   });
 }

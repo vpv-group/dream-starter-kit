@@ -29,6 +29,7 @@
     "@acme/mod-kit": "workspace:*",
     "@acme/ui": "workspace:*",
     "@acme/ui-native": "workspace:*",
+    "@payloadcms/ui": "catalog:",
     "@supabase/supabase-js": "catalog:",
     "@tabler/icons-react": "^3.53.0",
     "@tanstack/react-query": "catalog:",

@@ -291,20 +291,6 @@ function themeMode(colors: ModeColors, mode: AdminMode): ModeOutput {
 }
 
 /**
- * The shadcn tokens, for the module settings panels that still use shadcn
- * components inside the admin. Temporary: goes away when those panels are
- * rebuilt with Payload components (BUILD.md, phase 5).
- */
-function shadcnBridge(colors: ModeColors): string {
-  return declarations(
-    COLOR_TOKENS.map((token): [string, string] => [
-      token.cssVar,
-      sanitize(colors.values[token.field] ?? ""),
-    ]),
-  );
-}
-
-/**
  * Build the admin theme: the CSS to inject and, per mode, whether the theme's
  * colors could be applied.
  *
@@ -334,22 +320,16 @@ export function buildAdminTheme(
     ["style-radius-s", `max(2px, calc(${radius} - 4px))`],
     ["style-radius-m", `max(2px, calc(${radius} - 2px))`],
     ["style-radius-l", radius],
-    // shadcn bridge (see shadcnBridge).
-    ["font-sans", sanitize(fonts.sans)],
-    ["radius", radius],
   ]);
 
   const parts = [block(":root", root)];
   for (const mode of ["light", "dark"] as const) {
     const output = outputs[mode];
-    const variables = [
-      useSiteColors ? output.variables : "",
-      shadcnBridge(mode === "light" ? light : dark),
-    ]
-      .filter(Boolean)
-      .join("\n");
-    parts.push(block(MODE_SELECTOR[mode], variables));
-    if (useSiteColors) parts.push(output.button);
+    if (!useSiteColors) continue;
+    if (output.variables) {
+      parts.push(block(MODE_SELECTOR[mode], output.variables));
+    }
+    parts.push(output.button);
   }
 
   const report = (mode: AdminMode): AdminModeReport =>

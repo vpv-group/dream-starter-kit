@@ -7,12 +7,18 @@ import type { HomeStat } from "@acme/mod-kit/admin";
 
 import { moduleSettingsPath } from "~/lib/admin/modules";
 import { getModulesInfo } from "~/lib/admin/modules-server";
-import { isAdminUser, withTimeout } from "~/lib/admin/provider-utils";
+import { NAV_PINS_PREFERENCE_KEY } from "~/lib/admin/nav-model";
+import {
+  getAdminPreference,
+  isAdminUser,
+  withTimeout,
+} from "~/lib/admin/provider-utils";
 import { modHomeStats } from "~/mod/registry.admin-server.generated";
 import { modHomeWidgets } from "~/mod/registry.payload.generated";
 import { LinkTabs } from "../family/LinkTabs";
 import { StatTile } from "../home/Widget";
 import { moduleTabs } from "./module-tabs";
+import { PinModuleButton } from "./PinModuleButton";
 import { SettingsShell } from "./SettingsShell";
 
 /**
@@ -20,7 +26,8 @@ import { SettingsShell } from "./SettingsShell";
  * what it needs from you, its numbers, and links to its lists and settings.
  * The kit draws all of it from what the module already declares (manifest,
  * `./admin-server` alerts and Home tiles), so every module's page reads the
- * same. `/admin/modules/<slug>/settings` goes to its settings. Admins only.
+ * same. `/admin/modules/<slug>/settings` goes to its settings. A module with
+ * a sidebar group of its own can be pinned from here. Admins only.
  */
 export async function ModuleOverviewView(view: AdminViewServerProps) {
   const { req } = view.initPageResult;
@@ -37,7 +44,14 @@ export async function ModuleOverviewView(view: AdminViewServerProps) {
     );
   }
 
-  const modules = await getModulesInfo(req);
+  const [modules, storedPins] = await Promise.all([
+    getModulesInfo(req),
+    getAdminPreference<{ pinned?: string[] }>(
+      req,
+      NAV_PINS_PREFERENCE_KEY,
+    ).catch(() => null),
+  ]);
+  const pins = storedPins?.pinned ?? [];
   const mod = modules.find((m) => m.slug === slug);
   if (!mod) notFound();
   const adminRoute = req.payload.config.routes.admin;
@@ -62,16 +76,21 @@ export async function ModuleOverviewView(view: AdminViewServerProps) {
   return (
     <SettingsShell
       actions={
-        mod.settingsPath ? (
-          <Button
-            buttonStyle="secondary"
-            el="link"
-            size="medium"
-            url={href(mod.settingsPath)}
-          >
-            Settings
-          </Button>
-        ) : null
+        <>
+          {mod.hasNavGroup && mod.enabled ? (
+            <PinModuleButton pinned={pins.includes(slug)} slug={slug} />
+          ) : null}
+          {mod.settingsPath ? (
+            <Button
+              buttonStyle="secondary"
+              el="link"
+              size="medium"
+              url={href(mod.settingsPath)}
+            >
+              Settings
+            </Button>
+          ) : null}
+        </>
       }
       crumbs={[
         { label: "Modules", path: "/collections/kit-modules" },

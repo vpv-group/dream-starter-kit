@@ -1,0 +1,78 @@
+/*
+ * Settings panels: the classes a module's own settings component
+ * (`./admin` → AdminSettings) is built from, together with Payload's Button,
+ * Pill and Banner (docs/MODULES.md → Settings panels). Loaded by the wrapper
+ * that mounts every such component (ModuleAdminSettings.tsx), so a module
+ * ships no CSS of its own. Payload's `card`, variables and breakpoints.
+ */
+@layer payload-default {
+  .kit-module-admin {
+    margin-bottom: calc(var(--base) * 1.5);
+  }
+  .kit-module-admin .banner {
+    margin: 0;
+  }
+
+  /* Several panels, stacked. */
+  .kit-panels {
+    display: flex;
+    flex-direction: column;
+    gap: var(--base);
+  }
+
+  .kit-panel.card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: calc(var(--base) * 0.75);
+    padding: var(--base);
+  }
+  .kit-panel__header {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.25);
+  }
+  .kit-panel__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--base) * 0.4);
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .kit-panel__description {
+    margin: 0;
+    color: var(--theme-elevation-500);
+  }
+  .kit-panel__body {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.6);
+  }
+  .kit-panel__body p {
+    margin: 0;
+  }
+  .kit-panel__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--base) * 0.4);
+  }
+  .kit-panel__actions .btn {
+    margin: 0;
+  }
+  .kit-panel__muted {
+    color: var(--theme-elevation-500);
+  }
+  .kit-panel__small {
+    font-size: 0.9em;
+  }
+  .kit-panel__error {
+    color: var(--theme-error-500);
+  }
+  .kit-panel__break {
+    overflow-wrap: anywhere;
+  }
+}

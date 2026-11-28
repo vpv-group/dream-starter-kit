@@ -28,7 +28,7 @@ The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
 | 2   | Sidebar and sections              | W1, W2, W5, M1     | Done   |
 | 3   | Families, tabs and the Users page | W11–W16, M3–M5, T1 | Done   |
 | 4   | Home and alerts                   | W6–W10, M2, T2     | Done   |
-| 5   | Settings hub and module pages     | W20–W24            | Part a done; part b to do |
+| 5   | Settings hub and module pages     | W20–W24            | Done   |
 | 6   | Saved views and Group By          | W11, W27           | To do  |
 | 7   | Responsive and accessibility pass | M1–M5, T1–T2       | To do  |
 
@@ -182,9 +182,22 @@ is turned off.
 - A module card's status line is its version and its alerts, not a separate
   `settingsSummary` export (PLAN §20.1): the alerts already say what matters.
 
-**Part b (to do):** the billing and Stripe admin panels rebuilt with Payload
-components, Tailwind removed from the admin with a lint rule, and module
-pinning.
+**Part b (done): Payload-only styling and pinning.**
+
+- The billing and Stripe settings panels are rebuilt with Payload's
+  `Button`, `Pill` and `Banner` and the kit's `kit-panel` classes
+  (`payload/components/modules/panel.css`, loaded by the wrapper that mounts
+  every module's settings component). Same actions, same test ids; labels
+  are Title Case now.
+- Tailwind is gone from the admin: `(payload)/custom.css` no longer imports
+  it or scans for classes, and the shadcn token bridge is removed from
+  `payload-theme.ts`. A lint rule (`tooling/eslint/base.ts`) rejects
+  `@acme/ui` and `~/components/ui` under `src/payload/components` and a
+  module's `src/admin`.
+- **Pinning**: Pin to Sidebar / Unpin on a module's page, for modules with a
+  sidebar group of their own. Pinned groups come first under "Pinned", in
+  pin order; kept in that person's preferences (`nav-pins`). A module's own
+  group now starts with **Overview** (its page).
 
 ### Phase 6 — Saved views and Group By
 
@@ -230,4 +243,5 @@ Where the build knowingly differs from the wireframes.
 | Roles & Permissions, Exports, Search Index cards (W23)                              | Appear when those modules exist                                   | Out of this run                                                   |
 | GitHub Connector card on Connections (W24)                                          | GitHub is under System → Updates                                  | It is the kit's own connection, not an installed connector        |
 | Field tabs General · Pricing Page · … on module settings (W22)                      | The module's own settings tabs                                    | Each module defines its tabs                                      |
+| Pin from a popup on the group's label (PLAN §8.9)                                   | Pin from the module's page                                        | One clear place; the sidebar stays free of extra controls         |
 | Checkboxes and links in the draft accent (W25)                                      | Payload's style                                                   | Only buttons and the nav marker take the brand color (PLAN §13.2) |
