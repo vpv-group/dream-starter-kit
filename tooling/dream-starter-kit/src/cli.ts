@@ -2,9 +2,12 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { createInterface } from "node:readline/promises";
 
 import type { Step } from "./plan.js";
 import {
+  DEFAULT_DIR,
+  dirFromAnswer,
   latestRelease,
   parseArgs,
   planCreate,
@@ -13,7 +16,7 @@ import {
 } from "./plan.js";
 
 /**
- * `npx create-dream-app my-app` (plan.ts has the rules). Node built-ins only,
+ * `npx dream-starter-kit my-app` (plan.ts has the rules). Node built-ins only,
  * so it runs straight from npm with nothing else installed but git and pnpm.
  */
 
@@ -31,13 +34,43 @@ function capture(cmd: string, args: string[]): string | null {
   return res.status === 0 ? res.stdout : null;
 }
 
-function main(): number {
+/**
+ * Asks for the app's directory; an empty answer means DEFAULT_DIR. Null when
+ * the person cancels (Ctrl+C or Ctrl+D).
+ */
+async function askDir(): Promise<string | null> {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const cancel = new AbortController();
+  rl.on("SIGINT", () => cancel.abort());
+  try {
+    return dirFromAnswer(
+      await rl.question(`What should your app be called? (${DEFAULT_DIR}) `, {
+        signal: cancel.signal,
+      }),
+    );
+  } catch {
+    return null;
+  } finally {
+    rl.close();
+  }
+}
+
+async function main(): Promise<number> {
   const argv = process.argv.slice(2);
   if (argv.includes("--help") || argv.includes("-h")) {
     process.stdout.write(USAGE);
     return 0;
   }
-  const parsed = parseArgs(argv);
+  let parsed = parseArgs(argv);
+  // No directory: ask in a terminal; scripts and CI still get the error.
+  if (!parsed.ok && parsed.missingDir && process.stdin.isTTY) {
+    const dir = await askDir();
+    if (dir === null) {
+      process.stdout.write("\nCancelled.\n");
+      return 1;
+    }
+    parsed = parseArgs([dir, ...argv]);
+  }
   if (!parsed.ok) {
     process.stderr.write(`${parsed.error}\n\n${USAGE}`);
     return 1;
@@ -126,4 +159,4 @@ function main(): number {
   return 0;
 }
 
-process.exit(main());
+process.exit(await main());
