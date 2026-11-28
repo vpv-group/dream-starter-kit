@@ -141,6 +141,45 @@ describe("webhook claims", () => {
     });
   });
 
+  it("applies a price that arrives before its product's event", async () => {
+    const fake = adminWithClaim("claimed");
+    const priceEvent = {
+      id: "evt_price_1",
+      object: "event",
+      type: "price.created",
+      created: 1_800_000_000,
+      data: {
+        object: {
+          id: "price_1",
+          object: "price",
+          active: true,
+          product: "prod_1",
+          unit_amount: 1900,
+          currency: "usd",
+          type: "recurring",
+          recurring: { interval: "month", interval_count: 1 },
+          metadata: {},
+        },
+      },
+    };
+    const res = await handleStripeWebhook(await signedRequest(priceEvent), {
+      admin: fake.admin,
+    });
+    expect(res.status).toBe(200);
+    // A bare product row first (a no-op when it exists), so the price's
+    // foreign key holds whatever order Stripe delivers the events in.
+    expect(fake.ops.map((o) => [o.table, o.op])).toEqual([
+      ["mod_billing_products", "upsert"],
+      ["mod_billing_prices", "upsert"],
+    ]);
+    expect(fake.ops[0]?.values).toEqual({ id: "prod_1", provider: "stripe" });
+    expect(fake.ops[1]?.values).toMatchObject({
+      id: "price_1",
+      product_id: "prod_1",
+      unit_amount: 1900,
+    });
+  });
+
   it("acknowledges an already handled event without applying it", async () => {
     const fake = adminWithClaim("duplicate");
     const res = await handleStripeWebhook(await signedRequest(productEvent), {

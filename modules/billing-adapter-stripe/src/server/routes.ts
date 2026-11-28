@@ -9,6 +9,7 @@ import type {
 } from "@acme/mod-kit/server";
 import {
   createAdminClient,
+  entitlementFor,
   findUserCustomer,
   findUserIdByEmail,
   isWorkspaceAdmin,
@@ -106,6 +107,20 @@ export const purchaseRoutes: ModPublicRouteTable = {
     if (orgId && (!user || !(await isWorkspaceAdmin(ctx.supabase, orgId)))) {
       return json(403, {
         error: "Only workspace owners and admins can buy for it",
+      });
+    }
+    // A member who already holds premium shouldn't open a second purchase
+    // (double charge) — plan changes go through /billing. Mirrors the
+    // checkout page's redirect; this is the server-side backstop.
+    if (
+      !orgId &&
+      user &&
+      !user.is_anonymous &&
+      (await entitlementFor(ctx.supabase, user)).isPremium
+    ) {
+      return json(409, {
+        error: "You already have an active plan. Manage it from Billing.",
+        code: "already_subscribed",
       });
     }
 

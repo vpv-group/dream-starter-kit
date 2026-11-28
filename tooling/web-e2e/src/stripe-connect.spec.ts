@@ -70,6 +70,18 @@ let memberId = "";
 let billingModuleUrl = "";
 /** The member's signed-in session, reused across tests. */
 const MEMBER_STATE = `test-results/.auth/stripe-member-${STAMP}.json`;
+/**
+ * Members with no plan yet. Once the first member subscribes, the adapter
+ * refuses them a second purchase (409 already_subscribed), so the tests that
+ * buy again start from a fresh account each.
+ */
+const FRESH = {
+  lifetime: { email: `stripe-lifetime-${STAMP}@example.com`, id: "" },
+  outage: { email: `stripe-outage-${STAMP}@example.com`, id: "" },
+  checkout: { email: `stripe-checkout-${STAMP}@example.com`, id: "" },
+};
+const freshState = (key: keyof typeof FRESH) =>
+  `test-results/.auth/stripe-${key}-${STAMP}.json`;
 
 async function stub<T = unknown>(path: string, body?: object): Promise<T> {
   const res = await fetch(`${STUB}${path}`, {
@@ -98,6 +110,27 @@ async function memberPage(browser: Browser): Promise<Page> {
   return context.newPage();
 }
 
+async function freshMemberPage(
+  browser: Browser,
+  key: keyof typeof FRESH,
+): Promise<Page> {
+  const context = await browser.newContext({ storageState: freshState(key) });
+  return context.newPage();
+}
+
+/** Signs `email` in from an empty session and saves it to `path`. */
+async function saveSession(browser: Browser, email: string, path: string) {
+  const page = await (
+    await browser.newContext({ storageState: { cookies: [], origins: [] } })
+  ).newPage();
+  await signInWithPasswordUI(page, email, PASSWORD);
+  await page.waitForURL((u) => !u.pathname.startsWith("/sign-in"), {
+    timeout: 60_000,
+  });
+  await page.context().storageState({ path });
+  await page.context().close();
+}
+
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async ({ browser }) => {
@@ -112,22 +145,24 @@ test.beforeAll(async ({ browser }) => {
   setSiteKey(SITE_KEY);
   await stub("/__stripe/reset", {});
   memberId = await createConfirmedUser(MEMBER, PASSWORD, "Stripe Member");
-  // An empty session: the first test's `use` would hand this the founder's.
-  const page = await (
-    await browser.newContext({ storageState: { cookies: [], origins: [] } })
-  ).newPage();
-  await signInWithPasswordUI(page, MEMBER, PASSWORD);
-  await page.waitForURL((u) => !u.pathname.startsWith("/sign-in"), {
-    timeout: 60_000,
-  });
-  await page.context().storageState({ path: MEMBER_STATE });
-  await page.context().close();
+  // Empty sessions: the first test's `use` would hand these the founder's.
+  await saveSession(browser, MEMBER, MEMBER_STATE);
+  for (const key of Object.keys(FRESH) as (keyof typeof FRESH)[]) {
+    FRESH[key].id = await createConfirmedUser(
+      FRESH[key].email,
+      PASSWORD,
+      "Stripe Member",
+    );
+    await saveSession(browser, FRESH[key].email, freshState(key));
+  }
 });
 
 test.afterAll(async () => {
   await stub("/__stripe/reset", {});
   setSiteKey(null);
-  if (memberId) await deleteAuthUser(memberId);
+  for (const id of [memberId, ...Object.values(FRESH).map((m) => m.id)]) {
+    if (id) await deleteAuthUser(id);
+  }
 });
 
 test.describe("as staff", () => {
@@ -427,8 +462,21 @@ test.describe("as a member", () => {
     });
   });
 
-  test("buys a one-time (lifetime) plan on-site", async ({ browser }) => {
+  test("a member with a plan can't open a second purchase", async ({
+    browser,
+  }) => {
     const page = await memberPage(browser);
+    const lifetime = await plan(page.request, "dream-lifetime");
+    const again = await page.request.post(
+      "/api/mod/billing-adapter-stripe/express-intent",
+      { data: { planId: lifetime.id } },
+    );
+    expect(again.status()).toBe(409);
+    expect(await again.json()).toMatchObject({ code: "already_subscribed" });
+  });
+
+  test("buys a one-time (lifetime) plan on-site", async ({ browser }) => {
+    const page = await freshMemberPage(browser, "lifetime");
     const lifetime = await plan(page.request, "dream-lifetime");
     const intent = await page.request.post(
       "/api/mod/billing-adapter-stripe/express-intent",
@@ -448,7 +496,7 @@ test.describe("as a member", () => {
     expect(paid.results[0]?.status).toBe(200);
     await expect
       .poll(async () =>
-        (await fetchBillingRows(memberId)).find(
+        (await fetchBillingRows(FRESH.lifetime.id)).find(
           (r) => r.id === paymentIntentId,
         ),
       )
@@ -462,7 +510,7 @@ test.describe("as a member", () => {
   test("hosted Checkout gets its session URL from the provider", async ({
     browser,
   }) => {
-    const page = await memberPage(browser);
+    const page = await freshMemberPage(browser, "checkout");
     const annual = await plan(page.request, "dream-annual");
     const res = await page.request.post("/api/mod/billing/checkout", {
       data: { planId: annual.id, provider: "stripe" },
@@ -476,7 +524,7 @@ test.describe("as a member", () => {
   test("a meetdream.com outage fails cleanly, then recovers", async ({
     browser,
   }) => {
-    const page = await memberPage(browser);
+    const page = await freshMemberPage(browser, "outage");
     const monthly = await plan(page.request, "dream-monthly");
     const buy = () =>
       page.request.post("/api/mod/billing-adapter-stripe/express-intent", {
