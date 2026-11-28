@@ -21,7 +21,7 @@ import {
   alignInstalledModules,
   alignModuleDir,
   logAlignment,
-  readHostSpecs,
+  readAlignTargets,
 } from "./align-deps";
 import {
   assertMergeTreeSupport,
@@ -310,7 +310,10 @@ export async function add(
   // Copy every module in (dependencies first), then ONE pnpm install + sync.
   // On the app's versions of shared packages before the copy, so the
   // snapshot taken below (the pristine base) already has them.
-  const host = readHostSpecs(repoRoot);
+  const host = readAlignTargets(
+    repoRoot,
+    Object.fromEntries(set.map((m) => [m.slug, m.payload.fetched.dir])),
+  );
   for (const mod of set) {
     logAlignment([
       {
@@ -511,7 +514,10 @@ export async function update(
   logAlignment([
     {
       slug,
-      changes: alignModuleDir(fetched.dir, readHostSpecs(repoRoot)),
+      changes: alignModuleDir(
+        fetched.dir,
+        readAlignTargets(repoRoot, { [slug]: fetched.dir }),
+      ),
     },
   ]);
   const merged = mergeUpstream(

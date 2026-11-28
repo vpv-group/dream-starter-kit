@@ -12,16 +12,29 @@ import { git } from "../git";
  * and a build attestation, made by the kit's release.yml), never the kit's
  * `main` branch: with automatic merging, every commit on `main` would
  * otherwise reach every app. Pre-releases (`v2.4.0-rc.1`) are skipped.
+ *
+ * A tag alone isn't a release yet: release.yml runs the full CI before it
+ * attests the archive and publishes the GitHub Release, so for a while the
+ * newest tag has neither. Only tags with a published Release count; when the
+ * Releases API can't be reached, tags alone decide (the attestation check
+ * still stops an unfinished one).
  */
 
 /** Local ref the chosen release tag is fetched into. */
 export const RELEASE_REF = "refs/remotes/upstream/release";
 
-/** The newest stable `vX.Y.Z` tag, or null when there is none. */
-export function pickLatestRelease(tagNames: string[]): string | null {
+/**
+ * The newest stable `vX.Y.Z` tag, or null when there is none. With
+ * `published`, only tags whose GitHub Release is out.
+ */
+export function pickLatestRelease(
+  tagNames: string[],
+  published?: ReadonlySet<string> | null,
+): string | null {
   const stable = tagNames
     .map((t) => t.replace(/^refs\/tags\//, "").replace(/\^\{\}$/, ""))
-    .filter((t) => /^v\d+\.\d+\.\d+$/.test(t) && semver.valid(t));
+    .filter((t) => /^v\d+\.\d+\.\d+$/.test(t) && semver.valid(t))
+    .filter((t) => !published || published.has(t));
   if (stable.length === 0) return null;
   return [...new Set(stable)].sort(semver.rcompare)[0] ?? null;
 }
@@ -40,6 +53,53 @@ export type KitPlan =
       /** The release commit's ISO date. */
       publishedAt: string;
     };
+
+/** `owner/repo` of a github.com URL, or null. */
+export function githubRepoOf(url: string): string | null {
+  const m = /github\.com[/:]([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(url);
+  return m ? `${m[1]}/${m[2]}` : null;
+}
+
+/**
+ * Tags with a published (not draft, not pre-release) GitHub Release, or null
+ * when that can't be told (not on github.com, API error): then tags decide.
+ */
+export async function publishedReleases(
+  upstreamUrl: string,
+  opts: { token?: string; fetchImpl?: typeof fetch } = {},
+): Promise<Set<string> | null> {
+  const repo = githubRepoOf(upstreamUrl);
+  if (!repo) return null;
+  const doFetch = opts.fetchImpl ?? fetch;
+  try {
+    const res = await doFetch(
+      `https://api.github.com/repos/${repo}/releases?per_page=50`,
+      {
+        headers: {
+          accept: "application/vnd.github+json",
+          "x-github-api-version": "2022-11-28",
+          ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}),
+        },
+      },
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const releases = (await res.json()) as {
+      tag_name?: string;
+      draft?: boolean;
+      prerelease?: boolean;
+    }[];
+    return new Set(
+      releases
+        .filter((r) => r.tag_name && !r.draft && !r.prerelease)
+        .map((r) => r.tag_name ?? ""),
+    );
+  } catch (err) {
+    console.error(
+      `Couldn't list ${repo}'s releases (${err instanceof Error ? err.message : String(err)}); using its tags.`,
+    );
+    return null;
+  }
+}
 
 export function tagsAt(repoRoot: string, upstreamUrl: string): string[] {
   const out = git(repoRoot, ["ls-remote", "--tags", upstreamUrl]);
@@ -79,10 +139,12 @@ export function planKitUpdate(opts: {
   repoRoot: string;
   upstreamUrl: string;
   head?: string;
+  /** Tags with a published GitHub Release (publishedReleases); null = any. */
+  published?: ReadonlySet<string> | null;
 }): KitPlan {
   const { repoRoot, upstreamUrl } = opts;
   const head = opts.head ?? "HEAD";
-  const tag = pickLatestRelease(tagsAt(repoRoot, upstreamUrl));
+  const tag = pickLatestRelease(tagsAt(repoRoot, upstreamUrl), opts.published);
   if (!tag) return { action: "no-release" };
 
   git(repoRoot, [

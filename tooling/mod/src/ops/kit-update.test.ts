@@ -5,8 +5,10 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { git } from "../git";
 import {
+  githubRepoOf,
   pickLatestRelease,
   planKitUpdate,
+  publishedReleases,
   RELEASE_REF,
   toGithubOutput,
 } from "./kit-update";
@@ -67,9 +69,75 @@ describe("pickLatestRelease", () => {
     expect(pickLatestRelease([])).toBeNull();
     expect(pickLatestRelease(["refs/tags/v1.0.0-beta.1"])).toBeNull();
   });
+
+  it("skips a tag whose GitHub Release isn't published yet", () => {
+    const tags = ["refs/tags/v2.7.1", "refs/tags/v2.7.2"];
+    expect(pickLatestRelease(tags, new Set(["v2.7.1"]))).toBe("v2.7.1");
+    expect(pickLatestRelease(tags, null)).toBe("v2.7.2");
+  });
+});
+
+describe("githubRepoOf", () => {
+  it("reads owner/repo from https and ssh URLs", () => {
+    expect(
+      githubRepoOf("https://github.com/vpv-group/dream-starter-kit.git"),
+    ).toBe("vpv-group/dream-starter-kit");
+    expect(githubRepoOf("git@github.com:vpv-group/dream-starter-kit")).toBe(
+      "vpv-group/dream-starter-kit",
+    );
+    expect(githubRepoOf("/tmp/kit")).toBeNull();
+  });
+});
+
+describe("publishedReleases", () => {
+  const url = "https://github.com/vpv-group/dream-starter-kit.git";
+
+  it("keeps published releases only", async () => {
+    const seen: string[] = [];
+    const fetchImpl = ((input: string, init?: RequestInit) => {
+      seen.push(input, JSON.stringify(init?.headers));
+      return Promise.resolve(
+        Response.json([
+          { tag_name: "v2.7.2", draft: true, prerelease: false },
+          { tag_name: "v2.8.0-rc.1", draft: false, prerelease: true },
+          { tag_name: "v2.7.1", draft: false, prerelease: false },
+        ]),
+      );
+    }) as typeof fetch;
+    const published = await publishedReleases(url, {
+      token: "t0k",
+      fetchImpl,
+    });
+    expect(published && [...published]).toEqual(["v2.7.1"]);
+    expect(seen[0]).toBe(
+      "https://api.github.com/repos/vpv-group/dream-starter-kit/releases?per_page=50",
+    );
+    expect(seen[1]).toContain("Bearer t0k");
+  });
+
+  it("returns null when the API can't be reached, or for a non-GitHub URL", async () => {
+    const failing = (() =>
+      Promise.resolve(new Response("nope", { status: 503 }))) as typeof fetch;
+    expect(await publishedReleases(url, { fetchImpl: failing })).toBeNull();
+    expect(await publishedReleases("/tmp/kit")).toBeNull();
+  });
 });
 
 describe("planKitUpdate", () => {
+  it("waits for the newest tag's release to be published", () => {
+    const up = upstreamKit();
+    const app = repo();
+    git(app, ["pull", "-q", up, "v2.3.0"]);
+
+    expect(
+      planKitUpdate({
+        repoRoot: app,
+        upstreamUrl: up,
+        published: new Set(["v2.3.0"]),
+      }),
+    ).toMatchObject({ action: "up-to-date", tag: "v2.3.0" });
+  });
+
   it("offers the latest release, not main and not a pre-release", () => {
     const up = upstreamKit();
     const app = repo();
