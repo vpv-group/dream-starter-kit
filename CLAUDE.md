@@ -410,6 +410,11 @@ Rules that keep modules modular:
 - **Cross-module access** is declared: `requires: [...]` + `database.dml`
   whitelists; services are plain typed package exports (`notify()`,
   `usePremium()`).
+- **The admin Home and Alerts** (docs/MODULES.md → Alerts, setup steps and
+  Home): a module adds alerts, setup steps, number tiles and a card by
+  exporting data providers from a server-only `./admin-server` entry
+  (manifest `admin.attention` / `setupSteps` / `home`); the kit draws them
+  with Payload's components. Never ship React or CSS into `/admin` for these.
 - **Host ↔ module UI seams** (docs/MODULES.md): the host renders module UI
   through **slots** (`<ModSlot name>`), a module embeds core UI through **host
   components** (`<HostComponent name="auth-flow">`), and module RSC pages reach

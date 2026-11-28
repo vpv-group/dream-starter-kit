@@ -1,0 +1,166 @@
+/*
+ * Alerts: the button and popup at the top right, the Alerts page, and the
+ * critical bar above the page. Payload's variables and breakpoints.
+ */
+@layer payload-default {
+  .kit-alerts-bell {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--base) * 0.3);
+    cursor: pointer;
+  }
+
+  .kit-alerts-menu {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.6);
+    min-width: min(360px, 80vw);
+  }
+  .kit-alerts-menu__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .kit-alerts-menu__empty {
+    margin: 0;
+    color: var(--theme-elevation-500);
+  }
+  .kit-alerts-menu__list,
+  .kit-alerts__list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kit-alerts-menu__row {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--base) * 0.5);
+    padding: calc(var(--base) * 0.4) 0;
+    border-top: 1px solid var(--theme-elevation-100);
+  }
+  .kit-alerts-menu__row:first-child {
+    border-top: 0;
+  }
+  .kit-alerts-menu__text {
+    flex: 1;
+  }
+  .kit-alerts-menu__all {
+    align-self: flex-start;
+  }
+
+  .kit-alerts__header {
+    margin-bottom: calc(var(--base) * 1.25);
+  }
+  .kit-alerts__header h1 {
+    margin: 0 0 calc(var(--base) * 0.25);
+  }
+  .kit-alerts__header p {
+    margin: 0;
+    color: var(--theme-elevation-500);
+  }
+  .kit-alerts__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--base) * 0.4);
+    margin-bottom: calc(var(--base) * 1.5);
+  }
+  .kit-alerts__filter {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--base) * 0.35);
+    padding: calc(var(--base) * 0.25) calc(var(--base) * 0.6);
+    border: 1px solid var(--theme-border-color);
+    border-radius: var(--style-radius-s);
+    color: inherit;
+    text-decoration: none;
+  }
+  .kit-alerts__filter:hover,
+  .kit-alerts__filter:focus-visible {
+    border-color: var(--theme-elevation-400);
+  }
+  .kit-alerts__filter--on {
+    border-color: var(--theme-elevation-800);
+    background: var(--theme-elevation-100);
+    font-weight: 600;
+  }
+  .kit-alerts__filter-count {
+    color: var(--theme-elevation-500);
+    font-variant-numeric: tabular-nums;
+  }
+  .kit-alerts__empty {
+    color: var(--theme-elevation-500);
+  }
+  .kit-alerts__group {
+    margin-bottom: calc(var(--base) * 1.5);
+  }
+  .kit-alerts__group h2 {
+    margin: 0 0 calc(var(--base) * 0.5);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .kit-alerts__list {
+    border: 1px solid var(--theme-border-color);
+    border-radius: var(--style-radius-m);
+    background: var(--theme-elevation-50);
+  }
+  .kit-alerts__row {
+    display: flex;
+    align-items: center;
+    gap: var(--base);
+    padding: calc(var(--base) * 0.7) var(--base);
+    border-top: 1px solid var(--theme-elevation-100);
+  }
+  .kit-alerts__row:first-child {
+    border-top: 0;
+  }
+  .kit-alerts__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .kit-alerts__text span {
+    color: var(--theme-elevation-600);
+  }
+  .kit-alerts__actions {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--base) * 0.4);
+  }
+  .kit-alerts__actions .btn {
+    margin: 0;
+  }
+
+  .kit-critical-bar.banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--base);
+    margin: 0;
+    border-radius: 0;
+    padding-inline: var(--gutter-h);
+  }
+  .kit-critical-bar .btn {
+    margin: 0;
+    flex: none;
+  }
+
+  @media (max-width: 768px) {
+    .kit-alerts__row {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: calc(var(--base) * 0.5);
+    }
+    .kit-alerts-bell__label {
+      /* Phones: the count alone, next to the account button. */
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}

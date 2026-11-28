@@ -533,6 +533,55 @@ describe("adapters, services and slots", () => {
     );
   });
 
+  it("lists what a module adds to Home and the alerts", () => {
+    const billing = loaded({
+      slug: "billing",
+      name: "Billing",
+      version: "2.0.0",
+      kitCompat: ">=2.0.0 <3",
+      admin: {
+        attention: true,
+        setupSteps: true,
+        home: {
+          stats: [
+            { id: "subscriptions", label: "Active Subscriptions" },
+            { id: "drafts", label: "Draft Plans", audience: "staff" },
+          ],
+          card: true,
+        },
+      },
+    });
+    const server = buildNextAdminServerRegistry([billing, chat]);
+    expect(server).toContain(
+      'import { attention as attention_billing, setupSteps as setupSteps_billing, homeStats as homeStats_billing, homeCard as homeCard_billing } from "@acme/mod-billing/admin-server";',
+    );
+    for (const row of [
+      "modAttention: Record<string, AttentionProvider> = {\n  billing: attention_billing,",
+      "modSetupSteps: Record<string, SetupStepProvider> = {\n  billing: setupSteps_billing,",
+      "modHomeStats: Record<string, HomeStatsProvider> = {\n  billing: homeStats_billing,",
+      "modHomeCards: Record<string, HomeCardProvider> = {\n  billing: homeCard_billing,",
+      // A flag that's off imports nothing.
+      "modNavBadges: Record<string, NavBadgeProvider> = {};",
+    ]) {
+      expect(server).toContain(row);
+    }
+
+    // The kit draws the widgets; the payload registry only lists them.
+    const payload = buildNextPayloadRegistry([billing, chat]);
+    expect(payload).toContain(
+      '{ slug: "billing-subscriptions", module: "billing", kind: "stat", id: "subscriptions", label: "Active Subscriptions", audience: "admin" },',
+    );
+    expect(payload).toContain(
+      '{ slug: "billing-drafts", module: "billing", kind: "stat", id: "drafts", label: "Draft Plans", audience: "staff" },',
+    );
+    expect(payload).toContain(
+      '{ slug: "module-billing", module: "billing", kind: "card", id: "card", label: "Billing", audience: "admin" },',
+    );
+    expect(buildNextPayloadRegistry([chat])).toContain(
+      "modHomeWidgets: ModHomeWidget[] = [];",
+    );
+  });
+
   it("emits client adapters and slots in the client registry", () => {
     const client = buildNextClientRegistry([core, stripe]);
     expect(client).toContain(

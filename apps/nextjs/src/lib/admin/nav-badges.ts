@@ -1,10 +1,12 @@
 import "server-only";
 
-import type { PayloadRequest } from "payload";
+import type { PayloadRequest, Where } from "payload";
 
 import type { NavBadge, NavBadgeProvider } from "@acme/mod-kit/admin";
 
 import { modNavBadges } from "~/mod/registry.admin-server.generated";
+import { loadAlerts } from "./attention-server";
+import { countAs, withTimeout } from "./provider-utils";
 
 /**
  * Count pills for the /admin sidebar: work someone has to do (open reports,
@@ -12,37 +14,19 @@ import { modNavBadges } from "~/mod/registry.admin-server.generated";
  *
  * Every provider counts AS THE SIGNED-IN STAFF MEMBER (`overrideAccess:
  * false`), so nobody sees a number for records they can't open. A provider
- * that throws or takes longer than `TIMEOUT_MS` shows no pill and is logged;
+ * that throws or takes longer than 1.5 seconds shows no pill and is logged;
  * the sidebar never waits on it. Results are cached per user for a minute.
  */
 const CACHE_MS = 60_000;
-const TIMEOUT_MS = 1_500;
 const MAX_CACHED_USERS = 200;
 
 const cache = new Map<string, { at: number; badges: NavBadge[] }>();
-
-async function count(
-  req: PayloadRequest,
-  collection: string,
-  where: Record<string, unknown>,
-): Promise<number> {
-  const { totalDocs } = await req.payload.count({
-    // Counted by slug so a collection that isn't installed is simply skipped.
-    collection: collection as Parameters<
-      typeof req.payload.count
-    >[0]["collection"],
-    where: where as Parameters<typeof req.payload.count>[0]["where"],
-    overrideAccess: false,
-    req,
-  });
-  return totalDocs;
-}
 
 /** The kit's own counts. Each is skipped when the user can't read it. */
 const coreBadges: NavBadgeProvider = async ({ req }) => {
   const sources: {
     collection: string;
-    where: Record<string, unknown>;
+    where: Where;
     tone: NavBadge["tone"];
   }[] = [
     {
@@ -64,7 +48,7 @@ const coreBadges: NavBadgeProvider = async ({ req }) => {
   const results = await Promise.allSettled(
     sources.map(async (source) => ({
       path: `/collections/${source.collection}`,
-      count: await count(req, source.collection, source.where),
+      count: await countAs(req, source.collection, source.where),
       tone: source.tone,
     })),
   );
@@ -72,24 +56,13 @@ const coreBadges: NavBadgeProvider = async ({ req }) => {
   return results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
 };
 
-function withTimeout<T>(promise: Promise<T>, label: string): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(
-      () => reject(new Error(`${label} took longer than ${TIMEOUT_MS} ms`)),
-      TIMEOUT_MS,
-    );
-    promise.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      (error: unknown) => {
-        clearTimeout(timer);
-        reject(error instanceof Error ? error : new Error(String(error)));
-      },
-    );
-  });
-}
+/** System › Updates: how many updates are waiting (from the alerts). */
+const updatesBadge: NavBadgeProvider = async ({ req }) => {
+  const updates = (await loadAlerts(req)).find(
+    (alert) => alert.key === "core:updates",
+  );
+  return updates?.count ? [{ path: "/updates", count: updates.count }] : [];
+};
 
 export async function getNavBadges(
   req: PayloadRequest,
@@ -104,6 +77,7 @@ export async function getNavBadges(
   const disabled = new Set(disabledModules);
   const providers: [string, NavBadgeProvider][] = [
     ["core", coreBadges],
+    ["updates", updatesBadge],
     ...Object.entries(modNavBadges).filter(([slug]) => !disabled.has(slug)),
   ];
   const settled = await Promise.allSettled(

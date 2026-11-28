@@ -257,6 +257,44 @@ export const moduleManifestSchema = z.object({
        * pills on the module's sidebar links. See `@acme/mod-kit/admin`.
        */
       navBadges: z.boolean().default(false),
+      /**
+       * `./admin-server` exports `attention`: what needs a person right now
+       * (Home → Needs Attention, the Alerts bell and page).
+       */
+      attention: z.boolean().default(false),
+      /** `./admin-server` exports `setupSteps` (Home → Finish Setting Up). */
+      setupSteps: z.boolean().default(false),
+      /**
+       * The module's widgets on the admin Home. The kit draws them (Payload
+       * components only); the module supplies the numbers from
+       * `./admin-server`.
+       */
+      home: z
+        .object({
+          /**
+           * Number tiles. `./admin-server` exports `homeStats`, returning a
+           * value for each `id`. The widget's slug is `<module>-<id>`.
+           */
+          stats: z
+            .array(
+              z.object({
+                id: z
+                  .string()
+                  .regex(/^[a-z][a-z0-9-]*$/, "kebab-case, e.g. subscriptions"),
+                /** The tile's heading, Title Case: "Active Subscriptions". */
+                label: z.string().min(1),
+                /** Who gets it by default: admins, or all staff. */
+                audience: z.enum(["admin", "staff"]).default("admin"),
+              }),
+            )
+            .default([]),
+          /**
+           * A card about the module (`./admin-server` exports `homeCard`).
+           * The widget's slug is `module-<module>`.
+           */
+          card: z.boolean().default(false),
+        })
+        .prefault({}),
     })
     .prefault({}),
   /**

@@ -16,6 +16,7 @@ import { composeCollectionTabs } from "@acme/mod-kit/payload";
 
 import type { SmtpEnv } from "./lib/email/smtp";
 import type { S3ConfigSource } from "./lib/s3-config";
+import { buildHomeDashboard } from "./lib/admin/home-widgets";
 import { resolveCmsCredentials } from "./lib/cms/derived-credentials";
 import { generateMediaFileURL } from "./lib/cms/media-url";
 import { noDocumentLock } from "./lib/cms/no-document-lock";
@@ -30,6 +31,7 @@ import {
   modCollections,
   modCoreCollectionTabs,
   modGlobals,
+  modHomeWidgets,
   modPayloadMigrations,
   modPlugins,
 } from "./mod/registry.payload.generated";
@@ -127,40 +129,42 @@ const s3 = resolveS3Config(process.env as S3ConfigSource) ?? {
 
 /** The kit's own collections (modules' come from the generated registry). */
 const CORE_COLLECTIONS: CollectionConfig[] = [
-  // People
-  Users,
-  FeedTokens,
-  Enrollments,
-  Reviews,
+  // In the sidebar's section order, which is also the order of Payload's
+  // "All Collections" list on Home.
   // Content
-  Media,
   Posts,
   Videos,
   Audio,
   Photos,
   Series,
   Lessons,
-  Locations,
   Events,
+  Locations,
   Categories,
   Tags,
   TagGroups,
+  Media,
   // Community
   SpaceGroups,
   CommunitySpaces,
   CommunityPosts,
   Comments,
+  Reviews,
   Reports,
+  // People
+  Users,
+  Enrollments,
+  FeedTokens,
   // Marketing
-  Pages,
-  Onboarding,
-  Banners,
   Notifications,
-  // System
+  Banners,
+  // Channels
+  Pages,
   LegalPages,
-  // Modules (framework-owned: install registry + CMS-driven menu)
-  KitModules,
   NavItems,
+  Onboarding,
+  // System (framework-owned: the module install registry)
+  KitModules,
 ];
 
 export default buildConfig({
@@ -169,6 +173,10 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname, "app/(payload)") },
+    // Home: Payload's dashboard with the kit's widgets and the installed
+    // modules' tiles and cards; the default layout differs for admins and
+    // other staff (lib/admin/home-widgets.ts).
+    dashboard: buildHomeDashboard(modHomeWidgets),
     // Favicon set for the /admin chrome (same RealFaviconGenerator output in
     // /public). Payload's meta extends Next.js Metadata, so we declare the SVG +
     // PNG + apple-touch icons explicitly rather than relying on Payload's default.
@@ -220,11 +228,13 @@ export default buildConfig({
       // disables once the CMS has content. See payload/components/SeedGate.tsx.
       beforeDashboard: [
         "~/payload/components/SeedGate#SeedGate",
-        // One "Finish setup" row until GitHub is connected for updates —
-        // see payload/components/FinishSetupRow.tsx.
-        "~/payload/components/FinishSetupRow#FinishSetupRow",
         "~/payload/components/DreamSiteSync#DreamSiteSync",
+        // Home's title and greeting, above the dashboard's widgets.
+        "~/payload/components/home/HomeHeader#HomeHeader",
       ],
+      // The Alerts button at the top right of every admin page: a count and
+      // a popup of what needs someone (payload/components/alerts/).
+      actions: ["~/payload/components/alerts/AlertsBell#AlertsBell"],
       // Wraps every admin route and injects the site theme (the published
       // theme-settings global) as Payload's own CSS variables, so the admin
       // follows the same theme as the front end. See
@@ -244,14 +254,15 @@ export default buildConfig({
       // readable. Groups are an accordion. See payload/components/AdminNav.tsx
       // and docs/design/admin-navigation/PLAN.md §5.
       Nav: "~/payload/components/AdminNav#AdminNav",
-      // "Updates available" bar above every admin page, with Update /
-      // Update all, when the kit or a module is behind (admins only;
-      // payload/components/updates/UpdatesAlert.tsx).
+      // One bar above every admin page: the most urgent critical alert, or
+      // else "Updates available" with Update / Update all when the kit or a
+      // module is behind (admins only; payload/components/alerts/
+      // AdminHeaderBar.tsx, updates/UpdatesAlert.tsx).
       // Also the "Previewing draft theme" bar, for the person previewing a
       // draft from Theme Settings → Admin (payload/components/theme/).
       header: [
         "~/payload/components/theme/ThemePreviewBar#ThemePreviewBar",
-        "~/payload/components/updates/UpdatesAlert#UpdatesAlert",
+        "~/payload/components/alerts/AdminHeaderBar#AdminHeaderBar",
       ],
       // The gear menu at the foot of the sidebar: Modules, Updates and Your
       // Account (payload/components/nav/SettingsMenu.tsx). "Updates" itself
@@ -271,6 +282,12 @@ export default buildConfig({
         updates: {
           Component: "~/payload/components/updates/UpdatesView#UpdatesView",
           path: "/updates",
+        },
+        // /admin/alerts — everything that needs someone, from the kit and
+        // the installed modules (payload/components/alerts/AlertsView.tsx).
+        alerts: {
+          Component: "~/payload/components/alerts/AlertsView#AlertsView",
+          path: "/alerts",
         },
         // /admin/navigation/app — Navigation → iOS & Android App (the native
         // tab bar editor; the second tab of the Navigation family).

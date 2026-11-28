@@ -4,11 +4,36 @@
 // `pnpm test` via apps/nextjs/src/mod/registry-drift.test.ts.
 import "server-only";
 
-import type { NavBadgeProvider } from "@acme/mod-kit/admin";
+import type { AttentionProvider, HomeCardProvider, HomeStatsProvider, NavBadgeProvider, SetupStepProvider } from "@acme/mod-kit/admin";
 
-import { navBadges as navBadges_billing } from "@acme/mod-billing/admin-server";
+import { navBadges as navBadges_billing, attention as attention_billing, setupSteps as setupSteps_billing, homeStats as homeStats_billing, homeCard as homeCard_billing } from "@acme/mod-billing/admin-server";
+import { attention as attention_chat, setupSteps as setupSteps_chat, homeStats as homeStats_chat, homeCard as homeCard_chat } from "@acme/mod-chat/admin-server";
 
 /** slug → the module's sidebar count pills (manifest admin.navBadges). */
 export const modNavBadges: Record<string, NavBadgeProvider> = {
   billing: navBadges_billing,
+};
+
+/** slug → what needs a person right now (manifest admin.attention). */
+export const modAttention: Record<string, AttentionProvider> = {
+  billing: attention_billing,
+  chat: attention_chat,
+};
+
+/** slug → the module's Finish Setting Up steps (manifest admin.setupSteps). */
+export const modSetupSteps: Record<string, SetupStepProvider> = {
+  billing: setupSteps_billing,
+  chat: setupSteps_chat,
+};
+
+/** slug → the values of the module's Home tiles (manifest admin.home.stats). */
+export const modHomeStats: Record<string, HomeStatsProvider> = {
+  billing: homeStats_billing,
+  chat: homeStats_chat,
+};
+
+/** slug → the module's card on Home (manifest admin.home.card). */
+export const modHomeCards: Record<string, HomeCardProvider> = {
+  billing: homeCard_billing,
+  chat: homeCard_chat,
 };

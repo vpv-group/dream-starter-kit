@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import type { OpsPr } from "./ops-core";
 import type { OutdatedInput } from "./outdated-core";
-import { cleanVersion, planOutdated, updateOps } from "./outdated-core";
+import {
+  cleanVersion,
+  outdatedCount,
+  outdatedSummary,
+  planOutdated,
+  updateOps,
+} from "./outdated-core";
 
 const base = (over: Partial<OutdatedInput> = {}): OutdatedInput => ({
   kit: { current: "2.5.0", latest: "v2.6.0" },
@@ -127,5 +133,47 @@ describe("updateOps", () => {
         planOutdated(base({ prs: [pr({ kind: "kit" }), pr({ slug: "crm" })] })),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("outdatedCount and outdatedSummary", () => {
+  const mod = (name: string, to: string) => ({
+    slug: name.toLowerCase(),
+    name,
+    from: "1.0.0",
+    to,
+    pr: null,
+    needsKit: false,
+  });
+  const kit = { from: "2.7.2", to: "2.7.3", pr: null };
+
+  it("counts the kit once plus each module", () => {
+    expect(outdatedCount({ kit: null, modules: [], running: false })).toBe(0);
+    expect(
+      outdatedCount({ kit, modules: [mod("CRM", "1.1.0")], running: false }),
+    ).toBe(2);
+  });
+
+  it("names what would update in one line", () => {
+    expect(outdatedSummary({ kit: null, modules: [], running: false })).toBe(
+      "",
+    );
+    expect(outdatedSummary({ kit, modules: [], running: false })).toBe(
+      "Kit 2.7.3",
+    );
+    expect(
+      outdatedSummary({
+        kit,
+        modules: [mod("AI Chat", "1.5.0")],
+        running: false,
+      }),
+    ).toBe("Kit 2.7.3 and AI Chat 1.5.0");
+    expect(
+      outdatedSummary({
+        kit,
+        modules: [mod("A", "1"), mod("B", "2"), mod("C", "3")],
+        running: false,
+      }),
+    ).toBe("Kit 2.7.3, A 1 and 2 more");
   });
 });

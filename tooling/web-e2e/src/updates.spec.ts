@@ -114,8 +114,13 @@ test("not connected: Connect GitHub, and only catalog installs", async ({
   page,
 }) => {
   await scene({ connected: false });
+  // Home's setup guide lists it as a step still to do.
   await page.goto("/admin");
-  await expect(page.getByText("Finish setup")).toBeVisible();
+  await expect(
+    page
+      .locator(".kit-setup__step", { hasText: "Connect GitHub" })
+      .getByRole("link", { name: "Connect", exact: true }),
+  ).toBeVisible({ timeout: 60_000 });
 
   await openUpdates(page);
   await page.getByRole("button", { name: "Connect GitHub" }).click();

@@ -645,7 +645,8 @@ Four places in `/admin`, all admin-only:
   PR marker (`slug` + `also`) and recently merged PRs
   (`lib/mod/install-state.ts`); the drawer polls every 10 seconds while
   anything is in flight.
-- A **Finish setup** row on the dashboard while GitHub isn't connected.
+- A **Connect GitHub** step in Home's Finish Setting Up card, and an alert,
+  while GitHub isn't connected.
 
 ### Where a module shows in the sidebar
 
@@ -685,6 +686,70 @@ admin: {
   (past-due subscriptions). The entry is listed in the generated
   `apps/nextjs/src/mod/registry.admin-server.generated.ts` and banned from
   the Expo bundle by lint.
+
+### Alerts, setup steps and Home
+
+The admin Home (`/admin`) is Payload's dashboard with the kit's widgets:
+**Needs Attention**, number tiles, **Finish Setting Up**, Recent Drafts,
+Latest Comments, one card per module, then Payload's list of collections.
+Staff can rearrange it (Dashboard → Edit Dashboard); the starting layout
+differs for admins and other staff (`lib/admin/home-widgets.ts`). Alerts
+also show in the **Alerts** button at the top right of every page and on
+`/admin/alerts`, where anything but a critical alert can be snoozed (kept in
+that person's Payload preferences).
+
+A module joins in with **data, not components**: the kit draws every widget
+with Payload's components, so all modules look the same. Turn each on in the
+manifest and export it from the server-only `./admin-server` entry
+(`@acme/mod-kit/admin` has the types):
+
+| Manifest `admin.*`                | `./admin-server` export            | Shows as                                                                                     |
+| --------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| `navBadges: true`                 | `navBadges: NavBadgeProvider`      | Count pills on sidebar links                                                                 |
+| `attention: true`                 | `attention: AttentionProvider`     | Alerts: Home, the Alerts button, `/admin/alerts`, and the bar above the page when `critical` |
+| `setupSteps: true`                | `setupSteps: SetupStepProvider`    | Steps in Finish Setting Up                                                                   |
+| `home.stats: [{ id, label }]`     | `homeStats: HomeStatsProvider`     | Number tiles (widget slug `<module>-<id>`)                                                   |
+| `home.card: true`                 | `homeCard: HomeCardProvider`       | The module's card (widget slug `module-<module>`)                                            |
+
+```ts
+// modules/billing/src/admin-server/index.ts
+export const attention: AttentionProvider = async ({ req }) => {
+  const pastDue = await count(req, "mod-billing-subscriptions", {
+    status: { equals: "past_due" },
+  });
+  return pastDue === 0
+    ? []
+    : [
+        {
+          id: "past-due",
+          severity: "warning",
+          title: `${pastDue} subscriptions are past due`,
+          description: "Members keep access until the provider stops retrying.",
+          count: pastDue,
+          shortLabel: "Past-Due Subscriptions",
+          href: "/collections/mod-billing-subscriptions?where[status][equals]=past_due",
+          actionLabel: "Review",
+        },
+      ];
+};
+```
+
+Rules:
+
+- Run every query **as the user** (`overrideAccess: false`, pass `req`). A
+  number that needs every member's rows in an RLS table is a server-side
+  count with the service-role client, returning only the number (chat's
+  conversations).
+- An alert is something a person must act on, true right now. `critical`
+  means it is costing the site now: it can't be snoozed and takes the bar
+  above every admin page. Never a promotion or a tip. Default audience is
+  admins; set `audience: "staff"` for what editors can fix.
+- Providers run in parallel with a time limit; one that is slow or throws is
+  logged and left out. Alerts are cached per person for a minute.
+- A disabled module's alerts, steps, tiles and card are not shown.
+- The kit's own alerts are open reports, failed push notifications, failed
+  background jobs, available updates, GitHub not connected and a theme whose
+  colors the admin can't use (`lib/admin/attention-server.ts`).
 
 ### Adding a tab to one of the kit's pages
 

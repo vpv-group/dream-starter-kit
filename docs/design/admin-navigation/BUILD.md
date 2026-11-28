@@ -27,7 +27,7 @@ The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
 | 1   | One theme for `/admin`            | W25, dark frames   | Done   |
 | 2   | Sidebar and sections              | W1, W2, W5, M1     | Done   |
 | 3   | Families, tabs and the Users page | W11–W16, M3–M5, T1 | Done   |
-| 4   | Home and alerts                   | W6–W10, M2, T2     | To do  |
+| 4   | Home and alerts                   | W6–W10, M2, T2     | Done   |
 | 5   | Settings hub and module pages     | W20–W24            | To do  |
 | 6   | Saved views and Group By          | W11, W27           | To do  |
 | 7   | Responsive and accessibility pass | M1–M5, T1–T2       | To do  |
@@ -131,6 +131,30 @@ Prove first: a dashboard widget from a module package renders after
 - Home widgets on Payload's modular dashboard.
 - Alerts bell, popup and `/admin/alerts`; one critical bar in the header.
 
+Result: proven on real pages. Home is Payload's own dashboard
+(`admin.dashboard`), so Edit Dashboard, Add Widget and Reset Layout come for
+free, and the default layout is computed per request (admin or other staff;
+the setup guide only while something is left to do; no widgets of a disabled
+module).
+
+- **Modules supply data, the kit draws.** A module's tiles and card are
+  listed in its manifest (`admin.home`) and filled from `./admin-server`
+  (`homeStats`, `homeCard`), next to `attention` and `setupSteps`. No module
+  ships React or CSS into the admin, so nothing but Payload's components can
+  reach it. PLAN §18.2 had modules registering widget components; a module
+  that needs its own widget can still get that later.
+- **Alerts** are gathered in `lib/admin/attention-server.ts` (the kit's own
+  plus `modAttention`), as the signed-in person, cached a minute. Snoozing is
+  per person, in Payload preferences; a critical alert can't be snoozed.
+- **The bar above the page** shows one critical alert, otherwise the
+  existing Updates bar: never both.
+- **Updates** now has its count pill in the sidebar (deferred from phase 2).
+- `FinishSetupRow` is gone: Connect GitHub is a setup step and an alert.
+- Not built here: the AI Assistant widget (PLAN §18.4) and
+  `billing:stripe-disconnected` / `billing:webhooks-failing` as critical
+  alerts. A site that hasn't connected Stripe yet isn't broken, so that is a
+  setup step; failing webhooks needs the adapter to record failures first.
+
 ### Phase 5 — Settings hub and module pages
 
 - `/admin/settings`, `/admin/connections`, `/admin/modules/:slug` and
@@ -175,4 +199,8 @@ Where the build knowingly differs from the wireframes.
 | Lessons drag to reorder (W15)                                                       | Sorted by each lesson's Order number                              | A join's `orderable` adds a column: a data change, not this run   |
 | Workspaces tab, Activity tab, Resend Invite on Users (W12)                          | Appear when those features are built                              | Out of this run                                                   |
 | Series side panel: Status, Publish Date, Author (W15)                               | Payload's own status bar; no Author field exists                  | No new fields in this run                                         |
+| Number tiles two per row on phones (M2)                                             | One per row                                                       | Payload's dashboard stacks every widget below its small breakpoint |
+| Time on each alert ("2 hours ago", W10)                                             | No time                                                           | An alert is a current state, not an event with a start time       |
+| "Dismissed" filter on Alerts (W10)                                                  | "Snoozed"                                                         | Alerts can only be snoozed; a fixed problem leaves by itself      |
+| Search button in the header (W6)                                                    | Appears with the Search feature                                   | Out of this run                                                   |
 | Checkboxes and links in the draft accent (W25)                                      | Payload's style                                                   | Only buttons and the nav marker take the brand color (PLAN §13.2) |

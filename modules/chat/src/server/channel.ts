@@ -33,7 +33,7 @@ import { composeSystemPrompt } from "./prompt";
  */
 
 let serviceClient: SupabaseClient<Database> | null = null;
-function getServiceClient(): SupabaseClient<Database> {
+export function getServiceClient(): SupabaseClient<Database> {
   serviceClient ??= createClient<Database>(
     process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
     process.env.SUPABASE_SERVICE_ROLE_KEY ??

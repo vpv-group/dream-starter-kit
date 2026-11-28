@@ -481,4 +481,29 @@ describe("admin placement", () => {
       }),
     ).toThrow();
   });
+
+  it("needs each Home tile of a module to have its own id", () => {
+    const m = defineModule({
+      ...base,
+      slug: "billing",
+      admin: {
+        home: {
+          stats: [
+            { id: "subscriptions", label: "Active Subscriptions" },
+            { id: "subscriptions", label: "Subscriptions" },
+          ],
+        },
+      },
+    });
+    expect(validateManifest(m).join("\n")).toMatch(
+      /admin\.home\.stats ids must be unique/,
+    );
+    expect(() =>
+      defineModule({
+        ...base,
+        slug: "billing",
+        admin: { home: { stats: [{ id: "Not Kebab", label: "X" }] } },
+      }),
+    ).toThrow();
+  });
 });

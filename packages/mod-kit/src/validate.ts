@@ -140,6 +140,10 @@ export function validateManifest(m: ModuleManifest): string[] {
       `[${m.slug}] admin.ownsSection needs admin.section set to one of the kit's sections`,
     );
   }
+  const statIds = m.admin.home.stats.map((s) => s.id);
+  if (new Set(statIds).size !== statIds.length) {
+    errors.push(`[${m.slug}] admin.home.stats ids must be unique`);
+  }
   if (m.admin.ownsSection && !m.cms.hasSettings) {
     errors.push(
       `[${m.slug}] admin.ownsSection links the module's settings page, so it needs cms.hasSettings`,

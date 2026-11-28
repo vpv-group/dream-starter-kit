@@ -119,6 +119,29 @@ export const modAdminNav: ModAdminNavEntry[] = [
   { slug: "reminders", name: "Reminders", section: "module", ownsSection: false, hasSettings: false },
 ];
 
+/**
+ * The modules' widgets on the admin Home (manifest `admin.home`): number
+ * tiles and one card per module. The kit registers and draws them
+ * (lib/admin/home-widgets.ts); the values come from `./admin-server`.
+ */
+export interface ModHomeWidget {
+  /** The dashboard widget's slug: `<module>-<id>` or `module-<module>`. */
+  slug: string;
+  module: string;
+  kind: "stat" | "card";
+  id: string;
+  label: string;
+  audience: "admin" | "staff";
+}
+
+export const modHomeWidgets: ModHomeWidget[] = [
+  { slug: "billing-subscriptions", module: "billing", kind: "stat", id: "subscriptions", label: "Active Subscriptions", audience: "admin" },
+  { slug: "billing-revenue", module: "billing", kind: "stat", id: "revenue", label: "Monthly Revenue", audience: "admin" },
+  { slug: "module-billing", module: "billing", kind: "card", id: "card", label: "Billing", audience: "admin" },
+  { slug: "chat-conversations", module: "chat", kind: "stat", id: "conversations", label: "Chat Conversations", audience: "admin" },
+  { slug: "module-chat", module: "chat", kind: "card", id: "card", label: "AI Chat", audience: "admin" },
+];
+
 // Adapters (manifest adapter.for), loaded lazily on first use so the
 // Payload CLI never evaluates server-only adapter code.
 registerModAdapters({

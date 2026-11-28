@@ -87,8 +87,18 @@ export default defineModule({
     section: "commerce",
     ownsSection: true,
     // Past-due subscriptions show as a count on Commerce › Subscriptions
-    // (src/admin-server).
+    // (src/admin-server), which also supplies billing's alerts, setup steps
+    // and its tiles and card on the admin Home.
     navBadges: true,
+    attention: true,
+    setupSteps: true,
+    home: {
+      stats: [
+        { id: "subscriptions", label: "Active Subscriptions" },
+        { id: "revenue", label: "Monthly Revenue" },
+      ],
+      card: true,
+    },
   },
   database: {
     tables: [

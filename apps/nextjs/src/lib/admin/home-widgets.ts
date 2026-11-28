@@ -1,0 +1,206 @@
+import type {
+  PayloadRequest,
+  Widget,
+  WidgetInstance,
+  WidgetWidth,
+} from "payload";
+
+import type { ModHomeWidget } from "../../mod/registry.payload.generated";
+import { isModuleDisabledCached } from "../mod/disabled-cache";
+
+/**
+ * The admin Home: which widgets exist and where they start
+ * (docs/design/admin-navigation/PLAN.md §18), on Payload's own dashboard
+ * (`admin.dashboard`). Staff can rearrange, resize, add and remove widgets;
+ * Payload saves the layout per user, and Reset Layout returns to this one.
+ *
+ * Pure config: payload.config.ts imports it, so nothing server-only here.
+ * The widgets themselves are server components in payload/components/home.
+ */
+const HOME = "~/payload/components/home";
+
+type Audience = "admin" | "staff";
+
+interface HomeWidget extends Widget {
+  /** Who gets it in their default layout. Each widget also checks access. */
+  audience: Audience;
+  /** Its width in the default layout. */
+  width: WidgetWidth;
+  /** Position in the default layout (lower first). */
+  order: number;
+  /**
+   * Admins don't get it by default (their row of tiles is full); other
+   * staff do. Anyone can add it from Add Widget.
+   */
+  staffOnlyDefault?: boolean;
+  /** The module it belongs to: left out while that module is disabled. */
+  module?: string;
+}
+
+const CORE_WIDGETS: HomeWidget[] = [
+  {
+    slug: "attention",
+    label: "Needs Attention",
+    Component: `${HOME}/AttentionWidget#AttentionWidget`,
+    minWidth: "medium",
+    audience: "staff",
+    width: "full",
+    order: 10,
+  },
+  {
+    slug: "members",
+    label: "Members",
+    Component: `${HOME}/StatWidgets#MembersStat`,
+    maxWidth: "medium",
+    audience: "admin",
+    width: "x-small",
+    order: 20,
+  },
+  {
+    slug: "published",
+    label: "Published This Week",
+    Component: `${HOME}/StatWidgets#PublishedStat`,
+    maxWidth: "medium",
+    audience: "staff",
+    staffOnlyDefault: true,
+    width: "x-small",
+    order: 21,
+  },
+  {
+    slug: "setup",
+    label: "Finish Setting Up",
+    Component: `${HOME}/SetupWidget#SetupWidget`,
+    minWidth: "small",
+    audience: "admin",
+    width: "medium",
+    order: 40,
+  },
+  {
+    slug: "recent-drafts",
+    label: "Recent Drafts",
+    Component: `${HOME}/ListWidgets#RecentDraftsWidget`,
+    minWidth: "small",
+    audience: "staff",
+    width: "medium",
+    order: 50,
+  },
+  {
+    slug: "latest-comments",
+    label: "Latest Comments",
+    Component: `${HOME}/ListWidgets#LatestCommentsWidget`,
+    minWidth: "small",
+    audience: "staff",
+    width: "medium",
+    order: 60,
+  },
+];
+
+/** Payload's built-in list of every collection, kept at the foot of Home. */
+const COLLECTIONS_WIDGET = "collections";
+
+function moduleWidget(widget: ModHomeWidget, index: number): HomeWidget {
+  return widget.kind === "stat"
+    ? {
+        slug: widget.slug,
+        label: widget.label,
+        Component: `${HOME}/StatWidgets#ModuleStat`,
+        maxWidth: "medium",
+        audience: widget.audience,
+        module: widget.module,
+        width: "x-small",
+        // After the kit's own tiles, in manifest order.
+        order: 22 + index / 100,
+      }
+    : {
+        slug: widget.slug,
+        label: widget.label,
+        Component: `${HOME}/ModuleCardWidget#ModuleCardWidget`,
+        maxWidth: "large",
+        audience: widget.audience,
+        module: widget.module,
+        // Two cards sit beside Latest Comments.
+        width: "x-small",
+        order: 70 + index / 100,
+      };
+}
+
+/**
+ * `admin.dashboard` for the Payload config: the kit's widgets plus the
+ * installed modules' tiles and cards (the generated `modHomeWidgets`).
+ */
+export function buildHomeDashboard(modWidgets: ModHomeWidget[]): {
+  widgets: Widget[];
+  defaultLayout: (args: { req: PayloadRequest }) => Promise<WidgetInstance[]>;
+} {
+  const all = [...CORE_WIDGETS, ...modWidgets.map(moduleWidget)].sort(
+    (a, b) => a.order - b.order,
+  );
+  return {
+    widgets: all.map(
+      ({
+        audience: _a,
+        width: _w,
+        order: _o,
+        staffOnlyDefault: _s,
+        module: _m,
+        ...widget
+      }) => widget,
+    ),
+    defaultLayout: async ({ req }) => {
+      const admin = isAdmin(req);
+      return defaultHomeLayout(all, {
+        admin,
+        isModuleDisabled: isModuleDisabledCached,
+        // The setup guide only takes room while there is something to do.
+        showSetup: admin && (await setupIsOpen(req)),
+      });
+    },
+  };
+}
+
+function isAdmin(req: PayloadRequest): boolean {
+  return (
+    (req.user as { roles?: string[] | null } | null)?.roles ?? []
+  ).includes("admin");
+}
+
+/** Loaded on demand: the Payload CLI reads this file and can't load server-only code. */
+async function setupIsOpen(req: PayloadRequest): Promise<boolean> {
+  try {
+    const [{ getSetupSteps }, { setupProgress }] = await Promise.all([
+      import("./setup-server"),
+      import("./setup"),
+    ]);
+    const { steps, dismissed } = await getSetupSteps(req);
+    return !dismissed && !setupProgress(steps).complete;
+  } catch {
+    return true;
+  }
+}
+
+type LayoutWidget = Pick<
+  HomeWidget,
+  "slug" | "audience" | "width" | "staffOnlyDefault" | "module"
+>;
+
+/** The starting layout for an admin, or for other staff. */
+export function defaultHomeLayout(
+  widgets: LayoutWidget[],
+  opts: {
+    admin: boolean;
+    isModuleDisabled?: (slug: string) => boolean;
+    showSetup?: boolean;
+  },
+): WidgetInstance[] {
+  const included = (w: LayoutWidget) => {
+    if (w.module && opts.isModuleDisabled?.(w.module)) return false;
+    if (w.slug === "setup") return opts.admin && opts.showSetup !== false;
+    return opts.admin ? !w.staffOnlyDefault : w.audience === "staff";
+  };
+  return [
+    ...widgets
+      .filter(included)
+      .map((w) => ({ widgetSlug: w.slug, width: w.width })),
+    { widgetSlug: COLLECTIONS_WIDGET, width: "full" },
+  ] as WidgetInstance[];
+}

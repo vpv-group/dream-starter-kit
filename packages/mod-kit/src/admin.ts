@@ -39,3 +39,112 @@ export interface NavBadge {
 export type NavBadgeProvider = (ctx: {
   req: PayloadRequest;
 }) => Promise<NavBadge[]>;
+
+/** What every admin provider gets: the request of the signed-in staff member. */
+export interface AdminProviderContext {
+  req: PayloadRequest;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Alerts ("Needs Attention" on Home, the Alerts bell and page)                */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * - `critical`: something is broken and costing the site now. Shown as an
+ *   error banner, in the bar above every admin page, and can't be snoozed.
+ * - `warning`: work someone should do soon (open reports, past-due plans).
+ * - `info`: worth knowing, no deadline (an update is available).
+ */
+export type AttentionSeverity = "critical" | "warning" | "info";
+
+/** Something that needs a person. Never a promotion or a tip. */
+export interface AttentionItem {
+  /** Stable key, unique within the module: `past-due`. Used for snoozing. */
+  id: string;
+  severity: AttentionSeverity;
+  /** A sentence, 60 characters at most: "2 subscriptions are past due". */
+  title: string;
+  /** 140 characters at most: what happens if nobody acts. */
+  description?: string;
+  /** Shown as a count when the alert is listed as a short task. */
+  count?: number;
+  /** A short noun label for that task pill: "Past-Due Subscriptions". */
+  shortLabel?: string;
+  /** Admin-relative path where it gets fixed: `/collections/reports`. */
+  href: string;
+  /** A verb in Title Case: "Review", "Fix", "Connect". */
+  actionLabel: string;
+  /** Who sees it. Default `"admin"`; `"staff"` adds editors and authors. */
+  audience?: "admin" | "staff";
+}
+
+/**
+ * A module's `attention` export (manifest `admin.attention: true`). Return
+ * only what is true right now; an empty list is the normal case. Run every
+ * query as the user (`overrideAccess: false`, pass `req`). Runs with a 1.5 s
+ * limit and is cached per user for a minute.
+ */
+export type AttentionProvider = (
+  ctx: AdminProviderContext,
+) => Promise<AttentionItem[]>;
+
+/* -------------------------------------------------------------------------- */
+/* Finish Setting Up (Home)                                                    */
+/* -------------------------------------------------------------------------- */
+
+/** One step of getting a new site ready. Done steps stay listed, checked. */
+export interface SetupStep {
+  /** Stable key, unique within the module: `connect-stripe`. */
+  id: string;
+  /** An imperative, 40 characters at most: "Connect Stripe". */
+  title: string;
+  done: boolean;
+  /** Admin-relative path where the step is done. */
+  href: string;
+  /** A verb in Title Case: "Connect", "Create", "Review". */
+  actionLabel: string;
+  /** Position among all steps (core uses 10–40). Default 100. */
+  order?: number;
+}
+
+/** A module's `setupSteps` export (manifest `admin.setupSteps: true`). */
+export type SetupStepProvider = (
+  ctx: AdminProviderContext,
+) => Promise<SetupStep[]>;
+
+/* -------------------------------------------------------------------------- */
+/* Home tiles and the module card                                              */
+/* -------------------------------------------------------------------------- */
+
+/** One number on Home, for a tile declared in the manifest (`admin.home.stats`). */
+export interface HomeStat {
+  /** Already formatted: "312", "$5,870". */
+  value: string;
+  /** A short line under it: "+6 in 7 days". */
+  note?: string;
+  /** Admin-relative path the tile opens. */
+  href?: string;
+}
+
+/**
+ * A module's `homeStats` export: the values of its tiles, by the `id` each
+ * has in the manifest. Leave one out to hide its tile (no data yet).
+ */
+export type HomeStatsProvider = (
+  ctx: AdminProviderContext,
+) => Promise<Record<string, HomeStat>>;
+
+/** The module's card on Home (manifest `admin.home.card: true`). */
+export interface HomeCard {
+  /** Two to four short facts about the module right now. */
+  lines: { text: string; tone?: NavBadgeTone | "success" }[];
+  /** Admin-relative path of the card's one action. */
+  href: string;
+  /** Its label, in Title Case: "Billing Settings". */
+  actionLabel: string;
+}
+
+/** A module's `homeCard` export. Return null to show no card. */
+export type HomeCardProvider = (
+  ctx: AdminProviderContext,
+) => Promise<HomeCard | null>;

@@ -468,6 +468,21 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
     collections.length > 0
       ? `\nimport { isModuleDisabledCached } from "../lib/mod/disabled-cache";\n`
       : "";
+  // The modules' widgets on the admin Home (the kit draws them).
+  const homeWidgets = mods.flatMap((e) => {
+    const m = e.manifest;
+    return [
+      ...m.admin.home.stats.map(
+        (stat) =>
+          `  { slug: ${quote(`${m.slug}-${stat.id}`)}, module: ${quote(m.slug)}, kind: "stat", id: ${quote(stat.id)}, label: ${quote(stat.label)}, audience: ${quote(stat.audience)} },`,
+      ),
+      ...(m.admin.home.card
+        ? [
+            `  { slug: ${quote(`module-${m.slug}`)}, module: ${quote(m.slug)}, kind: "card", id: "card", label: ${quote(m.name)}, audience: "admin" },`,
+          ]
+        : []),
+    ];
+  });
   // What the /admin sidebar needs to know about each module.
   const adminNav = mods.map((e) => {
     const m = e.manifest;
@@ -549,6 +564,23 @@ export interface ModAdminNavEntry {
 }
 
 export const modAdminNav: ModAdminNavEntry[] = ${arr(adminNav)};
+
+/**
+ * The modules' widgets on the admin Home (manifest \`admin.home\`): number
+ * tiles and one card per module. The kit registers and draws them
+ * (lib/admin/home-widgets.ts); the values come from \`./admin-server\`.
+ */
+export interface ModHomeWidget {
+  /** The dashboard widget's slug: \`<module>-<id>\` or \`module-<module>\`. */
+  slug: string;
+  module: string;
+  kind: "stat" | "card";
+  id: string;
+  label: string;
+  audience: "admin" | "staff";
+}
+
+export const modHomeWidgets: ModHomeWidget[] = ${arr(homeWidgets)};
 ${loaders ? `\n${loaders}\n` : ""}`;
 }
 
@@ -558,21 +590,72 @@ ${loaders ? `\n${loaders}\n` : ""}`;
  * only by server code under lib/admin.
  */
 export function buildNextAdminServerRegistry(mods: LoadedModule[]): string {
-  const badgeMods = mods.filter((e) => e.manifest.admin.navBadges);
-  const imports = badgeMods.map(
-    (e) =>
-      `import { navBadges as navBadges_${ident(e.manifest.slug)} } from "${e.packageName}/admin-server";`,
-  );
-  const rows = badgeMods.map(
-    (e) =>
-      `  ${propKey(e.manifest.slug)}: navBadges_${ident(e.manifest.slug)},`,
-  );
+  // One named export of `./admin-server` per manifest flag.
+  const kinds = [
+    {
+      exportName: "navBadges",
+      registry: "modNavBadges",
+      type: "NavBadgeProvider",
+      doc: "the module's sidebar count pills (manifest admin.navBadges)",
+      on: (e: LoadedModule) => e.manifest.admin.navBadges,
+    },
+    {
+      exportName: "attention",
+      registry: "modAttention",
+      type: "AttentionProvider",
+      doc: "what needs a person right now (manifest admin.attention)",
+      on: (e: LoadedModule) => e.manifest.admin.attention,
+    },
+    {
+      exportName: "setupSteps",
+      registry: "modSetupSteps",
+      type: "SetupStepProvider",
+      doc: "the module's Finish Setting Up steps (manifest admin.setupSteps)",
+      on: (e: LoadedModule) => e.manifest.admin.setupSteps,
+    },
+    {
+      exportName: "homeStats",
+      registry: "modHomeStats",
+      type: "HomeStatsProvider",
+      doc: "the values of the module's Home tiles (manifest admin.home.stats)",
+      on: (e: LoadedModule) => e.manifest.admin.home.stats.length > 0,
+    },
+    {
+      exportName: "homeCard",
+      registry: "modHomeCards",
+      type: "HomeCardProvider",
+      doc: "the module's card on Home (manifest admin.home.card)",
+      on: (e: LoadedModule) => e.manifest.admin.home.card,
+    },
+  ];
+  const imports = mods.flatMap((e) => {
+    const names = kinds
+      .filter((k) => k.on(e))
+      .map(
+        (k) => `${k.exportName} as ${k.exportName}_${ident(e.manifest.slug)}`,
+      );
+    return names.length > 0
+      ? [`import { ${names.join(", ")} } from "${e.packageName}/admin-server";`]
+      : [];
+  });
+  const registries = kinds.map((k) => {
+    const rows = mods
+      .filter((e) => k.on(e))
+      .map(
+        (e) =>
+          `  ${propKey(e.manifest.slug)}: ${k.exportName}_${ident(e.manifest.slug)},`,
+      );
+    return `/** slug → ${k.doc}. */
+export const ${k.registry}: Record<string, ${k.type}> = ${rows.length === 0 ? "{}" : `{\n${rows.join("\n")}\n}`};`;
+  });
   return `${ESLINT_OFF}${HEADER}import "server-only";
 
-import type { NavBadgeProvider } from "@acme/mod-kit/admin";
+import type { ${kinds
+    .map((k) => k.type)
+    .sort((x, y) => x.localeCompare(y))
+    .join(", ")} } from "@acme/mod-kit/admin";
 ${imports.length > 0 ? `\n${imports.join("\n")}\n` : ""}
-/** slug → the module's sidebar count pills (manifest admin.navBadges). */
-export const modNavBadges: Record<string, NavBadgeProvider> = ${rows.length === 0 ? "{}" : `{\n${rows.join("\n")}\n}`};
+${registries.join("\n\n")}
 `;
 }
 

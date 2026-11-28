@@ -1,10 +1,3 @@
-import { InviteEmailField as InviteEmailField_9acdb407d98ad0468923b0d19192efbb } from '~/payload/components/users/InviteEmailField'
-import { UserTagsManager as UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce } from '~/payload/components/UserTagsManager'
-import { ChangePasswordButton as ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
-import { ChangePasswordMenuItem as ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
-import { ParentBreadcrumb as ParentBreadcrumb_1e0918aca593c74caafcd2e5b23b0678 } from '~/payload/components/family/ParentBreadcrumb'
-import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
-import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -34,7 +27,15 @@ import { MetaTitleComponent as MetaTitleComponent_a8a977ebc872c5d5ea7ee689724c08
 import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
+import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { ParentBreadcrumb as ParentBreadcrumb_1e0918aca593c74caafcd2e5b23b0678 } from '~/payload/components/family/ParentBreadcrumb'
 import { FamilyListDescription as FamilyListDescription_8bcec561a2d359b31c7b77940b182d0a } from '~/payload/components/family/FamilyTabs'
+import { InviteEmailField as InviteEmailField_9acdb407d98ad0468923b0d19192efbb } from '~/payload/components/users/InviteEmailField'
+import { UserTagsManager as UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce } from '~/payload/components/UserTagsManager'
+import { ChangePasswordButton as ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
+import { ChangePasswordMenuItem as ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
+import { WebAppHeader as WebAppHeader_66737539b3b361a59dee52152c3bd3eb } from '~/payload/components/navigation/WebAppHeader'
 import { ModuleVersionCell as ModuleVersionCell_7d6076d2d6d58c512a39eac69617f1e4 } from '~/payload/components/modules/ModuleCells'
 import { ModuleSourceCell as ModuleSourceCell_7d6076d2d6d58c512a39eac69617f1e4 } from '~/payload/components/modules/ModuleCells'
 import { ModuleEnabledCell as ModuleEnabledCell_7d6076d2d6d58c512a39eac69617f1e4 } from '~/payload/components/modules/ModuleCells'
@@ -43,7 +44,6 @@ import { ModuleAdminSettings as ModuleAdminSettings_6fc8f7dd5c1ebbd6556166b19741
 import { NoModuleSettings as NoModuleSettings_e45f3c51844d1d1d2064cc8ddaea07fd } from '~/payload/components/modules/ModuleInfoPanel'
 import { ModulesStatusBanner as ModulesStatusBanner_6258eb62fe74ca5100b8f18310328f15 } from '~/payload/components/modules/ModulesStatusBanner'
 import { ModulesListDescription as ModulesListDescription_16b4d481212f2700435b4ec764108e7d } from '~/payload/components/modules/InstallModuleAction'
-import { WebAppHeader as WebAppHeader_66737539b3b361a59dee52152c3bd3eb } from '~/payload/components/navigation/WebAppHeader'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { ThemeAdminPreview as ThemeAdminPreview_5e023532a140968d15bc6b05e7893cb0 } from '~/payload/components/theme/ThemeAdminFields'
 import { ThemeContrastCheck as ThemeContrastCheck_5e023532a140968d15bc6b05e7893cb0 } from '~/payload/components/theme/ThemeAdminFields'
@@ -51,32 +51,35 @@ import { RegenerateAllImages as RegenerateAllImages_5552ed3b6af65aa0c30dbc3814b7
 import { DreamSiteRegister as DreamSiteRegister_8fdc7ad44850bf64e6cb11d7cb127820 } from '~/payload/components/DreamSiteRegister'
 import { AdminNav as AdminNav_5ba77d1ae4e48f9dcf3743b1eca31611 } from '~/payload/components/AdminNav'
 import { ThemePreviewBar as ThemePreviewBar_c4dd2cdb35507a409dc50b8d460c0e31 } from '~/payload/components/theme/ThemePreviewBar'
-import { UpdatesAlert as UpdatesAlert_b025c112672c8d6534fe251b489ece7f } from '~/payload/components/updates/UpdatesAlert'
+import { AdminHeaderBar as AdminHeaderBar_1171013312ab59b65979fa43e4689cb4 } from '~/payload/components/alerts/AdminHeaderBar'
 import { LogoutButton as LogoutButton_6c9a924bbf94f383766dffe3be60632c } from '~/payload/components/LogoutButton'
 import { SettingsMenu as SettingsMenu_c06b31af76929e9af5bfd327f8c8a95b } from '~/payload/components/nav/SettingsMenu'
 import { BrandIcon as BrandIcon_7f003298658d3b7c758be66cf37cc99a } from '~/payload/components/BrandIcon'
 import { BrandLogo as BrandLogo_11d3156590230f2611ead54e0eaf3582 } from '~/payload/components/BrandLogo'
+import { AlertsBell as AlertsBell_7ddb9861904a053a6204ccf82327dee3 } from '~/payload/components/alerts/AlertsBell'
 import { SeedGate as SeedGate_579c462e1297910adc75e16d2ce018f6 } from '~/payload/components/SeedGate'
-import { FinishSetupRow as FinishSetupRow_8b54354c83d7c62192b0d29f0d02675b } from '~/payload/components/FinishSetupRow'
 import { DreamSiteSync as DreamSiteSync_951a3f05120106343841bbe15f165aff } from '~/payload/components/DreamSiteSync'
+import { HomeHeader as HomeHeader_eccd23fd4292430cd7c8a82b13a7ca8f } from '~/payload/components/home/HomeHeader'
 import { ThemeStyleProvider as ThemeStyleProvider_1ee7cf46bd3ef3bd11106074673f2adc } from '~/payload/components/ThemeStyleProvider'
 import { ModAdminProviders as ModAdminProviders_bfad74fcff187972c1859f01cc8bd34b } from '~/payload/components/ModAdminProviders'
 import { ModuleSettingsRedirect as ModuleSettingsRedirect_d8a20bc588dcf26827ccf79503f6bfcf } from '~/payload/components/ModuleSettingsRedirect'
 import { UpdatesView as UpdatesView_12eb572e6e090fae1d07aeebe9547c8d } from '~/payload/components/updates/UpdatesView'
+import { AlertsView as AlertsView_a16350c91d2e76b331fa2d9ad88301de } from '~/payload/components/alerts/AlertsView'
 import { AppNavigationView as AppNavigationView_3ce01953e44c55176b3b1e0e8627c354 } from '~/payload/components/navigation/AppNavigationView'
+import { AttentionWidget as AttentionWidget_9032bace96fcd4c1227c22402d687994 } from '~/payload/components/home/AttentionWidget'
+import { MembersStat as MembersStat_a8ad62918d0a1737a7920a3f830fe614 } from '~/payload/components/home/StatWidgets'
+import { PublishedStat as PublishedStat_a8ad62918d0a1737a7920a3f830fe614 } from '~/payload/components/home/StatWidgets'
+import { ModuleStat as ModuleStat_a8ad62918d0a1737a7920a3f830fe614 } from '~/payload/components/home/StatWidgets'
+import { SetupWidget as SetupWidget_c5195700965deda56ca6e4bc04675a6d } from '~/payload/components/home/SetupWidget'
+import { RecentDraftsWidget as RecentDraftsWidget_89dac5a3b47ada2a06aa2836a59c6b40 } from '~/payload/components/home/ListWidgets'
+import { LatestCommentsWidget as LatestCommentsWidget_89dac5a3b47ada2a06aa2836a59c6b40 } from '~/payload/components/home/ListWidgets'
+import { ModuleCardWidget as ModuleCardWidget_96c726fae68347ec66bdf4860e045348 } from '~/payload/components/home/ModuleCardWidget'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { LabelRowLabel as LabelRowLabel_5eaf297a4b8a4736f5a55eb7cd0def54 } from '~/payload/components/LabelRowLabel'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
-  "~/payload/components/users/InviteEmailField#InviteEmailField": InviteEmailField_9acdb407d98ad0468923b0d19192efbb,
-  "~/payload/components/UserTagsManager#UserTagsManager": UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce,
-  "~/payload/components/users/ChangePassword#ChangePasswordButton": ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5,
-  "~/payload/components/users/ChangePassword#ChangePasswordMenuItem": ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5,
-  "~/payload/components/family/ParentBreadcrumb#ParentBreadcrumb": ParentBreadcrumb_1e0918aca593c74caafcd2e5b23b0678,
-  "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
-  "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -106,7 +109,15 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#MetaDescriptionComponent": MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#MetaImageComponent": MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
+  "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "~/payload/components/family/ParentBreadcrumb#ParentBreadcrumb": ParentBreadcrumb_1e0918aca593c74caafcd2e5b23b0678,
   "~/payload/components/family/FamilyTabs#FamilyListDescription": FamilyListDescription_8bcec561a2d359b31c7b77940b182d0a,
+  "~/payload/components/users/InviteEmailField#InviteEmailField": InviteEmailField_9acdb407d98ad0468923b0d19192efbb,
+  "~/payload/components/UserTagsManager#UserTagsManager": UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce,
+  "~/payload/components/users/ChangePassword#ChangePasswordButton": ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5,
+  "~/payload/components/users/ChangePassword#ChangePasswordMenuItem": ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5,
+  "~/payload/components/navigation/WebAppHeader#WebAppHeader": WebAppHeader_66737539b3b361a59dee52152c3bd3eb,
   "~/payload/components/modules/ModuleCells#ModuleVersionCell": ModuleVersionCell_7d6076d2d6d58c512a39eac69617f1e4,
   "~/payload/components/modules/ModuleCells#ModuleSourceCell": ModuleSourceCell_7d6076d2d6d58c512a39eac69617f1e4,
   "~/payload/components/modules/ModuleCells#ModuleEnabledCell": ModuleEnabledCell_7d6076d2d6d58c512a39eac69617f1e4,
@@ -115,7 +126,6 @@ export const importMap = {
   "~/payload/components/modules/ModuleInfoPanel#NoModuleSettings": NoModuleSettings_e45f3c51844d1d1d2064cc8ddaea07fd,
   "~/payload/components/modules/ModulesStatusBanner#ModulesStatusBanner": ModulesStatusBanner_6258eb62fe74ca5100b8f18310328f15,
   "~/payload/components/modules/InstallModuleAction#ModulesListDescription": ModulesListDescription_16b4d481212f2700435b4ec764108e7d,
-  "~/payload/components/navigation/WebAppHeader#WebAppHeader": WebAppHeader_66737539b3b361a59dee52152c3bd3eb,
   "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
   "~/payload/components/theme/ThemeAdminFields#ThemeAdminPreview": ThemeAdminPreview_5e023532a140968d15bc6b05e7893cb0,
   "~/payload/components/theme/ThemeAdminFields#ThemeContrastCheck": ThemeContrastCheck_5e023532a140968d15bc6b05e7893cb0,
@@ -123,19 +133,29 @@ export const importMap = {
   "~/payload/components/DreamSiteRegister#DreamSiteRegister": DreamSiteRegister_8fdc7ad44850bf64e6cb11d7cb127820,
   "~/payload/components/AdminNav#AdminNav": AdminNav_5ba77d1ae4e48f9dcf3743b1eca31611,
   "~/payload/components/theme/ThemePreviewBar#ThemePreviewBar": ThemePreviewBar_c4dd2cdb35507a409dc50b8d460c0e31,
-  "~/payload/components/updates/UpdatesAlert#UpdatesAlert": UpdatesAlert_b025c112672c8d6534fe251b489ece7f,
+  "~/payload/components/alerts/AdminHeaderBar#AdminHeaderBar": AdminHeaderBar_1171013312ab59b65979fa43e4689cb4,
   "~/payload/components/LogoutButton#LogoutButton": LogoutButton_6c9a924bbf94f383766dffe3be60632c,
   "~/payload/components/nav/SettingsMenu#SettingsMenu": SettingsMenu_c06b31af76929e9af5bfd327f8c8a95b,
   "~/payload/components/BrandIcon#BrandIcon": BrandIcon_7f003298658d3b7c758be66cf37cc99a,
   "~/payload/components/BrandLogo#BrandLogo": BrandLogo_11d3156590230f2611ead54e0eaf3582,
+  "~/payload/components/alerts/AlertsBell#AlertsBell": AlertsBell_7ddb9861904a053a6204ccf82327dee3,
   "~/payload/components/SeedGate#SeedGate": SeedGate_579c462e1297910adc75e16d2ce018f6,
-  "~/payload/components/FinishSetupRow#FinishSetupRow": FinishSetupRow_8b54354c83d7c62192b0d29f0d02675b,
   "~/payload/components/DreamSiteSync#DreamSiteSync": DreamSiteSync_951a3f05120106343841bbe15f165aff,
+  "~/payload/components/home/HomeHeader#HomeHeader": HomeHeader_eccd23fd4292430cd7c8a82b13a7ca8f,
   "~/payload/components/ThemeStyleProvider#ThemeStyleProvider": ThemeStyleProvider_1ee7cf46bd3ef3bd11106074673f2adc,
   "~/payload/components/ModAdminProviders#ModAdminProviders": ModAdminProviders_bfad74fcff187972c1859f01cc8bd34b,
   "~/payload/components/ModuleSettingsRedirect#ModuleSettingsRedirect": ModuleSettingsRedirect_d8a20bc588dcf26827ccf79503f6bfcf,
   "~/payload/components/updates/UpdatesView#UpdatesView": UpdatesView_12eb572e6e090fae1d07aeebe9547c8d,
+  "~/payload/components/alerts/AlertsView#AlertsView": AlertsView_a16350c91d2e76b331fa2d9ad88301de,
   "~/payload/components/navigation/AppNavigationView#AppNavigationView": AppNavigationView_3ce01953e44c55176b3b1e0e8627c354,
+  "~/payload/components/home/AttentionWidget#AttentionWidget": AttentionWidget_9032bace96fcd4c1227c22402d687994,
+  "~/payload/components/home/StatWidgets#MembersStat": MembersStat_a8ad62918d0a1737a7920a3f830fe614,
+  "~/payload/components/home/StatWidgets#PublishedStat": PublishedStat_a8ad62918d0a1737a7920a3f830fe614,
+  "~/payload/components/home/StatWidgets#ModuleStat": ModuleStat_a8ad62918d0a1737a7920a3f830fe614,
+  "~/payload/components/home/SetupWidget#SetupWidget": SetupWidget_c5195700965deda56ca6e4bc04675a6d,
+  "~/payload/components/home/ListWidgets#RecentDraftsWidget": RecentDraftsWidget_89dac5a3b47ada2a06aa2836a59c6b40,
+  "~/payload/components/home/ListWidgets#LatestCommentsWidget": LatestCommentsWidget_89dac5a3b47ada2a06aa2836a59c6b40,
+  "~/payload/components/home/ModuleCardWidget#ModuleCardWidget": ModuleCardWidget_96c726fae68347ec66bdf4860e045348,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "~/payload/components/LabelRowLabel#LabelRowLabel": LabelRowLabel_5eaf297a4b8a4736f5a55eb7cd0def54,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
