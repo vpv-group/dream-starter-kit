@@ -101,7 +101,11 @@ rewrite the module's spec to the app's, `catalog:` included
 snapshot, so it never shows as a local edit or a merge conflict. After a kit
 update that bumps a shared package, run `pnpm mod:align` before
 `pnpm install` (the kit-update job does); it needs no installed
-dependencies. Packages only the module uses keep the module's own versions.
+dependencies. A package only modules use keeps the module's own version,
+unless two modules disagree on it: then, within one major version (one minor
+for `0.x`), every module moves to the highest spec, which each of them
+accepts. A split across major versions is left for a person; the `postinstall`
+check names it.
 
 ## Namespacing (collisions hard-fail `mod sync`)
 

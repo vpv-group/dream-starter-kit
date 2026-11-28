@@ -16,7 +16,11 @@ import { ModValidationError } from "./manifests";
 import { applyBaseline, baselineOutput, planBaseline } from "./ops/baseline";
 import { describeModuleOp, describeOutput } from "./ops/describe";
 import { githubClient } from "./ops/github";
-import { planKitUpdate, toGithubOutput } from "./ops/kit-update";
+import {
+  planKitUpdate,
+  publishedReleases,
+  toGithubOutput,
+} from "./ops/kit-update";
 import { runMerge, watchDeployment } from "./ops/merge";
 import { reporter } from "./ops/report";
 import { resolveGeneratedConflicts } from "./ops/resolve-generated";
@@ -67,7 +71,8 @@ Commands:
                              module (§3.2 wrapper).
   ops kit-plan [--upstream <url>] [--github-output]
                              Which Dream Starter Kit release to offer (the
-                             newest vX.Y.Z tag, never main); fetches it into
+                             newest vX.Y.Z tag with a published GitHub
+                             Release, never main); fetches it into
                              refs/remotes/upstream/release. Used by
                              module-ops.yml (--github-output prints key=value
                              lines for $GITHUB_OUTPUT instead of JSON).
@@ -254,11 +259,18 @@ async function main(): Promise<void> {
           "usage: pnpm mod ops kit-plan|session|merge (see pnpm mod help)",
         );
       }
+      const upstreamUrl =
+        flagValue("--upstream") ??
+        "https://github.com/vpv-group/dream-starter-kit.git";
       const plan = planKitUpdate({
         repoRoot: root,
-        upstreamUrl:
-          flagValue("--upstream") ??
-          "https://github.com/vpv-group/dream-starter-kit.git",
+        upstreamUrl,
+        // module-ops.yml's job token; the kit repo is public, so it's only
+        // for the API rate limit.
+        published: await publishedReleases(upstreamUrl, {
+          // eslint-disable-next-line turbo/no-undeclared-env-vars
+          token: process.env.TOKEN ?? process.env.GH_TOKEN,
+        }),
       });
       // --github-output: key=value lines to append to $GITHUB_OUTPUT.
       process.stdout.write(
