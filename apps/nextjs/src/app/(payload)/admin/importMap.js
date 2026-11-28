@@ -1,3 +1,5 @@
+import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -27,8 +29,6 @@ import { MetaTitleComponent as MetaTitleComponent_a8a977ebc872c5d5ea7ee689724c08
 import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
-import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
-import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { ParentBreadcrumb as ParentBreadcrumb_1e0918aca593c74caafcd2e5b23b0678 } from '~/payload/components/family/ParentBreadcrumb'
 import { FamilyListDescription as FamilyListDescription_8bcec561a2d359b31c7b77940b182d0a } from '~/payload/components/family/FamilyTabs'
 import { InviteEmailField as InviteEmailField_9acdb407d98ad0468923b0d19192efbb } from '~/payload/components/users/InviteEmailField'
@@ -48,7 +48,15 @@ import { ModuleAdminSettings as ModuleAdminSettings_6fc8f7dd5c1ebbd6556166b19741
 import { NoModuleSettings as NoModuleSettings_e45f3c51844d1d1d2064cc8ddaea07fd } from '~/payload/components/modules/ModuleInfoPanel'
 import { ModulesStatusBanner as ModulesStatusBanner_6258eb62fe74ca5100b8f18310328f15 } from '~/payload/components/modules/ModulesStatusBanner'
 import { ModulesListDescription as ModulesListDescription_16b4d481212f2700435b4ec764108e7d } from '~/payload/components/modules/InstallModuleAction'
+import { ModuleListStats as ModuleListStats_a80862a4819bcfc2838f032cacfd003f } from '~/payload/components/lists/ModuleListStats'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { QueryPresetsAccessCell as QueryPresetsAccessCell_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { QueryPresetsWhereCell as QueryPresetsWhereCell_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { QueryPresetsWhereField as QueryPresetsWhereField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { QueryPresetsColumnsCell as QueryPresetsColumnsCell_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { QueryPresetsColumnField as QueryPresetsColumnField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { QueryPresetsGroupByCell as QueryPresetsGroupByCell_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { QueryPresetsGroupByField as QueryPresetsGroupByField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { ThemeAdminPreview as ThemeAdminPreview_5e023532a140968d15bc6b05e7893cb0 } from '~/payload/components/theme/ThemeAdminFields'
 import { ThemeContrastCheck as ThemeContrastCheck_5e023532a140968d15bc6b05e7893cb0 } from '~/payload/components/theme/ThemeAdminFields'
 import { RegenerateAllImages as RegenerateAllImages_5552ed3b6af65aa0c30dbc3814b71069 } from '~/payload/components/RegenerateAllImages'
@@ -87,6 +95,8 @@ import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc056
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -116,8 +126,6 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#MetaDescriptionComponent": MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#MetaImageComponent": MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
-  "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
-  "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
   "~/payload/components/family/ParentBreadcrumb#ParentBreadcrumb": ParentBreadcrumb_1e0918aca593c74caafcd2e5b23b0678,
   "~/payload/components/family/FamilyTabs#FamilyListDescription": FamilyListDescription_8bcec561a2d359b31c7b77940b182d0a,
   "~/payload/components/users/InviteEmailField#InviteEmailField": InviteEmailField_9acdb407d98ad0468923b0d19192efbb,
@@ -137,7 +145,15 @@ export const importMap = {
   "~/payload/components/modules/ModuleInfoPanel#NoModuleSettings": NoModuleSettings_e45f3c51844d1d1d2064cc8ddaea07fd,
   "~/payload/components/modules/ModulesStatusBanner#ModulesStatusBanner": ModulesStatusBanner_6258eb62fe74ca5100b8f18310328f15,
   "~/payload/components/modules/InstallModuleAction#ModulesListDescription": ModulesListDescription_16b4d481212f2700435b4ec764108e7d,
+  "~/payload/components/lists/ModuleListStats#ModuleListStats": ModuleListStats_a80862a4819bcfc2838f032cacfd003f,
   "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
+  "@payloadcms/next/client#QueryPresetsAccessCell": QueryPresetsAccessCell_2b8867833a34864a02ddf429b0728a40,
+  "@payloadcms/next/client#QueryPresetsWhereCell": QueryPresetsWhereCell_2b8867833a34864a02ddf429b0728a40,
+  "@payloadcms/next/client#QueryPresetsWhereField": QueryPresetsWhereField_2b8867833a34864a02ddf429b0728a40,
+  "@payloadcms/next/client#QueryPresetsColumnsCell": QueryPresetsColumnsCell_2b8867833a34864a02ddf429b0728a40,
+  "@payloadcms/next/client#QueryPresetsColumnField": QueryPresetsColumnField_2b8867833a34864a02ddf429b0728a40,
+  "@payloadcms/next/client#QueryPresetsGroupByCell": QueryPresetsGroupByCell_2b8867833a34864a02ddf429b0728a40,
+  "@payloadcms/next/client#QueryPresetsGroupByField": QueryPresetsGroupByField_2b8867833a34864a02ddf429b0728a40,
   "~/payload/components/theme/ThemeAdminFields#ThemeAdminPreview": ThemeAdminPreview_5e023532a140968d15bc6b05e7893cb0,
   "~/payload/components/theme/ThemeAdminFields#ThemeContrastCheck": ThemeContrastCheck_5e023532a140968d15bc6b05e7893cb0,
   "~/payload/components/RegenerateAllImages#RegenerateAllImages": RegenerateAllImages_5552ed3b6af65aa0c30dbc3814b71069,

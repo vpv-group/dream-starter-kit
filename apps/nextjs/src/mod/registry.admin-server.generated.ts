@@ -4,9 +4,9 @@
 // `pnpm test` via apps/nextjs/src/mod/registry-drift.test.ts.
 import "server-only";
 
-import type { AttentionProvider, ConnectionProvider, HomeCardProvider, HomeStatsProvider, NavBadgeProvider, SetupStepProvider } from "@acme/mod-kit/admin";
+import type { AttentionProvider, ConnectionProvider, HomeCardProvider, HomeStatsProvider, ListStatsProvider, NavBadgeProvider, SetupStepProvider } from "@acme/mod-kit/admin";
 
-import { navBadges as navBadges_billing, attention as attention_billing, setupSteps as setupSteps_billing, homeStats as homeStats_billing, homeCard as homeCard_billing } from "@acme/mod-billing/admin-server";
+import { navBadges as navBadges_billing, attention as attention_billing, setupSteps as setupSteps_billing, listStats as listStats_billing, homeStats as homeStats_billing, homeCard as homeCard_billing } from "@acme/mod-billing/admin-server";
 import { connection as connection_billing_adapter_stripe } from "@acme/mod-billing-adapter-stripe/admin-server";
 import { attention as attention_chat, setupSteps as setupSteps_chat, homeStats as homeStats_chat, homeCard as homeCard_chat } from "@acme/mod-chat/admin-server";
 
@@ -30,6 +30,11 @@ export const modSetupSteps: Record<string, SetupStepProvider> = {
 /** slug → whether a connector reaches its service (manifest admin.connection). */
 export const modConnections: Record<string, ConnectionProvider> = {
   "billing-adapter-stripe": connection_billing_adapter_stripe,
+};
+
+/** slug → numbers above the module's lists (manifest admin.listStats). */
+export const modListStats: Record<string, ListStatsProvider> = {
+  billing: listStats_billing,
 };
 
 /** slug → the values of the module's Home tiles (manifest admin.home.stats). */

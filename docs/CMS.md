@@ -173,6 +173,16 @@ admin: { ...childOf("series"), useAsTitle: "title" }, // no link; Series stays a
   pages in the Settings section (docs/MODULES.md → Module pages, All Settings
   and Connections).
 
+- **Saved views and Group By** (`lib/admin/list-views.ts`): the kit's lists
+  have Payload's **Presets** control (query presets), and the lists where it
+  helps have **Group By**. The seed adds shared views every site starts with
+  (Users: Members, Staff, Invited, Suspended; Reports: Open; Push
+  Notifications: Scheduled, Failed; Series by kind; Drafts on each content
+  type). All staff see them; admins can change or remove them; anyone can
+  save their own. `pnpm cms:seed` on an existing site adds only the ones
+  that are missing. The set of lists with saved views is a stored enum
+  (`SAVED_VIEW_COLLECTIONS`): changing it needs a Payload migration.
+
 Where each collection and global sits:
 
 | Section   | Links (in order)                                                                                                    |

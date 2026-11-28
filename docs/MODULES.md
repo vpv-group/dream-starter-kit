@@ -749,6 +749,7 @@ manifest and export it from the server-only `./admin-server` entry
 | `home.stats: [{ id, label }]`     | `homeStats: HomeStatsProvider`     | Number tiles (widget slug `<module>-<id>`)                                                   |
 | `home.card: true`                 | `homeCard: HomeCardProvider`       | The module's card (widget slug `module-<module>`)                                            |
 | `connection: true`                | `connection: ConnectionProvider`   | A connector's status on Connections and All Settings                                         |
+| `listStats: true`                 | `listStats: ListStatsProvider`     | Up to four numbers above one of the module's lists, each a link that filters the list        |
 
 ```ts
 // modules/billing/src/admin-server/index.ts

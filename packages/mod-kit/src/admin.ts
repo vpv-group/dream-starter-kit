@@ -170,3 +170,26 @@ export interface ConnectionState {
 export type ConnectionProvider = (
   ctx: AdminProviderContext,
 ) => Promise<ConnectionState>;
+
+/* -------------------------------------------------------------------------- */
+/* Numbers above a list                                                        */
+/* -------------------------------------------------------------------------- */
+
+/** One number above a list; clicking it filters the list. */
+export interface ListStat {
+  /** Title Case: "Past Due". */
+  label: string;
+  /** Already formatted: "312". */
+  value: string;
+  /** The list's query string for that slice: `where[status][equals]=past_due`. */
+  filter?: string;
+}
+
+/**
+ * A module's `listStats` export (manifest `admin.listStats: true`): up to
+ * four numbers above one of its lists, by collection slug. Count as the user
+ * (`overrideAccess: false`, pass `req`).
+ */
+export type ListStatsProvider = (
+  ctx: AdminProviderContext,
+) => Promise<Record<string, ListStat[]>>;

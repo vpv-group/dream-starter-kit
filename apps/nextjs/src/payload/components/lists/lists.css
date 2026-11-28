@@ -1,0 +1,37 @@
+/*
+ * A row of numbers above a list (ModuleListStats). Payload's `card`,
+ * variables and breakpoints.
+ */
+@layer payload-default {
+  .kit-list-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: calc(var(--base) * 0.6);
+    margin: 0 0 var(--base);
+    padding: 0;
+    list-style: none;
+  }
+  .kit-list-stat.card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: calc(var(--base) * 0.1);
+    min-height: 0;
+    padding: calc(var(--base) * 0.6) calc(var(--base) * 0.8);
+    color: inherit;
+    text-decoration: none;
+  }
+  .kit-list-stat.card:hover,
+  .kit-list-stat.card:focus-visible {
+    border-color: var(--theme-elevation-250);
+  }
+  .kit-list-stat__label {
+    color: var(--theme-elevation-500);
+  }
+  .kit-list-stat__value {
+    font-size: calc(var(--base) * 1.1);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}

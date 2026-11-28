@@ -265,6 +265,11 @@ export const moduleManifestSchema = z.object({
       /** `./admin-server` exports `setupSteps` (Home → Finish Setting Up). */
       setupSteps: z.boolean().default(false),
       /**
+       * `./admin-server` exports `listStats`: a row of numbers above one of
+       * the module's lists (Subscriptions: Active, Trialing, Past Due).
+       */
+      listStats: z.boolean().default(false),
+      /**
        * A connector's `./admin-server` exports `connection`: whether it
        * reaches its service (Settings › Connections).
        */

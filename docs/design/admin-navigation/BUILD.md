@@ -29,7 +29,7 @@ The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
 | 3   | Families, tabs and the Users page | W11–W16, M3–M5, T1 | Done   |
 | 4   | Home and alerts                   | W6–W10, M2, T2     | Done   |
 | 5   | Settings hub and module pages     | W20–W24            | Done   |
-| 6   | Saved views and Group By          | W11, W27           | To do  |
+| 6   | Saved views and Group By          | W11, W27           | Done   |
 | 7   | Responsive and accessibility pass | M1–M5, T1–T2       | To do  |
 
 ### Phase 1 — One theme for `/admin`
@@ -204,6 +204,26 @@ is turned off.
 - Query presets and `groupBy` on lists; seeded shared presets.
 - Subscriptions stats row.
 
+Result: proven on real pages. The one schema change of this run: a Payload
+migration that adds Payload's `payload_query_presets` tables (new tables
+only; nothing existing is altered).
+
+- **Saved views** are on the kit's own lists (`SAVED_VIEW_COLLECTIONS`). The
+  list of collections is a stored enum on Payload's presets table, so a
+  module's collection can't simply opt in from its manifest (PLAN §23.1): it
+  joins when the module ships that enum change in its own Payload migration.
+  Billing's lists therefore have Group By and the numbers row, not Presets.
+- **Sharing**: Payload's Only Me / Everyone / Specific Users, plus "Admins"
+  for who may change or remove a view, which is how the seeded views are
+  kept. Everyone who can open /admin is staff, so "Everyone" is the "Staff"
+  option PLAN §23.1 asked for.
+- **Numbers above a list** come from a module's `listStats`
+  (`./admin-server`); the kit draws them (`ModuleListStats`). Billing shows
+  Active, Trialing, Canceling and Past Due above Subscriptions.
+- The kit's collections that have folders keep their original order in the
+  config (Media first): it is the order of a stored enum, and the phase 4
+  reorder would have rewritten that column.
+
 ### Phase 7 — Responsive and accessibility pass
 
 - Playwright projects for phone, tablet and desktop; accessibility checks.
@@ -244,4 +264,7 @@ Where the build knowingly differs from the wireframes.
 | GitHub Connector card on Connections (W24)                                          | GitHub is under System → Updates                                  | It is the kit's own connection, not an installed connector        |
 | Field tabs General · Pricing Page · … on module settings (W22)                      | The module's own settings tabs                                    | Each module defines its tabs                                      |
 | Pin from a popup on the group's label (PLAN §8.9)                                   | Pin from the module's page                                        | One clear place; the sidebar stays free of extra controls         |
+| Presets on Subscriptions (W27)                                                      | Numbers above the list that filter it, and Group By               | A module's list joins saved views with its own migration          |
+| "Presets" menu with the views listed inline (W11)                                   | Payload's Select Preset control, which opens a list               | Payload's own control                                             |
+| All Enrollments / All Private Feeds views (W11)                                     | Not seeded                                                        | Those lists open unfiltered already                               |
 | Checkboxes and links in the draft accent (W25)                                      | Payload's style                                                   | Only buttons and the nav marker take the brand color (PLAN §13.2) |

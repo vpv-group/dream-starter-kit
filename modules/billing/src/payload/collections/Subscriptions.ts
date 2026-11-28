@@ -22,6 +22,8 @@ export const Subscriptions: CollectionConfig = {
     // sidebar's past-due pill). The same rows show on each Plan and each user.
     ...inSection("commerce", 30),
     defaultColumns: ["user", "plan", "status", "currentPeriodEnd"],
+    // Group By in the list (by plan or status).
+    groupBy: true,
     description:
       "Members' subscriptions, written by your payment providers. Read-only: " +
       "change a subscription in the provider, and plans under Plans.",

@@ -625,6 +625,13 @@ export function buildNextAdminServerRegistry(mods: LoadedModule[]): string {
       on: (e: LoadedModule) => e.manifest.admin.connection,
     },
     {
+      exportName: "listStats",
+      registry: "modListStats",
+      type: "ListStatsProvider",
+      doc: "numbers above the module's lists (manifest admin.listStats)",
+      on: (e: LoadedModule) => e.manifest.admin.listStats,
+    },
+    {
       exportName: "homeStats",
       registry: "modHomeStats",
       type: "HomeStatsProvider",

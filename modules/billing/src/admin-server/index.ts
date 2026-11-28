@@ -6,6 +6,7 @@ import type {
   AttentionProvider,
   HomeCardProvider,
   HomeStatsProvider,
+  ListStatsProvider,
   NavBadgeProvider,
   SetupStepProvider,
 } from "@acme/mod-kit/admin";
@@ -241,5 +242,47 @@ export const homeCard: HomeCardProvider = async ({ req }) => {
     ],
     href: SETTINGS_PATH,
     actionLabel: "Billing Settings",
+  };
+};
+
+/** Above Commerce › Subscriptions: where the subscriptions stand. */
+export const listStats: ListStatsProvider = async ({ req }) => {
+  const slices: { label: string; where: Where; filter: string }[] = [
+    {
+      label: "Active",
+      where: { status: { equals: "active" } },
+      filter: "where[status][equals]=active",
+    },
+    {
+      label: "Trialing",
+      where: { status: { equals: "trialing" } },
+      filter: "where[status][equals]=trialing",
+    },
+    {
+      label: "Canceling",
+      where: {
+        and: [
+          { status: { equals: "active" } },
+          { cancelAtPeriodEnd: { equals: true } },
+        ],
+      },
+      filter:
+        "where[and][0][status][equals]=active&where[and][1][cancelAtPeriodEnd][equals]=true",
+    },
+    {
+      label: "Past Due",
+      where: { status: { equals: "past_due" } },
+      filter: "where[status][equals]=past_due",
+    },
+  ];
+  const counts = await Promise.all(
+    slices.map((slice) => count(req, SUBSCRIPTIONS, slice.where)),
+  );
+  return {
+    [SUBSCRIPTIONS]: slices.map((slice, index) => ({
+      label: slice.label,
+      value: (counts[index] ?? 0).toLocaleString("en-US"),
+      filter: slice.filter,
+    })),
   };
 };

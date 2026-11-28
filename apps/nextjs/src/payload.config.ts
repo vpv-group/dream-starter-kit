@@ -17,6 +17,7 @@ import { composeCollectionTabs } from "@acme/mod-kit/payload";
 import type { SmtpEnv } from "./lib/email/smtp";
 import type { S3ConfigSource } from "./lib/s3-config";
 import { buildHomeDashboard } from "./lib/admin/home-widgets";
+import { withListViews } from "./lib/admin/list-views";
 import { resolveCmsCredentials } from "./lib/cms/derived-credentials";
 import { generateMediaFileURL } from "./lib/cms/media-url";
 import { noDocumentLock } from "./lib/cms/no-document-lock";
@@ -127,23 +128,48 @@ const s3 = resolveS3Config(process.env as S3ConfigSource) ?? {
   credentials: { accessKeyId: "", secretAccessKey: "" },
 };
 
+/**
+ * A module's list gets a row of numbers above it when the module supplies
+ * them (`./admin-server` → `listStats`); the component shows nothing
+ * otherwise (payload/components/lists/ModuleListStats.tsx).
+ */
+function withModuleListStats(collection: CollectionConfig): CollectionConfig {
+  const components = collection.admin?.components ?? {};
+  return {
+    ...collection,
+    admin: {
+      ...collection.admin,
+      components: {
+        ...components,
+        beforeListTable: [
+          "~/payload/components/lists/ModuleListStats#ModuleListStats",
+          ...(components.beforeListTable ?? []),
+        ],
+      },
+    },
+  };
+}
+
 /** The kit's own collections (modules' come from the generated registry). */
 const CORE_COLLECTIONS: CollectionConfig[] = [
   // In the sidebar's section order, which is also the order of Payload's
-  // "All Collections" list on Home.
+  // "All Collections" list on Home. Within Content, the collections with
+  // folders keep the order they were first registered in (Media first,
+  // Locations before Events): it is the order of a stored enum, and changing
+  // it would mean a migration that rewrites the column.
   // Content
+  Media,
   Posts,
   Videos,
   Audio,
   Photos,
   Series,
   Lessons,
-  Events,
   Locations,
+  Events,
   Categories,
   Tags,
   TagGroups,
-  Media,
   // Community
   SpaceGroups,
   CommunitySpaces,
@@ -333,9 +359,13 @@ export default buildConfig({
   collections: [
     // The kit's own collections, plus the tabs modules add to them (billing's
     // Subscriptions tab on Users: the collection-tabs seam, docs/MODULES.md).
-    ...composeCollectionTabs(CORE_COLLECTIONS, modCoreCollectionTabs),
-    // Installed modules' collections (generated registry — `pnpm mod sync`)
-    ...modCollections,
+    // Saved views and Group By on the kit's lists (lib/admin/list-views.ts).
+    ...composeCollectionTabs(CORE_COLLECTIONS, modCoreCollectionTabs).map(
+      withListViews,
+    ),
+    // Installed modules' collections (generated registry — `pnpm mod sync`),
+    // each with room above its list for the numbers its module supplies.
+    ...modCollections.map(withModuleListStats),
   ]
     .map(noDocumentLock)
     .map(withCollectionCacheInvalidation)
@@ -356,6 +386,18 @@ export default buildConfig({
   // One shared, cross-collection folder tree ("Browse by Folder") for the
   // collections that enable `folders: true`.
   folders: { browseByFolder: true },
+  // Saved list views (Payload's query presets) on the kit's lists
+  // (lib/admin/list-views.ts). Anyone who can open /admin may save and read
+  // views (Payload's default); on top of Only Me / Everyone / Specific
+  // Users, a view can be left for admins to change or remove, which is how
+  // the seeded shared views are kept.
+  queryPresets: {
+    access: {},
+    constraints: {
+      update: [{ label: "Admins", value: "admins", access: isAdmin }],
+      delete: [{ label: "Admins", value: "admins", access: isAdmin }],
+    },
+  },
   // Payload Jobs Queue — the app's background work (payload/jobs) plus
   // scheduled publishing (`schedulePublish` on the content collections).
   // Supabase Cron calls `GET /cms-api/payload-jobs/run?allQueues=true` every

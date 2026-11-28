@@ -13,6 +13,7 @@
 import type { Payload } from "payload";
 import { getPayload } from "payload";
 
+import { SEEDED_VIEW_ACCESS, SEEDED_VIEWS } from "../lib/admin/list-views";
 import {
   SITE_FOOTER_COLUMNS,
   SITE_FOOTER_POLICIES,
@@ -58,6 +59,40 @@ function richText(paragraphs: string[]) {
 }
 
 /**
+ * The shared list views every site starts with (lib/admin/list-views.ts):
+ * Users → Staff, Reports → Open, Drafts on every content type, and so on.
+ * A view is created once, by list and title, so running it again only adds
+ * what's missing.
+ */
+export async function seedSavedViews(payload: Payload): Promise<void> {
+  for (const view of SEEDED_VIEWS) {
+    const existing = await payload.find({
+      collection: "payload-query-presets",
+      where: {
+        and: [
+          { relatedCollection: { equals: view.collection } },
+          { title: { equals: view.title } },
+        ],
+      },
+      limit: 1,
+      depth: 0,
+    });
+    if (existing.totalDocs > 0) continue;
+    await payload.create({
+      collection: "payload-query-presets",
+      data: {
+        title: view.title,
+        relatedCollection: view.collection,
+        where: view.where,
+        ...(view.groupBy ? { groupBy: view.groupBy } : {}),
+        isShared: true,
+        access: SEEDED_VIEW_ACCESS,
+      },
+    });
+  }
+}
+
+/**
  * Seed demo CMS content. Idempotent — returns `{ seeded: false }` without
  * changes if pages already exist. Assigns the first existing admin as post
  * author when present; only creates the demo `editor@example.com` admin when no
@@ -69,7 +104,10 @@ export async function seedCmsContent(
 ): Promise<{ seeded: boolean }> {
   const existingPages = await payload.count({ collection: "pages" });
   if (existingPages.totalDocs > 0) {
-    payload.logger.info("CMS already seeded — skipping.");
+    payload.logger.info("CMS already seeded — skipping the demo content.");
+    // A site seeded before saved views existed still gets the starting set
+    // (only what's missing, so `pnpm cms:seed` is safe to run again).
+    await seedSavedViews(payload);
     return { seeded: false };
   }
 
@@ -1013,6 +1051,11 @@ export async function seedCmsContent(
         await import("../lib/mod/native-nav-seed");
       await seedNativeNavigation(payload);
     },
+  });
+
+  steps.push({
+    label: "Saved views",
+    run: () => seedSavedViews(payload),
   });
 
   // Seed steps contributed by installed modules (generated registry) —

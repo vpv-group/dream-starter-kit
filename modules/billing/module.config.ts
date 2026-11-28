@@ -92,6 +92,7 @@ export default defineModule({
     navBadges: true,
     attention: true,
     setupSteps: true,
+    listStats: true,
     home: {
       stats: [
         { id: "subscriptions", label: "Active Subscriptions" },

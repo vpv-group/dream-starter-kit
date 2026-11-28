@@ -546,6 +546,7 @@ describe("adapters, services and slots", () => {
       admin: {
         attention: true,
         setupSteps: true,
+        listStats: true,
         home: {
           stats: [
             { id: "subscriptions", label: "Active Subscriptions" },
@@ -557,12 +558,14 @@ describe("adapters, services and slots", () => {
     });
     const server = buildNextAdminServerRegistry([billing, chat]);
     expect(server).toContain(
-      'import { attention as attention_billing, setupSteps as setupSteps_billing, homeStats as homeStats_billing, homeCard as homeCard_billing } from "@acme/mod-billing/admin-server";',
+      'import { attention as attention_billing, setupSteps as setupSteps_billing, listStats as listStats_billing, homeStats as homeStats_billing, homeCard as homeCard_billing } from "@acme/mod-billing/admin-server";',
     );
     for (const row of [
       "modAttention: Record<string, AttentionProvider> = {\n  billing: attention_billing,",
       "modSetupSteps: Record<string, SetupStepProvider> = {\n  billing: setupSteps_billing,",
       "modHomeStats: Record<string, HomeStatsProvider> = {\n  billing: homeStats_billing,",
+      "modListStats: Record<string, ListStatsProvider> = {\n  billing: listStats_billing,",
+      "modConnections: Record<string, ConnectionProvider> = {};",
       "modHomeCards: Record<string, HomeCardProvider> = {\n  billing: homeCard_billing,",
       // A flag that's off imports nothing.
       "modNavBadges: Record<string, NavBadgeProvider> = {};",
