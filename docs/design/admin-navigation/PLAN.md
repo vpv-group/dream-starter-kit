@@ -2376,6 +2376,19 @@ modules (placements, `ideas` module, renames of its `modules` collections).
 | 5     | Search module, rich-text blocks and module editor features                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `modules/search`, `payload/blocks/*`                                                                                                                                                                                                   |
 | later | Catalogue modules adopt the manifest placements as they're built; Courses extraction (§22.3)                                                                                                                                                                                                                                                                                                                                                                                                                                                     | —                                                                                                                                                                                                                                      |
 
+**Status, Nov 29, 2026 (kit 2.9.0; BUILD.md has the detail):**
+
+- **Built:** phases 0, 1, 2, 2b and 3, with these exceptions:
+  - the AI Assistant widget (phase 2) is next, waiting for the vendored AI
+    Chat update;
+  - mobile polish and screenshot comparisons (phase 2b) are recorded;
+  - the Workspaces mirror (phase 3) is not built.
+- **Phase 1b, partly:** History and GraphQL off are built. Publish flow,
+  Redirects, Data Export and Live Preview breakpoints are not.
+- **Phases 3b, 4 and 5, not started:** slug alignment, module extraction,
+  Search and rich-text blocks.
+- **meet-dream:** its follow-up PR comes after it takes kit 2.9.0.
+
 Docs to update along the way: `docs/CMS.md` (sections, families, slugs),
 `docs/MODULES.md` (new `admin` and `cms` manifest fields, slug claims),
 `docs/DESIGN-SYSTEM.md` (admin rules: §10, §12, §14, §15), `CLAUDE.md`

@@ -509,10 +509,62 @@ so.
 
 ## Not in this run
 
-W26–W33 (search, export, redirects,
-rich-text blocks), the AI Assistant
-widget, the Workspaces mirror, slug renames (PLAN §16) and module extraction
-(PLAN §22).
+Search (PLAN §23.7), Data Export and CSV import (§23.5, decision Q13),
+Redirects (§23.6), rich-text blocks (§23.8), the Workspaces mirror (§11.3),
+slug renames (§16) and module extraction (§22). The **AI Assistant widget**
+(§18.4) is the next feature: planned, waiting for the vendored AI Chat
+update; its tools will run in-process (§18.4, revised Nov 29, 2026). The
+wireframes for search, export and redirects (W26–W29, W31) wait with them;
+W30, W32 and W33 were built in phases 10, 11 and 9.
+
+## PLAN.md items checked after 2.9.0 (Nov 29, 2026)
+
+A second pass over PLAN.md §1–§29, against this log and the code, found
+items the log didn't name. Each is accounted for here.
+
+**Built, not named above.**
+
+| PLAN                                                     | Built as                                                                                                                                                                                                                                                                                            |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| §11.2 Users list columns                                 | Display Name · Email · Roles · Account Status · Last Active                                                                                                                                                                                                                                         |
+| §9.2 Comments on Community Posts                         | A Comments join tab (and Reports) on each community post                                                                                                                                                                                                                                            |
+| §11.12 Manage in Billing on Users › Subscriptions        | Billing's tab on Users has the button (PR 4)                                                                                                                                                                                                                                                        |
+| §11.18 / §24 #12 Modules rows link to the module page    | `ModuleNameCell` links each row                                                                                                                                                                                                                                                                     |
+| §11.19 Updates rebuilt                                   | `DefaultTemplate` + `Gutter` with Payload cards                                                                                                                                                                                                                                                     |
+| §8.6 / §17.4 Billing Settings link; module Settings link | Order 990 in an owned section, order 999 in a module group (`nav-model.ts`)                                                                                                                                                                                                                         |
+| §13.4 `core:theme-contrast`                              | Info alert from `themeAlerts` (`attention-server.ts`)                                                                                                                                                                                                                                               |
+| §18.2–§18.3 Home widgets and v1 alerts                   | Members, Published This Week, Latest Comments, billing's Active Subscriptions and Monthly Revenue tiles; 3 banners and 6 pills with View All Alerts (N); `core:updates`, `core:reports`, `core:push-failed`, `core:jobs-failed`, `billing:past-due`, `billing:catalog-sync`, `chat:gateway-missing` |
+| §17.5 module count pills                                 | `navBadges` (docs/MODULES.md → navBadges)                                                                                                                                                                                                                                                           |
+| §20.1 All Settings in the gear menu                      | `nav/SettingsMenu.tsx`                                                                                                                                                                                                                                                                              |
+| §11.11 / Q18 Comments Need Approval off by default       | `CommunitySettings.commentsNeedApproval` defaults to false                                                                                                                                                                                                                                          |
+| §23.2 Group By per collection                            | On Comments, Community Posts, Events, Lessons, Reports, Push Notifications, Users, Enrollments, Background Jobs and the content types; staff pick the field in Payload's control                                                                                                                    |
+| §24 #2 custom views authorize the user                   | All nine views 404 or redirect without the right role                                                                                                                                                                                                                                               |
+| §24 #16 one Payload version                              | Every Payload package uses the pnpm catalog version                                                                                                                                                                                                                                                 |
+
+**Not built (recorded).**
+
+| PLAN                | Item                                                                                                    | Why not now                                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| §11.2               | Users ⋯ View Public Profile; Revoke on a Private Feeds row; single-record Resend Invite                 | Small actions not picked; Revoke is the Revoked checkbox on the feed; Resend Invites works from the list (PR 5) |
+| §11.4, §10.2        | Content ⋯ View on Site and Copy Link                                                                    | Payload's own Live Preview and Duplicate are there; the two extra items weren't picked                          |
+| §11.5               | Audio Episode and Videos Playback tabs; Photos bulk upload                                              | Content · SEO tabs instead (PR 7); bulk upload not checked                                                      |
+| §11.7, §11.14       | Static map on Locations; preview of a banner or onboarding screen                                       | Need a map service and preview components                                                                       |
+| §14.2, §14.5        | Kit-wide `admin.pagination` and `defaultSort`; one money and count format                               | Payload's defaults; money is formatted where it shows (billing)                                                 |
+| §21.2               | Connector actions as document-control buttons; a version and update side panel                          | The actions stay on the connector panel (Test Connection, register, resync)                                     |
+| §23.3               | History on Modules (`maxPerDoc: 20`)                                                                    | Waits for modules to declare history                                                                            |
+| §23.4               | Live preview on Docs                                                                                    | Recorded with Videos                                                                                            |
+| §11.9, §24 #15      | Regenerate All Images as a background job                                                               | Runs in the request, behind a confirmation                                                                      |
+| §18.3               | `billing:webhooks-failing`                                                                              | The Stripe adapter must record failures first                                                                   |
+| §21.3               | Slack and Sendblue connection status                                                                    | Those adapters report no status yet                                                                             |
+| §24 #14, #17, §18.6 | `useFormFields` review; dashboard fallback plan                                                         | Not reviewed in this run                                                                                        |
+| §5.2, §26           | Reopen the last group on Home; hide family tabs with one member; label objects through `translateLabel` | Small polish not picked                                                                                         |
+| §28                 | meet-dream follow-up (placements, `ideas` module, renames, §7.3)                                        | A meet-dream PR, after it takes kit 2.9.0                                                                       |
+
+**Built differently.**
+
+| PLAN                                                       | Build                                                                                                       |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| §13.6 ESLint rule bans Tailwind class strings in the admin | The rule bans `@acme/ui` and `~/components/ui` imports in admin code (phase 5); class strings aren't linted |
 
 ## Deviation register
 
