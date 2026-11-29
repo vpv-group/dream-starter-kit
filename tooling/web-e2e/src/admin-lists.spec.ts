@@ -111,5 +111,11 @@ test("Modules and Private Feeds have their own saved views", async ({
 test("Background Jobs shows why a job failed", async ({ page }) => {
   test.setTimeout(120_000);
   await openList(page, "payload-jobs");
-  await expect(page.locator("thead th", { hasText: /^Error$/ })).toBeVisible();
+  // The list may be empty (a fresh site), so check the column itself: it
+  // is one of the list's columns, shown by default (the cell text is
+  // unit-tested in lib/admin/jobs.test.ts).
+  await page.getByRole("button", { name: "Columns" }).click();
+  await expect(
+    page.locator(".pill-selector__pill--selected", { hasText: /^Error$/ }),
+  ).toHaveCount(1, { timeout: 30_000 });
 });
