@@ -1,6 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { CollectionConfig } from "payload";
+import type { CollectionConfig, Field } from "payload";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { nodemailerAdapter } from "@payloadcms/email-nodemailer";
 import { formBuilderPlugin } from "@payloadcms/plugin-form-builder";
@@ -466,7 +466,7 @@ export default buildConfig({
             "taskSlug",
             "queue",
             "hasError",
-            "jobError",
+            "error",
             "totalTried",
             "waitUntil",
             "createdAt",
@@ -486,20 +486,21 @@ export default buildConfig({
             ],
           },
         },
-        fields: [
-          ...defaultJobsCollection.fields,
-          {
-            // List-only column (W33): why a failed job stopped.
-            name: "jobError",
-            type: "ui",
-            label: "Error",
-            admin: {
-              components: {
-                Cell: "~/payload/components/jobs/JobErrorCell#JobErrorCell",
-              },
-            },
-          },
-        ],
+        // Payload's own `error` field, shown as a one-line Error column (W33).
+        fields: defaultJobsCollection.fields.map((field): Field =>
+          "name" in field && field.name === "error"
+            ? ({
+                ...field,
+                admin: {
+                  ...field.admin,
+                  components: {
+                    ...field.admin?.components,
+                    Cell: "~/payload/components/jobs/JobErrorCell#JobErrorCell",
+                  },
+                },
+              } as Field)
+            : field,
+        ),
         access: {
           ...defaultJobsCollection.access,
           read: isAdmin,
