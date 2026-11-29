@@ -575,6 +575,15 @@ export interface HostServices {
   getAuthSettings(): Promise<AuthSettings>;
   /** Site branding; `appName` at least. */
   getBranding(): Promise<{ appName: string }>;
+  /**
+   * Whether the user behind `supabase` (an RLS session client, e.g. a route's
+   * `ctx.supabase`) holds a paid plan — billing's entitlement when billing is
+   * installed, else never premium. Fails closed. Kit ≥ 2.10; optional so a
+   * module checks for it.
+   */
+  getViewerEntitlement?(
+    supabase: SupabaseClient<Database>,
+  ): Promise<{ isPremium: boolean; isLoggedIn: boolean }>;
 }
 
 const HOST_SERVICES_KEY = Symbol.for("acme.mod-kit.host-services");

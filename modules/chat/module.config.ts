@@ -10,7 +10,7 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "chat",
   name: "AI Chat",
-  version: "1.2.0",
+  version: "1.3.0",
   kitCompat: ">=2.9.0 <3",
   description: "AI assistant with persisted chat threads.",
   nav: {
@@ -35,6 +35,9 @@ export default defineModule({
   // /admin: an alert and a setup step while no AI Gateway key is set, and
   // the week's conversations on Home (src/admin-server).
   admin: {
+    // Help panels, the knowledge index and the paywall numbers on the module
+    // page (src/admin, placed with modAdminComponent in the settings tabs).
+    components: true,
     attention: true,
     setupSteps: true,
     home: {
@@ -50,6 +53,8 @@ export default defineModule({
   },
   server: {
     routes: true,
+    // GET /cron/index — the knowledge indexer (cron secret), every 5 minutes.
+    publicRoutes: true,
   },
   database: {
     tables: [
@@ -64,6 +69,8 @@ export default defineModule({
       "mod_chat_channel_threads",
       "mod_chat_processed_inbound",
       "mod_chat_outbound_counters",
+      "mod_chat_content_chunks",
+      "mod_chat_paywall_events",
     ],
   },
   cms: {

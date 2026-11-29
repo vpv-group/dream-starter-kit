@@ -42,6 +42,12 @@ import * as migration_20261129_042114_admin_moderation_history from './20261129_
 import * as migration_20261129_042126_mod_billing_plan_coupon_history from './20261129_042126_mod_billing_plan_coupon_history';
 import * as migration_20261129_064716_saved_views_more_lists from './20261129_064716_saved_views_more_lists';
 import * as migration_20261129_072330_admin_search_indexes from './20261129_072330_admin_search_indexes';
+import * as migration_20261129_072335_mod_docs_title_index from './20261129_072335_mod_docs_title_index';
+import * as migration_20261129_165513_ai_models_5_5 from './20261129_165513_ai_models_5_5';
+import * as migration_20261129_165514_ai_models_5_5_defaults from './20261129_165514_ai_models_5_5_defaults';
+import * as migration_20261129_165536_mod_chat_ai_models_5_5 from './20261129_165536_mod_chat_ai_models_5_5';
+import * as migration_20261129_165537_mod_chat_ai_models_5_5_defaults from './20261129_165537_mod_chat_ai_models_5_5_defaults';
+import * as migration_20261129_174610_mod_chat_knowledge_paywall from './20261129_174610_mod_chat_knowledge_paywall';
 
 export const migrations = [
   {
@@ -263,5 +269,35 @@ export const migrations = [
     up: migration_20261129_072330_admin_search_indexes.up,
     down: migration_20261129_072330_admin_search_indexes.down,
     name: '20261129_072330_admin_search_indexes',
+  },
+  {
+    up: migration_20261129_072335_mod_docs_title_index.up,
+    down: migration_20261129_072335_mod_docs_title_index.down,
+    name: '20261129_072335_mod_docs_title_index',
+  },
+  {
+    up: migration_20261129_165513_ai_models_5_5.up,
+    down: migration_20261129_165513_ai_models_5_5.down,
+    name: '20261129_165513_ai_models_5_5',
+  },
+  {
+    up: migration_20261129_165514_ai_models_5_5_defaults.up,
+    down: migration_20261129_165514_ai_models_5_5_defaults.down,
+    name: '20261129_165514_ai_models_5_5_defaults',
+  },
+  {
+    up: migration_20261129_165536_mod_chat_ai_models_5_5.up,
+    down: migration_20261129_165536_mod_chat_ai_models_5_5.down,
+    name: '20261129_165536_mod_chat_ai_models_5_5',
+  },
+  {
+    up: migration_20261129_165537_mod_chat_ai_models_5_5_defaults.up,
+    down: migration_20261129_165537_mod_chat_ai_models_5_5_defaults.down,
+    name: '20261129_165537_mod_chat_ai_models_5_5_defaults',
+  },
+  {
+    up: migration_20261129_174610_mod_chat_knowledge_paywall.up,
+    down: migration_20261129_174610_mod_chat_knowledge_paywall.down,
+    name: '20261129_174610_mod_chat_knowledge_paywall',
   },
 ];

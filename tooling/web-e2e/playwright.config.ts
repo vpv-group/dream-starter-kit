@@ -39,8 +39,18 @@ export default defineConfig({
         /founder\.setup\.ts/,
         /workspaces?[.-].*\.ts/,
         /stripe-connect\.spec\.ts/,
+        /chat-paywall\.spec\.ts/,
       ],
       dependencies: ["setup"],
+    },
+    // The chat paywall and knowledge index change the chat's site-wide
+    // settings, which would limit chat.spec running in parallel — so after
+    // the main suite, and before the workspace specs.
+    {
+      name: "chat-paywall",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /chat-paywall\.spec\.ts/,
+      dependencies: ["chromium"],
     },
     // "Connect with Stripe" against the fake meetdream.com (stub-stripe.mjs).
     // After the main suite: updates.spec shares the stub server and the site
@@ -58,7 +68,7 @@ export default defineConfig({
     {
       name: "workspaces-setup",
       testMatch: /workspaces\.setup\.ts/,
-      dependencies: ["chromium", "stripe-connect"],
+      dependencies: ["chromium", "stripe-connect", "chat-paywall"],
       teardown: "workspaces-teardown",
     },
     { name: "workspaces-teardown", testMatch: /workspaces\.teardown\.ts/ },
@@ -121,6 +131,9 @@ export default defineConfig({
         MCP_JWT_SECRET:
           process.env.MCP_JWT_SECRET ??
           "e2e-only-mcp-signing-secret-not-for-production",
+        // The AI chat answers with its mock models (chat.spec.ts;
+        // modules/chat/src/vendor/lib/ai/providers.ts): no AI Gateway key.
+        PLAYWRIGHT: "1",
       },
     },
   ],

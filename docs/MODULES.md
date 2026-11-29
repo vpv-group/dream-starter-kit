@@ -381,8 +381,15 @@ fields })` from `./payload` and set `cms.hasSettings: true`. The fields
   | `kit-panel__body`                                                 | its content                               |
   | `kit-panel__actions`                                              | a row of buttons                          |
   | `kit-panel__muted`, `kit-panel__small`, `kit-panel__error`        | quieter text, smaller text, an error line |
+  | `kit-panel__stats` (`dl`) with `kit-panel__stat` rows (`dt`/`dd`) | label and value rows (numbers)            |
 
-  `modules/billing-adapter-stripe/src/admin/index.tsx` is the reference.
+  `modules/billing-adapter-stripe/src/admin/index.tsx` is the reference. A
+  panel placed among the settings fields (a `ui` field with
+  `modAdminComponent`) adds Payload's `field-type` class so it gets the same
+  spacing as the fields around it (make its root a `div`: Payload's
+  `:last-of-type` rule drops the margin of a lone `section`); help text with links goes in a field's
+  `admin.components.Description` slot using Payload's `field-description`
+  class (`modules/chat/src/admin` does both).
 
 - **Components on your own collections' pages** (kit ≥ 2.9): a custom Save
   button, ⋯ menu items, a side-panel field. Modules can't add Payload
@@ -536,7 +543,11 @@ passes, and must handle a host that doesn't provide it.
 module's RSC pages (`./web-server`), which can't import host code.
 `getHostServices()` from `@acme/mod-kit/server` returns the viewer's RLS
 session client (`getSessionClient`), the auth settings and the branding, or
-`null` (tests, CLIs) — degrade. The host registers them in
+`null` (tests, CLIs) — degrade. Kit ≥ 2.10 adds the optional
+`getViewerEntitlement(supabase)`: whether the user behind an RLS client (a
+route's `ctx.supabase`) has a paid plan, from billing when it's installed,
+failing closed — so a module can gate on plans without requiring billing
+(the chat paywall does). The host registers them in
 `apps/nextjs/src/lib/mod/host-services.ts`. Billing's `/checkout` uses them.
 An rsc route can also set `metadata: "<export>"` so its stub re-exports a
 `Metadata` from `./web-server` (title, robots).

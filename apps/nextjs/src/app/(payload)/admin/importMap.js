@@ -61,6 +61,7 @@ import { ModuleSourceCell as ModuleSourceCell_7d6076d2d6d58c512a39eac69617f1e4 }
 import { ModuleEnabledCell as ModuleEnabledCell_7d6076d2d6d58c512a39eac69617f1e4 } from '~/payload/components/modules/ModuleCells'
 import { ModuleEnabledField as ModuleEnabledField_8118815a75837959a6c0e9e31f0d3881 } from '~/payload/components/modules/ModuleRowChrome'
 import { ModuleInfoPanel as ModuleInfoPanel_e45f3c51844d1d1d2064cc8ddaea07fd } from '~/payload/components/modules/ModuleInfoPanel'
+import { LabelRowLabel as LabelRowLabel_5eaf297a4b8a4736f5a55eb7cd0def54 } from '~/payload/components/LabelRowLabel'
 import { ModuleAdminSettings as ModuleAdminSettings_6fc8f7dd5c1ebbd6556166b197418f34 } from '~/payload/components/ModuleAdminSettings'
 import { NoModuleSettings as NoModuleSettings_e45f3c51844d1d1d2064cc8ddaea07fd } from '~/payload/components/modules/ModuleInfoPanel'
 import { ModulesStatusBanner as ModulesStatusBanner_6258eb62fe74ca5100b8f18310328f15 } from '~/payload/components/modules/ModulesStatusBanner'
@@ -117,7 +118,6 @@ import { RecentDraftsWidget as RecentDraftsWidget_89dac5a3b47ada2a06aa2836a59c6b
 import { LatestCommentsWidget as LatestCommentsWidget_89dac5a3b47ada2a06aa2836a59c6b40 } from '~/payload/components/home/ListWidgets'
 import { ModuleCardWidget as ModuleCardWidget_96c726fae68347ec66bdf4860e045348 } from '~/payload/components/home/ModuleCardWidget'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
-import { LabelRowLabel as LabelRowLabel_5eaf297a4b8a4736f5a55eb7cd0def54 } from '~/payload/components/LabelRowLabel'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
 /** @type import('payload').ImportMap */
@@ -185,6 +185,7 @@ export const importMap = {
   "~/payload/components/modules/ModuleCells#ModuleEnabledCell": ModuleEnabledCell_7d6076d2d6d58c512a39eac69617f1e4,
   "~/payload/components/modules/ModuleRowChrome#ModuleEnabledField": ModuleEnabledField_8118815a75837959a6c0e9e31f0d3881,
   "~/payload/components/modules/ModuleInfoPanel#ModuleInfoPanel": ModuleInfoPanel_e45f3c51844d1d1d2064cc8ddaea07fd,
+  "~/payload/components/LabelRowLabel#LabelRowLabel": LabelRowLabel_5eaf297a4b8a4736f5a55eb7cd0def54,
   "~/payload/components/ModuleAdminSettings#ModuleAdminSettings": ModuleAdminSettings_6fc8f7dd5c1ebbd6556166b197418f34,
   "~/payload/components/modules/ModuleInfoPanel#NoModuleSettings": NoModuleSettings_e45f3c51844d1d1d2064cc8ddaea07fd,
   "~/payload/components/modules/ModulesStatusBanner#ModulesStatusBanner": ModulesStatusBanner_6258eb62fe74ca5100b8f18310328f15,
@@ -241,6 +242,5 @@ export const importMap = {
   "~/payload/components/home/ListWidgets#LatestCommentsWidget": LatestCommentsWidget_89dac5a3b47ada2a06aa2836a59c6b40,
   "~/payload/components/home/ModuleCardWidget#ModuleCardWidget": ModuleCardWidget_96c726fae68347ec66bdf4860e045348,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
-  "~/payload/components/LabelRowLabel#LabelRowLabel": LabelRowLabel_5eaf297a4b8a4736f5a55eb7cd0def54,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

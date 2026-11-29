@@ -8,6 +8,7 @@ import type { ComponentType } from "react";
 
 import { AdminSettings as admin_billing, adminComponents as parts_billing } from "@acme/mod-billing/admin";
 import { AdminSettings as admin_billing_adapter_stripe } from "@acme/mod-billing-adapter-stripe/admin";
+import { adminComponents as parts_chat } from "@acme/mod-chat/admin";
 
 /** slug → the module's `./admin` AdminSettings component. */
 export const modAdminComponents: Record<string, ComponentType> = {
@@ -24,4 +25,5 @@ export const modAdminParts: Record<
   Record<string, ComponentType<Record<string, unknown>>>
 > = {
   billing: parts_billing,
+  chat: parts_chat,
 };

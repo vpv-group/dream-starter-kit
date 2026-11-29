@@ -52,6 +52,18 @@ export function Console({ consoleOutputs, setConsoleOutputs }: ConsoleProps) {
     [isResizing],
   );
 
+  const handleResizeKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === "ArrowUp") {
+      setHeight((prev) => Math.min(prev + 10, maxHeight));
+    } else if (e.key === "ArrowDown") {
+      setHeight((prev) => Math.max(prev - 10, minHeight));
+    }
+  }, []);
+
+  const handleClearConsoleOutputs = useCallback(() => {
+    setConsoleOutputs([]);
+  }, [setConsoleOutputs]);
+
   useEffect(() => {
     window.addEventListener("mousemove", resize);
     window.addEventListener("mouseup", stopResizing);
@@ -65,7 +77,7 @@ export function Console({ consoleOutputs, setConsoleOutputs }: ConsoleProps) {
 
   useEffect(() => {
     if (consoleOutputs.length > 0) {
-      consoleContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      consoleContainerRef.current?.scrollTo({ behavior: "smooth", top: 0 });
     }
   }, [consoleOutputs.length]);
 
@@ -84,13 +96,7 @@ export function Console({ consoleOutputs, setConsoleOutputs }: ConsoleProps) {
         aria-valuemin={minHeight}
         aria-valuenow={height}
         className="fixed z-50 h-2 w-full cursor-ns-resize"
-        onKeyDown={(e) => {
-          if (e.key === "ArrowUp") {
-            setHeight((prev) => Math.min(prev + 10, maxHeight));
-          } else if (e.key === "ArrowDown") {
-            setHeight((prev) => Math.max(prev - 10, minHeight));
-          }
-        }}
+        onKeyDown={handleResizeKeyDown}
         onMouseDown={startResizing}
         role="slider"
         style={{ bottom: height - 4 }}
@@ -112,7 +118,7 @@ export function Console({ consoleOutputs, setConsoleOutputs }: ConsoleProps) {
           </div>
           <Button
             className="text-muted-foreground/50 hover:text-foreground size-7"
-            onClick={() => setConsoleOutputs([])}
+            onClick={handleClearConsoleOutputs}
             size="icon-sm"
             variant="ghost"
           >
@@ -128,11 +134,11 @@ export function Console({ consoleOutputs, setConsoleOutputs }: ConsoleProps) {
             >
               <div
                 className={cn("w-10 shrink-0 tabular-nums", {
+                  "text-emerald-500": consoleOutput.status === "completed",
                   "text-muted-foreground": [
                     "in_progress",
                     "loading_packages",
                   ].includes(consoleOutput.status),
-                  "text-emerald-500": consoleOutput.status === "completed",
                   "text-red-400": consoleOutput.status === "failed",
                 })}
               >

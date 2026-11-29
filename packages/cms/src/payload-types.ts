@@ -272,6 +272,9 @@ export interface Config {
     "billing-subscriptions": BillingSubscriptionsWidget;
     "billing-revenue": BillingRevenueWidget;
     "chat-conversations": ChatConversationsWidget;
+    "chat-messages": ChatMessagesWidget;
+    "chat-skills": ChatSkillsWidget;
+    "chat-channel-contacts": ChatChannelContactsWidget;
     setup: SetupWidget;
     "recent-drafts": RecentDraftsWidget;
     "latest-comments": LatestCommentsWidget;
@@ -2970,8 +2973,20 @@ export interface KitModule {
     };
   };
   mod_chat?: {
+    models?:
+      | {
+          model: string;
+          name: string;
+          description?: string | null;
+          id?: string | null;
+        }[]
+      | null;
     /**
-     * How many prior messages of a thread are sent to the model.
+     * Slug of the model new chats start with (and the mobile app uses). One of the models above.
+     */
+    defaultModel?: string | null;
+    /**
+     * Earlier messages of a conversation sent with each one.
      */
     maxHistoryMessages?: number | null;
     /**
@@ -3007,36 +3022,88 @@ export interface KitModule {
         }[]
       | null;
     /**
-     * When on, each message is routed to a matching skill persona (manage them under Modules → Chat Skills).
+     * Route each message to the best-matching skill persona.
      */
     skillsFeatureEnabled?: boolean | null;
     /**
-     * Minimum keyword score to route to a skill before the LLM fallback is considered.
+     * Minimum keyword score to pick a skill before asking the routing model.
      */
     keywordThreshold?: number | null;
     /**
-     * When keyword routing is inconclusive, ask a small model to classify among the top candidates.
+     * Messages a skill stays selected before re-routing.
+     */
+    stickinessTurns?: number | null;
+    /**
+     * A small model picks among the top candidates.
      */
     useLlmFallback?: boolean | null;
     llmFallbackModel?:
       | (
+          | "anthropic/claude-sonnet-5.5"
+          | "anthropic/claude-opus-5.5"
+          | "anthropic/claude-haiku-5.5"
           | "anthropic/claude-sonnet-4.5"
           | "anthropic/claude-opus-4.1"
           | "anthropic/claude-haiku-4.5"
         )
       | null;
     /**
-     * Turns an active skill stays selected before re-routing.
+     * Indexes the collections below every 5 minutes and adds the best-matching passages to each answer, with links. Embeddings go through the AI Gateway (a small cost per indexed passage and per message).
      */
-    stickinessTurns?: number | null;
+    knowledgeEnabled?: boolean | null;
+    /**
+     * Which collections the chat may answer from, and the page each item is read on ({slug} and {id} are filled in). Each item's Access Level (Public, Members, Premium) decides who gets a full answer; see the Paywall tab for everyone else.
+     */
+    knowledgeSources?:
+      | {
+          collection: string;
+          label?: string | null;
+          urlPattern?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * How many matching passages the model gets.
+     */
+    knowledgeMaxPassages?: number | null;
+    /**
+     * 0 to 1. Raise it if answers cite loosely related content.
+     */
+    knowledgeMinSimilarity?: number | null;
+    paywall?: {
+      /**
+       * The chat only works for people who meet the requirement. With the metered paywall on too, they get its free messages first.
+       */
+      hardEnabled?: boolean | null;
+      /**
+       * The chat is already for signed-in members only, so “A Registered Account” only matters once guests can chat.
+       */
+      hardRequires?: ("premium" | "members") | null;
+      /**
+       * Free content is answered in full. Content above the member's access level is answered as set below, with a link to unlock it. Off: that content is never used.
+       */
+      softEnabled?: boolean | null;
+      gatedAnswer?: ("summary" | "title") | null;
+      /**
+       * Members without a paid plan get a number of free messages per period.
+       */
+      meteredEnabled?: boolean | null;
+      meteredLimit?: number | null;
+      meteredPeriod?: ("day" | "week" | "month" | "year" | "lifetime") | null;
+      blockedMessage?: string | null;
+      ctaLabel?: string | null;
+      /**
+       * Locked content links to its own page instead, which shows the paywall.
+       */
+      ctaUrl?: string | null;
+    };
+    disallowPromptTraining?: boolean | null;
+    zeroDataRetention?: boolean | null;
     transcriptionEnabled?: boolean | null;
     /**
      * A "provider/model" id. Only openai/* is wired up (needs OPENAI_API_KEY).
      */
     transcriptionModel?: string | null;
-    /**
-     * Max upload size for a voice clip.
-     */
     maxAudioMB?: number | null;
     adapter_chat_adapter_sendblue?: {
       /**
@@ -5029,6 +5096,15 @@ export interface KitModulesSelect<T extends boolean = true> {
   mod_chat?:
     | T
     | {
+        models?:
+          | T
+          | {
+              model?: T;
+              name?: T;
+              description?: T;
+              id?: T;
+            };
+        defaultModel?: T;
         maxHistoryMessages?: T;
         universalPrompt?: T;
         channelPrompts?:
@@ -5041,9 +5117,36 @@ export interface KitModulesSelect<T extends boolean = true> {
             };
         skillsFeatureEnabled?: T;
         keywordThreshold?: T;
+        stickinessTurns?: T;
         useLlmFallback?: T;
         llmFallbackModel?: T;
-        stickinessTurns?: T;
+        knowledgeEnabled?: T;
+        knowledgeSources?:
+          | T
+          | {
+              collection?: T;
+              label?: T;
+              urlPattern?: T;
+              id?: T;
+            };
+        knowledgeMaxPassages?: T;
+        knowledgeMinSimilarity?: T;
+        paywall?:
+          | T
+          | {
+              hardEnabled?: T;
+              hardRequires?: T;
+              softEnabled?: T;
+              gatedAnswer?: T;
+              meteredEnabled?: T;
+              meteredLimit?: T;
+              meteredPeriod?: T;
+              blockedMessage?: T;
+              ctaLabel?: T;
+              ctaUrl?: T;
+            };
+        disallowPromptTraining?: T;
+        zeroDataRetention?: T;
         transcriptionEnabled?: T;
         transcriptionModel?: T;
         maxAudioMB?: T;
@@ -5963,6 +6066,9 @@ export interface ImageGenerationSetting {
    */
   auditModel?:
     | (
+        | "anthropic/claude-sonnet-5.5"
+        | "anthropic/claude-opus-5.5"
+        | "anthropic/claude-haiku-5.5"
         | "anthropic/claude-sonnet-4.5"
         | "anthropic/claude-opus-4.1"
         | "anthropic/claude-haiku-4.5"
@@ -6378,8 +6484,20 @@ export interface ModBillingSetting {
  */
 export interface ModChatSetting {
   id: number;
+  models?:
+    | {
+        model: string;
+        name: string;
+        description?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   /**
-   * How many prior messages of a thread are sent to the model.
+   * Slug of the model new chats start with (and the mobile app uses). One of the models above.
+   */
+  defaultModel?: string | null;
+  /**
+   * Earlier messages of a conversation sent with each one.
    */
   maxHistoryMessages?: number | null;
   /**
@@ -6415,36 +6533,88 @@ export interface ModChatSetting {
       }[]
     | null;
   /**
-   * When on, each message is routed to a matching skill persona (manage them under Modules → Chat Skills).
+   * Route each message to the best-matching skill persona.
    */
   skillsFeatureEnabled?: boolean | null;
   /**
-   * Minimum keyword score to route to a skill before the LLM fallback is considered.
+   * Minimum keyword score to pick a skill before asking the routing model.
    */
   keywordThreshold?: number | null;
   /**
-   * When keyword routing is inconclusive, ask a small model to classify among the top candidates.
+   * Messages a skill stays selected before re-routing.
+   */
+  stickinessTurns?: number | null;
+  /**
+   * A small model picks among the top candidates.
    */
   useLlmFallback?: boolean | null;
   llmFallbackModel?:
     | (
+        | "anthropic/claude-sonnet-5.5"
+        | "anthropic/claude-opus-5.5"
+        | "anthropic/claude-haiku-5.5"
         | "anthropic/claude-sonnet-4.5"
         | "anthropic/claude-opus-4.1"
         | "anthropic/claude-haiku-4.5"
       )
     | null;
   /**
-   * Turns an active skill stays selected before re-routing.
+   * Indexes the collections below every 5 minutes and adds the best-matching passages to each answer, with links. Embeddings go through the AI Gateway (a small cost per indexed passage and per message).
    */
-  stickinessTurns?: number | null;
+  knowledgeEnabled?: boolean | null;
+  /**
+   * Which collections the chat may answer from, and the page each item is read on ({slug} and {id} are filled in). Each item's Access Level (Public, Members, Premium) decides who gets a full answer; see the Paywall tab for everyone else.
+   */
+  knowledgeSources?:
+    | {
+        collection: string;
+        label?: string | null;
+        urlPattern?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * How many matching passages the model gets.
+   */
+  knowledgeMaxPassages?: number | null;
+  /**
+   * 0 to 1. Raise it if answers cite loosely related content.
+   */
+  knowledgeMinSimilarity?: number | null;
+  paywall?: {
+    /**
+     * The chat only works for people who meet the requirement. With the metered paywall on too, they get its free messages first.
+     */
+    hardEnabled?: boolean | null;
+    /**
+     * The chat is already for signed-in members only, so “A Registered Account” only matters once guests can chat.
+     */
+    hardRequires?: ("premium" | "members") | null;
+    /**
+     * Free content is answered in full. Content above the member's access level is answered as set below, with a link to unlock it. Off: that content is never used.
+     */
+    softEnabled?: boolean | null;
+    gatedAnswer?: ("summary" | "title") | null;
+    /**
+     * Members without a paid plan get a number of free messages per period.
+     */
+    meteredEnabled?: boolean | null;
+    meteredLimit?: number | null;
+    meteredPeriod?: ("day" | "week" | "month" | "year" | "lifetime") | null;
+    blockedMessage?: string | null;
+    ctaLabel?: string | null;
+    /**
+     * Locked content links to its own page instead, which shows the paywall.
+     */
+    ctaUrl?: string | null;
+  };
+  disallowPromptTraining?: boolean | null;
+  zeroDataRetention?: boolean | null;
   transcriptionEnabled?: boolean | null;
   /**
    * A "provider/model" id. Only openai/* is wired up (needs OPENAI_API_KEY).
    */
   transcriptionModel?: string | null;
-  /**
-   * Max upload size for a voice clip.
-   */
   maxAudioMB?: number | null;
   adapter_chat_adapter_sendblue?: {
     /**
@@ -6952,6 +7122,15 @@ export interface ModBillingSettingsSelect<T extends boolean = true> {
  * via the `definition` "mod-chat-settings_select".
  */
 export interface ModChatSettingsSelect<T extends boolean = true> {
+  models?:
+    | T
+    | {
+        model?: T;
+        name?: T;
+        description?: T;
+        id?: T;
+      };
+  defaultModel?: T;
   maxHistoryMessages?: T;
   universalPrompt?: T;
   channelPrompts?:
@@ -6964,9 +7143,36 @@ export interface ModChatSettingsSelect<T extends boolean = true> {
       };
   skillsFeatureEnabled?: T;
   keywordThreshold?: T;
+  stickinessTurns?: T;
   useLlmFallback?: T;
   llmFallbackModel?: T;
-  stickinessTurns?: T;
+  knowledgeEnabled?: T;
+  knowledgeSources?:
+    | T
+    | {
+        collection?: T;
+        label?: T;
+        urlPattern?: T;
+        id?: T;
+      };
+  knowledgeMaxPassages?: T;
+  knowledgeMinSimilarity?: T;
+  paywall?:
+    | T
+    | {
+        hardEnabled?: T;
+        hardRequires?: T;
+        softEnabled?: T;
+        gatedAnswer?: T;
+        meteredEnabled?: T;
+        meteredLimit?: T;
+        meteredPeriod?: T;
+        blockedMessage?: T;
+        ctaLabel?: T;
+        ctaUrl?: T;
+      };
+  disallowPromptTraining?: T;
+  zeroDataRetention?: T;
   transcriptionEnabled?: T;
   transcriptionModel?: T;
   maxAudioMB?: T;
@@ -7065,6 +7271,36 @@ export interface BillingRevenueWidget {
  * via the `definition` "chat-conversations_widget".
  */
 export interface ChatConversationsWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "x-small" | "small" | "medium";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "chat-messages_widget".
+ */
+export interface ChatMessagesWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "x-small" | "small" | "medium";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "chat-skills_widget".
+ */
+export interface ChatSkillsWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "x-small" | "small" | "medium";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "chat-channel-contacts_widget".
+ */
+export interface ChatChannelContactsWidget {
   data?: {
     [k: string]: unknown;
   };

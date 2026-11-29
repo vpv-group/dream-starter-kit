@@ -271,6 +271,8 @@ erDiagram
 **AI assistant** _(keep if the app has AI features)_
 
 - `chat_threads` / `chat_messages` — persisted conversations for the in-app assistant (AI SDK via the Vercel AI Gateway). `token_usage` supports cost/observability. A **RESTRICTIVE** `no anon` policy is AND-ed onto the owner policies so **anonymous** sessions can't read/write these cost-bearing tables (`(auth.jwt()->>'is_anonymous')::boolean = false`); the AI route also rejects anon sessions server-side.
+- `mod_chat_content_chunks` — the chat's **knowledge index**: embedded passages (pgvector, `vector(1536)`) of the CMS content staff choose on Modules → AI Chat → Knowledge, each with its item's `access_level` (`public`/`members`/`premium`). **Server-only, deny-all**: RLS on with no policies; the indexer and retrieval use the service-role client, and `mod_chat_match_content()` (cosine search, `security invoker`) returns nothing to API callers. Retrieval gates passages per viewer in the server (full text only for content they can open; the soft paywall decides what locked matches contribute).
+- `mod_chat_paywall_events` — what the chat paywall did (`blocked_hard`, `blocked_metered`, `gated_answer`, `cta_click`, `converted`), for the Activity numbers on the module page. **Insert/read-own** (`user_id = (select auth.uid())`), no update/delete, RESTRICTIVE `no anon`; staff totals are service-role counts.
 
 **Remote MCP server** _(OAuth state — server-only)_
 

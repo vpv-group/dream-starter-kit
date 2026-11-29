@@ -19,6 +19,12 @@
   .kit-settings__title h1 {
     margin: 0;
   }
+  .kit-settings__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--base) * 0.5);
+  }
   .kit-settings__actions .btn {
     margin: 0;
   }

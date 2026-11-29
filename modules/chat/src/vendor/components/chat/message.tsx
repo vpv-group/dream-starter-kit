@@ -1,6 +1,7 @@
 "use client";
 
 import type { UseChatHelpers } from "@ai-sdk/react";
+import { useCallback } from "react";
 
 import type { Vote } from "../../lib/db/schema";
 import type { ChatMessage } from "../../lib/types";
@@ -22,6 +23,65 @@ import { MessageActions } from "./message-actions";
 import { MessageReasoning } from "./message-reasoning";
 import { PreviewAttachment } from "./preview-attachment";
 import { Weather } from "./weather";
+
+function WaitingText() {
+  const { waitingStatus } = useDataStream();
+  const waitingText = waitingStatus?.message ?? "Waiting...";
+
+  return (
+    <div className="flex min-h-[calc(13px*1.65)] min-w-0 items-center text-[13px] leading-[1.65]">
+      <Shimmer
+        as="span"
+        className="font-medium break-words whitespace-normal"
+        duration={1}
+      >
+        {waitingText}
+      </Shimmer>
+    </div>
+  );
+}
+
+function ToolApprovalActions({
+  addToolApprovalResponse,
+  approvalId,
+}: {
+  addToolApprovalResponse: UseChatHelpers<ChatMessage>["addToolApprovalResponse"];
+  approvalId: string;
+}) {
+  const handleDeny = useCallback(() => {
+    addToolApprovalResponse({
+      approved: false,
+      id: approvalId,
+      reason: "User denied weather lookup",
+    });
+  }, [addToolApprovalResponse, approvalId]);
+
+  const handleAllow = useCallback(() => {
+    addToolApprovalResponse({
+      approved: true,
+      id: approvalId,
+    });
+  }, [addToolApprovalResponse, approvalId]);
+
+  return (
+    <div className="flex items-center justify-end gap-2 border-t px-4 py-3">
+      <button
+        className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-md px-3 py-1.5 text-sm transition-colors"
+        onClick={handleDeny}
+        type="button"
+      >
+        Deny
+      </button>
+      <button
+        className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-3 py-1.5 text-sm transition-colors"
+        onClick={handleAllow}
+        type="button"
+      >
+        Allow
+      </button>
+    </div>
+  );
+}
 
 const PurePreviewMessage = ({
   addToolApprovalResponse,
@@ -73,8 +133,8 @@ const PurePreviewMessage = ({
       {attachmentsFromMessage.map((attachment) => (
         <PreviewAttachment
           attachment={{
-            name: attachment.filename ?? "file",
             contentType: attachment.mediaType,
+            name: attachment.filename ?? "file",
             url: attachment.url,
           }}
           key={attachment.url}
@@ -87,15 +147,15 @@ const PurePreviewMessage = ({
     (acc, part) => {
       if (part.type === "reasoning" && part.text?.trim().length > 0) {
         return {
-          text: acc.text ? `${acc.text}\n\n${part.text}` : part.text,
           isStreaming: "state" in part ? part.state === "streaming" : false,
           rendered: false,
+          text: acc.text ? `${acc.text}\n\n${part.text}` : part.text,
         };
       }
       return acc;
     },
-    { text: "", isStreaming: false, rendered: false },
-  ) ?? { text: "", isStreaming: false, rendered: false };
+    { isStreaming: false, rendered: false, text: "" },
+  ) ?? { isStreaming: false, rendered: false, text: "" };
 
   const parts = message.parts?.map((part, index) => {
     const { type } = part;
@@ -186,33 +246,10 @@ const PurePreviewMessage = ({
                 <ToolInput input={part.input} />
               )}
               {state === "approval-requested" && approvalId && (
-                <div className="flex items-center justify-end gap-2 border-t px-4 py-3">
-                  <button
-                    className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-md px-3 py-1.5 text-sm transition-colors"
-                    onClick={() => {
-                      addToolApprovalResponse({
-                        id: approvalId,
-                        approved: false,
-                        reason: "User denied weather lookup",
-                      });
-                    }}
-                    type="button"
-                  >
-                    Deny
-                  </button>
-                  <button
-                    className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-3 py-1.5 text-sm transition-colors"
-                    onClick={() => {
-                      addToolApprovalResponse({
-                        id: approvalId,
-                        approved: true,
-                      });
-                    }}
-                    type="button"
-                  >
-                    Allow
-                  </button>
-                </div>
+                <ToolApprovalActions
+                  addToolApprovalResponse={addToolApprovalResponse}
+                  approvalId={approvalId}
+                />
               )}
             </ToolContent>
           </Tool>
@@ -318,11 +355,7 @@ const PurePreviewMessage = ({
   );
 
   const content = isThinking ? (
-    <div className="flex h-[calc(13px*1.65)] items-center text-[13px] leading-[1.65]">
-      <Shimmer className="font-medium" duration={1}>
-        Thinking...
-      </Shimmer>
-    </div>
+    <WaitingText />
   ) : (
     <>
       {attachments}
@@ -364,26 +397,20 @@ const PurePreviewMessage = ({
 
 export const PreviewMessage = PurePreviewMessage;
 
-export const ThinkingMessage = () => {
-  return (
-    <div
-      className="group/message w-full"
-      data-role="assistant"
-      data-testid="message-assistant-loading"
-    >
-      <div className="flex items-start gap-3">
-        <div className="flex h-[calc(13px*1.65)] shrink-0 items-center">
-          <div className="bg-muted/60 text-muted-foreground ring-border/50 flex size-7 items-center justify-center rounded-lg ring-1">
-            <SparklesIcon size={13} />
-          </div>
-        </div>
-
-        <div className="flex h-[calc(13px*1.65)] items-center text-[13px] leading-[1.65]">
-          <Shimmer className="font-medium" duration={1}>
-            Thinking...
-          </Shimmer>
+export const ThinkingMessage = () => (
+  <div
+    className="group/message w-full"
+    data-role="assistant"
+    data-testid="message-assistant-loading"
+  >
+    <div className="flex items-start gap-3">
+      <div className="flex h-[calc(13px*1.65)] shrink-0 items-center">
+        <div className="bg-muted/60 text-muted-foreground ring-border/50 flex size-7 items-center justify-center rounded-lg ring-1">
+          <SparklesIcon size={13} />
         </div>
       </div>
+
+      <WaitingText />
     </div>
-  );
-};
+  </div>
+);

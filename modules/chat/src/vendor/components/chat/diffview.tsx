@@ -12,7 +12,6 @@ import { diffEditor, DiffType } from "../../lib/editor/diff";
 import { MessageResponse } from "../ai-elements/message";
 
 const diffSchema = new Schema({
-  nodes: addListNodes(schema.spec.nodes, "paragraph block*", "block"),
   marks: OrderedMap.from({
     ...schema.spec.marks.toObject(),
     diffMark: {
@@ -36,6 +35,7 @@ const diffSchema = new Schema({
       },
     },
   }),
+  nodes: addListNodes(schema.spec.nodes, "paragraph block*", "block"),
 });
 
 function computeDiff(oldDoc: ProsemirrorNode, newDoc: ProsemirrorNode) {
@@ -79,8 +79,8 @@ export const DiffView = ({ oldContent, newContent }: DiffEditorProps) => {
       });
 
       viewRef.current = new EditorView(editorRef.current, {
-        state,
         editable: () => false,
+        state,
       });
 
       requestAnimationFrame(() => {

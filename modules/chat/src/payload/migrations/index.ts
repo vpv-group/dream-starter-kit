@@ -1,5 +1,8 @@
 import * as migration_20260612_015425_ext_chat_settings from "./20260612_015425_ext_chat_settings";
 import * as migration_20260613_021834_ext_chat_skills_and_settings_tabs from "./20260613_021834_ext_chat_skills_and_settings_tabs";
+import * as migration_20261129_165536_mod_chat_ai_models_5_5 from "./20261129_165536_mod_chat_ai_models_5_5";
+import * as migration_20261129_165537_mod_chat_ai_models_5_5_defaults from "./20261129_165537_mod_chat_ai_models_5_5_defaults";
+import * as migration_20261129_174610_mod_chat_knowledge_paywall from "./20261129_174610_mod_chat_knowledge_paywall";
 
 /**
  * Payload (cms-schema) migrations shipped by this module — merged into the
@@ -19,5 +22,20 @@ export const migrations = [
     up: migration_20260613_021834_ext_chat_skills_and_settings_tabs.up,
     down: migration_20260613_021834_ext_chat_skills_and_settings_tabs.down,
     name: "20260613_021834_ext_chat_skills_and_settings_tabs",
+  },
+  {
+    up: migration_20261129_165536_mod_chat_ai_models_5_5.up,
+    down: migration_20261129_165536_mod_chat_ai_models_5_5.down,
+    name: "20261129_165536_mod_chat_ai_models_5_5",
+  },
+  {
+    up: migration_20261129_165537_mod_chat_ai_models_5_5_defaults.up,
+    down: migration_20261129_165537_mod_chat_ai_models_5_5_defaults.down,
+    name: "20261129_165537_mod_chat_ai_models_5_5_defaults",
+  },
+  {
+    up: migration_20261129_174610_mod_chat_knowledge_paywall.up,
+    down: migration_20261129_174610_mod_chat_knowledge_paywall.down,
+    name: "20261129_174610_mod_chat_knowledge_paywall",
   },
 ];

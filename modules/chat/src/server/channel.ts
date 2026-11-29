@@ -8,13 +8,14 @@ import { getPayload } from "payload";
 
 import type { Database, Json } from "@acme/api";
 import type { ChatChannel } from "@acme/config";
-import { AI_MAX_OUTPUT_TOKENS, DEFAULT_AI_MODEL } from "@acme/config";
-import { getModuleSettings } from "@acme/mod-kit/payload";
+import { AI_MAX_OUTPUT_TOKENS } from "@acme/config";
 
 import type { ChatSettings } from "../payload/settings";
 import type { ThreadSkillState } from "./routing";
-import { settings } from "../payload/settings";
+import { getLanguageModel } from "../vendor/lib/ai/providers";
+import { retrieveKnowledge } from "./knowledge";
 import { composeSystemPrompt } from "./prompt";
+import { gatewayPrivacyOptions, loadChatSettings } from "./settings";
 
 /**
  * Channel framework — the shared brain behind every chat-adapter-* module
@@ -181,7 +182,7 @@ export async function handleChannelMessage(
   const threadId = thread.id;
 
   const payload = await getPayload({ config });
-  const chatSettings = await getModuleSettings<ChatSettings>(payload, settings);
+  const chatSettings = await loadChatSettings(payload);
 
   // 5. History from the unified messages table.
   const { data: historyRows } = await sb
@@ -207,6 +208,17 @@ export async function handleChannelMessage(
     activeSkillTurnsRemaining: thread.active_skill_turns_remaining,
   };
 
+  // Site content for the answer. A channel has no member session, so only
+  // free content is answered in full (members-only too once the contact is
+  // linked to an account); links are absolute for SMS/Slack.
+  const knowledge = await retrieveKnowledge({
+    db: sb,
+    settings: chatSettings,
+    query: text,
+    viewer: { isPremium: false, isLoggedIn: Boolean(contact?.user_id) },
+    origin: (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, ""),
+  });
+
   const composed = await composeSystemPrompt({
     payload,
     supabase: sb,
@@ -214,12 +226,14 @@ export async function handleChannelMessage(
     channel,
     userText: text,
     thread: priorSkill,
+    retrievalBlock: knowledge.block,
   });
 
   // 6. Generate (channels are buffered, not streamed).
   const result = await generateText({
-    model: DEFAULT_AI_MODEL,
+    model: getLanguageModel(chatSettings.defaultModel),
     instructions: composed.instructions,
+    providerOptions: gatewayPrivacyOptions(chatSettings),
     messages: [...history, { role: "user" as const, content: text }],
     maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
   });

@@ -5,12 +5,13 @@
 // the app sidebar, so this renders as an in-page history panel; the user prop
 // is the minimal { id } shape from the Supabase session. Fetch URLs go
 // through the module dispatcher (API_BASE) and chat links use CHAT_PATH.
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { isToday, isYesterday, subMonths, subWeeks } from "date-fns";
 import { motion } from "motion/react";
-import { toast } from "sonner";
 import useSWRInfinite from "swr/infinite";
+
+import { toast } from "@acme/ui/toast";
 
 import type { Chat } from "../../lib/db/schema";
 import { API_BASE, CHAT_PATH } from "../../lib/constants";
@@ -67,11 +68,11 @@ const groupChatsByDate = (chats: Chat[]): GroupedChats => {
       return groups;
     },
     {
+      lastMonth: [],
+      lastWeek: [],
+      older: [],
       today: [],
       yesterday: [],
-      lastWeek: [],
-      lastMonth: [],
-      older: [],
     } as GroupedChats,
   );
 };
@@ -136,7 +137,7 @@ export function SidebarHistory({
     ? paginatedChatHistories.every((page) => page.chats.length === 0)
     : false;
 
-  const handleDelete = () => {
+  const handleDelete = useCallback(() => {
     const chatToDelete = deleteId;
     const isCurrentChat = pathname === `${CHAT_PATH}/${chatToDelete}`;
 
@@ -158,7 +159,18 @@ export function SidebarHistory({
     void fetch(`${API_BASE}/thread?id=${chatToDelete}`, { method: "DELETE" });
 
     toast.success("Chat deleted");
-  };
+  }, [deleteId, mutate, pathname, router]);
+
+  const handleShowDeleteDialog = useCallback((chatId: string) => {
+    setDeleteId(chatId);
+    setShowDeleteDialog(true);
+  }, []);
+
+  const handleViewportEnter = useCallback(() => {
+    if (!isValidating && !hasReachedEnd) {
+      void setSize((size) => size + 1);
+    }
+  }, [hasReachedEnd, isValidating, setSize]);
 
   if (!user) {
     return (
@@ -213,10 +225,7 @@ export function SidebarHistory({
             chat={chat}
             isActive={chat.id === id}
             key={chat.id}
-            onDelete={(chatId) => {
-              setDeleteId(chatId);
-              setShowDeleteDialog(true);
-            }}
+            onDelete={handleShowDeleteDialog}
             setOpenMobile={setOpenMobile}
           />
         ))}
@@ -245,13 +254,7 @@ export function SidebarHistory({
             );
           })()}
 
-        <motion.div
-          onViewportEnter={() => {
-            if (!isValidating && !hasReachedEnd) {
-              void setSize((size) => size + 1);
-            }
-          }}
-        />
+        <motion.div onViewportEnter={handleViewportEnter} />
 
         {hasReachedEnd ? null : (
           <div className="text-muted-foreground mt-1 flex flex-row items-center gap-2 px-4 py-2">

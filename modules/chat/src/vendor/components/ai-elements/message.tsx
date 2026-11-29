@@ -319,6 +319,17 @@ export type MessageResponseProps = ComponentProps<typeof Streamdown>;
 
 const streamdownPlugins = { cjk, code, math, mermaid };
 
+// KIT ADAPTATION: links to this site (chat sources, unlock links) open
+// without Streamdown's "open external link?" dialog; other links keep it.
+const isSameSiteLink = (url: string) => {
+  try {
+    return new URL(url, window.location.href).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+};
+const linkSafety = { enabled: true, onLinkCheck: isSameSiteLink };
+
 export const MessageResponse = memo(
   ({ className, ...props }: MessageResponseProps) => (
     <Streamdown
@@ -326,6 +337,7 @@ export const MessageResponse = memo(
         "size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
         className,
       )}
+      linkSafety={linkSafety}
       plugins={streamdownPlugins}
       {...props}
     />

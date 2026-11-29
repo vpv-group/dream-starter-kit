@@ -283,6 +283,19 @@ export async function voteMessage(
     type: "up" | "down";
   },
 ) {
+  // Upstream #1560: the message must belong to this chat. RLS already limits
+  // votes to the caller's own threads; this stops a vote on one of their
+  // threads from pointing at a message in another thread.
+  const { data: owned } = await db
+    .from("mod_chat_messages")
+    .select("id")
+    .eq("id", messageId)
+    .eq("thread_id", chatId)
+    .maybeSingle();
+  if (!owned) {
+    throw new ChatbotError("not_found:vote", "Message not found in chat");
+  }
+
   const { error } = await db.from("mod_chat_votes").upsert({
     thread_id: chatId,
     message_id: messageId,

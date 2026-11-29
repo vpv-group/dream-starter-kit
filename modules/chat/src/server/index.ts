@@ -13,27 +13,32 @@ import { z } from "zod/v4";
 
 import type { Json } from "@acme/api";
 import type { ChatChannel } from "@acme/config";
-import type { ModRouteContext, ModRouteTable } from "@acme/mod-kit/server";
+import type {
+  ModPublicRouteTable,
+  ModRouteContext,
+  ModRouteTable,
+} from "@acme/mod-kit/server";
 import {
   AI_MAX_OUTPUT_TOKENS,
   CHAT_CHANNELS,
-  DEFAULT_AI_MODEL,
   isAiGatewayConfigured,
 } from "@acme/config";
-import { getModuleSettings } from "@acme/mod-kit/payload";
+import { isCronRequest } from "@acme/mod-kit/cron";
 
-import type { ChatSettings } from "../payload/settings";
-import type { ChatMessage } from "../vendor/lib/types";
+import type { ChatMessage, WaitingStatusData } from "../vendor/lib/types";
+import type { Viewer } from "./knowledge/text";
 import type { ThreadSkillState } from "./routing";
-import { settings } from "../payload/settings";
-import { chatModels } from "../vendor/lib/ai/models";
-import { titlePrompt } from "../vendor/lib/ai/prompts";
-import { getLanguageModel, getTitleModel } from "../vendor/lib/ai/providers";
+import type { ResolvedChatSettings } from "./settings";
+import { getGatewayCatalog } from "../payload/gateway-catalog";
+import { generateTitleFromUserMessage } from "../vendor/lib/ai/generate-title";
+import { getModelAvailability } from "../vendor/lib/ai/models";
+import { getLanguageModel, resolveModelId } from "../vendor/lib/ai/providers";
 import { createDocument } from "../vendor/lib/ai/tools/create-document";
 import { editDocument } from "../vendor/lib/ai/tools/edit-document";
 import { getWeather } from "../vendor/lib/ai/tools/get-weather";
 import { requestSuggestions } from "../vendor/lib/ai/tools/request-suggestions";
 import { updateDocument } from "../vendor/lib/ai/tools/update-document";
+import { isTestEnvironment } from "../vendor/lib/constants";
 import {
   deleteChatById,
   deleteDocumentsByIdAfterTimestamp,
@@ -60,7 +65,20 @@ import {
   generateUUID,
   getTextFromMessage,
 } from "../vendor/lib/utils";
+import { getServiceClient } from "./channel";
+import {
+  indexKnowledge,
+  knowledgeStatus,
+  retrieveKnowledge,
+} from "./knowledge";
+import {
+  paywallStatus,
+  recordConversionIfNew,
+  recordPaywallEvent,
+  viewerEntitlement,
+} from "./paywall";
 import { composeSystemPrompt, persistSkillState } from "./prompt";
+import { loadChatSettings } from "./settings";
 import { transcribeAudio } from "./transcribe";
 
 // Channel framework — the typed service that chat-adapter-* modules call
@@ -98,8 +116,152 @@ async function getThreadSkillState(
   };
 }
 
+// Under Playwright the vendored mock models answer (vendor/lib/ai/providers),
+// so the chat runs without a gateway key.
 const requireGateway = () =>
-  isAiGatewayConfigured() ? null : json(503, { error: "AI is not configured" });
+  isAiGatewayConfigured() || isTestEnvironment
+    ? null
+    : new ChatbotError("bad_request:activate_gateway").toResponse();
+
+/**
+ * The paywall check for a new message (Modules → AI Chat → Paywall). Returns
+ * the 402 to send when the member may not chat right now, else null.
+ * Paid members are never limited, and a paid member who hit the paywall
+ * before counts once as a conversion.
+ */
+async function paywallGate(
+  ctx: ModRouteContext,
+  s: ResolvedChatSettings,
+  viewer: Viewer,
+): Promise<Response | null> {
+  if (viewer.isPremium) {
+    void recordConversionIfNew(ctx.supabase, ctx.user.id);
+    return null;
+  }
+  const p = s.paywall;
+  if (!p.hardEnabled && !p.meteredEnabled) return null;
+  const status = await paywallStatus(ctx.supabase, p, viewer);
+  if (!status.blocked) return null;
+  void recordPaywallEvent(
+    ctx.supabase,
+    ctx.user.id,
+    status.reason === "hard" ? "blocked_hard" : "blocked_metered",
+  );
+  return Response.json(
+    {
+      code: "payment_required:chat",
+      message: status.message,
+      cause: status.reason,
+      paywall: status,
+    },
+    { status: 402 },
+  );
+}
+
+async function isStaff(ctx: ModRouteContext): Promise<boolean> {
+  if (ctx.user.is_anonymous) return false;
+  const { data } = await ctx.supabase
+    .from("profiles")
+    .select("is_staff")
+    .eq("id", ctx.user.id)
+    .maybeSingle();
+  return data?.is_staff === true;
+}
+
+function staffOnly(
+  handler: (req: Request, ctx: ModRouteContext) => Promise<Response>,
+) {
+  return async (req: Request, ctx: ModRouteContext) =>
+    (await isStaff(ctx))
+      ? handler(req, ctx)
+      : json(403, { error: "Staff only" });
+}
+
+export interface PaywallActivity {
+  days: number;
+  blockedHard: number;
+  blockedMetered: number;
+  gatedAnswers: number;
+  ctaClicks: number;
+  conversions: number;
+  /** Members who hit the paywall in the window (distinct). */
+  membersReached: number;
+}
+
+/**
+ * Paywall activity across all members for the module page: counts only,
+ * read with the service-role client (each member can only read their own
+ * rows under RLS).
+ */
+export async function paywallActivity(days: number): Promise<PaywallActivity> {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const db = getServiceClient();
+  const count = async (kind: string) => {
+    const { count: n } = await db
+      .from("mod_chat_paywall_events")
+      .select("id", { count: "exact", head: true })
+      .eq("kind", kind)
+      .gte("created_at", since);
+    return n ?? 0;
+  };
+  const [blockedHard, blockedMetered, gatedAnswers, ctaClicks, conversions] =
+    await Promise.all([
+      count("blocked_hard"),
+      count("blocked_metered"),
+      count("gated_answer"),
+      count("cta_click"),
+      count("converted"),
+    ]);
+  const { data: reached } = await db
+    .from("mod_chat_paywall_events")
+    .select("user_id")
+    .in("kind", ["blocked_hard", "blocked_metered", "gated_answer"])
+    .gte("created_at", since)
+    .limit(10000);
+  return {
+    days,
+    blockedHard,
+    blockedMetered,
+    gatedAnswers,
+    ctaClicks,
+    conversions,
+    membersReached: new Set((reached ?? []).map((r) => r.user_id)).size,
+  };
+}
+
+/** The catalog's model list as the picker wants it. */
+function pickerModels(s: ResolvedChatSettings) {
+  return s.models.map((m) => ({
+    id: m.model,
+    name: m.name,
+    provider: m.model.split("/")[0] ?? "",
+    description: m.description ?? "",
+  }));
+}
+
+/** Upstream: after this long with no model output, check the model's health. */
+const HEALTH_CHECK_DELAY_MS = 9000;
+
+const isModelStreamActivity = (chunk: { type: string }) =>
+  !["start", "start-step", "finish-step", "finish", "raw"].includes(chunk.type);
+
+const GATEWAY_CARD_ERROR =
+  "AI Gateway requires a valid credit card on file to service requests";
+
+/** The message the chat UI shows for a failed turn (upstream's wording). */
+function streamErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message.includes(GATEWAY_CARD_ERROR)) {
+    return `${GATEWAY_CARD_ERROR}. Add a card in your Vercel team's AI Gateway settings to unlock the free credits.`;
+  }
+  if (
+    error instanceof Error &&
+    (error.name === "GatewayAuthenticationError" ||
+      error.message.includes("Unauthenticated request to AI Gateway"))
+  ) {
+    return "The AI Gateway rejected the API key. Check AI_GATEWAY_API_KEY.";
+  }
+  return "Oops, an error occurred!";
+}
 
 /** Upstream vercel/ai-chatbot request body (see VENDOR.md). `channel` feeds
  * the prompt composer; `selectedVisibilityType` is accepted but ignored
@@ -142,18 +304,6 @@ const legacyBodySchema = z.object({
   text: z.string().min(1).max(4000),
 });
 
-async function generateTitle(message: ChatMessage): Promise<string> {
-  const { text } = await generateText({
-    model: getTitleModel(),
-    instructions: titlePrompt,
-    prompt: getTextFromMessage(message),
-  });
-  return text
-    .replace(/^[#*"\s]+/, "")
-    .replace(/["]+$/, "")
-    .trim();
-}
-
 /**
  * Legacy non-streaming turn for the native screens: persists the user turn,
  * generates with the admin-configured prompt, persists the reply. Kept until
@@ -165,15 +315,16 @@ async function legacyStream(
 ): Promise<Response> {
   const { threadId, text } = body;
 
+  const payload = await ctx.getPayload();
+  const chatSettings = await loadChatSettings(payload);
+  const viewer = await viewerEntitlement(ctx.supabase);
+  const blocked = await paywallGate(ctx, chatSettings, viewer);
+  if (blocked) return blocked;
+
   const insertUser = await ctx.supabase
     .from("mod_chat_messages")
     .insert({ thread_id: threadId, role: "user", content: text });
   if (insertUser.error) return json(403, { error: "Thread not found" });
-
-  const chatSettings = await getModuleSettings<ChatSettings>(
-    await ctx.getPayload(),
-    settings,
-  );
 
   const { data: history } = await ctx.supabase
     .from("mod_chat_messages")
@@ -189,18 +340,29 @@ async function legacyStream(
       content: m.content,
     }));
 
+  const knowledge = await retrieveKnowledge({
+    db: getServiceClient(),
+    settings: chatSettings,
+    query: text,
+    viewer,
+  });
+  if (knowledge.gated.length > 0) {
+    void recordPaywallEvent(ctx.supabase, ctx.user.id, "gated_answer");
+  }
+
   const { instructions } = await composeSystemPrompt({
-    payload: await ctx.getPayload(),
+    payload,
     supabase: ctx.supabase,
     settings: chatSettings,
     channel: "native",
     userText: text,
     thread: null,
+    retrievalBlock: knowledge.block,
   });
 
   try {
     const result = await generateText({
-      model: DEFAULT_AI_MODEL,
+      model: getLanguageModel(chatSettings.defaultModel),
       instructions,
       messages,
       maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
@@ -229,7 +391,8 @@ async function legacyStream(
  * /api/mod/chat/* — every route below is already authenticated + rate-limited
  * (golden rule #6) and queries run through the caller's RLS-scoped client.
  * Ids travel as query strings (the dispatcher matches exact "METHOD /path"
- * keys). Model ids come from @acme/config (golden rule #5).
+ * keys). Model ids come from the admin-curated catalog (Modules → AI Chat →
+ * Models), defaulting to @acme/config (golden rule #5).
  */
 export const routes: ModRouteTable = {
   "POST /stream": async (req, ctx) => {
@@ -248,16 +411,28 @@ export const routes: ModRouteTable = {
     }
     const { id, message, messages, selectedChatModel, channel } = parsed.data;
 
-    const chatModel = getLanguageModel(selectedChatModel ?? DEFAULT_AI_MODEL);
-    const session = { user: { id: ctx.user.id }, db: ctx.supabase };
     const payload = await ctx.getPayload();
+    const chatSettings = await loadChatSettings(payload);
 
-    const chatSettings = await getModuleSettings<ChatSettings>(
-      payload,
-      settings,
+    // A slug from the admin's model catalog (unknown or removed → default).
+    const chatModel = resolveModelId(
+      selectedChatModel,
+      chatSettings.models.map((m) => m.model),
+      chatSettings.defaultModel,
     );
+    const modelName =
+      chatSettings.models.find((m) => m.model === chatModel)?.name ?? chatModel;
+    const session = { user: { id: ctx.user.id }, db: ctx.supabase };
 
     const isToolApprovalFlow = Boolean(messages);
+
+    // Paywall (hard / metered) before anything is saved. Tool approvals
+    // continue a turn that was already allowed.
+    const viewer = await viewerEntitlement(ctx.supabase);
+    if (!isToolApprovalFlow) {
+      const blocked = await paywallGate(ctx, chatSettings, viewer);
+      if (blocked) return blocked;
+    }
 
     const chat = await getChatById(ctx.supabase, { id });
     let messagesFromDb: Awaited<ReturnType<typeof getMessagesByChatId>> = [];
@@ -274,7 +449,7 @@ export const routes: ModRouteTable = {
         title: "New chat",
         visibility: "private",
       });
-      titlePromise = generateTitle(message);
+      titlePromise = generateTitleFromUserMessage({ message });
     }
 
     let uiMessages: ChatMessage[];
@@ -342,6 +517,24 @@ export const routes: ModRouteTable = {
     const priorSkillState: ThreadSkillState | null = chat
       ? await getThreadSkillState(ctx.supabase, id)
       : null;
+
+    // Site content matching the message (Knowledge tab), split by what this
+    // member may read; locked matches follow the soft paywall.
+    const knowledge = await retrieveKnowledge({
+      db: getServiceClient(),
+      settings: chatSettings,
+      query: latestUserText,
+      viewer,
+    });
+    if (knowledge.gated.length > 0) {
+      void recordPaywallEvent(
+        ctx.supabase,
+        ctx.user.id,
+        "gated_answer",
+        knowledge.gated.map((g) => `${g.collection}:${g.docId}`).join(","),
+      );
+    }
+
     const composed = await composeSystemPrompt({
       payload,
       supabase: ctx.supabase,
@@ -349,17 +542,74 @@ export const routes: ModRouteTable = {
       channel: parseChannel(channel),
       userText: latestUserText,
       thread: priorSkillState,
+      retrievalBlock: knowledge.block,
     });
 
     const stream = createUIMessageStream({
       originalMessages: isToolApprovalFlow ? uiMessages : undefined,
       execute: ({ writer: dataStream }) => {
+        // Upstream's waiting status: "Waiting..." until the model streams,
+        // then "Thinking..."; a slow start checks the model's gateway health.
+        let hasModelActivity = false;
+        const writeWaitingStatus = (
+          phase: WaitingStatusData["phase"],
+          messageText: string,
+        ) => {
+          if (hasModelActivity && phase !== "thinking") return;
+          dataStream.write({
+            data: {
+              message: messageText,
+              modelId: chatModel,
+              modelName,
+              phase,
+            },
+            transient: true,
+            type: "data-waiting-status",
+          });
+        };
+
+        writeWaitingStatus("waiting", "Waiting...");
+
+        const healthCheckTimer = setTimeout(() => {
+          getModelAvailability(chatModel)
+            .then((availability) => {
+              if (availability === "impacted") {
+                writeWaitingStatus(
+                  "health",
+                  `${modelName} may be slow or unavailable right now...`,
+                );
+              } else {
+                writeWaitingStatus("still-waiting", "Still waiting...");
+              }
+            })
+            .catch(() => {
+              writeWaitingStatus("still-waiting", "Still waiting...");
+            });
+        }, HEALTH_CHECK_DELAY_MS);
+
+        const stopWaitingStatus = () => {
+          hasModelActivity = true;
+          clearTimeout(healthCheckTimer);
+        };
+
+        const markModelActive = () => {
+          if (hasModelActivity) return;
+          stopWaitingStatus();
+          writeWaitingStatus("thinking", "Thinking...");
+        };
+
         const result = streamText({
-          model: chatModel,
+          model: getLanguageModel(chatModel),
           instructions: composed.instructions,
           messages: modelMessages,
           stopWhen: isStepCount(5),
           maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
+          onAbort: stopWaitingStatus,
+          onChunk({ chunk }) {
+            if (isModelStreamActivity(chunk)) markModelActive();
+          },
+          onEnd: stopWaitingStatus,
+          onError: stopWaitingStatus,
           tools: {
             getWeather,
             createDocument: createDocument({
@@ -382,7 +632,11 @@ export const routes: ModRouteTable = {
         });
 
         dataStream.merge(
-          toUIMessageStream({ stream: result.stream, sendReasoning: false }),
+          toUIMessageStream({
+            onError: streamErrorMessage,
+            sendReasoning: false,
+            stream: result.stream,
+          }),
         );
 
         if (titlePromise) {
@@ -453,7 +707,10 @@ export const routes: ModRouteTable = {
           composed.skillSlug,
         );
       },
-      onError: () => "Oops, an error occurred!",
+      onError: (error) => {
+        console.error("[chat] stream failed", error);
+        return streamErrorMessage(error);
+      },
     });
 
     return createUIMessageStreamResponse({ stream });
@@ -724,30 +981,93 @@ export const routes: ModRouteTable = {
     });
   },
 
-  "GET /models": () => {
-    // The curated set is all tool + vision capable (Anthropic via gateway).
+  // The admin-curated model catalog (Modules → AI Chat → Models), with each
+  // model's capabilities from the AI Gateway's public model list.
+  "GET /models": async (_req, ctx) => {
+    const chatSettings = await loadChatSettings(await ctx.getPayload());
+    const models = pickerModels(chatSettings);
+    const catalog = await getGatewayCatalog();
     const capabilities = Object.fromEntries(
-      chatModels.map((m) => [
-        m.id,
-        { tools: true, vision: true, reasoning: false },
-      ]),
+      models.map((m) => {
+        const tags = catalog?.get(m.id)?.tags;
+        return [
+          m.id,
+          tags
+            ? {
+                tools: tags.includes("tool-use"),
+                vision: tags.includes("vision"),
+                reasoning: tags.includes("reasoning"),
+              }
+            : { tools: true, vision: true, reasoning: false },
+        ];
+      }),
     );
     return Response.json(
-      { capabilities, models: chatModels, defaultModel: DEFAULT_AI_MODEL },
-      { headers: { "Cache-Control": "private, max-age=3600" } },
+      { capabilities, models, defaultModel: chatSettings.defaultModel },
+      { headers: { "Cache-Control": "private, max-age=60" } },
     );
   },
 
-  // Lightweight client config (does the input show the mic button?).
+  // Client config: the mic button, and the member's paywall status (free
+  // messages left, or blocked with the upgrade link).
   "GET /config": async (_req, ctx) => {
-    const chatSettings = await getModuleSettings<ChatSettings>(
-      await ctx.getPayload(),
-      settings,
+    const chatSettings = await loadChatSettings(await ctx.getPayload());
+    const viewer = await viewerEntitlement(ctx.supabase);
+    const p = chatSettings.paywall;
+    const paywall =
+      p.hardEnabled || p.meteredEnabled
+        ? await paywallStatus(ctx.supabase, p, viewer)
+        : null;
+    return Response.json(
+      { transcriptionEnabled: chatSettings.transcriptionEnabled, paywall },
+      { headers: { "Cache-Control": "no-store" } },
     );
-    return Response.json({
-      transcriptionEnabled: chatSettings.transcriptionEnabled,
-    });
   },
+
+  // The paywall's upgrade button was clicked (Activity numbers).
+  "POST /paywall/click": async (req, ctx) => {
+    const body = (await req.json().catch(() => null)) as {
+      source?: string;
+    } | null;
+    await recordPaywallEvent(
+      ctx.supabase,
+      ctx.user.id,
+      "cta_click",
+      typeof body?.source === "string" ? body.source : undefined,
+    );
+    return Response.json({ ok: true });
+  },
+
+  // --- Staff: the Knowledge and Activity panels on the module page ---------
+
+  "GET /admin/knowledge": staffOnly(async (_req, ctx) => {
+    const chatSettings = await loadChatSettings(await ctx.getPayload());
+    return Response.json(
+      await knowledgeStatus(getServiceClient(), chatSettings),
+    );
+  }),
+
+  // Index now (`full` re-embeds everything). Bounded per call; the panel
+  // calls again while `pending` > 0.
+  "POST /admin/knowledge/reindex": staffOnly(async (req, ctx) => {
+    const body = (await req.json().catch(() => null)) as {
+      full?: boolean;
+    } | null;
+    const payload = await ctx.getPayload();
+    const chatSettings = await loadChatSettings(payload);
+    const report = await indexKnowledge({
+      payload,
+      db: getServiceClient(),
+      settings: chatSettings,
+      full: body?.full === true,
+      budget: 40,
+    });
+    return Response.json(report);
+  }),
+
+  "GET /admin/activity": staffOnly(async () => {
+    return Response.json(await paywallActivity(30));
+  }),
 
   // Link a channel identity (e.g. a Slack user id or phone number) to the
   // signed-in user, so that channel's threads merge into their chat history.
@@ -772,10 +1092,7 @@ export const routes: ModRouteTable = {
     if (!process.env.OPENAI_API_KEY) {
       return json(503, { error: "Transcription is not configured" });
     }
-    const chatSettings = await getModuleSettings<ChatSettings>(
-      await ctx.getPayload(),
-      settings,
-    );
+    const chatSettings = await loadChatSettings(await ctx.getPayload());
     if (!chatSettings.transcriptionEnabled) {
       return json(403, { error: "Transcription is disabled" });
     }
@@ -804,5 +1121,28 @@ export const routes: ModRouteTable = {
         error: e instanceof Error ? e.message : "Transcription failed",
       });
     }
+  },
+};
+
+/**
+ * Unauthenticated routes (manifest `server.publicRoutes`), guarded by the
+ * kit's cron secret: the knowledge indexer, run every 5 minutes by Supabase
+ * Cron (migration 008).
+ */
+export const publicRoutes: ModPublicRouteTable = {
+  "GET /cron/index": async (req) => {
+    if (!isCronRequest(req)) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const { getPayload } = await import("payload");
+    const { default: config } = await import("@payload-config");
+    const payload = await getPayload({ config });
+    const chatSettings = await loadChatSettings(payload);
+    const report = await indexKnowledge({
+      payload,
+      db: getServiceClient(),
+      settings: chatSettings,
+    });
+    return Response.json(report);
   },
 };

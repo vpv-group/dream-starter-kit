@@ -1,7 +1,7 @@
 import type { GlobalConfig } from "payload";
 
 import {
-  CHAT_MODELS,
+  AI_MODEL_SELECT_OPTIONS,
   DEFAULT_IMAGE_AUDIT_MAX_ATTEMPTS,
   DEFAULT_IMAGE_AUDIT_MODEL,
   DEFAULT_IMAGE_MODEL,
@@ -154,10 +154,7 @@ export const ImageGenerationSettings: GlobalConfig = {
               name: "auditModel",
               type: "select",
               defaultValue: DEFAULT_IMAGE_AUDIT_MODEL,
-              options: CHAT_MODELS.map((m) => ({
-                label: `${m.name} — ${m.description}`,
-                value: m.id,
-              })),
+              options: [...AI_MODEL_SELECT_OPTIONS],
               label: "Review Model",
               admin: {
                 condition: (data) => Boolean(data.auditEnabled),

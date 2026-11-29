@@ -1,19 +1,63 @@
+import type { Field } from "payload";
+
 import {
+  AI_MODEL_SELECT_OPTIONS,
   CHAT_CHANNELS,
   CHAT_MODELS,
+  DEFAULT_AI_MODEL,
   DEFAULT_TRANSCRIPTION_MODEL,
   ROUTING_AI_MODEL,
 } from "@acme/config";
-import { defineModuleSettings } from "@acme/mod-kit/payload";
+import {
+  defineModuleSettings,
+  modAdminComponent,
+  ROW_LABEL_COMPONENT,
+} from "@acme/mod-kit/payload";
+
+import { validateChatModelSlug } from "./gateway-catalog";
+
+/** Knowledge sources a fresh install offers (collections that exist in the kit). */
+export const DEFAULT_KNOWLEDGE_SOURCES = [
+  { collection: "posts", label: "Posts", urlPattern: "/posts/{slug}" },
+  { collection: "events", label: "Events", urlPattern: "/events/{slug}" },
+  {
+    collection: "locations",
+    label: "Locations",
+    urlPattern: "/locations/{slug}",
+  },
+  { collection: "legal", label: "Legal", urlPattern: "/legal/{slug}" },
+  { collection: "videos", label: "Videos", urlPattern: "/videos" },
+  { collection: "audio", label: "Audio", urlPattern: "/audio" },
+];
+
+const PERIOD_OPTIONS = [
+  { label: "Day", value: "day" },
+  { label: "Week", value: "week" },
+  { label: "Month", value: "month" },
+  { label: "Year", value: "year" },
+  { label: "Lifetime", value: "lifetime" },
+];
 
 /**
- * Runtime-tunable chat settings — edited by admins in /admin under the
- * Modules group, read by the server (stream route + bot brain) via
- * getModuleSettings with these defaults applied. Organized as tabs:
- * General · Universal Prompt · Skills · Routing · Transcription. The MODEL ID
- * stays centralized in @acme/config (golden rule #5); secrets stay in the zod
- * env schema (golden rule #3).
+ * Runtime-tunable chat settings — edited by admins on Modules → AI Chat →
+ * Settings, read by the server (stream route, channels, indexer) through
+ * src/server/settings.ts, which fills defaults. Tabs: Models · System
+ * Prompts · Skills · Knowledge · Paywall · Privacy · Transcription ·
+ * Activity. Tabs, rows and collapsibles are presentational only: moving a
+ * field between them changes no stored data.
+ *
+ * The default model catalog comes from @acme/config (golden rule #5) and
+ * staff curate it here; secrets stay in the zod env schema (golden rule #3).
+ * Links and live data use the module's admin components (src/admin), placed
+ * with modAdminComponent; help text uses Payload's `Description` slot.
  */
+const paywallSection = (label: string, fields: Field[]): Field => ({
+  type: "collapsible",
+  label,
+  admin: { initCollapsed: false },
+  fields,
+});
+
 export const settings = defineModuleSettings({
   slug: "chat",
   name: "AI Chat",
@@ -25,24 +69,108 @@ export const settings = defineModuleSettings({
       type: "tabs",
       tabs: [
         {
-          label: "General",
-          description: "Conversation basics.",
+          label: "Models",
+          description:
+            "The models members can pick in the chat, and how much of a " +
+            "conversation they see.",
           fields: [
             {
-              name: "maxHistoryMessages",
-              type: "number",
-              min: 1,
-              max: 200,
-              defaultValue: 20,
+              name: "models",
+              type: "array",
+              labels: { singular: "Model", plural: "Models" },
+              minRows: 1,
+              defaultValue: CHAT_MODELS.map((m) => ({
+                model: m.id,
+                name: m.name,
+                description: m.description,
+              })),
               admin: {
-                description:
-                  "How many prior messages of a thread are sent to the model.",
+                components: {
+                  RowLabel: ROW_LABEL_COMPONENT,
+                  Description: modAdminComponent("chat", "ModelsDescription"),
+                },
               },
+              fields: [
+                {
+                  type: "row",
+                  fields: [
+                    {
+                      name: "model",
+                      type: "text",
+                      required: true,
+                      label: "AI Gateway Slug",
+                      validate: (value: unknown) =>
+                        validateChatModelSlug(value),
+                      admin: {
+                        placeholder: "anthropic/claude-sonnet-5.5",
+                        width: "50%",
+                      },
+                    },
+                    {
+                      name: "name",
+                      type: "text",
+                      required: true,
+                      label: "Name",
+                      admin: { placeholder: "Claude Sonnet 5.5", width: "50%" },
+                    },
+                  ],
+                },
+                {
+                  name: "description",
+                  type: "text",
+                  label: "Description",
+                  admin: { placeholder: "Fast, capable default with tool use" },
+                },
+              ],
+            },
+            {
+              type: "row",
+              fields: [
+                {
+                  name: "defaultModel",
+                  type: "text",
+                  label: "Default Model",
+                  defaultValue: DEFAULT_AI_MODEL,
+                  validate: (
+                    value: unknown,
+                    { siblingData }: { siblingData: Record<string, unknown> },
+                  ) => {
+                    const rows = (siblingData.models ?? []) as {
+                      model?: string;
+                    }[];
+                    if (typeof value !== "string" || value === "") {
+                      return "Choose the default model's slug.";
+                    }
+                    return rows.some((r) => r.model === value)
+                      ? true
+                      : "The default model must be one of the models above.";
+                  },
+                  admin: {
+                    width: "50%",
+                    description:
+                      "Slug of the model new chats start with (and the " +
+                      "mobile app uses). One of the models above.",
+                  },
+                },
+                {
+                  name: "maxHistoryMessages",
+                  type: "number",
+                  label: "History Length",
+                  min: 1,
+                  max: 200,
+                  defaultValue: 20,
+                  admin: {
+                    width: "50%",
+                    description:
+                      "Earlier messages of a conversation sent with each one.",
+                  },
+                },
+              ],
             },
           ],
         },
         {
-          label: "Universal Prompt",
+          label: "System Prompts",
           description:
             "The always-applied base prompt, plus optional channel-scoped " +
             "sub-prompts appended for matching channels.",
@@ -50,6 +178,7 @@ export const settings = defineModuleSettings({
             {
               name: "universalPrompt",
               type: "textarea",
+              label: "Universal Prompt",
               defaultValue:
                 "You are a concise, friendly assistant inside the Dream app.",
               admin: {
@@ -60,24 +189,32 @@ export const settings = defineModuleSettings({
             {
               name: "channelPrompts",
               type: "array",
+              label: "Channel Sub-Prompts",
               labels: {
-                singular: "Channel sub-prompt",
-                plural: "Channel sub-prompts",
+                singular: "Channel Sub-Prompt",
+                plural: "Channel Sub-Prompts",
               },
               admin: {
+                components: { RowLabel: ROW_LABEL_COMPONENT },
                 description:
                   "Appended to the universal prompt only on the selected " +
                   "channels. Leave channels empty to apply everywhere.",
               },
               fields: [
-                { name: "label", type: "text" },
+                { name: "label", type: "text", label: "Label" },
                 {
                   name: "channels",
                   type: "select",
+                  label: "Channels",
                   hasMany: true,
                   options: CHAT_CHANNELS.map((c) => ({ label: c, value: c })),
                 },
-                { name: "prompt", type: "textarea", required: true },
+                {
+                  name: "prompt",
+                  type: "textarea",
+                  label: "Prompt",
+                  required: true,
+                },
               ],
             },
           ],
@@ -85,62 +222,365 @@ export const settings = defineModuleSettings({
         {
           label: "Skills",
           description:
-            "Routable personas live in the Chat Skills collection; this " +
-            "toggle turns skill routing on or off.",
+            "Skills are personas the chat switches to when a message matches " +
+            "them. Write them in the Skills tab at the top of this page.",
           fields: [
             {
               name: "skillsFeatureEnabled",
               type: "checkbox",
               defaultValue: false,
-              label: "Enable skill routing",
+              label: "Enable Skill Routing",
               admin: {
                 description:
-                  "When on, each message is routed to a matching skill " +
-                  "persona (manage them under Modules → Chat Skills).",
+                  "Route each message to the best-matching skill persona.",
               },
+            },
+            {
+              type: "collapsible",
+              label: "Routing",
+              admin: { initCollapsed: false },
+              fields: [
+                {
+                  type: "row",
+                  fields: [
+                    {
+                      name: "keywordThreshold",
+                      type: "number",
+                      label: "Keyword Threshold",
+                      defaultValue: 0.6,
+                      admin: {
+                        width: "50%",
+                        step: 0.05,
+                        description:
+                          "Minimum keyword score to pick a skill before " +
+                          "asking the routing model.",
+                      },
+                    },
+                    {
+                      name: "stickinessTurns",
+                      type: "number",
+                      label: "Stickiness",
+                      defaultValue: 2,
+                      admin: {
+                        width: "50%",
+                        description:
+                          "Messages a skill stays selected before re-routing.",
+                      },
+                    },
+                  ],
+                },
+                {
+                  name: "useLlmFallback",
+                  type: "checkbox",
+                  label: "Ask a Model When Keywords Are Inconclusive",
+                  defaultValue: true,
+                  admin: {
+                    description:
+                      "A small model picks among the top candidates.",
+                  },
+                },
+                {
+                  name: "llmFallbackModel",
+                  type: "select",
+                  label: "Routing Model",
+                  defaultValue: ROUTING_AI_MODEL,
+                  options: [...AI_MODEL_SELECT_OPTIONS],
+                  admin: {
+                    condition: (_data, siblingData) =>
+                      Boolean(siblingData.useLlmFallback),
+                  },
+                },
+              ],
             },
           ],
         },
         {
-          label: "Routing",
-          description: "How the bot brain selects a skill per message.",
+          label: "Knowledge",
+          description:
+            "Let the chat answer from your CMS content. Published items are " +
+            "indexed in the background and every answer respects each item's " +
+            "Access Level.",
           fields: [
             {
-              name: "keywordThreshold",
-              type: "number",
-              defaultValue: 0.6,
+              name: "knowledgeStatus",
+              type: "ui",
               admin: {
-                description:
-                  "Minimum keyword score to route to a skill before the LLM " +
-                  "fallback is considered.",
+                components: {
+                  Field: modAdminComponent("chat", "KnowledgeStatus"),
+                },
               },
             },
             {
-              name: "useLlmFallback",
+              name: "knowledgeEnabled",
+              type: "checkbox",
+              defaultValue: false,
+              label: "Answer From Site Content",
+              admin: {
+                description:
+                  "Indexes the collections below every 5 minutes and adds " +
+                  "the best-matching passages to each answer, with links. " +
+                  "Embeddings go through the AI Gateway (a small cost per " +
+                  "indexed passage and per message).",
+              },
+            },
+            {
+              name: "knowledgeSources",
+              type: "array",
+              label: "Collections",
+              labels: { singular: "Collection", plural: "Collections" },
+              defaultValue: DEFAULT_KNOWLEDGE_SOURCES,
+              admin: {
+                components: { RowLabel: ROW_LABEL_COMPONENT },
+                description:
+                  "Which collections the chat may answer from, and the page " +
+                  "each item is read on ({slug} and {id} are filled in). Each " +
+                  "item's Access Level (Public, Members, Premium) decides who " +
+                  "gets a full answer; see the Paywall tab for everyone else.",
+              },
+              fields: [
+                {
+                  type: "row",
+                  fields: [
+                    {
+                      name: "collection",
+                      type: "text",
+                      required: true,
+                      label: "Collection Slug",
+                      admin: { placeholder: "posts", width: "33%" },
+                    },
+                    {
+                      name: "label",
+                      type: "text",
+                      label: "Label",
+                      admin: { placeholder: "Posts", width: "33%" },
+                    },
+                    {
+                      name: "urlPattern",
+                      type: "text",
+                      label: "Page URL",
+                      admin: { placeholder: "/posts/{slug}", width: "34%" },
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              type: "row",
+              fields: [
+                {
+                  name: "knowledgeMaxPassages",
+                  type: "number",
+                  label: "Passages per Answer",
+                  defaultValue: 6,
+                  min: 1,
+                  max: 20,
+                  admin: {
+                    width: "50%",
+                    description: "How many matching passages the model gets.",
+                  },
+                },
+                {
+                  name: "knowledgeMinSimilarity",
+                  type: "number",
+                  label: "Minimum Match",
+                  defaultValue: 0.3,
+                  min: 0,
+                  max: 1,
+                  admin: {
+                    width: "50%",
+                    step: 0.05,
+                    description:
+                      "0 to 1. Raise it if answers cite loosely related content.",
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: "Paywall",
+          description:
+            "Turn on one or more paywalls. Members with a paid plan are never " +
+            "limited.",
+          fields: [
+            {
+              name: "paywall",
+              type: "group",
+              label: false,
+              admin: { hideGutter: true },
+              fields: [
+                paywallSection("Hard Paywall", [
+                  {
+                    name: "hardEnabled",
+                    type: "checkbox",
+                    defaultValue: false,
+                    label: "Enabled",
+                    admin: {
+                      description:
+                        "The chat only works for people who meet the " +
+                        "requirement. With the metered paywall on too, they " +
+                        "get its free messages first.",
+                    },
+                  },
+                  {
+                    name: "hardRequires",
+                    type: "select",
+                    defaultValue: "premium",
+                    label: "Requires",
+                    options: [
+                      { label: "A Paid Plan", value: "premium" },
+                      { label: "A Registered Account", value: "members" },
+                    ],
+                    admin: {
+                      condition: (_data, siblingData) =>
+                        Boolean(siblingData.hardEnabled),
+                      description:
+                        "The chat is already for signed-in members only, so " +
+                        "“A Registered Account” only matters once guests " +
+                        "can chat.",
+                    },
+                  },
+                ]),
+                paywallSection("Soft Paywall", [
+                  {
+                    name: "softEnabled",
+                    type: "checkbox",
+                    defaultValue: true,
+                    label: "Enabled",
+                    admin: {
+                      description:
+                        "Free content is answered in full. Content above the " +
+                        "member's access level is answered as set below, " +
+                        "with a link to unlock it. Off: that content is never " +
+                        "used.",
+                    },
+                  },
+                  {
+                    name: "gatedAnswer",
+                    type: "select",
+                    defaultValue: "summary",
+                    label: "Locked Content Is Answered With",
+                    options: [
+                      {
+                        label: "A Short Summary and the Unlock Link",
+                        value: "summary",
+                      },
+                      {
+                        label: "Its Title and the Unlock Link",
+                        value: "title",
+                      },
+                    ],
+                    admin: {
+                      condition: (_data, siblingData) =>
+                        Boolean(siblingData.softEnabled),
+                    },
+                  },
+                ]),
+                paywallSection("Metered Paywall", [
+                  {
+                    name: "meteredEnabled",
+                    type: "checkbox",
+                    defaultValue: false,
+                    label: "Enabled",
+                    admin: {
+                      description:
+                        "Members without a paid plan get a number of free " +
+                        "messages per period.",
+                    },
+                  },
+                  {
+                    type: "row",
+                    admin: {
+                      condition: (_data, siblingData) =>
+                        Boolean(siblingData.meteredEnabled),
+                    },
+                    fields: [
+                      {
+                        name: "meteredLimit",
+                        type: "number",
+                        label: "Free Messages",
+                        defaultValue: 10,
+                        min: 0,
+                        admin: { width: "50%" },
+                      },
+                      {
+                        name: "meteredPeriod",
+                        type: "select",
+                        label: "Per",
+                        defaultValue: "month",
+                        options: PERIOD_OPTIONS,
+                        admin: { width: "50%" },
+                      },
+                    ],
+                  },
+                ]),
+                paywallSection("When a Member Is Blocked", [
+                  {
+                    name: "blockedMessage",
+                    type: "textarea",
+                    label: "Message",
+                    defaultValue:
+                      "You've reached the free limit for the chat. Upgrade to keep chatting.",
+                  },
+                  {
+                    type: "row",
+                    fields: [
+                      {
+                        name: "ctaLabel",
+                        type: "text",
+                        label: "Button Label",
+                        defaultValue: "Upgrade",
+                        admin: { width: "50%" },
+                      },
+                      {
+                        name: "ctaUrl",
+                        type: "text",
+                        label: "Button Link",
+                        defaultValue: "/pricing",
+                        admin: {
+                          width: "50%",
+                          description:
+                            "Locked content links to its own page instead, " +
+                            "which shows the paywall.",
+                        },
+                      },
+                    ],
+                  },
+                ]),
+              ],
+            },
+          ],
+        },
+        {
+          label: "Privacy",
+          description:
+            "Which AI providers the AI Gateway may send chats to. The gateway " +
+            "itself keeps no prompts or responses. Applies to every chat " +
+            "message, title, document and the content index.",
+          fields: [
+            {
+              name: "disallowPromptTraining",
               type: "checkbox",
               defaultValue: true,
+              label: "Never Let Providers Train on Chats",
               admin: {
-                description:
-                  "When keyword routing is inconclusive, ask a small model " +
-                  "to classify among the top candidates.",
+                components: {
+                  Description: modAdminComponent(
+                    "chat",
+                    "NoTrainingDescription",
+                  ),
+                },
               },
             },
             {
-              name: "llmFallbackModel",
-              type: "select",
-              defaultValue: ROUTING_AI_MODEL,
-              options: CHAT_MODELS.map((m) => ({
-                label: m.name,
-                value: m.id,
-              })),
-            },
-            {
-              name: "stickinessTurns",
-              type: "number",
-              defaultValue: 2,
+              name: "zeroDataRetention",
+              type: "checkbox",
+              defaultValue: false,
+              label: "Zero Data Retention",
               admin: {
-                description:
-                  "Turns an active skill stays selected before re-routing.",
+                components: {
+                  Description: modAdminComponent("chat", "ZdrDescription"),
+                },
               },
             },
           ],
@@ -153,23 +593,48 @@ export const settings = defineModuleSettings({
               name: "transcriptionEnabled",
               type: "checkbox",
               defaultValue: false,
-              label: "Enable voice input",
+              label: "Enable Voice Input",
             },
             {
-              name: "transcriptionModel",
-              type: "text",
-              defaultValue: DEFAULT_TRANSCRIPTION_MODEL,
+              type: "row",
+              fields: [
+                {
+                  name: "transcriptionModel",
+                  type: "text",
+                  label: "Transcription Model",
+                  defaultValue: DEFAULT_TRANSCRIPTION_MODEL,
+                  admin: {
+                    width: "50%",
+                    description:
+                      'A "provider/model" id. Only openai/* is wired up ' +
+                      "(needs OPENAI_API_KEY).",
+                  },
+                },
+                {
+                  name: "maxAudioMB",
+                  type: "number",
+                  label: "Max Clip Size (MB)",
+                  defaultValue: 25,
+                  admin: { width: "50%" },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: "Activity",
+          description:
+            "How the paywall is doing over the last 30 days, to tune the " +
+            "settings above.",
+          fields: [
+            {
+              name: "paywallActivity",
+              type: "ui",
               admin: {
-                description:
-                  'A "provider/model" id. Only openai/* is wired up ' +
-                  "(needs OPENAI_API_KEY).",
+                components: {
+                  Field: modAdminComponent("chat", "PaywallActivity"),
+                },
               },
-            },
-            {
-              name: "maxAudioMB",
-              type: "number",
-              defaultValue: 25,
-              admin: { description: "Max upload size for a voice clip." },
             },
           ],
         },
@@ -184,8 +649,44 @@ export interface ChannelPrompt {
   prompt: string;
 }
 
+export interface ChatModelSetting {
+  model: string;
+  name: string;
+  description?: string | null;
+}
+
+export interface KnowledgeSource {
+  collection: string;
+  label?: string | null;
+  urlPattern?: string | null;
+}
+
+export type MeteredPeriod = "day" | "week" | "month" | "year" | "lifetime";
+
+export interface PaywallSettings {
+  hardEnabled: boolean;
+  hardRequires: "premium" | "members";
+  softEnabled: boolean;
+  gatedAnswer: "summary" | "title";
+  meteredEnabled: boolean;
+  meteredLimit: number;
+  meteredPeriod: MeteredPeriod;
+  blockedMessage: string;
+  ctaLabel: string;
+  ctaUrl: string;
+}
+
 export interface ChatSettings extends Record<string, unknown> {
   maxHistoryMessages: number;
+  models?: ChatModelSetting[] | null;
+  defaultModel?: string | null;
+  knowledgeEnabled: boolean;
+  knowledgeSources?: KnowledgeSource[] | null;
+  knowledgeMaxPassages: number;
+  knowledgeMinSimilarity: number;
+  paywall: PaywallSettings;
+  disallowPromptTraining: boolean;
+  zeroDataRetention: boolean;
   universalPrompt: string;
   channelPrompts?: ChannelPrompt[] | null;
   skillsFeatureEnabled: boolean;
