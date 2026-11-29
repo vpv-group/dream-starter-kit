@@ -50,6 +50,11 @@ export default defineModule({
       ],
       card: true,
     },
+    // The admin assistant: a panel docked beside /admin (header button,
+    // ⌘/Ctrl + I) and a composer on Home. It uses the kit's MCP tools as the
+    // signed-in staff member; every change waits for Confirm (src/admin/
+    // assistant, POST /assistant).
+    assistant: { component: "Assistant", composer: "AssistantComposer" },
   },
   server: {
     routes: true,

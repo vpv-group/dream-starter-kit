@@ -18,11 +18,7 @@ import type {
   ModRouteContext,
   ModRouteTable,
 } from "@acme/mod-kit/server";
-import {
-  AI_MAX_OUTPUT_TOKENS,
-  CHAT_CHANNELS,
-  isAiGatewayConfigured,
-} from "@acme/config";
+import { AI_MAX_OUTPUT_TOKENS, CHAT_CHANNELS } from "@acme/config";
 import { isCronRequest } from "@acme/mod-kit/cron";
 
 import type { ChatMessage, WaitingStatusData } from "../vendor/lib/types";
@@ -38,7 +34,6 @@ import { editDocument } from "../vendor/lib/ai/tools/edit-document";
 import { getWeather } from "../vendor/lib/ai/tools/get-weather";
 import { requestSuggestions } from "../vendor/lib/ai/tools/request-suggestions";
 import { updateDocument } from "../vendor/lib/ai/tools/update-document";
-import { isTestEnvironment } from "../vendor/lib/constants";
 import {
   deleteChatById,
   deleteDocumentsByIdAfterTimestamp,
@@ -56,7 +51,6 @@ import {
   updateChatLastContextById,
   updateChatTitleById,
   updateDocumentContent,
-  updateMessage,
   voteMessage,
 } from "../vendor/lib/db/queries";
 import { ChatbotError } from "../vendor/lib/errors";
@@ -65,7 +59,9 @@ import {
   generateUUID,
   getTextFromMessage,
 } from "../vendor/lib/utils";
+import { assistantRoute } from "./assistant";
 import { getServiceClient } from "./channel";
+import { json, requireGateway, staffOnly, streamErrorMessage } from "./http";
 import {
   indexKnowledge,
   knowledgeStatus,
@@ -80,6 +76,7 @@ import {
 import { composeSystemPrompt, persistSkillState } from "./prompt";
 import { loadChatSettings } from "./settings";
 import { transcribeAudio } from "./transcribe";
+import { mergeApprovals, saveFinishedTurn, streamBodySchema } from "./turn";
 
 // Channel framework — the typed service that chat-adapter-* modules call
 // from their webhooks (the kit's cross-module "plain typed export" pattern).
@@ -91,9 +88,6 @@ export {
 } from "./channel";
 // Reused by channel adapters for voice-memo transcription.
 export { transcribeAudio } from "./transcribe";
-
-const json = (status: number, body: Record<string, unknown>) =>
-  Response.json(body, { status });
 
 const parseChannel = (channel: string | undefined): ChatChannel =>
   channel && (CHAT_CHANNELS as readonly string[]).includes(channel)
@@ -115,13 +109,6 @@ async function getThreadSkillState(
     activeSkillTurnsRemaining: data.active_skill_turns_remaining,
   };
 }
-
-// Under Playwright the vendored mock models answer (vendor/lib/ai/providers),
-// so the chat runs without a gateway key.
-const requireGateway = () =>
-  isAiGatewayConfigured() || isTestEnvironment
-    ? null
-    : new ChatbotError("bad_request:activate_gateway").toResponse();
 
 /**
  * The paywall check for a new message (Modules → AI Chat → Paywall). Returns
@@ -156,25 +143,6 @@ async function paywallGate(
     },
     { status: 402 },
   );
-}
-
-async function isStaff(ctx: ModRouteContext): Promise<boolean> {
-  if (ctx.user.is_anonymous) return false;
-  const { data } = await ctx.supabase
-    .from("profiles")
-    .select("is_staff")
-    .eq("id", ctx.user.id)
-    .maybeSingle();
-  return data?.is_staff === true;
-}
-
-function staffOnly(
-  handler: (req: Request, ctx: ModRouteContext) => Promise<Response>,
-) {
-  return async (req: Request, ctx: ModRouteContext) =>
-    (await isStaff(ctx))
-      ? handler(req, ctx)
-      : json(403, { error: "Staff only" });
 }
 
 export interface PaywallActivity {
@@ -244,59 +212,6 @@ const HEALTH_CHECK_DELAY_MS = 9000;
 
 const isModelStreamActivity = (chunk: { type: string }) =>
   !["start", "start-step", "finish-step", "finish", "raw"].includes(chunk.type);
-
-const GATEWAY_CARD_ERROR =
-  "AI Gateway requires a valid credit card on file to service requests";
-
-/** The message the chat UI shows for a failed turn (upstream's wording). */
-function streamErrorMessage(error: unknown): string {
-  if (error instanceof Error && error.message.includes(GATEWAY_CARD_ERROR)) {
-    return `${GATEWAY_CARD_ERROR}. Add a card in your Vercel team's AI Gateway settings to unlock the free credits.`;
-  }
-  if (
-    error instanceof Error &&
-    (error.name === "GatewayAuthenticationError" ||
-      error.message.includes("Unauthenticated request to AI Gateway"))
-  ) {
-    return "The AI Gateway rejected the API key. Check AI_GATEWAY_API_KEY.";
-  }
-  return "Oops, an error occurred!";
-}
-
-/** Upstream vercel/ai-chatbot request body (see VENDOR.md). `channel` feeds
- * the prompt composer; `selectedVisibilityType` is accepted but ignored
- * (chats are private this phase). */
-const textPartSchema = z.object({
-  type: z.literal("text"),
-  text: z.string().min(1).max(8000),
-});
-const filePartSchema = z.object({
-  type: z.literal("file"),
-  mediaType: z.enum(["image/jpeg", "image/png"]),
-  name: z.string().min(1).max(100),
-  url: z.string().url(),
-});
-const userMessageSchema = z.object({
-  id: z.uuid(),
-  role: z.literal("user"),
-  parts: z.array(z.union([textPartSchema, filePartSchema])),
-});
-const streamBodySchema = z.object({
-  id: z.uuid(),
-  message: userMessageSchema.optional(),
-  messages: z
-    .array(
-      z.object({
-        id: z.string(),
-        role: z.enum(["user", "assistant"]),
-        parts: z.array(z.record(z.string(), z.unknown())),
-      }),
-    )
-    .optional(),
-  selectedChatModel: z.string().optional(),
-  selectedVisibilityType: z.string().optional(),
-  channel: z.string().optional(),
-});
 
 /** Legacy body shape the native screens still send ({threadId, text}). */
 const legacyBodySchema = z.object({
@@ -455,35 +370,10 @@ export const routes: ModRouteTable = {
     let uiMessages: ChatMessage[];
 
     if (isToolApprovalFlow && messages) {
-      const dbMessages = convertToUIMessages(messagesFromDb);
-      const approvalStates = new Map(
-        messages.flatMap((m) =>
-          m.parts
-            .filter(
-              (p) =>
-                p.state === "approval-responded" || p.state === "output-denied",
-            )
-            .map(
-              (p) =>
-                [
-                  typeof p.toolCallId === "string" ? p.toolCallId : "",
-                  p,
-                ] as const,
-            ),
-        ),
+      uiMessages = mergeApprovals(
+        convertToUIMessages(messagesFromDb),
+        messages,
       );
-      uiMessages = dbMessages.map((msg) => ({
-        ...msg,
-        parts: msg.parts.map((part) => {
-          if (
-            "toolCallId" in part &&
-            approvalStates.has(String(part.toolCallId))
-          ) {
-            return { ...part, ...approvalStates.get(String(part.toolCallId)) };
-          }
-          return part;
-        }),
-      }));
     } else {
       uiMessages = [
         ...convertToUIMessages(messagesFromDb).slice(
@@ -663,41 +553,11 @@ export const routes: ModRouteTable = {
       },
       generateId: generateUUID,
       onEnd: async ({ messages: finishedMessages }) => {
-        if (isToolApprovalFlow) {
-          for (const finishedMsg of finishedMessages) {
-            const existingMsg = uiMessages.find((m) => m.id === finishedMsg.id);
-            if (existingMsg) {
-              await updateMessage(ctx.supabase, {
-                id: finishedMsg.id,
-                parts: finishedMsg.parts,
-              });
-            } else {
-              await saveMessages(ctx.supabase, {
-                messages: [
-                  {
-                    id: finishedMsg.id,
-                    role: finishedMsg.role,
-                    parts: finishedMsg.parts,
-                    createdAt: new Date(),
-                    attachments: [],
-                    chatId: id,
-                  },
-                ],
-              });
-            }
-          }
-        } else if (finishedMessages.length > 0) {
-          await saveMessages(ctx.supabase, {
-            messages: finishedMessages.map((currentMessage) => ({
-              id: currentMessage.id,
-              role: currentMessage.role,
-              parts: currentMessage.parts,
-              createdAt: new Date(),
-              attachments: [],
-              chatId: id,
-            })),
-          });
-        }
+        await saveFinishedTurn(ctx.supabase, {
+          chatId: id,
+          finished: finishedMessages,
+          resumed: isToolApprovalFlow ? uiMessages : null,
+        });
 
         await persistSkillState(
           ctx.supabase,
@@ -789,6 +649,25 @@ export const routes: ModRouteTable = {
 
     return Response.json({ ok: true });
   },
+
+  // Rename a thread (the assistant's Conversations list; RLS: own threads).
+  "PATCH /thread": async (req, ctx) => {
+    const parsed = z
+      .object({ id: z.uuid(), title: z.string().trim().min(1).max(120) })
+      .safeParse(await req.json().catch(() => null));
+    if (!parsed.success)
+      return new ChatbotError("bad_request:api").toResponse();
+    const chat = await getChatById(ctx.supabase, { id: parsed.data.id });
+    if (!chat) return new ChatbotError("not_found:chat").toResponse();
+    await updateChatTitleById(ctx.supabase, {
+      chatId: parsed.data.id,
+      title: parsed.data.title,
+    });
+    return Response.json({ ok: true });
+  },
+
+  // The admin assistant (docked in /admin): staff only, the kit's MCP tools.
+  "POST /assistant": assistantRoute,
 
   "DELETE /thread": async (req, ctx) => {
     const { searchParams } = new URL(req.url);

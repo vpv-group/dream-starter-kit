@@ -35,6 +35,7 @@ export function AssistantToggle(props: AssistantReady) {
   return (
     <button
       aria-keyshortcuts="Meta+I Control+I"
+      aria-label={label}
       className="kit-assistant-toggle"
       onClick={() => window.dispatchEvent(new Event(ASSISTANT_TOGGLE_EVENT))}
       title={`${label} (⌘I)`}

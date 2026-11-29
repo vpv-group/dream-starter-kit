@@ -24,6 +24,29 @@ them changes no stored data. Help with links uses Payload's field
 `Description` slot, and the two live panels (Knowledge, Activity) are `ui`
 fields with Payload's `field-type` spacing (`src/admin`).
 
+## Admin assistant
+
+A Sidekick-style panel in `/admin` (manifest `admin.assistant`; the kit
+docks it, docs/MODULES.md → The admin assistant). It opens from the header
+button (⌘/Ctrl + I) or the composer on Home, and can expand across the page.
+
+- **Route:** `POST /api/mod/chat/assistant` (`src/server/assistant.ts`):
+  - staff only, 20 turns a minute, `AI_MAX_OUTPUT_TOKENS`, 8 steps;
+  - the model from these settings;
+  - no paywall for staff.
+- **Tools:** the kit's MCP tools through `ctx.host.mcp` (kit ≥ 2.10), as the
+  staff member:
+  - reads run straight away;
+  - every other tool waits for **Confirm** (AI SDK tool approval);
+  - deletes and pushes ask again;
+  - each call is audited as `chat.assistant.tool`.
+- **Conversations** are ordinary chat threads, so they show in `/a/chat`
+  too. `PATCH /thread` renames one.
+- **UI:** `src/admin/assistant` (Payload components and `assistant.css`).
+- **Tests:** under Playwright the mock model plays a scripted assistant
+  (`src/vendor/lib/ai/models.mock.ts`). The spec is
+  `tooling/web-e2e/src/admin-assistant.spec.ts`.
+
 ## Knowledge (answering from your content)
 
 - **Index:** `mod_chat_content_chunks` (pgvector). Supabase Cron calls

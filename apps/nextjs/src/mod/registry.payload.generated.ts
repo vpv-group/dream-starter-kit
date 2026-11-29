@@ -163,7 +163,7 @@ export interface ModAdminAssistant {
   label: string;
 }
 
-export const modAdminAssistant: ModAdminAssistant | null = null;
+export const modAdminAssistant: ModAdminAssistant | null = { module: "chat", component: "Assistant", composer: "AssistantComposer", label: "Assistant" };
 
 // Adapters (manifest adapter.for), loaded lazily on first use so the
 // Payload CLI never evaluates server-only adapter code.

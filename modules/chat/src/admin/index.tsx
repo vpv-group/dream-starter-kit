@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Banner, Button, Pill } from "@payloadcms/ui";
 
+import { Assistant } from "./assistant/Assistant";
+import { AssistantComposer } from "./assistant/AssistantComposer";
+
 /**
  * AI Chat's pieces of its settings page in /admin (Modules → AI Chat →
  * Settings), placed with `modAdminComponent("chat", <name>)` (manifest
@@ -365,6 +368,10 @@ function PaywallActivity() {
 }
 
 export const adminComponents = {
+  // The admin assistant (manifest admin.assistant): the docked panel and
+  // Home's composer (src/admin/assistant).
+  Assistant,
+  AssistantComposer,
   ModelsDescription,
   NoTrainingDescription,
   ZdrDescription,
