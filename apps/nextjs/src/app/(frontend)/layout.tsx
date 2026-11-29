@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 
 import { cn } from "@acme/ui";
 import { themeDetectorScript, ThemeProvider } from "@acme/ui/theme";
@@ -89,16 +88,6 @@ export default function RootLayout(props: { children: React.ReactNode }) {
   return (
     <html lang="en" className={fontVariables} suppressHydrationWarning>
       <head>
-        {/* No-flash theme detector: sets the light/dark/auto class on <html>
-            before first paint. Injected via next/script `beforeInteractive` so it
-            lands in the initial HTML and runs before hydration — and because Next
-            injects it outside React's element tree, it avoids React 19's dev
-            warning about <script> elements rendered by a component. */}
-        <Script
-          id="theme-detector"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{ __html: themeDetectorScript }}
-        />
         <ThemeStyle />
       </head>
       <body
@@ -106,6 +95,20 @@ export default function RootLayout(props: { children: React.ReactNode }) {
           "bg-background text-foreground min-h-screen font-sans antialiased",
         )}
       >
+        {/* No-flash theme detector: sets the light/dark/auto class on <html>
+            before first paint. It is the first thing in <body>, not in <head>:
+            an inline script after the stylesheets makes the HTML parser wait
+            for the CSS, and Next starts hydrating as soon as its async chunks
+            load — so a head script let hydration begin before <body> was
+            parsed ("Hydration failed … <meta charset>" on /sign-in). Here the
+            parser can stop only after <body> exists, and the script still runs
+            before any content paints. Not next/script `beforeInteractive`: in
+            the App Router it re-inserts the script into <head> and has the same
+            race. */}
+        <script
+          id="theme-detector"
+          dangerouslySetInnerHTML={{ __html: themeDetectorScript }}
+        />
         <ThemeProvider>
           <Providers>{props.children}</Providers>
           <Toaster />
