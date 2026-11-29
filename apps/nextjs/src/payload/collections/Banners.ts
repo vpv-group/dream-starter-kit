@@ -13,6 +13,8 @@ import { linkField } from "../fields/link";
 export const Banners: CollectionConfig = {
   slug: "banners",
   admin: {
+    description:
+      "Announcement bars and promotions shown across the site and app.",
     useAsTitle: "title",
     ...inSection("marketing", 20),
     defaultColumns: ["title", "variant", "placement", "startsAt", "endsAt"],

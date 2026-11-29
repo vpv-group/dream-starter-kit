@@ -27,6 +27,8 @@ export const Events: CollectionConfig = {
   trash: true,
   folders: true,
   admin: {
+    description:
+      "Online and in-person events with a date, a place and sign-up.",
     useAsTitle: "title",
     ...inSection("content", 60),
     defaultColumns: ["title", "startsAt", "eventStatus", "_status"],
@@ -58,7 +60,8 @@ export const Events: CollectionConfig = {
     beforeChange: [generateImagesHook(eventImages), syncImageUrls(eventImages)],
   },
   fields: [
-    { name: "title", type: "text", required: true },
+    // Searched from the list (listSearchableFields): indexed.
+    { name: "title", type: "text", required: true, index: true },
     slugField(),
     {
       name: "shortDescription",

@@ -213,6 +213,15 @@ admin: { ...childOf("series"), useAsTitle: "title" }, // no link; Series stays a
   that are missing. The set of lists with saved views is a stored enum
   (`SAVED_VIEW_COLLECTIONS`): changing it needs a Payload migration.
 
+- **Consistency test** (`payload/config-consistency.test.ts`, PLAN §14.6):
+  `pnpm test` loads the whole Payload config and fails when a list or
+  settings page has no description, a list has no page title, a label isn't
+  Title Case or miscases an acronym ("Url", "Sso", "Github"), a list sits in
+  an unknown sidebar section, or a short field a list searches isn't
+  indexed. Lists without a natural name get a title from a linked virtual
+  field (Enrollments → the course, Subscriptions → the plan, Form
+  Submissions → the form).
+
 Where each collection and global sits:
 
 | Section   | Links (in order)                                                                                            |

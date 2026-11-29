@@ -24,6 +24,7 @@ export const Pages: CollectionConfig = {
   slug: "pages",
   trash: true,
   admin: {
+    description: "Your site's pages, built from blocks. Publish when ready.",
     useAsTitle: "title",
     ...inSection("channels", 10),
     defaultColumns: ["title", "slug", "_status"],

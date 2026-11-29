@@ -25,7 +25,7 @@ export const collectionTabs = [
     fields: [
       readOnlyText("stripeProductId", "Product"),
       readOnlyText("stripePriceId", "Price"),
-      readOnlyText("stripeIntroCouponId", "Intro offer coupon"),
+      readOnlyText("stripeIntroCouponId", "Intro Offer Coupon"),
     ],
   }),
   defineAdapterCollectionTab({
@@ -35,7 +35,7 @@ export const collectionTabs = [
     label: "Stripe",
     fields: [
       readOnlyText("stripeCouponId", "Coupon"),
-      readOnlyText("stripePromotionCodeId", "Promotion code"),
+      readOnlyText("stripePromotionCodeId", "Promotion Code ID"),
     ],
   }),
 ];

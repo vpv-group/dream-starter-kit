@@ -144,7 +144,7 @@ export function NativeNavigationEditor() {
   const {
     config: {
       serverURL,
-      routes: { api },
+      routes: { api, admin: adminRoute },
     },
   } = useConfig();
   const apiBase = `${serverURL}${api}`;
@@ -276,7 +276,7 @@ export function NativeNavigationEditor() {
           <p className="kit-nav-native__error" role="alert">
             {error}{" "}
             <button type="button" onClick={() => setReloadKey((k) => k + 1)}>
-              Try again
+              Try Again
             </button>
           </p>
         )}
@@ -287,9 +287,9 @@ export function NativeNavigationEditor() {
               <div
                 className="kit-nav-native__tabcount"
                 role="radiogroup"
-                aria-label="Tabs in the tab bar"
+                aria-label="Tabs in the Tab Bar"
               >
-                <span>Tabs in the tab bar</span>
+                <span>Tabs in the Tab Bar</span>
                 {(["3", "4"] as const).map((n) => (
                   <button
                     key={n}
@@ -345,6 +345,15 @@ export function NativeNavigationEditor() {
               </DndContext>
 
               <div className="kit-nav-native__actions">
+                {/* A new menu item (W13): web and/or app, set on its page. */}
+                <Button
+                  buttonStyle="secondary"
+                  el="link"
+                  size="small"
+                  url={`${adminRoute}/collections/nav-items/create`}
+                >
+                  Add Item
+                </Button>
                 <span className="kit-nav-native__status">
                   {dirty
                     ? "Unsaved changes"
@@ -360,7 +369,7 @@ export function NativeNavigationEditor() {
                   disabled={saving !== null || !dirty}
                   onClick={() => void save(false)}
                 >
-                  {saving === "draft" ? "Saving…" : "Save draft"}
+                  {saving === "draft" ? "Saving…" : "Save Draft"}
                 </Button>
                 <Button
                   buttonStyle="primary"
@@ -475,7 +484,7 @@ function SortableRow({
           )}
           <details className="kit-nav-native__icons">
             <summary>
-              Native icons
+              Native Icons
               {row.sfSymbol || row.materialIcon ? " (custom)" : ""}
             </summary>
             <label>

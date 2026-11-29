@@ -19,6 +19,8 @@ export const LegalPages: CollectionConfig = {
   labels: { singular: "Legal Page", plural: "Legal Pages" },
   trash: true,
   admin: {
+    description:
+      "Terms, privacy and other legal documents, shown under /legal.",
     useAsTitle: "title",
     ...inSection("channels", 15),
     defaultColumns: ["title", "slug", "effectiveDate", "_status"],

@@ -54,6 +54,8 @@ export const Series: CollectionConfig = {
   trash: true,
   folders: true,
   admin: {
+    description:
+      "Courses, podcast shows, playlists and seasons that group your content in order.",
     useAsTitle: "title",
     ...inSection("content", 50),
     defaultColumns: ["title", "kind", "_status"],
@@ -152,7 +154,7 @@ export const Series: CollectionConfig = {
                   name: "funding",
                   type: "array",
                   fields: [
-                    { name: "url", type: "text", required: true },
+                    { name: "url", label: "URL", type: "text", required: true },
                     { name: "label", type: "text" },
                   ],
                 },

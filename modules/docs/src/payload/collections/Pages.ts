@@ -16,6 +16,7 @@ export const Pages: CollectionConfig = {
   labels: { singular: "Doc", plural: "Docs" },
   admin: {
     ...inSection("content", 80),
+    description: "Documentation pages for your docs site, grouped by category.",
     useAsTitle: "title",
     defaultColumns: ["title", "category", "order", "source", "_status"],
     listSearchableFields: ["title", "excerpt"],
@@ -29,7 +30,7 @@ export const Pages: CollectionConfig = {
     delete: isStaff,
   },
   fields: [
-    { name: "title", type: "text", required: true },
+    { name: "title", type: "text", required: true, index: true },
     slugField("title"),
     {
       name: "excerpt",

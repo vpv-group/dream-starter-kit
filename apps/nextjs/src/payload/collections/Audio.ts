@@ -24,6 +24,8 @@ export const Audio: CollectionConfig = {
   folders: true,
   upload: { mimeTypes: ["audio/*"] },
   admin: {
+    description:
+      "Audio files and podcast episodes. Add them to a podcast show under Series.",
     useAsTitle: "title",
     ...inSection("content", 30),
     defaultColumns: ["title", "series", "episodeNumber", "publishedAt"],
@@ -39,7 +41,8 @@ export const Audio: CollectionConfig = {
     beforeChange: [generateImagesHook(audioImages), syncImageUrls(audioImages)],
   },
   fields: [
-    { name: "title", type: "text", required: true },
+    // Searched from the list (listSearchableFields): indexed.
+    { name: "title", type: "text", required: true, index: true },
     slugField(),
     {
       name: "guid",

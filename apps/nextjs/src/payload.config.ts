@@ -461,6 +461,7 @@ export default buildConfig({
           ...defaultJobsCollection.admin,
           ...inSection("system", 30),
           hidden: false,
+          useAsTitle: "taskSlug",
           defaultColumns: [
             "taskSlug",
             "queue",
@@ -721,7 +722,11 @@ export default buildConfig({
       },
       redirectRelationships: ["pages"],
       formOverrides: {
-        admin: { ...inSection("marketing", 30) },
+        admin: {
+          ...inSection("marketing", 30),
+          description:
+            "Forms for your pages: contact, sign-up and more. Each one lists what people sent.",
+        },
         // Saved views (lib/admin/list-views.ts lists "forms").
         enableQueryPresets: true,
         // Surface a form's submissions inline (inverse of form-submissions.form)
@@ -734,8 +739,25 @@ export default buildConfig({
       // A child of Forms: reached from a form's Submissions tab, not the
       // sidebar, but its pages still open (`group: false`, not hidden).
       formSubmissionOverrides: {
-        admin: { ...childOf("forms") },
+        admin: {
+          ...childOf("forms"),
+          useAsTitle: "formTitle",
+          description:
+            "What people sent through your forms. Each form's Submissions tab lists its own.",
+        },
         access: { read: isStaff, delete: isStaff },
+        fields: ({ defaultFields }) => [
+          ...defaultFields,
+          {
+            // The page title: the form's title (linked virtual field: no
+            // column).
+            name: "formTitle",
+            label: "Form Title",
+            type: "text",
+            virtual: "form.title",
+            admin: { hidden: true },
+          },
+        ],
       },
     }),
     // Plugins registered by installed modules (generated registry). A

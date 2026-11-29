@@ -14,7 +14,11 @@ import { BUTTON_VARIANTS } from "../blocks/shared";
  */
 export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
-  admin: { ...inSection("settings", 10) },
+  admin: {
+    ...inSection("settings", 10),
+    description:
+      "Your site's name, contact email, default search and share text, header and footer links, and social accounts.",
+  },
   access: { read: anyone, update: isAdmin, readVersions: isAdmin },
   // History (PLAN §23.3): the last 20 saves. No Last Changed By here: an
   // early data migration (20260827_194500_move_legal_docs) reads this global
@@ -63,7 +67,7 @@ export const SiteSettings: GlobalConfig = {
             {
               name: "header",
               type: "array",
-              label: "Header nav",
+              label: "Header Navigation",
               admin: {
                 description:
                   "Top-level nav items. Add sub-items to render a dropdown menu.",
@@ -80,6 +84,7 @@ export const SiteSettings: GlobalConfig = {
                     },
                     {
                       name: "url",
+                      label: "URL",
                       type: "text",
                       required: true,
                       admin: { width: "50%" },
@@ -102,6 +107,7 @@ export const SiteSettings: GlobalConfig = {
                         },
                         {
                           name: "url",
+                          label: "URL",
                           type: "text",
                           required: true,
                           admin: { width: "50%" },
@@ -116,7 +122,7 @@ export const SiteSettings: GlobalConfig = {
             {
               name: "headerActions",
               type: "array",
-              label: "Header actions (right side)",
+              label: "Header Actions (Right Side)",
               admin: {
                 description:
                   "Right-aligned links/buttons, e.g. Sign in and Get started.",
@@ -133,6 +139,7 @@ export const SiteSettings: GlobalConfig = {
                     },
                     {
                       name: "url",
+                      label: "URL",
                       type: "text",
                       required: true,
                       admin: { width: "35%" },
@@ -162,7 +169,7 @@ export const SiteSettings: GlobalConfig = {
             {
               name: "footerColumns",
               type: "array",
-              label: "Footer columns",
+              label: "Footer Columns",
               fields: [
                 { name: "title", type: "text", required: true },
                 {
@@ -180,6 +187,7 @@ export const SiteSettings: GlobalConfig = {
                         },
                         {
                           name: "url",
+                          label: "URL",
                           type: "text",
                           required: true,
                           admin: { width: "50%" },
@@ -193,7 +201,7 @@ export const SiteSettings: GlobalConfig = {
             {
               name: "footerPolicies",
               type: "array",
-              label: "Bottom-bar policy links",
+              label: "Policy Links (Bottom Bar)",
               fields: [
                 {
                   type: "row",
@@ -206,6 +214,7 @@ export const SiteSettings: GlobalConfig = {
                     },
                     {
                       name: "url",
+                      label: "URL",
                       type: "text",
                       required: true,
                       admin: { width: "50%" },
@@ -233,11 +242,11 @@ export const SiteSettings: GlobalConfig = {
               label: false,
               fields: [
                 { name: "twitter", type: "text" },
-                { name: "github", type: "text" },
+                { name: "github", label: "GitHub", type: "text" },
                 { name: "instagram", type: "text" },
                 { name: "facebook", type: "text" },
-                { name: "youtube", type: "text" },
-                { name: "linkedin", type: "text" },
+                { name: "youtube", label: "YouTube", type: "text" },
+                { name: "linkedin", label: "LinkedIn", type: "text" },
               ],
             },
           ],

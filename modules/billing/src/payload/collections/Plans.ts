@@ -153,7 +153,7 @@ export const Plans: CollectionConfig = {
             {
               name: "features",
               type: "array",
-              label: "Feature bullets",
+              label: "Feature Bullets",
               admin: { description: "Shown on the public pricing card." },
               fields: [
                 { name: "text", type: "text", required: true },
@@ -273,7 +273,7 @@ export const Plans: CollectionConfig = {
                   name: "trialDays",
                   type: "number",
                   min: 0,
-                  label: "Free trial (days)",
+                  label: "Free Trial (Days)",
                   admin: {
                     width: "25%",
                     description: "0 / empty = no trial.",
@@ -285,7 +285,7 @@ export const Plans: CollectionConfig = {
             {
               name: "introOffer",
               type: "group",
-              label: "Introductory offer",
+              label: "Introductory Offer",
               admin: {
                 description:
                   "Discount the first billing period only (e.g. $1 for the first month, " +
@@ -299,7 +299,7 @@ export const Plans: CollectionConfig = {
                   name: "introAmount",
                   type: "number",
                   min: 0,
-                  label: "Intro price (in cents)",
+                  label: "Intro Price (in cents)",
                   admin: {
                     description: "Intro-period price, e.g. 100 = $1.00.",
                     condition: (_data, sibling) => Boolean(sibling.enabled),

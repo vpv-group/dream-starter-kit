@@ -485,6 +485,8 @@ export interface FolderInterface {
   createdAt: string;
 }
 /**
+ * Articles for your site and app. Save a draft, then publish or schedule it.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "posts".
  */
@@ -787,11 +789,14 @@ export interface User {
   collection: "users";
 }
 /**
+ * Who is taking which course, and how far they are.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "enrollments".
  */
 export interface Enrollment {
   id: number;
+  courseTitle?: string | null;
   user: number | User;
   course: number | Series;
   /**
@@ -816,6 +821,8 @@ export interface Enrollment {
   createdAt: string;
 }
 /**
+ * Courses, podcast shows, playlists and seasons that group your content in order.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "series".
  */
@@ -1017,6 +1024,8 @@ export interface Series {
   _status?: ("draft" | "published") | null;
 }
 /**
+ * The lessons of a course, in order. Open a course under Series to see its lessons.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "lessons".
  */
@@ -1079,6 +1088,8 @@ export interface Lesson {
   _status?: ("draft" | "published") | null;
 }
 /**
+ * Videos and vertical shorts. Add them to a series to make a course or playlist.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "videos".
  */
@@ -1246,6 +1257,8 @@ export interface Category {
   deletedAt?: string | null;
 }
 /**
+ * Audio files and podcast episodes. Add them to a podcast show under Series.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "audio".
  */
@@ -1528,6 +1541,7 @@ export interface ModBillingPlan {
  */
 export interface ModBillingSubscription {
   id: number;
+  planName?: string | null;
   user?: (number | null) | User;
   plan?: (number | null) | ModBillingPlan;
   coupon?: (number | null) | ModBillingCoupon;
@@ -1686,6 +1700,8 @@ export interface Comment {
   deletedAt?: string | null;
 }
 /**
+ * What members post in community spaces. Reported posts show under Reports.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "community-posts".
  */
@@ -1888,6 +1904,8 @@ export interface SpaceGroup {
   deletedAt?: string | null;
 }
 /**
+ * Your site's pages, built from blocks. Publish when ready.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
  */
@@ -2135,6 +2153,8 @@ export interface ProseBlock {
   blockType: "prose";
 }
 /**
+ * Online and in-person events with a date, a place and sign-up.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "events".
  */
@@ -2294,6 +2314,8 @@ export interface Event {
   _status?: ("draft" | "published") | null;
 }
 /**
+ * Places members can find and review, with an address and opening hours.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "locations".
  */
@@ -2436,6 +2458,8 @@ export interface Location {
   _status?: ("draft" | "published") | null;
 }
 /**
+ * Members' ratings of locations and events. New reviews wait for approval.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reviews".
  */
@@ -2516,6 +2540,8 @@ export interface Report {
   createdAt: string;
 }
 /**
+ * Photos people can browse in the app, each with a caption.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "photos".
  */
@@ -2598,6 +2624,8 @@ export interface Photo {
   focalY?: number | null;
 }
 /**
+ * Push, email, SMS and in-app messages to members. Send now or schedule.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "notifications".
  */
@@ -2661,6 +2689,8 @@ export interface Notification {
   deletedAt?: string | null;
 }
 /**
+ * Announcement bars and promotions shown across the site and app.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "banners".
  */
@@ -2704,6 +2734,8 @@ export interface Banner {
   createdAt: string;
 }
 /**
+ * Terms, privacy and other legal documents, shown under /legal.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "legal".
  */
@@ -3047,6 +3079,8 @@ export interface KitModule {
   createdAt: string;
 }
 /**
+ * The welcome screens new app users see, in order.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "onboarding".
  */
@@ -3218,6 +3252,8 @@ export interface ModChatSkill {
   createdAt: string;
 }
 /**
+ * Documentation pages for your docs site, grouped by category.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "mod-docs-pages".
  */
@@ -3266,6 +3302,8 @@ export interface ModDocsPage {
   _status?: ("draft" | "published") | null;
 }
 /**
+ * Forms for your pages: contact, sign-up and more. Each one lists what people sent.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "forms".
  */
@@ -3434,6 +3472,8 @@ export interface Form {
   createdAt: string;
 }
 /**
+ * What people sent through your forms. Each form's Submissions tab lists its own.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "form-submissions".
  */
@@ -3447,6 +3487,7 @@ export interface FormSubmission {
         id?: string | null;
       }[]
     | null;
+  formTitle?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4544,6 +4585,7 @@ export interface UsersSelect<T extends boolean = true> {
  * via the `definition` "enrollments_select".
  */
 export interface EnrollmentsSelect<T extends boolean = true> {
+  courseTitle?: T;
   user?: T;
   course?: T;
   enrolledAt?: T;
@@ -5113,6 +5155,7 @@ export interface ModBillingCouponsSelect<T extends boolean = true> {
  * via the `definition` "mod-billing-subscriptions_select".
  */
 export interface ModBillingSubscriptionsSelect<T extends boolean = true> {
+  planName?: T;
   user?: T;
   plan?: T;
   coupon?: T;
@@ -5303,6 +5346,7 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
         value?: T;
         id?: T;
       };
+  formTitle?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -5428,6 +5472,8 @@ export interface PayloadQueryPresetsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
+ * Your site's name, contact email, default search and share text, header and footer links, and social accounts.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings".
  */

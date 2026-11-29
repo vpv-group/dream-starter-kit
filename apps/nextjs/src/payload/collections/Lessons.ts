@@ -17,6 +17,8 @@ export const Lessons: CollectionConfig = {
   trash: true,
   folders: true,
   admin: {
+    description:
+      "The lessons of a course, in order. Open a course under Series to see its lessons.",
     useAsTitle: "title",
     ...childOf("series"),
     defaultColumns: ["order", "title", "course", "duration", "_status"],

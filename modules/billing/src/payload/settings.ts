@@ -59,7 +59,7 @@ export const settings = defineModuleSettings({
       tabs: [
         {
           // Unnamed: the fields stay where billing 1.x stored them.
-          label: "Pricing page",
+          label: "Pricing Page",
           description:
             "What the public /pricing page shows. Read anonymously by the " +
             "pricing page and the native app — never put secrets here.",
@@ -115,7 +115,7 @@ export const settings = defineModuleSettings({
             {
               name: "freeTier",
               type: "group",
-              label: "Free tier card",
+              label: "Free Tier Card",
               admin: { condition: (data) => Boolean(data.showFreeTier) },
               fields: [
                 { name: "name", type: "text", defaultValue: "Free" },
@@ -126,6 +126,7 @@ export const settings = defineModuleSettings({
                 },
                 {
                   name: "ctaLabel",
+                  label: "CTA Label",
                   type: "text",
                   defaultValue: "Get started",
                 },
@@ -152,7 +153,7 @@ export const settings = defineModuleSettings({
             {
               name: "enterpriseTier",
               type: "group",
-              label: "Enterprise tier card",
+              label: "Enterprise Tier Card",
               admin: {
                 condition: (data) => Boolean(data.showEnterpriseTier),
                 description:
@@ -169,6 +170,7 @@ export const settings = defineModuleSettings({
                 },
                 {
                   name: "ctaLabel",
+                  label: "CTA Label",
                   type: "text",
                   defaultValue: "Contact sales",
                 },
@@ -245,7 +247,7 @@ export const settings = defineModuleSettings({
                 ),
                 tagGroup(
                   "cycle",
-                  "Billing cycle",
+                  "Billing Cycle",
                   "Billing cycle: {cycle}",
                   "Monthly, Annual, Lifetime, …",
                 ),

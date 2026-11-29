@@ -33,6 +33,8 @@ export const Videos: CollectionConfig = {
   trash: true,
   folders: true,
   admin: {
+    description:
+      "Videos and vertical shorts. Add them to a series to make a course or playlist.",
     useAsTitle: "title",
     ...inSection("content", 20),
     defaultColumns: ["title", "orientation", "series", "_status"],
@@ -49,7 +51,8 @@ export const Videos: CollectionConfig = {
     beforeChange: [generateImagesHook(videoImages), syncImageUrls(videoImages)],
   },
   fields: [
-    { name: "title", type: "text", required: true },
+    // Searched from the list (listSearchableFields): indexed.
+    { name: "title", type: "text", required: true, index: true },
     slugField(),
     { name: "description", type: "textarea" },
     {
@@ -97,6 +100,7 @@ export const Videos: CollectionConfig = {
     },
     {
       name: "url",
+      label: "URL",
       type: "text",
       // The playable source — gate it so a premium video's URL / playback id is
       // never returned to a non-entitled viewer (they can't play it).

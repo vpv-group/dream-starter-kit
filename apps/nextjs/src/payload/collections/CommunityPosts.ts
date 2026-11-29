@@ -22,6 +22,8 @@ export const CommunityPosts: CollectionConfig = {
   indexes: [{ fields: ["space", "status", "publishedAt"] }],
   trash: true,
   admin: {
+    description:
+      "What members post in community spaces. Reported posts show under Reports.",
     useAsTitle: "title",
     ...inSection("community", 20),
     defaultColumns: ["title", "authorName", "space", "status", "publishedAt"],
