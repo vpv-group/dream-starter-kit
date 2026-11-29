@@ -485,6 +485,13 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
         : []),
     ];
   });
+  // The admin assistant (one module at most; validateManifestSet).
+  const assistantMod = mods.find((e) => e.manifest.admin.assistant);
+  const assistantEntry = assistantMod?.manifest.admin.assistant;
+  const assistant =
+    assistantMod && assistantEntry
+      ? `{ module: ${quote(assistantMod.manifest.slug)}, component: ${quote(assistantEntry.component)}, composer: ${assistantEntry.composer ? quote(assistantEntry.composer) : "null"}, label: ${quote(assistantEntry.label)} }`
+      : "null";
   // What the /admin sidebar needs to know about each module.
   const adminNav = mods.map((e) => {
     const m = e.manifest;
@@ -589,6 +596,22 @@ export interface ModHomeWidget {
 }
 
 export const modHomeWidgets: ModHomeWidget[] = ${arr(homeWidgets)};
+
+/**
+ * The admin assistant (manifest \`admin.assistant\`): the module whose
+ * \`./admin\` parts draw the docked panel and the Home composer. The kit
+ * draws the dock (payload/components/assistant).
+ */
+export interface ModAdminAssistant {
+  module: string;
+  /** The panel's contents (an \`adminComponents\` name). */
+  component: string;
+  /** The Home composer, or null. */
+  composer: string | null;
+  label: string;
+}
+
+export const modAdminAssistant: ModAdminAssistant | null = ${assistant};
 ${loaders ? `\n${loaders}\n` : ""}`;
 }
 

@@ -120,6 +120,7 @@ export function registerNotificationTools(
     "notify_list",
     {
       title: "List notifications",
+      annotations: { readOnlyHint: true },
       description:
         "List recent notifications, newest first, optionally filtered by status.",
       inputSchema: {

@@ -319,6 +319,23 @@ export const moduleManifestSchema = z.object({
           card: z.boolean().default(false),
         })
         .prefault({}),
+      /**
+       * The admin assistant (one per site): a panel docked to the right of
+       * /admin, opened from the header (⌘/Ctrl + I) and from a composer on
+       * Home. The kit draws the dock and its open/expand state; the module's
+       * `./admin` parts (needs `components`) draw what's inside.
+       * docs/MODULES.md → Admin assistant.
+       */
+      assistant: z
+        .object({
+          /** The panel's contents: a part getting `AdminAssistantProps`. */
+          component: z.string().min(1),
+          /** The Home composer under the greeting (optional). */
+          composer: z.string().min(1).optional(),
+          /** The header button's label, Title Case: "Assistant". */
+          label: z.string().min(1).default("Assistant"),
+        })
+        .optional(),
     })
     .prefault({}),
   /**

@@ -3,12 +3,14 @@ import { createLocalReq } from "payload";
 
 import { setupIsOpen } from "~/lib/admin/home-widgets";
 import { getBranding } from "~/lib/payload";
+import { HomeAssistantComposer } from "../assistant/HomeAssistantComposer";
 import { Greeting } from "./Greeting";
 
 import "./home.css";
 
 /**
- * Top of Home (`beforeDashboard`): the page's title and a greeting. While
+ * Top of Home (`beforeDashboard`): the page's title, a greeting and the
+ * assistant's composer (when a module draws one). While
  * an admin's site is still being set up (W7) it welcomes them to it and
  * points at the guide below. The widgets are Payload's dashboard
  * (lib/admin/home-widgets.ts).
@@ -38,6 +40,7 @@ export async function HomeHeader({ payload, user }: ServerProps) {
       ) : (
         <Greeting name={name ?? undefined} />
       )}
+      <HomeAssistantComposer payload={payload} user={user} />
     </header>
   );
 }

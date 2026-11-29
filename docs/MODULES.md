@@ -288,6 +288,14 @@ rule. See docs/MCP.md → Module tools and collections.
   reaches GitHub. `searchIssues(query)` runs a GitHub issue search scoped to
   that repo. With GitHub unconnected, calls answer 503
   `github_not_connected`, so modules must keep working without it.
+- `ctx.host.mcp` (kit ≥ 2.10, authenticated routes only; check for it):
+  the kit's MCP tools in-process, as the route's user. `connect({
+auditAction })` returns a session (`tools` with their JSON Schemas and a
+  `readOnly` flag, `call(name, args)`, `close()`), or `null` when the user
+  isn't staff or `MCP_ENABLED=off`. It's the same server `/mcp` serves,
+  with every enabled module's tools, and Payload access applies exactly as
+  in /admin. It needs no `MCP_JWT_SECRET`. Each call writes one audit row
+  named `auditAction` (IDs only). AI Chat's admin assistant uses it.
 
 **Extending another module.** A module can be built to be extended by
 adapter modules, the way `chat` takes channel adapters (or the paid
@@ -843,6 +851,39 @@ Rules:
   GitHub not connected, a theme whose colors the admin can't use, a public
   site without a site license (and a success banner once it registers) and
   a CMS with no starter content (`lib/admin/attention-server.ts`).
+
+### The admin assistant
+
+One module per site can provide the **admin assistant**: a panel docked to
+the right of /admin. It opens from the header button (⌘/Ctrl + I) or
+from a composer under the greeting on Home, and stays open while you move
+between pages. It can expand across the content area, and on phones it
+fills the screen. AI Chat provides it.
+
+The kit draws the dock and keeps whether it's open and expanded; the
+module's `./admin` parts draw what's inside (manifest `admin.components`):
+
+```ts
+// module.config.ts
+admin: {
+  components: true,
+  assistant: { component: "Assistant", composer: "AssistantComposer" },
+},
+```
+
+- `component` gets `AdminAssistantProps` (`@acme/mod-kit/admin`):
+  `expanded`, `onToggleExpand`, `onClose`, `label`, and `request`, the
+  latest open request (act on each `id` once).
+- `composer` (optional) is drawn under Home's greeting and hidden while the
+  panel is open. It calls `openAdminAssistant({ expanded: true, message })`
+  to hand the message over; `{ view: "conversations" }` opens the list of
+  past ones.
+- The header button and the composer show only for staff, and only while
+  the module is enabled. Use Payload's components and plain CSS, as in the
+  rest of /admin.
+- For tools, the module's route uses `ctx.host.mcp` (above).
+
+`pnpm mod sync` fails when two modules declare an assistant.
 
 ### Adding a tab to one of the kit's pages
 

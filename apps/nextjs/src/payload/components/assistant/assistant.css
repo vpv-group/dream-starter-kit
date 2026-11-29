@@ -1,0 +1,96 @@
+/*
+ * The admin assistant's dock (AssistantDock), its header button and the Home
+ * composer's slot. Payload's variables and breakpoints only. The dock sets
+ * `data-kit-assistant="docked" | "expanded"` on <html> while it's open.
+ */
+@layer payload-default {
+  :root {
+    --kit-assistant-width: 400px;
+    --kit-assistant-gap: calc(var(--base) * 0.5);
+  }
+
+  /* Header button, beside Alerts. */
+  .kit-assistant-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--base) * 0.3);
+    padding: calc(var(--base) * 0.2) calc(var(--base) * 0.5);
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: 999px;
+    background: var(--theme-bg);
+    color: var(--theme-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .kit-assistant-toggle:hover,
+  html[data-kit-assistant] .kit-assistant-toggle {
+    background: var(--theme-elevation-100);
+  }
+  .kit-assistant-toggle:focus-visible {
+    outline: 2px solid var(--theme-success-500);
+    outline-offset: 2px;
+  }
+
+  /* Docked: the page narrows to make room. */
+  html[data-kit-assistant="docked"] body {
+    padding-right: calc(var(--kit-assistant-width) + var(--kit-assistant-gap));
+  }
+  html[data-kit-assistant="expanded"] body {
+    overflow: hidden;
+  }
+
+  .kit-assistant-dock {
+    position: fixed;
+    top: var(--kit-assistant-gap);
+    right: var(--kit-assistant-gap);
+    bottom: var(--kit-assistant-gap);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    width: var(--kit-assistant-width);
+    overflow: hidden;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-l);
+    background: var(--theme-bg);
+    box-shadow: 0 4px 24px rgb(0 0 0 / 8%);
+  }
+
+  /* Expanded: across the content area; the sidebar stays when it's open. */
+  html[data-kit-assistant="expanded"] .kit-assistant-dock {
+    left: var(--kit-assistant-gap);
+    width: auto;
+  }
+  html[data-kit-assistant="expanded"]:has(.template-default--nav-open)
+    .kit-assistant-dock {
+    left: calc(var(--nav-width) + var(--kit-assistant-gap));
+  }
+
+  /* Phones and tablets: a full-screen sheet either way. */
+  @media (max-width: 1024px) {
+    html[data-kit-assistant="docked"] body {
+      padding-right: 0;
+      overflow: hidden;
+    }
+    .kit-assistant-dock,
+    html[data-kit-assistant="expanded"] .kit-assistant-dock,
+    html[data-kit-assistant="expanded"]:has(.template-default--nav-open)
+      .kit-assistant-dock {
+      inset: 0;
+      width: auto;
+      border: 0;
+      border-radius: 0;
+    }
+    .kit-assistant-toggle__label {
+      display: none;
+    }
+  }
+
+  /* Home: the module's composer under the greeting, hidden while open. */
+  .kit-home-assistant {
+    max-width: 680px;
+    margin-top: calc(var(--base) * 1);
+  }
+  html[data-kit-assistant] .kit-home-assistant {
+    display: none;
+  }
+}

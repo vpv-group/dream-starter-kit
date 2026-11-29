@@ -35,6 +35,18 @@ describe("validateManifest", () => {
     expect(validateManifest(m)).toEqual([]);
   });
 
+  it("needs admin.components for an assistant", () => {
+    const m = defineModule({
+      ...base,
+      slug: "helper",
+      admin: { assistant: { component: "Assistant", composer: "Composer" } },
+    });
+    expect(m.admin.assistant?.label).toBe("Assistant");
+    expect(
+      validateManifest(m).some((e) => e.includes("needs admin.components")),
+    ).toBe(true);
+  });
+
   it("requires the access check to be one of the module's own SQL functions", () => {
     const ok = defineModule({
       ...base,
@@ -225,6 +237,21 @@ describe("validateManifestSet", () => {
     const errors = validateManifestSet([a, b]);
     expect(errors.some((e) => e.includes('table "mod_alpha"'))).toBe(true);
     expect(errors.some((e) => e.includes('web mount "/shared"'))).toBe(true);
+  });
+
+  it("allows one admin assistant per site", () => {
+    const one = (slug: string) =>
+      defineModule({
+        ...base,
+        slug,
+        admin: { components: true, assistant: { component: "Assistant" } },
+      });
+    expect(validateManifestSet([one("alpha")])).toEqual([]);
+    expect(
+      validateManifestSet([one("alpha"), one("beta")]).some((e) =>
+        e.includes('admin assistant "admin.assistant"'),
+      ),
+    ).toBe(true);
   });
 
   it("requires dependencies to be installed", () => {

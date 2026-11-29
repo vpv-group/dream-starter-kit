@@ -2,38 +2,23 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
 import type { McpToolContext } from "@acme/mcp";
-import type { ModMcpContext } from "@acme/mod-kit/server";
 import { slidingWindow } from "@acme/config";
 import {
   handleMcpRequest,
   issuerIdentifier,
-  resolveStaffPayloadUser,
   resourceIdentifier,
   verifyAccessToken,
 } from "@acme/mcp";
 
 import { getMcpOAuthConfig, isMcpEnabled } from "~/lib/mcp/config";
-import { generateMediaAsset } from "~/lib/mcp/generate-media";
 import { corsPreflight, MCP_CORS_HEADERS } from "~/lib/mcp/http";
-import { isModuleEnabled } from "~/lib/mod/enabled";
-import { hostServices } from "~/lib/mod/host-github";
-import { moduleMcpExtras } from "~/lib/mod/mcp-core";
+import { buildStaffMcpContext } from "~/lib/mcp/staff-context";
 import { getSiteUrl } from "~/lib/site-url";
-import { createAdminClient } from "~/lib/supabase/admin";
-import { modMcp } from "~/mod/registry.server.generated";
 
 // MCP tool calls chain Payload Local API ops on a small pool; give them room.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-
-// Guarded (lib/cms/payload-client.ts): fails fast while the CMS database is
-// down/unprovisioned instead of hammering the pooler per request, and re-runs
-// the DB bootstrap when a fresh deploy's boot attempt failed.
-const getPayloadLazy = async () => {
-  const { getPayloadClient } = await import("~/lib/cms/payload-client");
-  return getPayloadClient();
-};
 
 // Per-user budget for the cost-bearing MCP surface (golden rule #6: authed AND
 // rate-limited). The intended client is an autonomous LLM loop, and tools like
@@ -94,9 +79,8 @@ async function authenticate(
     return unauthorized(origin);
   }
 
-  const payload = await getPayloadLazy();
-  const user = await resolveStaffPayloadUser(payload, supabaseUserId);
-  if (!user) {
+  const ctx = await buildStaffMcpContext(supabaseUserId);
+  if (!ctx) {
     return new NextResponse(
       JSON.stringify({
         error: "forbidden",
@@ -108,30 +92,7 @@ async function authenticate(
       },
     );
   }
-
-  // Installed + enabled modules' tools (manifest `server.mcp`). They get the
-  // service-role client and must apply their own finer staff checks.
-  const extras =
-    Object.keys(modMcp).length > 0
-      ? await moduleMcpExtras(modMcp, isModuleEnabled, {
-          userId: supabaseUserId,
-          cmsUser: user as unknown as ModMcpContext["cmsUser"],
-          payload,
-          admin: createAdminClient(),
-          origin,
-          host: hostServices,
-        })
-      : {};
-
-  return {
-    payload,
-    user,
-    origin,
-    // Inject the server-only image renderer so @acme/mcp stays framework-agnostic.
-    // Runs as this staff user (overrideAccess: false) — see generate-media.ts.
-    generateMedia: (args) => generateMediaAsset(payload, user, args),
-    ...extras,
-  };
+  return ctx;
 }
 
 async function dispatch(req: NextRequest): Promise<Response> {

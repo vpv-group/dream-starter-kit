@@ -130,6 +130,26 @@ store, ideal for serverless. Per request it:
 
 `runtime = "nodejs"`, `dynamic = "force-dynamic"`, `maxDuration = 60`.
 
+### In-process use (the admin assistant)
+
+The same tools also run **in the server process, with no token and no HTTP**:
+`connectInMemory(ctx)` (`@acme/mcp`) builds the server `/mcp` serves and
+links an SDK client to it over `InMemoryTransport`. The context comes from
+`buildStaffMcpContext(supabaseUserId)` (`lib/mcp/staff-context.ts`), which
+`/mcp` uses too, so both see the same staff user and the same enabled
+modules' tools.
+
+- Modules reach it through the host service `ctx.host.mcp`
+  (`lib/mod/host-mcp.ts`; docs/MODULES.md → Host services). It returns
+  `null` for non-staff, and when `MCP_ENABLED=off`.
+- It doesn't need `MCP_JWT_SECRET`, and it isn't counted in `/mcp`'s rate
+  limit (the caller's route has its own).
+- Every call writes an audit row (`audit_log_event`, the caller's action,
+  `entity_type` `mcp_tool`, IDs only, `via: "assistant"`).
+- Read tools carry `readOnlyHint`: `list_collections`, `search_content`,
+  `read_content`, `search`, `fetch`, `notify_list`, and module tools marked
+  `readOnly`. The admin assistant asks for Confirm before every other tool.
+
 ---
 
 ## Tools

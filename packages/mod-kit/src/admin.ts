@@ -9,6 +9,12 @@
 import type { PayloadRequest } from "payload";
 
 export type { AdminNavPlacement, AdminSection } from "./admin-sections";
+export type {
+  AdminAssistantOpen,
+  AdminAssistantProps,
+  AdminAssistantRequest,
+} from "./admin-assistant";
+export { ADMIN_ASSISTANT_EVENT, openAdminAssistant } from "./admin-assistant";
 export {
   ADMIN_SECTION_KEYS,
   ADMIN_SECTIONS,

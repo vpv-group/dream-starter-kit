@@ -315,7 +315,12 @@ export default buildConfig({
       ],
       // The Alerts button at the top right of every admin page: a count and
       // a popup of what needs someone (payload/components/alerts/).
-      actions: ["~/payload/components/alerts/AlertsBell#AlertsBell"],
+      // The assistant button beside it opens the docked assistant
+      // (manifest admin.assistant; payload/components/assistant/).
+      actions: [
+        "~/payload/components/assistant/AssistantButton#AssistantButton",
+        "~/payload/components/alerts/AlertsBell#AlertsBell",
+      ],
       // Wraps every admin route and injects the site theme (the published
       // theme-settings global) as Payload's own CSS variables, so the admin
       // follows the same theme as the front end. See
@@ -325,6 +330,9 @@ export default buildConfig({
         // Supabase + react-query for module settings components on their
         // module's page (manifest admin.settingsComponent).
         "~/payload/components/ModAdminProviders#ModAdminProviders",
+        // The admin assistant's dock (open from the header, ⌘/Ctrl + I or
+        // Home's composer); it lives across page navigation.
+        "~/payload/components/assistant/AssistantDock#AssistantDock",
       ],
       // CMS auth is SSO from the Supabase session (no payload-token), so the
       // default logout can't end the session. Replace it with one that signs out
