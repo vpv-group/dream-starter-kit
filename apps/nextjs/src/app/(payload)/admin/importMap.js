@@ -41,6 +41,7 @@ import { CopyFieldValue as CopyFieldValue_a78e946d261ea5d0d0f40f541304c20c } fro
 import { UserTagsManager as UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce } from '~/payload/components/UserTagsManager'
 import { ModComponent as ModComponent_c57a070c3463fed80180124807797e9a } from '~/payload/components/ModComponent'
 import { UserListActions as UserListActions_53fc3497c52e73953d7fd72feb79ea79 } from '~/payload/components/users/UserListActions'
+import { AccountProfileLink as AccountProfileLink_d80b58778b7e0f2267425dec1c7e2f79 } from '~/payload/components/account/AccountProfileLink'
 import { ChangePasswordButton as ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
 import { ChangePasswordMenuItem as ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
 import { CopyUserIdMenuItem as CopyUserIdMenuItem_53fc3497c52e73953d7fd72feb79ea79 } from '~/payload/components/users/UserListActions'
@@ -76,6 +77,7 @@ import { ThemeAdminPreview as ThemeAdminPreview_5e023532a140968d15bc6b05e7893cb0
 import { ThemeContrastCheck as ThemeContrastCheck_5e023532a140968d15bc6b05e7893cb0 } from '~/payload/components/theme/ThemeAdminFields'
 import { RegenerateAllImages as RegenerateAllImages_5552ed3b6af65aa0c30dbc3814b71069 } from '~/payload/components/RegenerateAllImages'
 import { DreamSiteRegister as DreamSiteRegister_8fdc7ad44850bf64e6cb11d7cb127820 } from '~/payload/components/DreamSiteRegister'
+import { ProfileAvatar as ProfileAvatar_e5703c2b9dce964047b2dfaf5c056677 } from '~/payload/components/account/ProfileAvatar'
 import { AdminNav as AdminNav_5ba77d1ae4e48f9dcf3743b1eca31611 } from '~/payload/components/AdminNav'
 import { ThemePreviewBar as ThemePreviewBar_c4dd2cdb35507a409dc50b8d460c0e31 } from '~/payload/components/theme/ThemePreviewBar'
 import { AdminHeaderBar as AdminHeaderBar_1171013312ab59b65979fa43e4689cb4 } from '~/payload/components/alerts/AdminHeaderBar'
@@ -155,6 +157,7 @@ export const importMap = {
   "~/payload/components/UserTagsManager#UserTagsManager": UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce,
   "~/payload/components/ModComponent#ModComponent": ModComponent_c57a070c3463fed80180124807797e9a,
   "~/payload/components/users/UserListActions#UserListActions": UserListActions_53fc3497c52e73953d7fd72feb79ea79,
+  "~/payload/components/account/AccountProfileLink#AccountProfileLink": AccountProfileLink_d80b58778b7e0f2267425dec1c7e2f79,
   "~/payload/components/users/ChangePassword#ChangePasswordButton": ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5,
   "~/payload/components/users/ChangePassword#ChangePasswordMenuItem": ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5,
   "~/payload/components/users/UserListActions#CopyUserIdMenuItem": CopyUserIdMenuItem_53fc3497c52e73953d7fd72feb79ea79,
@@ -190,6 +193,7 @@ export const importMap = {
   "~/payload/components/theme/ThemeAdminFields#ThemeContrastCheck": ThemeContrastCheck_5e023532a140968d15bc6b05e7893cb0,
   "~/payload/components/RegenerateAllImages#RegenerateAllImages": RegenerateAllImages_5552ed3b6af65aa0c30dbc3814b71069,
   "~/payload/components/DreamSiteRegister#DreamSiteRegister": DreamSiteRegister_8fdc7ad44850bf64e6cb11d7cb127820,
+  "~/payload/components/account/ProfileAvatar#ProfileAvatar": ProfileAvatar_e5703c2b9dce964047b2dfaf5c056677,
   "~/payload/components/AdminNav#AdminNav": AdminNav_5ba77d1ae4e48f9dcf3743b1eca31611,
   "~/payload/components/theme/ThemePreviewBar#ThemePreviewBar": ThemePreviewBar_c4dd2cdb35507a409dc50b8d460c0e31,
   "~/payload/components/alerts/AdminHeaderBar#AdminHeaderBar": AdminHeaderBar_1171013312ab59b65979fa43e4689cb4,

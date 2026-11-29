@@ -11,11 +11,13 @@ import { s3Storage } from "@payloadcms/storage-s3";
 import { buildConfig } from "payload";
 import sharp from "sharp";
 
+import { APP_NAME } from "@acme/config/constants";
 import { childOf, inSection } from "@acme/mod-kit";
 import { composeCollectionTabs } from "@acme/mod-kit/payload";
 
 import type { SmtpEnv } from "./lib/email/smtp";
 import type { S3ConfigSource } from "./lib/s3-config";
+import { adminOnlyApiTab } from "./lib/admin/api-tab";
 import { buildHomeDashboard } from "./lib/admin/home-widgets";
 import { withListViews } from "./lib/admin/list-views";
 import { resolveCmsCredentials } from "./lib/cms/derived-credentials";
@@ -205,11 +207,19 @@ export default buildConfig({
     // modules' tiles and cards; the default layout differs for admins and
     // other staff (lib/admin/home-widgets.ts).
     dashboard: buildHomeDashboard(modHomeWidgets),
+    // The header's account picture: the profile photo, else initials.
+    avatar: {
+      Component: "~/payload/components/account/ProfileAvatar#ProfileAvatar",
+    },
+    // "Nov 29, 2026 4:05 PM" in every date column and field (PLAN §14.5).
+    dateFormat: "MMM d, yyyy h:mm a",
     // Favicon set for the /admin chrome (same RealFaviconGenerator output in
     // /public). Payload's meta extends Next.js Metadata, so we declare the SVG +
     // PNG + apple-touch icons explicitly rather than relying on Payload's default.
     meta: {
-      titleSuffix: "· Admin",
+      // "Posts – Dream Admin". Payload's meta is fixed at build time, so it
+      // takes the app-name constant, not Theme Settings branding.
+      titleSuffix: ` – ${APP_NAME} Admin`,
       icons: [
         { rel: "icon", type: "image/x-icon", url: "/favicon.ico" },
         { rel: "icon", type: "image/svg+xml", url: "/favicon.svg" },
@@ -395,6 +405,7 @@ export default buildConfig({
     ...modCollections.map(withModuleListStats),
   ]
     .map(noDocumentLock)
+    .map(adminOnlyApiTab)
     .map(withCollectionCacheInvalidation)
     .map(withFavoritesCleanup),
   globals: [
@@ -410,6 +421,7 @@ export default buildConfig({
     ...modGlobals,
   ]
     .map(noDocumentLock)
+    .map(adminOnlyApiTab)
     .map(withGlobalCacheInvalidation),
   // One shared, cross-collection folder tree ("Browse by Folder") for the
   // collections that enable `folders: true`.

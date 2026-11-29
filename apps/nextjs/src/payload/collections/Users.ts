@@ -91,6 +91,8 @@ export const Users: CollectionConfig = {
         // Admins: Change Password opens a modal (never stored in the CMS).
         // Below 768 px the same action is in the ⋯ menu.
         beforeDocumentControls: [
+          // Your own page (and /admin/account): the app profile.
+          "~/payload/components/account/AccountProfileLink#AccountProfileLink",
           "~/payload/components/users/ChangePassword#ChangePasswordButton",
         ],
         editMenuItems: [

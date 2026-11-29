@@ -31,6 +31,8 @@ export function SettingsMenu() {
         </>
       ) : null}
       <PopupList.Button href={href("/account")}>Your Account</PopupList.Button>
+      {/* Your name, email and password, with the app's safeguards. */}
+      <PopupList.Button href="/profile">Your App Profile</PopupList.Button>
     </PopupList.ButtonGroup>
   );
 }

@@ -1,0 +1,18 @@
+/* The admin header's account picture. Payload's variables only. */
+@layer payload-default {
+  .kit-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(var(--base) * 1.25);
+    height: calc(var(--base) * 1.25);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+  .kit-avatar--initials {
+    background: var(--theme-elevation-150);
+    color: var(--theme-elevation-800);
+    font-size: 0.7em;
+    font-weight: 600;
+  }
+}

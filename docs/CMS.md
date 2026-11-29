@@ -185,7 +185,12 @@ admin: { ...childOf("series"), useAsTitle: "title" }, // no link; Series stays a
   server has a signing secret: its address and the connected clients, with
   Revoke (docs/MCP.md → Connecting a client).
 - The gear at the foot of the sidebar (`nav/SettingsMenu.tsx`) links All
-  Settings, Modules, Updates and Your Account. **All Settings**
+  Settings, Modules, Updates, Your Account and **Your App Profile** (`/profile`,
+  where anyone changes their own name, email and password).
+- Admin chrome: the header shows the person's profile photo (else their
+  initials; `admin.avatar`), dates read `MMM d, yyyy h:mm a`, page titles end
+  "– Dream Admin" (`APP_NAME`), and the document **API** tab is for admins only
+  (`lib/admin/api-tab.ts`). **All Settings**
   (`/admin/settings`) and **Connections** (`/admin/connections`) are custom
   pages in the Settings section (docs/MODULES.md → Module pages, All Settings
   and Connections).
