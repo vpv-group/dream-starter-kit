@@ -574,6 +574,7 @@ describe("adapters, services and slots", () => {
           stats: [
             { id: "subscriptions", label: "Active Subscriptions" },
             { id: "drafts", label: "Draft Plans", audience: "staff" },
+            { id: "coupons", label: "Coupons", home: false },
           ],
           card: true,
         },
@@ -603,6 +604,10 @@ describe("adapters, services and slots", () => {
     );
     expect(payload).toContain(
       '{ slug: "billing-drafts", module: "billing", kind: "stat", id: "drafts", label: "Draft Plans", audience: "staff" },',
+    );
+    // A page-only tile says so; the default Home leaves it out.
+    expect(payload).toContain(
+      '{ slug: "billing-coupons", module: "billing", kind: "stat", id: "coupons", label: "Coupons", audience: "admin", home: false },',
     );
     expect(payload).toContain(
       '{ slug: "module-billing", module: "billing", kind: "card", id: "card", label: "Billing", audience: "admin" },',
