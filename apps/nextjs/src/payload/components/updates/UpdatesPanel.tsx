@@ -5,9 +5,11 @@ import {
   Banner,
   Button,
   CheckboxInput,
+  ConfirmationModal,
   Pill,
   SetStepNav,
   toast,
+  useModal,
 } from "@payloadcms/ui";
 
 import type { OpsPr } from "~/lib/mod/ops-core";
@@ -16,6 +18,9 @@ import type {
   UpdatesProblem,
   UpdatesState,
 } from "~/lib/mod/updates-core";
+import { bulkMergeable } from "~/lib/mod/ops-core";
+
+import "./updates.css";
 
 /**
  * The /admin/updates page body (UpdatesView), in Payload's own components
@@ -69,7 +74,10 @@ function prStatus(
   return { label: "Ready to review", pill: "warning" };
 }
 
+const UPDATE_ALL_MODAL = "kit-updates-update-all";
+
 export function UpdatesPanel() {
+  const { openModal } = useModal();
   const [data, setData] = useState<UpdatesResponse | null>(null);
   const [busy, setBusy] = useState(false);
   // ?github=<code> after GitHub sends the owner back (connect callback).
@@ -318,7 +326,56 @@ export function UpdatesPanel() {
 
       {ok?.connected ? (
         <section className="kit-updates__section">
-          <h3>Pending updates</h3>
+          <div className="kit-updates__section-head">
+            <h3>Pending updates</h3>
+            {bulkMergeable(data.prs).length > 1 ? (
+              <Button
+                size="small"
+                margin={false}
+                disabled={busy}
+                onClick={() => openModal(UPDATE_ALL_MODAL)}
+              >
+                Update All
+              </Button>
+            ) : null}
+          </div>
+          <ConfirmationModal
+            modalSlug={UPDATE_ALL_MODAL}
+            heading={`Merge ${bulkMergeable(data.prs).length} updates?`}
+            body={
+              <div className="kit-updates__confirm">
+                <p>
+                  Each one merges as soon as its checks pass, and the site
+                  redeploys:
+                </p>
+                <ul>
+                  {bulkMergeable(data.prs).map((pr) => (
+                    <li key={pr.number}>{pr.title}</li>
+                  ))}
+                </ul>
+                <p>
+                  Updates that need a review (removals, major versions,
+                  conflicts) aren&apos;t included.
+                </p>
+              </div>
+            }
+            confirmLabel="Update All"
+            confirmingLabel="Requesting…"
+            onConfirm={() =>
+              run(async () => {
+                const prs = bulkMergeable(data.prs);
+                for (const pr of prs) {
+                  await send("/api/modules/ops", "POST", {
+                    op: "merge",
+                    pr: pr.number,
+                  });
+                }
+                toast.success(
+                  `Merging ${prs.length} updates as soon as their checks pass.`,
+                );
+              })
+            }
+          />
           {data.prs.length === 0 ? (
             <p className="kit-updates__muted">Everything is up to date.</p>
           ) : (

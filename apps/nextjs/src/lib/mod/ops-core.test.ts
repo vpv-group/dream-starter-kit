@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { GithubPr } from "./ops-core";
+import type { GithubPr, OpsPr } from "./ops-core";
 import {
+  bulkMergeable,
   classifyOpsPr,
   dispatchBody,
   prTarget,
@@ -170,5 +171,32 @@ describe("dispatchBody batches", () => {
         "main",
       ).inputs.source,
     ).toBe("dream:a dream:b");
+  });
+});
+
+describe("bulkMergeable", () => {
+  const update = (number: number, flags: Partial<OpsPr> = {}): OpsPr => ({
+    number,
+    title: `PR ${number}`,
+    url: "",
+    kind: "module",
+    conflicts: false,
+    needsReview: false,
+    approved: false,
+    slug: null,
+    to: null,
+    also: [],
+    ...flags,
+  });
+
+  it("leaves out conflicts and updates that wait for a person", () => {
+    expect(
+      bulkMergeable([
+        update(1),
+        update(2, { conflicts: true }),
+        update(3, { needsReview: true }),
+        update(4, { kind: "kit" }),
+      ]).map((p) => p.number),
+    ).toEqual([1, 4]);
   });
 });

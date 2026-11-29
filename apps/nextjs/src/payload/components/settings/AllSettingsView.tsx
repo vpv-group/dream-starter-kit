@@ -2,6 +2,7 @@ import type { AdminViewServerProps } from "payload";
 import { notFound } from "next/navigation";
 import { formatAdminURL } from "payload/shared";
 
+import type { CardStatus } from "~/lib/admin/settings-status";
 import { getAlerts } from "~/lib/admin/attention-server";
 import {
   alertsLabel,
@@ -10,6 +11,14 @@ import {
 } from "~/lib/admin/modules";
 import { getConnections, getModulesInfo } from "~/lib/admin/modules-server";
 import { isAdminUser } from "~/lib/admin/provider-utils";
+import {
+  aiStatus,
+  authStatus,
+  communityStatus,
+  licenseStatus,
+  profileFieldsStatus,
+  themeStatus,
+} from "~/lib/admin/settings-status";
 import { CardGroup, SettingsCard, SettingsShell } from "./SettingsShell";
 
 /**
@@ -24,10 +33,58 @@ export async function AllSettingsView(view: AdminViewServerProps) {
   const href = (path: string) =>
     formatAdminURL({ adminRoute, path: path as `/${string}` });
 
-  const [modules, { active }] = await Promise.all([
-    getModulesInfo(req),
-    getAlerts(req),
-  ]);
+  // Each global as this admin sees it; a page that can't be read just
+  // shows no status.
+  const read = <T,>(slug: string) =>
+    req.payload
+      .findGlobal({ slug: slug as never, depth: 0, overrideAccess: false, req })
+      .then((doc) => doc as T)
+      .catch(() => null);
+  const latestTheme = req.payload
+    .findGlobalVersions({
+      slug: "theme-settings",
+      sort: "-updatedAt",
+      limit: 1,
+      depth: 0,
+      overrideAccess: false,
+      req,
+    })
+    .then((res) => {
+      const doc = res.docs[0] as
+        { version?: { _status?: string | null } } | undefined;
+      return doc?.version?._status ?? null;
+    })
+    .catch(() => null);
+  const publishedTheme = req.payload
+    .findGlobalVersions({
+      slug: "theme-settings",
+      where: { "version._status": { equals: "published" } },
+      sort: "-updatedAt",
+      limit: 1,
+      depth: 0,
+      overrideAccess: false,
+      req,
+    })
+    .then((res) => res.docs[0]?.updatedAt ?? null)
+    .catch(() => null);
+
+  const [modules, { active }, auth, ai, community, profile, license, theme] =
+    await Promise.all([
+      getModulesInfo(req),
+      getAlerts(req),
+      read<Parameters<typeof authStatus>[0]>("authentication-settings"),
+      read<Parameters<typeof aiStatus>[0]>("image-generation-settings"),
+      read<Parameters<typeof communityStatus>[0]>("community-settings"),
+      read<Parameters<typeof profileFieldsStatus>[0]>("profile-fields"),
+      read<Parameters<typeof licenseStatus>[0]>("dream-site"),
+      Promise.all([latestTheme, publishedTheme]).then(([latest, at]) =>
+        themeStatus(latest, at),
+      ),
+    ]);
+  const card = (status: CardStatus) => ({
+    line: status.line,
+    pills: status.pill ? [status.pill] : [],
+  });
   const connections = await getConnections(req, modules);
   const coreAlert = (id: string) =>
     active.find((alert) => alert.key === `core:${id}`);
@@ -49,17 +106,17 @@ export async function AllSettingsView(view: AdminViewServerProps) {
         />
         <SettingsCard
           href={href("/globals/theme-settings")}
-          line="Colors, type and the admin"
+          {...card(theme)}
           title="Theme Settings"
         />
         <SettingsCard
           href={href("/globals/image-generation-settings")}
-          line="Image generation"
+          {...card(aiStatus(ai))}
           title="AI Settings"
         />
         <SettingsCard
           href={href("/globals/community-settings")}
-          line="Comment approval"
+          {...card(communityStatus(community))}
           title="Community"
         />
       </CardGroup>
@@ -67,12 +124,12 @@ export async function AllSettingsView(view: AdminViewServerProps) {
       <CardGroup title="Sign-In">
         <SettingsCard
           href={href("/globals/authentication-settings")}
-          line="Which sign-in methods your site offers"
+          {...card(authStatus(auth))}
           title="Authentication"
         />
         <SettingsCard
           href={href("/globals/profile-fields")}
-          line="Extra fields on member profiles"
+          {...card(profileFieldsStatus(profile))}
           title="Profile Fields"
         />
       </CardGroup>
@@ -163,7 +220,7 @@ export async function AllSettingsView(view: AdminViewServerProps) {
         />
         <SettingsCard
           href={href("/globals/dream-site")}
-          line="Your free site license"
+          {...card(licenseStatus(license))}
           title="Site License"
         />
       </CardGroup>

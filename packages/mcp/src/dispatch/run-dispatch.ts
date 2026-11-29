@@ -326,6 +326,36 @@ async function resolveAudience(
   return { kind: "tags", tagNames };
 }
 
+/** The audience fields of a notification (form values or a saved doc). */
+export type AudienceInput = Pick<
+  NotificationDoc,
+  "audience" | "targetUsers" | "segment"
+>;
+
+/**
+ * How many members a notification reaches (Push Notifications → Audience):
+ * the same SQL audience the send uses, counted without returning rows.
+ * Anonymous users are never counted. Members without a device still get the
+ * in-app copy, so this counts members, not devices.
+ */
+export async function countAudience(
+  deps: Pick<DispatchDeps, "payload" | "admin">,
+  notif: AudienceInput,
+): Promise<number> {
+  const audience = await resolveAudience(deps.payload, {
+    id: "reach",
+    ...notif,
+  });
+  if (isEmpty(audience)) return 0;
+  const { count, error } = await deps.admin.rpc(
+    "mod_notifications_audience",
+    audienceArgs(audience),
+    { head: true, count: "exact" },
+  );
+  if (error) throw new Error(`audience: ${error.message}`);
+  return count ?? 0;
+}
+
 // --- Delivery -----------------------------------------------------------------
 
 interface PushDeps {

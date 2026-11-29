@@ -343,6 +343,7 @@ describe("module access + admin settings", () => {
       native: [{ path: "", component: "CrmScreen" }],
     },
     access: { check: "mod_crm_access_ok" },
+    database: { tables: ["mod_crm_contacts"] },
     admin: { settingsComponent: true },
   });
 
@@ -376,6 +377,8 @@ describe("module access + admin settings", () => {
     const data = buildNextDataRegistry([crm]);
     expect(data).toContain('accessCheck: "mod_crm_access_ok"');
     expect(data).toContain('audience: "staff"');
+    // Owned tables, for Uninstall's row counts.
+    expect(data).toContain('tables: ["mod_crm_contacts"]');
     const expo = buildExpoRegistry([crm]);
     expect(expo).toContain('accessCheck: "mod_crm_access_ok"');
     // Gated screens stay gated when rendered inside a tab slot.

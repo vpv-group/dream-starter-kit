@@ -1,0 +1,21 @@
+/*
+ * Updates: the Pending Updates header and the Update All confirmation.
+ * Payload's variables only.
+ */
+@layer payload-default {
+  .kit-updates__section-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--base) * 0.5);
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .kit-updates__confirm {
+    text-align: left;
+  }
+  .kit-updates__confirm p,
+  .kit-updates__confirm ul {
+    margin: 0 0 calc(var(--base) * 0.5);
+  }
+}

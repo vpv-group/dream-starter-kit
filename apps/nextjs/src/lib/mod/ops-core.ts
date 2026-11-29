@@ -182,3 +182,11 @@ export function dispatchBody(input: OpInput, defaultBranch: string | null) {
     },
   };
 }
+
+/**
+ * Updates → **Update All**: the pull requests it may merge. No conflicts,
+ * and nothing that always waits for a person (removals, major versions,
+ * data-removing or workflow changes).
+ */
+export const bulkMergeable = (prs: OpsPr[]): OpsPr[] =>
+  prs.filter((pr) => !pr.conflicts && !pr.needsReview);
