@@ -5,9 +5,9 @@ import { diff_match_patch } from "diff-match-patch";
 import { Fragment, Node } from "prosemirror-model";
 
 export const DiffType = {
-  Unchanged: 0,
   Deleted: -1,
   Inserted: 1,
+  Unchanged: 0,
 };
 
 export const patchDocumentNode = (schema, oldNode, newNode) => {
@@ -25,7 +25,7 @@ export const patchDocumentNode = (schema, oldNode, newNode) => {
   let left = 0;
   let right = 0;
 
-  for (; left < minChildLen; left++) {
+  for (; left < minChildLen; left += 1) {
     const oldChild = oldChildren[left];
     const newChild = newChildren[left];
     if (!isNodeEqual(oldChild, newChild)) {
@@ -34,7 +34,7 @@ export const patchDocumentNode = (schema, oldNode, newNode) => {
     finalLeftChildren.push(...ensureArray(oldChild));
   }
 
-  for (; right + left + 1 < minChildLen; right++) {
+  for (; right + left + 1 < minChildLen; right += 1) {
     const oldChild = oldChildren[oldChildLen - right - 1];
     const newChild = newChildren[newChildLen - right - 1];
     if (!isNodeEqual(oldChild, newChild)) {
@@ -52,7 +52,7 @@ export const patchDocumentNode = (schema, oldNode, newNode) => {
       diffOldChildren,
       diffNewChildren,
     ).sort((a, b) => b.count - a.count);
-    const bestMatch = matchedNodes[0];
+    const [bestMatch] = matchedNodes;
     if (bestMatch) {
       const { oldStartIndex, newStartIndex, oldEndIndex, newEndIndex } =
         bestMatch;
@@ -99,7 +99,7 @@ const matchNodes = (_schema, oldChildren, newChildren) => {
   for (
     let oldStartIndex = 0;
     oldStartIndex < oldChildren.length;
-    oldStartIndex++
+    oldStartIndex += 1
   ) {
     const oldStartNode = oldChildren[oldStartIndex];
     const newStartIndex = findMatchNode(newChildren, oldStartNode);
@@ -110,7 +110,7 @@ const matchNodes = (_schema, oldChildren, newChildren) => {
       for (
         ;
         oldEndIndex < oldChildren.length && newEndIndex < newChildren.length;
-        oldEndIndex++, newEndIndex++
+        oldEndIndex += 1, newEndIndex += 1
       ) {
         const oldEndNode = oldChildren[oldEndIndex];
         if (!isNodeEqual(newChildren[newEndIndex], oldEndNode)) {
@@ -118,11 +118,11 @@ const matchNodes = (_schema, oldChildren, newChildren) => {
         }
       }
       matches.push({
-        oldStartIndex,
+        count: newEndIndex - newStartIndex,
+        newEndIndex,
         newStartIndex,
         oldEndIndex,
-        newEndIndex,
-        count: newEndIndex - newStartIndex,
+        oldStartIndex,
       });
     }
   }
@@ -130,7 +130,7 @@ const matchNodes = (_schema, oldChildren, newChildren) => {
 };
 
 const findMatchNode = (children, node, startIndex = 0) => {
-  for (let i = startIndex; i < children.length; i++) {
+  for (let i = startIndex; i < children.length; i += 1) {
     if (isNodeEqual(children[i], node)) {
       return i;
     }
@@ -249,24 +249,22 @@ export const patchTextNodes = (schema, oldNode, newNode) => {
   });
 
   // Map diffs to nodes
-  const res = diffs.flatMap(([type, sentences]) => {
-    return sentences.map((sentence) => {
+  const res = diffs.flatMap(([type, sentences]) =>
+    sentences.map((sentence) => {
       const node = createTextNode(
         schema,
         sentence,
         type === DiffType.Unchanged ? [] : [createDiffMark(schema, type)],
       );
       return node;
-    });
-  });
+    }),
+  );
 
   return res;
 };
 
 // Function to tokenize text into sentences
-const tokenizeSentences = (text) => {
-  return text.match(/[^.!?]+[.!?]*\s*/g) || [];
-};
+const tokenizeSentences = (text) => text.match(/[^.!?]+[.!?]*\s*/g) || [];
 
 // Function to map sentences to unique characters
 const sentencesToChars = (oldSentences, newSentences) => {
@@ -282,7 +280,7 @@ const sentencesToChars = (oldSentences, newSentences) => {
       }
       lineHash[line] = lineStart;
       lineArray[lineStart] = line;
-      lineStart++;
+      lineStart += 1;
       return String.fromCharCode(lineHash[line]);
     })
     .join("");
@@ -295,7 +293,7 @@ const sentencesToChars = (oldSentences, newSentences) => {
       }
       lineHash[line] = lineStart;
       lineArray[lineStart] = line;
-      lineStart++;
+      lineStart += 1;
       return String.fromCharCode(lineHash[line]);
     })
     .join("");
@@ -303,9 +301,7 @@ const sentencesToChars = (oldSentences, newSentences) => {
   return { chars1, chars2, lineArray };
 };
 
-export const computeChildEqualityFactor = (_node1, _node2) => {
-  return 0;
-};
+export const computeChildEqualityFactor = (_node1, _node2) => 0;
 
 export const assertNodeTypeEqual = (node1, node2) => {
   if (getNodeProperty(node1, "type") !== getNodeProperty(node2, "type")) {
@@ -313,9 +309,7 @@ export const assertNodeTypeEqual = (node1, node2) => {
   }
 };
 
-export const ensureArray = (value) => {
-  return Array.isArray(value) ? value : [value];
-};
+export const ensureArray = (value) => (Array.isArray(value) ? value : [value]);
 
 export const isNodeEqual = (node1, node2) => {
   const isNode1Array = Array.isArray(node1);
@@ -355,7 +349,7 @@ export const isNodeEqual = (node1, node2) => {
   if (marks1.length !== marks2.length) {
     return false;
   }
-  for (let i = 0; i < marks1.length; i++) {
+  for (let i = 0; i < marks1.length; i += 1) {
     if (!isNodeEqual(marks1[i], marks2[i])) {
       return false;
     }
@@ -365,7 +359,7 @@ export const isNodeEqual = (node1, node2) => {
   if (children1.length !== children2.length) {
     return false;
   }
-  for (let i = 0; i < children1.length; i++) {
+  for (let i = 0; i < children1.length; i += 1) {
     if (!isNodeEqual(children1[i], children2[i])) {
       return false;
     }
@@ -376,18 +370,17 @@ export const isNodeEqual = (node1, node2) => {
 export const normalizeNodeContent = (node) => {
   const content = getNodeChildren(node) ?? [];
   const res = [];
-  for (let i = 0; i < content.length; i++) {
+  for (let i = 0; i < content.length; i += 1) {
     const child = content[i];
     if (isTextNode(child)) {
       const textNodes = [];
-      for (
-        let textNode = content[i];
-        i < content.length && isTextNode(textNode);
-        textNode = content[++i]
-      ) {
+      let textNode = content[i];
+      while (i < content.length && isTextNode(textNode)) {
         textNodes.push(textNode);
+        i += 1;
+        textNode = content[i];
       }
-      i--;
+      i -= 1;
       res.push(textNodes);
     } else {
       res.push(child);
@@ -432,8 +425,8 @@ export const createNewNode = (oldNode, children) => {
   );
 };
 
-export const createDiffNode = (schema, node, type) => {
-  return mapDocumentNode(node, (currentNode) => {
+export const createDiffNode = (schema, node, type) =>
+  mapDocumentNode(node, (currentNode) => {
     if (isTextNode(currentNode)) {
       return createTextNode(schema, getNodeText(currentNode), [
         ...(currentNode.marks || []),
@@ -442,7 +435,6 @@ export const createDiffNode = (schema, node, type) => {
     }
     return currentNode;
   });
-};
 
 function mapDocumentNode(node, mapper) {
   const copy = node.copy(
@@ -465,9 +457,8 @@ export const createDiffMark = (schema, type) => {
   throw new Error("type is not valid");
 };
 
-export const createTextNode = (schema, content, marks = []) => {
-  return schema.text(content, marks);
-};
+export const createTextNode = (schema, content, marks = []) =>
+  schema.text(content, marks);
 
 export const diffEditor = (schema, oldDoc, newDoc) => {
   const oldNode = Node.fromJSON(schema, oldDoc);

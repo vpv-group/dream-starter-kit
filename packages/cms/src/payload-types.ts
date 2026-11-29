@@ -3020,6 +3020,9 @@ export interface KitModule {
     useLlmFallback?: boolean | null;
     llmFallbackModel?:
       | (
+          | "anthropic/claude-sonnet-5.5"
+          | "anthropic/claude-opus-5.5"
+          | "anthropic/claude-haiku-5.5"
           | "anthropic/claude-sonnet-4.5"
           | "anthropic/claude-opus-4.1"
           | "anthropic/claude-haiku-4.5"
@@ -5963,6 +5966,9 @@ export interface ImageGenerationSetting {
    */
   auditModel?:
     | (
+        | "anthropic/claude-sonnet-5.5"
+        | "anthropic/claude-opus-5.5"
+        | "anthropic/claude-haiku-5.5"
         | "anthropic/claude-sonnet-4.5"
         | "anthropic/claude-opus-4.1"
         | "anthropic/claude-haiku-4.5"
@@ -6428,6 +6434,9 @@ export interface ModChatSetting {
   useLlmFallback?: boolean | null;
   llmFallbackModel?:
     | (
+        | "anthropic/claude-sonnet-5.5"
+        | "anthropic/claude-opus-5.5"
+        | "anthropic/claude-haiku-5.5"
         | "anthropic/claude-sonnet-4.5"
         | "anthropic/claude-opus-4.1"
         | "anthropic/claude-haiku-4.5"

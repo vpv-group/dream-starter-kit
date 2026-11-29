@@ -1,6 +1,6 @@
 import {
+  AI_MODEL_SELECT_OPTIONS,
   CHAT_CHANNELS,
-  CHAT_MODELS,
   DEFAULT_TRANSCRIPTION_MODEL,
   ROUTING_AI_MODEL,
 } from "@acme/config";
@@ -129,10 +129,7 @@ export const settings = defineModuleSettings({
               name: "llmFallbackModel",
               type: "select",
               defaultValue: ROUTING_AI_MODEL,
-              options: CHAT_MODELS.map((m) => ({
-                label: m.name,
-                value: m.id,
-              })),
+              options: [...AI_MODEL_SELECT_OPTIONS],
             },
             {
               name: "stickinessTurns",

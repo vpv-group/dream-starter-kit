@@ -62,10 +62,10 @@ function PureChatHeader({
   );
 }
 
-export const ChatHeader = memo(PureChatHeader, (prevProps, nextProps) => {
-  return (
+export const ChatHeader = memo(
+  PureChatHeader,
+  (prevProps, nextProps) =>
     prevProps.chatId === nextProps.chatId &&
     prevProps.isReadonly === nextProps.isReadonly &&
-    prevProps.user?.id === nextProps.user?.id
-  );
-});
+    prevProps.user?.id === nextProps.user?.id,
+);

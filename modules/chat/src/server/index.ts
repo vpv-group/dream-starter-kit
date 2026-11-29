@@ -23,17 +23,18 @@ import {
 import { getModuleSettings } from "@acme/mod-kit/payload";
 
 import type { ChatSettings } from "../payload/settings";
-import type { ChatMessage } from "../vendor/lib/types";
+import type { ChatMessage, WaitingStatusData } from "../vendor/lib/types";
 import type { ThreadSkillState } from "./routing";
 import { settings } from "../payload/settings";
-import { chatModels } from "../vendor/lib/ai/models";
-import { titlePrompt } from "../vendor/lib/ai/prompts";
-import { getLanguageModel, getTitleModel } from "../vendor/lib/ai/providers";
+import { generateTitleFromUserMessage } from "../vendor/lib/ai/generate-title";
+import { chatModels, getModelAvailability } from "../vendor/lib/ai/models";
+import { getLanguageModel, resolveModelId } from "../vendor/lib/ai/providers";
 import { createDocument } from "../vendor/lib/ai/tools/create-document";
 import { editDocument } from "../vendor/lib/ai/tools/edit-document";
 import { getWeather } from "../vendor/lib/ai/tools/get-weather";
 import { requestSuggestions } from "../vendor/lib/ai/tools/request-suggestions";
 import { updateDocument } from "../vendor/lib/ai/tools/update-document";
+import { isTestEnvironment } from "../vendor/lib/constants";
 import {
   deleteChatById,
   deleteDocumentsByIdAfterTimestamp,
@@ -98,8 +99,36 @@ async function getThreadSkillState(
   };
 }
 
+// Under Playwright the vendored mock models answer (vendor/lib/ai/providers),
+// so the chat runs without a gateway key.
 const requireGateway = () =>
-  isAiGatewayConfigured() ? null : json(503, { error: "AI is not configured" });
+  isAiGatewayConfigured() || isTestEnvironment
+    ? null
+    : new ChatbotError("bad_request:activate_gateway").toResponse();
+
+/** Upstream: after this long with no model output, check the model's health. */
+const HEALTH_CHECK_DELAY_MS = 9000;
+
+const isModelStreamActivity = (chunk: { type: string }) =>
+  !["start", "start-step", "finish-step", "finish", "raw"].includes(chunk.type);
+
+const GATEWAY_CARD_ERROR =
+  "AI Gateway requires a valid credit card on file to service requests";
+
+/** The message the chat UI shows for a failed turn (upstream's wording). */
+function streamErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message.includes(GATEWAY_CARD_ERROR)) {
+    return `${GATEWAY_CARD_ERROR}. Add a card in your Vercel team's AI Gateway settings to unlock the free credits.`;
+  }
+  if (
+    error instanceof Error &&
+    (error.name === "GatewayAuthenticationError" ||
+      error.message.includes("Unauthenticated request to AI Gateway"))
+  ) {
+    return "The AI Gateway rejected the API key. Check AI_GATEWAY_API_KEY.";
+  }
+  return "Oops, an error occurred!";
+}
 
 /** Upstream vercel/ai-chatbot request body (see VENDOR.md). `channel` feeds
  * the prompt composer; `selectedVisibilityType` is accepted but ignored
@@ -141,18 +170,6 @@ const legacyBodySchema = z.object({
   threadId: z.uuid(),
   text: z.string().min(1).max(4000),
 });
-
-async function generateTitle(message: ChatMessage): Promise<string> {
-  const { text } = await generateText({
-    model: getTitleModel(),
-    instructions: titlePrompt,
-    prompt: getTextFromMessage(message),
-  });
-  return text
-    .replace(/^[#*"\s]+/, "")
-    .replace(/["]+$/, "")
-    .trim();
-}
 
 /**
  * Legacy non-streaming turn for the native screens: persists the user turn,
@@ -200,7 +217,7 @@ async function legacyStream(
 
   try {
     const result = await generateText({
-      model: DEFAULT_AI_MODEL,
+      model: getLanguageModel(DEFAULT_AI_MODEL),
       instructions,
       messages,
       maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
@@ -248,7 +265,10 @@ export const routes: ModRouteTable = {
     }
     const { id, message, messages, selectedChatModel, channel } = parsed.data;
 
-    const chatModel = getLanguageModel(selectedChatModel ?? DEFAULT_AI_MODEL);
+    // A gateway slug from the @acme/config catalog (unknown ids → default).
+    const chatModel = resolveModelId(selectedChatModel ?? DEFAULT_AI_MODEL);
+    const modelName =
+      chatModels.find((m) => m.id === chatModel)?.name ?? chatModel;
     const session = { user: { id: ctx.user.id }, db: ctx.supabase };
     const payload = await ctx.getPayload();
 
@@ -274,7 +294,7 @@ export const routes: ModRouteTable = {
         title: "New chat",
         visibility: "private",
       });
-      titlePromise = generateTitle(message);
+      titlePromise = generateTitleFromUserMessage({ message });
     }
 
     let uiMessages: ChatMessage[];
@@ -354,12 +374,68 @@ export const routes: ModRouteTable = {
     const stream = createUIMessageStream({
       originalMessages: isToolApprovalFlow ? uiMessages : undefined,
       execute: ({ writer: dataStream }) => {
+        // Upstream's waiting status: "Waiting..." until the model streams,
+        // then "Thinking..."; a slow start checks the model's gateway health.
+        let hasModelActivity = false;
+        const writeWaitingStatus = (
+          phase: WaitingStatusData["phase"],
+          messageText: string,
+        ) => {
+          if (hasModelActivity && phase !== "thinking") return;
+          dataStream.write({
+            data: {
+              message: messageText,
+              modelId: chatModel,
+              modelName,
+              phase,
+            },
+            transient: true,
+            type: "data-waiting-status",
+          });
+        };
+
+        writeWaitingStatus("waiting", "Waiting...");
+
+        const healthCheckTimer = setTimeout(() => {
+          getModelAvailability(chatModel)
+            .then((availability) => {
+              if (availability === "impacted") {
+                writeWaitingStatus(
+                  "health",
+                  `${modelName} may be slow or unavailable right now...`,
+                );
+              } else {
+                writeWaitingStatus("still-waiting", "Still waiting...");
+              }
+            })
+            .catch(() => {
+              writeWaitingStatus("still-waiting", "Still waiting...");
+            });
+        }, HEALTH_CHECK_DELAY_MS);
+
+        const stopWaitingStatus = () => {
+          hasModelActivity = true;
+          clearTimeout(healthCheckTimer);
+        };
+
+        const markModelActive = () => {
+          if (hasModelActivity) return;
+          stopWaitingStatus();
+          writeWaitingStatus("thinking", "Thinking...");
+        };
+
         const result = streamText({
-          model: chatModel,
+          model: getLanguageModel(chatModel),
           instructions: composed.instructions,
           messages: modelMessages,
           stopWhen: isStepCount(5),
           maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
+          onAbort: stopWaitingStatus,
+          onChunk({ chunk }) {
+            if (isModelStreamActivity(chunk)) markModelActive();
+          },
+          onEnd: stopWaitingStatus,
+          onError: stopWaitingStatus,
           tools: {
             getWeather,
             createDocument: createDocument({
@@ -382,7 +458,11 @@ export const routes: ModRouteTable = {
         });
 
         dataStream.merge(
-          toUIMessageStream({ stream: result.stream, sendReasoning: false }),
+          toUIMessageStream({
+            onError: streamErrorMessage,
+            sendReasoning: false,
+            stream: result.stream,
+          }),
         );
 
         if (titlePromise) {
@@ -453,7 +533,10 @@ export const routes: ModRouteTable = {
           composed.skillSlug,
         );
       },
-      onError: () => "Oops, an error occurred!",
+      onError: (error) => {
+        console.error("[chat] stream failed", error);
+        return streamErrorMessage(error);
+      },
     });
 
     return createUIMessageStreamResponse({ stream });

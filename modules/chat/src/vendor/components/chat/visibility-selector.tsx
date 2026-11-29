@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { useChatVisibility } from "../../hooks/use-chat-visibility";
 import { cn } from "../../lib/utils";
@@ -28,18 +28,56 @@ const visibilities: Array<{
   icon: ReactNode;
 }> = [
   {
-    id: "private",
-    label: "Private",
     description: "Only you can access this chat",
     icon: <LockIcon />,
+    id: "private",
+    label: "Private",
   },
   {
-    id: "public",
-    label: "Public",
     description: "Anyone with the link can access this chat",
     icon: <GlobeIcon />,
+    id: "public",
+    label: "Public",
   },
 ];
+
+function VisibilitySelectorItem({
+  setOpen,
+  setVisibilityType,
+  visibility,
+  visibilityType,
+}: {
+  setOpen: Dispatch<SetStateAction<boolean>>;
+  setVisibilityType: (visibilityType: VisibilityType) => void;
+  visibility: (typeof visibilities)[number];
+  visibilityType: VisibilityType;
+}) {
+  const handleSelect = useCallback(() => {
+    setVisibilityType(visibility.id);
+    setOpen(false);
+  }, [setOpen, setVisibilityType, visibility.id]);
+
+  return (
+    <DropdownMenuItem
+      className="group/item flex flex-row items-center justify-between gap-4"
+      data-active={visibility.id === visibilityType}
+      data-testid={`visibility-selector-item-${visibility.id}`}
+      onSelect={handleSelect}
+    >
+      <div className="flex flex-col items-start gap-1">
+        {visibility.label}
+        {visibility.description ? (
+          <div className="text-muted-foreground text-xs">
+            {visibility.description}
+          </div>
+        ) : null}
+      </div>
+      <div className="text-foreground dark:text-foreground opacity-0 group-data-[active=true]/item:opacity-100">
+        <CheckCircleFillIcon />
+      </div>
+    </DropdownMenuItem>
+  );
+}
 
 export function VisibilitySelector({
   chatId,
@@ -84,28 +122,13 @@ export function VisibilitySelector({
 
       <DropdownMenuContent align="start" className="min-w-[300px]">
         {visibilities.map((visibility) => (
-          <DropdownMenuItem
-            className="group/item flex flex-row items-center justify-between gap-4"
-            data-active={visibility.id === visibilityType}
-            data-testid={`visibility-selector-item-${visibility.id}`}
+          <VisibilitySelectorItem
             key={visibility.id}
-            onSelect={() => {
-              setVisibilityType(visibility.id);
-              setOpen(false);
-            }}
-          >
-            <div className="flex flex-col items-start gap-1">
-              {visibility.label}
-              {visibility.description && (
-                <div className="text-muted-foreground text-xs">
-                  {visibility.description}
-                </div>
-              )}
-            </div>
-            <div className="text-foreground dark:text-foreground opacity-0 group-data-[active=true]/item:opacity-100">
-              <CheckCircleFillIcon />
-            </div>
-          </DropdownMenuItem>
+            setOpen={setOpen}
+            setVisibilityType={setVisibilityType}
+            visibility={visibility}
+            visibilityType={visibilityType}
+          />
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

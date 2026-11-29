@@ -1,7 +1,7 @@
 "use client";
 
 import type { UseChatHelpers } from "@ai-sdk/react";
-import { memo } from "react";
+import { memo, useCallback } from "react";
 import { motion } from "motion/react";
 
 import type { ChatMessage } from "../../lib/types";
@@ -17,15 +17,25 @@ type SuggestedActionsProps = {
 
 function PureSuggestedActions({ chatId, sendMessage }: SuggestedActionsProps) {
   const suggestedActions = suggestions;
+  const handleSuggestionClick = useCallback(
+    (suggestion: string) => {
+      window.history.pushState({}, "", `${CHAT_PATH}/${chatId}`);
+      sendMessage({
+        parts: [{ text: suggestion, type: "text" }],
+        role: "user",
+      });
+    },
+    [chatId, sendMessage],
+  );
 
   return (
     <div
       className="flex w-full gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible"
       data-testid="suggested-actions"
       style={{
+        msOverflowStyle: "none",
         scrollbarWidth: "none",
         WebkitOverflowScrolling: "touch",
-        msOverflowStyle: "none",
       }}
     >
       {suggestedActions.map((suggestedAction, index) => (
@@ -43,13 +53,7 @@ function PureSuggestedActions({ chatId, sendMessage }: SuggestedActionsProps) {
         >
           <Suggestion
             className="border-border/50 bg-card/30 text-muted-foreground hover:bg-card/60 hover:text-foreground h-auto w-full rounded-xl border px-4 py-3 text-left text-[12px] leading-relaxed whitespace-nowrap transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)] sm:p-4 sm:text-[13px] sm:whitespace-normal"
-            onClick={(suggestion) => {
-              window.history.pushState({}, "", `${CHAT_PATH}/${chatId}`);
-              sendMessage({
-                role: "user",
-                parts: [{ type: "text", text: suggestion }],
-              });
-            }}
+            onClick={handleSuggestionClick}
             suggestion={suggestedAction}
           >
             {suggestedAction}

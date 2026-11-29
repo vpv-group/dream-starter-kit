@@ -1,6 +1,6 @@
 {
   "name": "@acme/mod-chat",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -67,7 +67,6 @@
     "react-data-grid": "7.0.0-beta.64",
     "server-only": "^0.0.1",
     "shiki": "^4.6.0",
-    "sonner": "^2.0.8",
     "streamdown": "^2.8.1",
     "swr": "^2.5.1",
     "tailwind-merge": "^3.7.1",

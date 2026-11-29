@@ -30,12 +30,12 @@ export const DREAM_REGISTRY_DEFAULT_URL =
  * the live list at runtime via `gateway.getAvailableModels()` and fall back to
  * this default. See docs/ARCHITECTURE.md.
  */
-export const DEFAULT_AI_MODEL = "anthropic/claude-sonnet-4.5";
+export const DEFAULT_AI_MODEL = "anthropic/claude-sonnet-5.5";
 
 /** Ordered fallbacks if the default model is unavailable at runtime. */
 export const AI_MODEL_FALLBACKS = [
-  "anthropic/claude-sonnet-4.5",
-  "anthropic/claude-opus-4.1",
+  "anthropic/claude-sonnet-5.5",
+  "anthropic/claude-opus-5.5",
 ] as const;
 
 /** Cost guardrail: max tokens a single AI response may generate (Phase 6). */
@@ -48,30 +48,52 @@ export const AI_MAX_OUTPUT_TOKENS = 2048;
  */
 export const CHAT_MODELS = [
   {
-    id: "anthropic/claude-sonnet-4.5",
-    name: "Claude Sonnet 4.5",
+    id: "anthropic/claude-sonnet-5.5",
+    name: "Claude Sonnet 5.5",
     provider: "anthropic",
     description: "Fast, capable default with tool use",
   },
   {
-    id: "anthropic/claude-opus-4.1",
-    name: "Claude Opus 4.1",
+    id: "anthropic/claude-opus-5.5",
+    name: "Claude Opus 5.5",
     provider: "anthropic",
     description: "Most capable model for complex work",
   },
   {
-    id: "anthropic/claude-haiku-4.5",
-    name: "Claude Haiku 4.5",
+    id: "anthropic/claude-haiku-5.5",
+    name: "Claude Haiku 5.5",
     provider: "anthropic",
     description: "Fastest and most economical",
   },
 ] as const;
 
 /**
+ * Slugs that were in CHAT_MODELS before. Settings selects that store a model
+ * (chat's routing model, the image-audit model) are Postgres enums, which may
+ * only grow in an expand step — so these stay selectable, labelled retired,
+ * until a contract release drops them. Not offered in the chat picker.
+ * (anthropic/claude-opus-4.1 is no longer served by the AI Gateway.)
+ */
+export const RETIRED_CHAT_MODELS = [
+  { id: "anthropic/claude-sonnet-4.5", name: "Claude Sonnet 4.5 (retired)" },
+  { id: "anthropic/claude-opus-4.1", name: "Claude Opus 4.1 (retired)" },
+  { id: "anthropic/claude-haiku-4.5", name: "Claude Haiku 4.5 (retired)" },
+] as const;
+
+/** Options for a settings select that stores a catalog model id. */
+export const AI_MODEL_SELECT_OPTIONS: readonly {
+  label: string;
+  value: string;
+}[] = [
+  ...CHAT_MODELS.map((m) => ({ label: m.name, value: m.id })),
+  ...RETIRED_CHAT_MODELS.map((m) => ({ label: m.name, value: m.id })),
+];
+
+/**
  * Small/fast model for auxiliary AI work: skill routing fallback
  * classification and chat title generation.
  */
-export const ROUTING_AI_MODEL = "anthropic/claude-haiku-4.5";
+export const ROUTING_AI_MODEL = "anthropic/claude-haiku-5.5";
 
 /**
  * Embedding model ("provider/model") for semantic similarity (e.g. the
@@ -182,10 +204,10 @@ export const IMAGE_GENERATION_MAX_FORMATS = 6;
  * Default vision model that AUDITS a generated image against its prompt (golden
  * rule #5: model ids live ONLY here). Must accept image input. Overridable per
  * workspace via the `image-generation-settings` global's `auditModel` select,
- * whose options come from the CHAT_MODELS catalog. See
+ * whose options come from AI_MODEL_SELECT_OPTIONS. See
  * apps/nextjs/src/lib/image-audit.ts.
  */
-export const DEFAULT_IMAGE_AUDIT_MODEL = "anthropic/claude-sonnet-4.5";
+export const DEFAULT_IMAGE_AUDIT_MODEL = "anthropic/claude-sonnet-5.5";
 
 /**
  * Default number of generate→audit attempts before the audit gives up on an

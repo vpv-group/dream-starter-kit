@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 import type { UISuggestion } from "../../lib/editor/suggestions";
@@ -15,6 +16,15 @@ export const SuggestionDialog = ({
   onApply: () => void;
   onClose: () => void;
 }) => {
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    },
+    [onClose],
+  );
+
   return (
     <AnimatePresence>
       <div className="sticky inset-0 z-40 h-full w-full">
@@ -22,11 +32,7 @@ export const SuggestionDialog = ({
           aria-hidden="true"
           className="absolute inset-0 bg-black/20 backdrop-blur-[2px]"
           onClick={onClose}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              onClose();
-            }
-          }}
+          onKeyDown={handleKeyDown}
           role="presentation"
         />
         <motion.div

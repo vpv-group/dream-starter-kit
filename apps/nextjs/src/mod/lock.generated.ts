@@ -40,7 +40,7 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "chat": {
-      "version": "1.1.0",
+      "version": "1.2.0",
       "kitCompat": ">=2.0.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
@@ -51,7 +51,9 @@ export const modulesLock = {
         "apps/nextjs/src/app/(frontend)/(app)/a/chat/layout.tsx",
         "apps/nextjs/src/app/(frontend)/(app)/a/chat/page.tsx",
         "apps/nextjs/src/payload/migrations/20260612_015425_ext_chat_settings.ts",
-        "apps/nextjs/src/payload/migrations/20260613_021834_ext_chat_skills_and_settings_tabs.ts"
+        "apps/nextjs/src/payload/migrations/20260613_021834_ext_chat_skills_and_settings_tabs.ts",
+        "apps/nextjs/src/payload/migrations/20261129_165536_mod_chat_ai_models_5_5.ts",
+        "apps/nextjs/src/payload/migrations/20261129_165537_mod_chat_ai_models_5_5_defaults.ts"
       ],
       "edgeFunctions": []
     },

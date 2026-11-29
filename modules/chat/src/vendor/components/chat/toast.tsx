@@ -2,14 +2,17 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { toast as sonnerToast } from "sonner";
+
+// KIT ADAPTATION: the app's <Toaster> is @acme/ui's, so toasts must go through
+// its sonner instance (a direct "sonner" import can resolve to another copy).
+import { toast as sonnerToast } from "@acme/ui/toast";
 
 import { cn } from "../../lib/utils";
 import { CheckCircleFillIcon, WarningIcon } from "./icons";
 
 const iconsByType: Record<"success" | "error", ReactNode> = {
-  success: <CheckCircleFillIcon />,
   error: <WarningIcon />,
+  success: <CheckCircleFillIcon />,
 };
 
 export function toast(props: Omit<ToastProps, "id">) {

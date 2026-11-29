@@ -121,6 +121,9 @@ export default defineConfig({
         MCP_JWT_SECRET:
           process.env.MCP_JWT_SECRET ??
           "e2e-only-mcp-signing-secret-not-for-production",
+        // The AI chat answers with its mock models (chat.spec.ts;
+        // modules/chat/src/vendor/lib/ai/providers.ts): no AI Gateway key.
+        PLAYWRIGHT: "1",
       },
     },
   ],

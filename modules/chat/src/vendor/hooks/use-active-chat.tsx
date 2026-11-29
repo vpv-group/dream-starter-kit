@@ -60,7 +60,7 @@ function extractChatId(pathname: string): string | null {
 
 export function ActiveChatProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { setDataStream } = useDataStream();
+  const { setDataStream, setWaitingStatus } = useDataStream();
   const { mutate } = useSWRConfig();
 
   const chatIdFromUrl = extractChatId(pathname);
@@ -104,9 +104,45 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
     resumeStream,
     addToolApprovalResponse,
   } = useChat<ChatMessage>({
+    generateId: generateUUID,
     id: chatId,
     messages: initialMessages,
-    generateId: generateUUID,
+    onData: (dataPart) => {
+      if (dataPart.type === "data-waiting-status") {
+        setWaitingStatus(dataPart.data);
+        return;
+      }
+      setDataStream((ds) => (ds ? [...ds, dataPart] : []));
+    },
+    onError: (error) => {
+      // KIT ADAPTATION: a turn that fails before the model writes anything
+      // leaves an empty assistant message (with copy/vote actions) behind;
+      // drop it so only the error toast remains.
+      setMessages((current) => {
+        const last = current.at(-1);
+        const isEmpty =
+          last?.role === "assistant" &&
+          last.parts.every(
+            (part) =>
+              part.type === "step-start" ||
+              (part.type === "text" && part.text.trim() === ""),
+          );
+        return isEmpty ? current.slice(0, -1) : current;
+      });
+      if (error.message?.includes("AI Gateway requires a valid credit card")) {
+        setShowCreditCardAlert(true);
+      } else if (error instanceof ChatbotError) {
+        toast({ description: error.message, type: "error" });
+      } else {
+        toast({
+          description: error.message || "Oops, an error occurred!",
+          type: "error",
+        });
+      }
+    },
+    onFinish: () => {
+      mutate(unstable_serialize(getChatHistoryPaginationKey));
+    },
     sendAutomaticallyWhen: ({ messages: currentMessages }) => {
       const lastMessage = currentMessages.at(-1);
       return (
@@ -128,7 +164,7 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
           lastMessage?.role !== "user" ||
           request.messages.some((msg) =>
             msg.parts?.some((part) => {
-              const state = (part as { state?: string }).state;
+              const { state } = part as { state?: string };
               return (
                 state === "approval-responded" || state === "output-denied"
               );
@@ -149,25 +185,13 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
         };
       },
     }),
-    onData: (dataPart) => {
-      setDataStream((ds) => (ds ? [...ds, dataPart] : []));
-    },
-    onFinish: () => {
-      mutate(unstable_serialize(getChatHistoryPaginationKey));
-    },
-    onError: (error) => {
-      if (error.message?.includes("AI Gateway requires a valid credit card")) {
-        setShowCreditCardAlert(true);
-      } else if (error instanceof ChatbotError) {
-        toast({ type: "error", description: error.message });
-      } else {
-        toast({
-          type: "error",
-          description: error.message || "Oops, an error occurred!",
-        });
-      }
-    },
   });
+
+  useEffect(() => {
+    if (status === "submitted" || status === "ready" || status === "error") {
+      setWaitingStatus(undefined);
+    }
+  }, [status, setWaitingStatus]);
 
   const loadedChatIds = useRef(new Set<string>());
 
@@ -217,8 +241,8 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
       hasAppendedQueryRef.current = true;
       window.history.replaceState({}, "", `${CHAT_PATH}/${chatId}`);
       sendMessage({
+        parts: [{ text: query, type: "text" }],
         role: "user" as const,
-        parts: [{ type: "text", text: query }],
       });
     }
   }, [sendMessage, chatId]);
@@ -242,24 +266,24 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ActiveChatContextValue>(
     () => ({
+      addToolApprovalResponse,
       chatId,
+      currentModelId,
+      input,
+      isLoading: !isNewChat && isLoading,
+      isReadonly,
       messages,
-      setMessages,
+      regenerate,
       sendMessage,
+      setCurrentModelId,
+      setInput,
+      setMessages,
+      setShowCreditCardAlert,
+      showCreditCardAlert,
       status,
       stop,
-      regenerate,
-      addToolApprovalResponse,
-      input,
-      setInput,
       visibilityType: visibility,
-      isReadonly,
-      isLoading: !isNewChat && isLoading,
       votes,
-      currentModelId,
-      setCurrentModelId,
-      showCreditCardAlert,
-      setShowCreditCardAlert,
     }),
     [
       chatId,

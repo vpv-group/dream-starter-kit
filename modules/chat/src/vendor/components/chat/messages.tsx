@@ -1,5 +1,5 @@
 import type { UseChatHelpers } from "@ai-sdk/react";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { ArrowDownIcon } from "lucide-react";
 
 import type { Vote } from "../../lib/db/schema";
@@ -60,6 +60,10 @@ function PureMessages({
     }
   }, [chatId, reset]);
 
+  const handleScrollToBottom = useCallback(() => {
+    scrollToBottom("smooth");
+  }, [scrollToBottom]);
+
   return (
     <div className="bg-background relative flex-1">
       {messages.length === 0 && !isLoading && (
@@ -118,7 +122,7 @@ function PureMessages({
             ? "pointer-events-none scale-90 opacity-0"
             : "pointer-events-auto scale-100 opacity-100"
         }`}
-        onClick={() => scrollToBottom("smooth")}
+        onClick={handleScrollToBottom}
         type="button"
       >
         <ArrowDownIcon className="text-muted-foreground size-3" />
