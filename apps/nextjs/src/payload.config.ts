@@ -202,6 +202,37 @@ const CORE_COLLECTIONS: CollectionConfig[] = [
   KitModules,
 ];
 
+/**
+ * Background Jobs: render Payload's own `error` field (it sits inside the
+ * jobs collection's tabs) with the kit's one-line Error cell (W33).
+ */
+function withJobErrorCell(fields: Field[]): Field[] {
+  return fields.map((field): Field => {
+    if (field.type === "tabs") {
+      return {
+        ...field,
+        tabs: field.tabs.map((tab) => ({
+          ...tab,
+          fields: withJobErrorCell(tab.fields),
+        })),
+      };
+    }
+    if ("name" in field && field.name === "error") {
+      return {
+        ...field,
+        admin: {
+          ...field.admin,
+          components: {
+            ...field.admin?.components,
+            Cell: "~/payload/components/jobs/JobErrorCell#JobErrorCell",
+          },
+        },
+      } as Field;
+    }
+    return field;
+  });
+}
+
 export default buildConfig({
   ...(buildPhase ? { logger: { options: { level: "silent" } } } : {}),
   // Payload's own admin auth (content editors), separate from Supabase Auth.
@@ -489,21 +520,9 @@ export default buildConfig({
             ],
           },
         },
-        // Payload's own `error` field, shown as a one-line Error column (W33).
-        fields: defaultJobsCollection.fields.map((field): Field =>
-          "name" in field && field.name === "error"
-            ? ({
-                ...field,
-                admin: {
-                  ...field.admin,
-                  components: {
-                    ...field.admin?.components,
-                    Cell: "~/payload/components/jobs/JobErrorCell#JobErrorCell",
-                  },
-                },
-              } as Field)
-            : field,
-        ),
+        // Payload's own `error` field (inside its tabs), shown as a one-line
+        // Error column (W33).
+        fields: withJobErrorCell(defaultJobsCollection.fields),
         access: {
           ...defaultJobsCollection.access,
           read: isAdmin,
