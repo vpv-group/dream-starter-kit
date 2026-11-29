@@ -1,0 +1,85 @@
+/*
+ * The admin's bottom bar on phones (AdminTabBar). Its glass comes from the
+ * web app's tab bar (components/glass-tab-bar.module.css). That stylesheet
+ * isn't in a cascade layer, so these adjustments aren't either (a rule in
+ * `@layer payload-default` would lose to it). Payload's variables and
+ * breakpoints; class names start with `kit-admin-tabbar`.
+ */
+
+/* Phones only: from 769px the header and sidebar have room. */
+@media (min-width: 769px) {
+  .kit-admin-tabbar {
+    display: none;
+  }
+}
+/* The assistant's sheet covers the screen; the bar steps aside. */
+html[data-kit-assistant] .kit-admin-tabbar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* Room under the page for the bar. */
+  html:has(.kit-admin-tabbar) body {
+    padding-bottom: 96px;
+  }
+  /* ☰ in the bar opens the sidebar, so Payload's header buttons go. */
+  html:has(.kit-admin-tabbar) .app-header__mobile-nav-toggler,
+  html:has(.kit-admin-tabbar) .template-default__nav-toggler-wrapper {
+    display: none;
+  }
+
+  /* Edges line up with Home's widgets and composer: the gutter plus the
+     6px Payload's dashboard gives each widget. */
+  .kit-admin-tabbar .kit-admin-tabbar__bar {
+    z-index: 60;
+    justify-content: space-between;
+    gap: 8px;
+    padding-inline: calc(var(--gutter-h) + 6px);
+  }
+  .kit-admin-tabbar .kit-admin-tabbar__tabs {
+    flex: 0 1 232px;
+    min-width: 0;
+    height: 52px;
+  }
+  .kit-admin-tabbar .kit-admin-tabbar__tab {
+    flex: 1 1 0;
+    justify-content: center;
+    width: auto;
+    min-width: 40px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .kit-admin-tabbar .kit-admin-tabbar__tab svg {
+    width: 24px;
+    height: 24px;
+  }
+  .kit-admin-tabbar .kit-admin-tabbar__round {
+    flex: 0 0 52px;
+    width: 52px;
+    height: 52px;
+  }
+
+  /* The sidebar is open: a Settings pill and a close button, centred. */
+  .kit-admin-tabbar .kit-admin-tabbar__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 52px;
+    margin-left: auto;
+    padding: 0 22px;
+    color: var(--tb-primary);
+    font: 600 15px/1 var(--tb-font);
+    text-decoration: none;
+  }
+  .kit-admin-tabbar .kit-admin-tabbar__pill svg {
+    width: 20px;
+    height: 20px;
+  }
+  .kit-admin-tabbar .kit-admin-tabbar__pill + .kit-admin-tabbar__round {
+    margin-left: 0;
+    margin-right: auto;
+  }
+}

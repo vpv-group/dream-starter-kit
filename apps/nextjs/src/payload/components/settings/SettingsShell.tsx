@@ -4,6 +4,8 @@ import { DefaultTemplate } from "@payloadcms/next/templates";
 import { Gutter, Link, Pill, SetStepNav } from "@payloadcms/ui";
 import { formatAdminURL } from "payload/shared";
 
+import { SettingsActionsMenu } from "./SettingsActionsMenu";
+
 import "./settings.css";
 
 type PillStyle = "success" | "warning" | "error" | "light-gray";
@@ -62,6 +64,9 @@ export function SettingsShell({
           <div className="kit-settings__title">
             <h1>{title}</h1>
             {titleAside}
+            {actions ? (
+              <SettingsActionsMenu>{actions}</SettingsActionsMenu>
+            ) : null}
           </div>
           {actions ? (
             <div className="kit-settings__actions">{actions}</div>

@@ -85,41 +85,18 @@
     }
   }
 
-  /* Phones: a round button at the bottom right instead of the header one. */
-  .kit-assistant-fab {
-    display: none;
-  }
+  /* Phones: the admin's bottom bar (nav/AdminTabBar) has the button. */
   @media (max-width: 768px) {
     .kit-assistant-toggle {
       display: none;
     }
-    .kit-assistant-fab {
-      position: fixed;
-      right: calc(var(--base) * 0.75);
-      bottom: calc(var(--base) * 0.75 + env(safe-area-inset-bottom, 0px));
-      z-index: 30;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 52px;
-      height: 52px;
-      border: 1px solid var(--theme-elevation-150);
-      border-radius: 999px;
-      background: var(--theme-bg);
-      color: var(--theme-success-500);
-      box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
-      cursor: pointer;
-    }
-    .kit-assistant-fab:focus-visible {
-      outline: 2px solid var(--theme-success-500);
-      outline-offset: 2px;
-    }
   }
 
   /* Home: the module's composer under the greeting, hidden while open. */
+  /* Lined up with the widgets below (Payload insets each by 6px). */
   .kit-home-assistant {
     max-width: 680px;
-    margin-top: calc(var(--base) * 1);
+    margin: calc(var(--base) * 1) 6px 0;
   }
   html[data-kit-assistant] .kit-home-assistant {
     display: none;
