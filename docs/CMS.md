@@ -742,6 +742,18 @@ app release; a brand-new module's screens still ship in a build.
 | `authentication-settings`                  | **System → Authentication.** Front-end auth config: an **orderable** login-method list (password · magic link · email OTP · Google · Apple · SAML SSO — drag to reorder, toggle on/off; first enabled = primary CTA), sign-up access (invite-only, email-domain allow/block, terms links + checkbox, post-login/signup redirects), security (min password length, Turnstile toggle), copy, and SAML SSO domain routing. A **UI + client-logic** layer — Supabase still gates what each method actually does. Read server-side via `getAuthSettings()` and over the public `GET /api/auth/config` (mobile). Drives `AuthFlow` (web) + the Expo auth screens. Full guide: [docs/AUTH.md](https://github.com/vpv-group/dream-starter-kit/blob/main/docs/AUTH.md) | `anyone`               | `isStaff` |
 | `native-navigation`                        | **Hidden — edited from Navigation → iOS and Android App.** The native app tab bar: `tabCount` (3/4) and an ordered `items` array (`item` → `nav-items`, `hidden`, `sfSymbol`, `materialIcon`). Drafts → publish (`versions.drafts`); `GET /api/nav/native` and the web app's phone/tablet tab bar read the published version.                                                                                                                                                                                                                                                                                                                                                                                                                                 | `publishedOrStaff`     | `isStaff` |
 
+**History** (PLAN §23.3): Site Settings, Authentication, Profile Fields and AI
+Settings (`image-generation-settings`) keep their last 20 saves
+(`versions: { max: 20 }`), and billing's Plans and Coupons theirs per document
+(`maxPerDoc: 20`). Admins read them on the **Versions** tab (`readVersions`)
+and can restore one; a restore saves again, so its hooks run (sign-in settings
+apply at once; a plan or coupon syncs to the payment providers). Payload's
+versions don't record the editor, so each also has a read-only **Last Changed
+By** field set on every save (`lastModifiedByField()` + `setLastModifiedBy` /
+`setGlobalLastModifiedBy` from `@acme/mod-kit/payload`). Not versioned: Users
+(Supabase is the source of truth), Modules (each module adds its own settings
+columns there) and the Site License (written by the system).
+
 ---
 
 ## AI image generation

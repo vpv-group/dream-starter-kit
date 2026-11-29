@@ -9,8 +9,12 @@ import {
   IMAGE_GENERATION_MODELS,
 } from "@acme/config";
 import { inSection } from "@acme/mod-kit";
+import {
+  lastModifiedByField,
+  setGlobalLastModifiedBy,
+} from "@acme/mod-kit/payload";
 
-import { isStaff } from "../access";
+import { isAdmin, isStaff } from "../access";
 
 /**
  * Workspace settings for core CMS image generation (System → Image Generation).
@@ -37,8 +41,12 @@ export const ImageGenerationSettings: GlobalConfig = {
       "field on image-enabled collections and the generate_media MCP tool). " +
       "Renders via the Vercel AI Gateway and stores results in the Media library.",
   },
-  access: { read: isStaff, update: isStaff },
+  access: { read: isStaff, update: isStaff, readVersions: isAdmin },
+  // History (PLAN §23.3): the last 20 saves, each with who made it.
+  versions: { max: 20 },
+  hooks: { beforeChange: [setGlobalLastModifiedBy] },
   fields: [
+    lastModifiedByField(),
     {
       name: "enabled",
       type: "checkbox",

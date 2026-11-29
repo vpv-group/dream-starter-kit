@@ -343,6 +343,13 @@ fields })` from `./payload` and set `cms.hasSettings: true`. The fields
   `updateModuleSettings(payload, settings, data, { req })`. `afterChange`
   hooks set on `settings.global.hooks` run when the module's page is saved,
   with the module's settings as `doc`. Secrets stay in the zod env schema.
+  - **History on a module collection** (kit ≥ 2.9): set
+    `versions: { maxPerDoc: 20 }` and `access.readVersions`, and add
+    `lastModifiedByField()` to its fields and `setLastModifiedBy` to its
+    `beforeChange` hooks (both from `@acme/mod-kit/payload`), so each version
+    shows who saved it. Generate the version tables with
+    `pnpm mod payload-migrate <slug> <desc>`. Billing's Plans and Coupons are
+    the reference.
   - **Array row labels:** modules can't add Payload import-map entries, so
     the kit pins one generic row label. Set
     `admin: { components: { RowLabel: ROW_LABEL_COMPONENT } }` on an array

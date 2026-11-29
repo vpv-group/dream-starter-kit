@@ -1,8 +1,12 @@
 import type { GlobalConfig } from "payload";
 
 import { inSection } from "@acme/mod-kit";
+import {
+  lastModifiedByField,
+  setGlobalLastModifiedBy,
+} from "@acme/mod-kit/payload";
 
-import { anyone, isStaff } from "../access";
+import { anyone, isAdmin, isStaff } from "../access";
 
 /**
  * Front-end authentication configuration (System → Authentication). Staff pick a
@@ -36,9 +40,12 @@ export const AuthenticationSettings: GlobalConfig = {
       "Choose the default sign-in method and which methods the auth screens " +
       "offer, plus sign-up access rules and copy. This controls the UI and " +
       "client logic only — each method must also be enabled in Supabase. " +
-      `Setup guide: ${DOCS_AUTH}`,
+      `Setup guide: ${DOCS_AUTH}. Restoring an earlier version applies to ` +
+      "sign-in at once.",
   },
-  access: { read: anyone, update: isStaff },
+  access: { read: anyone, update: isStaff, readVersions: isAdmin },
+  // History (PLAN §23.3): the last 20 saves, each with who made it.
+  versions: { max: 20 },
   hooks: {
     // Record the first explicit choice of account model, so the founder's
     // /cms-setup picker (wireframe AccountModel) is shown exactly once. A save
@@ -63,9 +70,12 @@ export const AuthenticationSettings: GlobalConfig = {
         }
         return next;
       },
+      // Who saved each version (Payload's versions don't record it).
+      setGlobalLastModifiedBy,
     ],
   },
   fields: [
+    lastModifiedByField(),
     {
       type: "tabs",
       tabs: [

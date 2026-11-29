@@ -40,6 +40,8 @@ import * as migration_20261128_214148_admin_theme_colors from './20261128_214148
 import * as migration_20261128_234322_saved_list_views from './20261128_234322_saved_list_views';
 import * as migration_20261129_032126_moderation from './20261129_032126_moderation';
 import * as migration_20261129_033753_admin_record_actions from './20261129_033753_admin_record_actions';
+import * as migration_20261129_035144_mod_billing_plan_coupon_history from './20261129_035144_mod_billing_plan_coupon_history';
+import * as migration_20261129_035240_admin_history from './20261129_035240_admin_history';
 
 export const migrations = [
   {
@@ -250,6 +252,16 @@ export const migrations = [
   {
     up: migration_20261129_033753_admin_record_actions.up,
     down: migration_20261129_033753_admin_record_actions.down,
-    name: '20261129_033753_admin_record_actions'
+    name: '20261129_033753_admin_record_actions',
+  },
+  {
+    up: migration_20261129_035144_mod_billing_plan_coupon_history.up,
+    down: migration_20261129_035144_mod_billing_plan_coupon_history.down,
+    name: '20261129_035144_mod_billing_plan_coupon_history',
+  },
+  {
+    up: migration_20261129_035240_admin_history.up,
+    down: migration_20261129_035240_admin_history.down,
+    name: '20261129_035240_admin_history'
   },
 ];

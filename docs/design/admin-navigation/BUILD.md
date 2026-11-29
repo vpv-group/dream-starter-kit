@@ -34,7 +34,7 @@ The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
 | 7   | Responsive and accessibility pass | M1–M5, T1–T2       | Done   |
 | 8   | Moderation                        | W17                | Done   |
 | 9   | Record actions                    | W18, W19, W33      | Done   |
-| 10  | Version history                   | W30                | To do  |
+| 10  | Version history                   | W30                | Done   |
 | 11  | AI Agents                         | W32                | To do  |
 | 12  | View as User and Payload settings | —                  | To do  |
 
@@ -327,13 +327,40 @@ Result: proven on real pages.
   can't be made through the API, so the retry itself is covered by unit
   tests and was checked by hand on a real failed job).
 
+### Phase 10 — Version history
+
+- Versions (the last 20) on Site Settings, Authentication, Profile Fields
+  and AI Settings, and per document on Plans and Coupons; admins read them.
+- Last Changed By on each, because Payload's versions don't record the
+  editor.
+
+Prove first: turning versions on for a global and a module collection makes
+only new tables and one new column each. It does: the core migration
+(`admin_history`) and billing's own (`mod_billing_plan_coupon_history`, made
+with `pnpm mod payload-migrate`) only create version tables and add
+`last_modified_by_id`; existing rows keep working and get their first
+version on their next save.
+
+Result: proven on real pages.
+
+- **Last Changed By is shown, not hidden:** a read-only field in the side
+  panel, so the current editor is visible as well as each version's.
+- **Modules has no history.** Every module adds its own settings columns to
+  that collection, so a versions table would have to change in step with
+  each module's own migrations; one shipped before this would break saving
+  its settings. Left for when modules can declare it.
+- **Restores run hooks:** the Authentication and Plans/Coupons descriptions
+  say what a restore does, since Payload's restore dialog has fixed text.
+- **A plan save can make two versions** (the save, then the provider sync
+  writing back its ids), so 20 versions cover about ten edits.
+- Spec: `tooling/web-e2e/src/admin-history.spec.ts`.
+
 ## Not in this run
 
-W26–W33 (search, export, redirects, version history,
+W26–W33 (search, export, redirects,
 rich-text blocks, AI Agents), View as User, the AI Assistant
 widget, the Workspaces mirror, slug renames (PLAN §16) and module extraction
-(PLAN §22). Phases 10–12 above cover version history, AI Agents and View
-as User.
+(PLAN §22). Phases 11–12 above cover AI Agents and View as User.
 
 ## Deviation register
 
@@ -372,3 +399,4 @@ Where the build knowingly differs from the wireframes.
 | Approve / Hide in the selection bar (W17)                                           | Approve Selected / Hide Selected in the list's ⋯ menu             | Payload's selection bar takes no custom buttons                    |
 | Device preview for iOS and Android (W19)                                            | One lock-screen preview                                           | Both show title and body the same way at this size                 |
 | Background Jobs Status column (W33)                                                 | Has Error and Total Tried                                         | Payload's jobs have no status field                                |
+| Restore confirmation that names the effect (PLAN §23.3)                             | The page's description says it                                    | Payload's restore dialog has fixed text                            |

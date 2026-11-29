@@ -1384,13 +1384,17 @@ export interface Audio {
   focalY?: number | null;
 }
 /**
- * Plans sync to your payment providers automatically on save (Stripe prices are immutable, so changing the amount creates a new price and archives the old one).
+ * Plans sync to your payment providers automatically on save (Stripe prices are immutable, so changing the amount creates a new price and archives the old one). Restoring an earlier version saves it again, so it syncs like any save.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "mod-billing-plans".
  */
 export interface ModBillingPlan {
   id: number;
+  /**
+   * Who saved this last. Each version keeps its own.
+   */
+  lastModifiedBy?: (number | null) | User;
   /**
    * Content accessLevel this plan unlocks.
    */
@@ -1510,13 +1514,17 @@ export interface ModBillingSubscription {
   createdAt: string;
 }
 /**
- * Discounts synced to your payment providers on save. Changing amount/duration creates a new Stripe coupon (they're immutable) and archives the old one. Deleting a coupon stops new redemptions; existing subscriptions keep their discount.
+ * Discounts synced to your payment providers on save. Changing amount/duration creates a new Stripe coupon (they're immutable) and archives the old one. Deleting a coupon stops new redemptions; existing subscriptions keep their discount. Restoring an earlier version saves it again, so it syncs like any save.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "mod-billing-coupons".
  */
 export interface ModBillingCoupon {
   id: number;
+  /**
+   * Who saved this last. Each version keeps its own.
+   */
+  lastModifiedBy?: (number | null) | User;
   /**
    * Mirrored from Stripe.
    */
@@ -5001,6 +5009,7 @@ export interface KitModulesSelect<T extends boolean = true> {
  * via the `definition` "mod-billing-plans_select".
  */
 export interface ModBillingPlansSelect<T extends boolean = true> {
+  lastModifiedBy?: T;
   entitlement?: T;
   skipSync?: T;
   syncStatus?: T;
@@ -5047,6 +5056,7 @@ export interface ModBillingPlansSelect<T extends boolean = true> {
  * via the `definition` "mod-billing-coupons_select".
  */
 export interface ModBillingCouponsSelect<T extends boolean = true> {
+  lastModifiedBy?: T;
   timesRedeemed?: T;
   active?: T;
   skipSync?: T;
@@ -5396,6 +5406,10 @@ export interface PayloadQueryPresetsSelect<T extends boolean = true> {
  */
 export interface SiteSetting {
   id: number;
+  /**
+   * Who saved this last. Each version keeps its own.
+   */
+  lastModifiedBy?: (number | null) | User;
   /**
    * Canonical site name for meta/SEO. The DISPLAYED app name/logo come from theme-settings branding (getBranding()).
    */
@@ -5846,6 +5860,10 @@ export interface ThemeSetting {
 export interface ImageGenerationSetting {
   id: number;
   /**
+   * Who saved this last. Each version keeps its own.
+   */
+  lastModifiedBy?: (number | null) | User;
+  /**
    * Master switch. When off, saving a doc with an imagePrompt does NOT generate images (the save still succeeds).
    */
   enabled?: boolean | null;
@@ -5902,6 +5920,10 @@ export interface ImageGenerationSetting {
  */
 export interface ProfileField {
   id: number;
+  /**
+   * Who saved this last. Each version keeps its own.
+   */
+  lastModifiedBy?: (number | null) | User;
   fields?:
     | {
         /**
@@ -5936,13 +5958,17 @@ export interface ProfileField {
   createdAt?: string | null;
 }
 /**
- * Choose the default sign-in method and which methods the auth screens offer, plus sign-up access rules and copy. This controls the UI and client logic only — each method must also be enabled in Supabase. Setup guide: https://github.com/vpv-group/dream-starter-kit/blob/main/docs/AUTH.md
+ * Choose the default sign-in method and which methods the auth screens offer, plus sign-up access rules and copy. This controls the UI and client logic only — each method must also be enabled in Supabase. Setup guide: https://github.com/vpv-group/dream-starter-kit/blob/main/docs/AUTH.md. Restoring an earlier version applies to sign-in at once.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "authentication-settings".
  */
 export interface AuthenticationSetting {
   id: number;
+  /**
+   * Who saved this last. Each version keeps its own.
+   */
+  lastModifiedBy?: (number | null) | User;
   /**
    * Switching Teams → Individuals keeps all workspace data but hides it. Switching Individuals → Teams sends existing members to “Name your workspace” on their next sign-in.
    */
@@ -6407,6 +6433,7 @@ export interface PayloadJobsStat {
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
+  lastModifiedBy?: T;
   siteName?: T;
   siteDescription?: T;
   contactEmail?: T;
@@ -6599,6 +6626,7 @@ export interface ThemeSettingsSelect<T extends boolean = true> {
  * via the `definition` "image-generation-settings_select".
  */
 export interface ImageGenerationSettingsSelect<T extends boolean = true> {
+  lastModifiedBy?: T;
   enabled?: T;
   model?: T;
   systemPrompt?: T;
@@ -6616,6 +6644,7 @@ export interface ImageGenerationSettingsSelect<T extends boolean = true> {
  * via the `definition` "profile-fields_select".
  */
 export interface ProfileFieldsSelect<T extends boolean = true> {
+  lastModifiedBy?: T;
   fields?:
     | T
     | {
@@ -6644,6 +6673,7 @@ export interface ProfileFieldsSelect<T extends boolean = true> {
  * via the `definition` "authentication-settings_select".
  */
 export interface AuthenticationSettingsSelect<T extends boolean = true> {
+  lastModifiedBy?: T;
   accountModel?: T;
   accountModelChosenAt?: T;
   workspaceLabel?: T;

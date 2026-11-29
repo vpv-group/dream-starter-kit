@@ -1,7 +1,12 @@
 import type { CollectionConfig } from "payload";
 
 import { inSection } from "@acme/mod-kit";
-import { anyone, isAdmin } from "@acme/mod-kit/payload";
+import {
+  anyone,
+  isAdmin,
+  lastModifiedByField,
+  setLastModifiedBy,
+} from "@acme/mod-kit/payload";
 
 import {
   retireCouponWithProviders,
@@ -38,19 +43,25 @@ export const Coupons: CollectionConfig = {
       "Discounts synced to your payment providers on save. Changing " +
       "amount/duration creates a new Stripe coupon (they're immutable) and " +
       "archives the old one. Deleting a coupon stops new redemptions; " +
-      "existing subscriptions keep their discount.",
+      "existing subscriptions keep their discount. Restoring an earlier " +
+      "version saves it again, so it syncs like any save.",
   },
   access: {
     read: anyone,
     create: isAdmin,
     update: isAdmin,
     delete: isAdmin,
+    readVersions: isAdmin,
   },
+  // History (PLAN §23.3): the last 20 saves, each with who made it.
+  versions: { maxPerDoc: 20 },
   hooks: {
+    beforeChange: [setLastModifiedBy],
     afterChange: [syncCouponWithProviders],
     afterDelete: [retireCouponWithProviders],
   },
   fields: [
+    lastModifiedByField(),
     {
       name: "timesRedeemed",
       type: "number",

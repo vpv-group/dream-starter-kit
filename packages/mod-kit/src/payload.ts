@@ -1,8 +1,10 @@
 import type {
   Access,
+  CollectionBeforeChangeHook,
   CollectionConfig,
   Field,
   FieldAccess,
+  GlobalBeforeChangeHook,
   GlobalConfig,
   Payload,
 } from "payload";
@@ -54,6 +56,50 @@ export function modAdminComponent(
 ): { path: string; clientProps: { module: string; name: string } } {
   return { path: MOD_COMPONENT_PATH, clientProps: { module, name } };
 }
+
+/**
+ * History (PLAN §23.3, kit ≥ 2.9): Payload's versions don't record who saved
+ * a version, so a versioned collection or global adds this read-only
+ * **Last Changed By** field and the `setLastModifiedBy` hook, which fills it
+ * from the signed-in user on every save (empty for system writes). Each
+ * version then shows who made it.
+ */
+export function lastModifiedByField(): Field {
+  return {
+    name: "lastModifiedBy",
+    label: "Last Changed By",
+    type: "relationship",
+    relationTo: "users",
+    admin: {
+      position: "sidebar",
+      readOnly: true,
+      description: "Who saved this last. Each version keeps its own.",
+    },
+  };
+}
+
+const lastModifiedBy = (user: unknown): string | number | null => {
+  const id = (user as { id?: unknown } | null | undefined)?.id;
+  return typeof id === "string" || typeof id === "number" ? id : null;
+};
+
+/** Sets `lastModifiedBy` on a collection save (pair with the field above). */
+export const setLastModifiedBy: CollectionBeforeChangeHook = ({
+  data,
+  req,
+}) => ({
+  ...(data as Record<string, unknown>),
+  lastModifiedBy: lastModifiedBy(req.user),
+});
+
+/** The same for a global. */
+export const setGlobalLastModifiedBy: GlobalBeforeChangeHook = ({
+  data,
+  req,
+}) => ({
+  ...(data as Record<string, unknown>),
+  lastModifiedBy: lastModifiedBy(req.user),
+});
 
 const STAFF_ROLES = ["admin", "editor"];
 
