@@ -221,6 +221,30 @@ export const SiteSettings: GlobalConfig = {
           ],
         },
         {
+          label: "Community",
+          fields: [
+            {
+              name: "community",
+              type: "group",
+              label: false,
+              fields: [
+                {
+                  name: "commentsNeedApproval",
+                  label: "Comments Need Approval",
+                  type: "checkbox",
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      "On: a member's new comment starts as Pending and " +
+                      "appears once someone on staff approves it (Community " +
+                      "→ Comments). Off: comments appear right away.",
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        {
           label: "Social",
           fields: [
             {

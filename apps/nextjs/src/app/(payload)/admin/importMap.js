@@ -31,6 +31,11 @@ import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c08
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { ParentBreadcrumb as ParentBreadcrumb_1e0918aca593c74caafcd2e5b23b0678 } from '~/payload/components/family/ParentBreadcrumb'
 import { FamilyListDescription as FamilyListDescription_8bcec561a2d359b31c7b77940b182d0a } from '~/payload/components/family/FamilyTabs'
+import { CommentBulkActions as CommentBulkActions_6babdabe9ce3238b677238c95b9699e7 } from '~/payload/components/moderation/CommentActions'
+import { CommentActionButtons as CommentActionButtons_6babdabe9ce3238b677238c95b9699e7 } from '~/payload/components/moderation/CommentActions'
+import { ReportTarget as ReportTarget_ef5191402cf780b821abda82093c3775 } from '~/payload/components/moderation/ReportTarget'
+import { ReportActionButtons as ReportActionButtons_89d8bcff8e21fd293ed63afc170a7e6a } from '~/payload/components/moderation/ReportActions'
+import { ReportMenuItems as ReportMenuItems_89d8bcff8e21fd293ed63afc170a7e6a } from '~/payload/components/moderation/ReportActions'
 import { InviteEmailField as InviteEmailField_9acdb407d98ad0468923b0d19192efbb } from '~/payload/components/users/InviteEmailField'
 import { UserTagsManager as UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce } from '~/payload/components/UserTagsManager'
 import { ChangePasswordButton as ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
@@ -128,6 +133,11 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "~/payload/components/family/ParentBreadcrumb#ParentBreadcrumb": ParentBreadcrumb_1e0918aca593c74caafcd2e5b23b0678,
   "~/payload/components/family/FamilyTabs#FamilyListDescription": FamilyListDescription_8bcec561a2d359b31c7b77940b182d0a,
+  "~/payload/components/moderation/CommentActions#CommentBulkActions": CommentBulkActions_6babdabe9ce3238b677238c95b9699e7,
+  "~/payload/components/moderation/CommentActions#CommentActionButtons": CommentActionButtons_6babdabe9ce3238b677238c95b9699e7,
+  "~/payload/components/moderation/ReportTarget#ReportTarget": ReportTarget_ef5191402cf780b821abda82093c3775,
+  "~/payload/components/moderation/ReportActions#ReportActionButtons": ReportActionButtons_89d8bcff8e21fd293ed63afc170a7e6a,
+  "~/payload/components/moderation/ReportActions#ReportMenuItems": ReportMenuItems_89d8bcff8e21fd293ed63afc170a7e6a,
   "~/payload/components/users/InviteEmailField#InviteEmailField": InviteEmailField_9acdb407d98ad0468923b0d19192efbb,
   "~/payload/components/UserTagsManager#UserTagsManager": UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce,
   "~/payload/components/users/ChangePassword#ChangePasswordButton": ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5,

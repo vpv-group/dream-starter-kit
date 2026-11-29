@@ -10,7 +10,8 @@ import { countAs, withTimeout } from "./provider-utils";
 
 /**
  * Count pills for the /admin sidebar: work someone has to do (open reports,
- * failed pushes, failed jobs, plus what modules report), never totals.
+ * comments waiting for approval, failed pushes, failed jobs, plus what
+ * modules report), never totals.
  *
  * Every provider counts AS THE SIGNED-IN STAFF MEMBER (`overrideAccess:
  * false`), so nobody sees a number for records they can't open. A provider
@@ -33,6 +34,11 @@ const coreBadges: NavBadgeProvider = async ({ req }) => {
       collection: "reports",
       where: { status: { equals: "open" } },
       tone: "error",
+    },
+    {
+      collection: "comments",
+      where: { status: { equals: "pending" } },
+      tone: "warning",
     },
     {
       collection: "notifications",

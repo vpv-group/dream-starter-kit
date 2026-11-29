@@ -115,6 +115,16 @@ export const SEEDED_VIEWS: SeededView[] = [
     where: { status: { equals: "open" } },
   },
   {
+    collection: "comments",
+    title: "Pending",
+    where: { status: { equals: "pending" } },
+  },
+  {
+    collection: "comments",
+    title: "Hidden",
+    where: { status: { equals: "spam" } },
+  },
+  {
     collection: "notifications",
     title: "Scheduled",
     where: { status: { equals: "scheduled" } },

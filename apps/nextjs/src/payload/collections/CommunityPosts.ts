@@ -7,6 +7,7 @@ import { accessLevelField } from "../fields/access-level";
 import { commentsEnabledField } from "../fields/comments-enabled";
 import { destinationField } from "../fields/destination";
 import { assignOwner } from "../hooks/assign-owner";
+import { refuseBlockedMembers } from "../hooks/moderation";
 
 /**
  * Member-authored posts on the community wall (distinct from editorial
@@ -35,7 +36,10 @@ export const CommunityPosts: CollectionConfig = {
     update: ownsOrStaff("author"),
     delete: ownsOrStaff("author"),
   },
-  hooks: { beforeChange: [assignOwner("author")] },
+  hooks: {
+    beforeChange: [assignOwner("author")],
+    beforeValidate: [refuseBlockedMembers],
+  },
   fields: [
     {
       name: "author",

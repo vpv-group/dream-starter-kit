@@ -10,7 +10,8 @@ The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
 - Payload components and Payload CSS only in `/admin`. Colors and fonts come
   from the published `theme-settings` global through Payload's CSS variables.
 - No stored-data changes in this run: URL slugs stay as they are, and no
-  content collection moves into a module.
+  content collection moves into a module. From phase 8, additive Payload
+  migrations (a new column, table or option) are allowed.
 - Each phase starts by proving its riskiest unknown on a real page ("Prove
   first" below), and ends green on `pnpm typecheck && pnpm lint && pnpm test`,
   with screenshots at 1440, 810 and 390 px in light and dark.
@@ -31,6 +32,11 @@ The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
 | 5   | Settings hub and module pages     | W20–W24            | Done   |
 | 6   | Saved views and Group By          | W11, W27           | Done   |
 | 7   | Responsive and accessibility pass | M1–M5, T1–T2       | Done   |
+| 8   | Moderation                        | W17                | Done   |
+| 9   | Record actions                    | W18, W19, W33      | To do  |
+| 10  | Version history                   | W30                | To do  |
+| 11  | AI Agents                         | W32                | To do  |
+| 12  | View as User and Payload settings | —                  | To do  |
 
 ### Phase 1 — One theme for `/admin`
 
@@ -253,12 +259,45 @@ existing specs now look for Home's heading instead of a sidebar link in a
 closed group, and the updates spec waits longer for the ops route's first
 compile.
 
+### Phase 8 — Moderation
+
+- Reports: **Resolve** / **Dismiss**; ⋯ **Remove Content** and **Suspend
+  User**, each behind a confirmation naming the content; status read-only.
+- Comments: **Approve** / **Hide** on the page and for selected rows; saved
+  views Pending and Hidden; a pill and an alert for pending comments; Site
+  Settings › Community › **Comments Need Approval**.
+
+Prove first: an action that saves the open document on the server shows on
+the form without a stale-data warning. Payload's form replaces its state when
+the server sends a new one, so `router.refresh()` after the action is enough
+(Payload's own stale-data reload does the same).
+
+Result: proven on real pages. Every action goes through one staff route,
+`/api/cms/moderation` (admins and editors), and runs as that person with
+`overrideAccess: false` (`lib/admin/moderation.ts`), so Payload's access rules
+decide exactly as in the form. One additive migration: a `suspended`
+resolution option and the Comments Need Approval column.
+
+- **Labels, not data:** comments keep the stored `spam` value; /admin calls
+  it Hidden.
+- **Members read their own comments in any status** (`approvedOwnOrStaff`),
+  so a Pending comment can show to its author as awaiting approval. The app
+  has no member comment screens yet; the rule is ready for them.
+- **Suspended and banned members can't post or comment**
+  (`refuseBlockedMembers` on comments and community posts). Staff are never
+  blocked. Signing in is unchanged: the SSO bridge only admits staff today.
+- **Report side panel:** a Reported Content card (text, author, In Trash,
+  other reports on the same content) instead of the drawn Details · Target ·
+  History tabs.
+- Spec: `tooling/web-e2e/src/admin-moderation.spec.ts`.
+
 ## Not in this run
 
-W17–W19 record actions, W26–W33 (search, export, redirects, version history,
-rich-text blocks, AI Agents, job retry), comment moderation, View as User, the
-AI Assistant widget, the Workspaces mirror, slug renames (PLAN §16) and module
-extraction (PLAN §22).
+W18–W19 record actions, W26–W33 (search, export, redirects, version history,
+rich-text blocks, AI Agents, job retry), View as User, the AI Assistant
+widget, the Workspaces mirror, slug renames (PLAN §16) and module extraction
+(PLAN §22). Phases 9–12 above cover record actions, version history, AI
+Agents, job retry and View as User.
 
 ## Deviation register
 
@@ -293,3 +332,5 @@ Where the build knowingly differs from the wireframes.
 | "Presets" menu with the views listed inline (W11)                                   | Payload's Select Preset control, which opens a list               | Payload's own control                                              |
 | All Enrollments / All Private Feeds views (W11)                                     | Not seeded                                                        | Those lists open unfiltered already                                |
 | Checkboxes and links in the draft accent (W25)                                      | Payload's style                                                   | Only buttons and the nav marker take the brand color (PLAN §13.2)  |
+| Report tabs Details · Target · History (W17)                                        | One page with a Reported Content card in the side panel           | The target fits one card; Resolved By / At record who acted        |
+| Approve / Hide in the selection bar (W17)                                           | Approve Selected / Hide Selected in the list's ⋯ menu             | Payload's selection bar takes no custom buttons                    |

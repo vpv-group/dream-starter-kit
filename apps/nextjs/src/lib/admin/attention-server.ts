@@ -69,6 +69,17 @@ async function queueAlerts(req: PayloadRequest): Promise<AttentionItem[]> {
       description: "Reported content stays visible until someone reviews it.",
     },
     {
+      id: "comments-pending",
+      collection: "comments",
+      where: { status: { equals: "pending" } },
+      filter: "where[status][equals]=pending",
+      audience: "staff",
+      shortLabel: "Comments to Approve",
+      title: (n) =>
+        `${plural(n, "comment is", "comments are")} waiting for approval`,
+      description: "Members don't see a comment until someone approves it.",
+    },
+    {
       id: "push-failed",
       collection: "notifications",
       where: { status: { equals: "failed" } },

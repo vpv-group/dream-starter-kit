@@ -185,16 +185,16 @@ admin: { ...childOf("series"), useAsTitle: "title" }, // no link; Series stays a
 
 Where each collection and global sits:
 
-| Section   | Links (in order)                                                                                                    |
-| --------- | ------------------------------------------------------------------------------------------------------------------- |
-| Content   | Posts · Videos · Audio · Photos · Series · Events · Locations · Docs (module) · Categories · Media                  |
-| Community | Space Groups · Community Posts · Comments · Reviews · Reports                                                       |
-| People    | Users                                                                                                               |
-| Commerce  | Plans · Coupons · Subscriptions · Billing Settings (all from the billing module)                                    |
-| Marketing | Push Notifications (`notifications`) · Banners · Forms                                                              |
-| Channels  | Pages · Legal Pages (`legal`) · Navigation (`nav-items`) · App Onboarding (`onboarding`)                            |
-| Settings  | All Settings · Site Settings · Theme Settings · Authentication · Profile Fields · Connections · AI Settings         |
-| System    | Modules (`kit-modules`) · Updates · Background Jobs · Site License                                                  |
+| Section   | Links (in order)                                                                                            |
+| --------- | ----------------------------------------------------------------------------------------------------------- |
+| Content   | Posts · Videos · Audio · Photos · Series · Events · Locations · Docs (module) · Categories · Media          |
+| Community | Space Groups · Community Posts · Comments · Reviews · Reports                                               |
+| People    | Users                                                                                                       |
+| Commerce  | Plans · Coupons · Subscriptions · Billing Settings (all from the billing module)                            |
+| Marketing | Push Notifications (`notifications`) · Banners · Forms                                                      |
+| Channels  | Pages · Legal Pages (`legal`) · Navigation (`nav-items`) · App Onboarding (`onboarding`)                    |
+| Settings  | All Settings · Site Settings · Theme Settings · Authentication · Profile Fields · Connections · AI Settings |
+| System    | Modules (`kit-modules`) · Updates · Background Jobs · Site License                                          |
 
 Labels changed; **slugs and URLs did not** (the renames in
 `docs/design/admin-navigation/PLAN.md` §16 are a later release). The group
@@ -347,7 +347,8 @@ Distinct from editorial `posts`; no drafts — moderation via plain `status`
 (default true), staff-only `pinned`, read-only `reportCount` (recounted when a
 report is filed), virtual `authorName`, `publishedAt`;
 joins `comments`/`reports`. **Access:** read published-or-staff; **create any
-authenticated user**; update/delete `ownsOrStaff("author")`. Hook
+authenticated user** except a suspended or banned member
+(`refuseBlockedMembers`); update/delete `ownsOrStaff("author")`. Hook
 `assignOwner("author")`. Trash.
 
 ### `comments` — one threaded comment system
@@ -355,10 +356,20 @@ authenticated user**; update/delete `ownsOrStaff("author")`. Hook
 Polymorphic `target` → community-posts, posts, videos, audio, photos, events,
 locations; replies via `parent`. **Fields:** `author`_ (auto-assigned),
 `target`_, `parent`, `body`\*, staff-only `status`
-(`pending`/`approved`/`spam`), read-only `reportCount`, staff-only
-`isPinned`, `editedAt`; join `replies`. **Access:** read `approvedOrStaff`;
-**create any authenticated user** (gated by the target's `commentsEnabled` via
+(`pending`/`approved`/`spam` — `spam` is labelled **Hidden** in /admin),
+read-only `reportCount`, staff-only `isPinned`, `editedAt`; join `replies`.
+**Access:** read `approvedOwnOrStaff("author")` (Approved comments, plus a
+member's own in any status); **create any authenticated user** except a
+suspended or banned member (gated by the target's `commentsEnabled` via
 `requireCommentsEnabled`); update/delete `ownsOrStaff("author")`. Trash.
+
+**Moderation:** a comment's page has **Approve** / **Hide**, and the list's ⋯
+menu **Approve Selected** / **Hide Selected** (Hide asks first); both call
+`/api/cms/moderation` as the staff member (admins and editors). Seeded saved
+views **Pending** and **Hidden**; pending comments show as a sidebar pill and
+the `core:comments-pending` alert. **Site Settings → Community → Comments
+Need Approval** (off by default): on, a member's new comment starts Pending
+(`startPendingWhenRequired`); staff comments never wait.
 
 ### `reports` — moderation queue
 
@@ -366,9 +377,20 @@ One **open** report per reporter+target (`uniquePolymorphic`); filing
 increments the target's `reportCount`. **Fields:** `reporter`_ (auto-assigned),
 `target`_ (community-posts/comments), `reason`\*
 (`spam`/`harassment`/`hate`/`nudity`/`violence`/`misinformation`/`other`),
-`details`, `status` (`open`/`reviewing`/`actioned`/`dismissed`), `resolution`,
-`resolvedBy`/`resolvedAt`. **Access:** create any authenticated user;
-read/update/delete `isStaff`.
+`details`, `status` (`open`/`reviewing`/`actioned`/`dismissed`), `resolution`
+(`none`/`hidden`/`deleted`/`warned`/`suspended`/`banned`),
+`resolvedBy`/`resolvedAt`; a side-panel **Reported Content** card (the
+target's text, author, whether it is in the Trash, and how many reports it
+has). **Access:** create any authenticated user; read/update/delete
+`isStaff`.
+
+**Moderation:** status, resolution and the resolved fields are read-only on
+the form; the report's **Resolve** / **Dismiss** buttons set them, and its ⋯
+menu has **Remove Content** (moves the comment or post to the Trash) and
+**Suspend User** (sets the author's Account Status to Suspended), each
+behind a confirmation that names the content. All four go through
+`/api/cms/moderation` (`lib/admin/moderation.ts`) and run as the staff
+member, so Payload's access rules apply.
 
 ---
 
@@ -379,16 +401,16 @@ read/update/delete `isStaff`.
 SSO from Supabase (`supabaseStrategy`, local strategy disabled). The page is
 tabs plus a short side panel:
 
-| Where             | Fields                                                                                                                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Side panel**    | `avatar`, admin-only `roles[]`\*, staff-only `memberStatus` (`active`/`invited`/`suspended`/`banned`), read-only `lastActiveAt`, and a closed **Technical** group with the read-only `supabaseUserId` and `stripeCustomerID`   |
-| **Profile**       | `displayName`, `name`, `username`, `firstName`/`lastName`, `pronouns`, `coverImage`, `headline`, `bio`, `location`, `website`, `company`/`jobTitle`, `socialLinks`, `interests` (tags), `profileVisibility`, `customFields`     |
-| **Contact**       | `email`, phone, DOB, timezone, language, address                                                                                                                                                                               |
-| **Preferences**   | push/SMS/marketing opt-ins, `notificationPreferences`, `onboardingCompleted`                                                                                                                                                   |
-| **Tags**          | staff-managed `tags`, and the User Tags panel (`tagsManager`: plan and billing tags in `public.user_tags`)                                                                                                                     |
-| **Enrollments**   | join → `enrollments` (Add New opens a drawer)                                                                                                                                                                                  |
-| **Private Feeds** | join → `feed-tokens`                                                                                                                                                                                                           |
-| **Subscriptions** | join → `mod-billing-subscriptions`, read-only. Added by the **billing module** (a collection tab with `target: "core"`, docs/MODULES.md), so it goes when billing is removed                                                    |
+| Where             | Fields                                                                                                                                                                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Side panel**    | `avatar`, admin-only `roles[]`\*, staff-only `memberStatus` (`active`/`invited`/`suspended`/`banned`), read-only `lastActiveAt`, and a closed **Technical** group with the read-only `supabaseUserId` and `stripeCustomerID` |
+| **Profile**       | `displayName`, `name`, `username`, `firstName`/`lastName`, `pronouns`, `coverImage`, `headline`, `bio`, `location`, `website`, `company`/`jobTitle`, `socialLinks`, `interests` (tags), `profileVisibility`, `customFields`  |
+| **Contact**       | `email`, phone, DOB, timezone, language, address                                                                                                                                                                             |
+| **Preferences**   | push/SMS/marketing opt-ins, `notificationPreferences`, `onboardingCompleted`                                                                                                                                                 |
+| **Tags**          | staff-managed `tags`, and the User Tags panel (`tagsManager`: plan and billing tags in `public.user_tags`)                                                                                                                   |
+| **Enrollments**   | join → `enrollments` (Add New opens a drawer)                                                                                                                                                                                |
+| **Private Feeds** | join → `feed-tokens`                                                                                                                                                                                                         |
+| **Subscriptions** | join → `mod-billing-subscriptions`, read-only. Added by the **billing module** (a collection tab with `target: "core"`, docs/MODULES.md), so it goes when billing is removed                                                 |
 
 On **Create New**, the invite's email is asked for above the tabs
 (`InviteEmailField`; it edits the same `email`). Admins get a **Change
@@ -703,7 +725,7 @@ app release; a brand-new module's screens still ship in a build.
 
 | Global                                     | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Read                   | Update    |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------- |
-| `site-settings`                            | Site chrome: General (siteName, defaultMeta), Header nav + actions, Footer columns/policies/copyright, Social handles — consumed by the Launch UI navbar/footer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `anyone`               | `isStaff` |
+| `site-settings`                            | Site chrome: General (siteName, defaultMeta), Header nav + actions, Footer columns/policies/copyright, Community (`commentsNeedApproval`), Social handles — consumed by the Launch UI navbar/footer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `anyone`               | `isStaff` |
 | `mod-billing-settings` (Modules → Billing) | Tabs: **Pricing page** (`/pricing`: heading/subheading, `billingToggleDefault`, up to 3 `featuredPlans`, Free/Enterprise tier cards, featured review, disclaimer — public read), **Tags** (billing tag groups + names, re-sync — staff), one tab per payment provider (e.g. **Stripe** checkout options — staff)                                                                                                                                                                                                                                                                                                                                                                                                                                              | `anyone` (pricing tab) | `isAdmin` |
 | `theme-settings`                           | The site theme, for the front end **and the admin** (versioned, drafts→publish): Branding (appName, brandLink, appIcon, light/dark logos), Light/Dark color tokens, Typography (sans/serif/mono, letterSpacing), Other (radius, spacing, shadow), Admin (Admin Colors, Preview in Admin, contrast check). Serialized by `lib/theme/serialize.ts` into `<ThemeStyle />`; branding read by `getBranding()`. `ThemeStyleProvider` turns the published theme into Payload's own CSS variables for `/admin` (`lib/theme/payload-theme.ts`).                                                                                                                                                                                                                        | `publishedOrStaff`     | `isStaff` |
 | `profile-fields`                           | Admin-defined custom member fields (key, label, type, options, required, visibility, editableByMember, order) — drives `users.customFields` validation + profile UI                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `anyone`               | `isStaff` |

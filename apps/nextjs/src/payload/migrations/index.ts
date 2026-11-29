@@ -38,6 +38,7 @@ import * as migration_20261127_180845_sync_snapshot_after_feedback_removal from 
 import * as migration_20261128_010900_payload_3_94_identifier_names from './20261128_010900_payload_3_94_identifier_names';
 import * as migration_20261128_214148_admin_theme_colors from './20261128_214148_admin_theme_colors';
 import * as migration_20261128_234322_saved_list_views from './20261128_234322_saved_list_views';
+import * as migration_20261129_032126_moderation from './20261129_032126_moderation';
 
 export const migrations = [
   {
@@ -238,6 +239,11 @@ export const migrations = [
   {
     up: migration_20261128_234322_saved_list_views.up,
     down: migration_20261128_234322_saved_list_views.down,
-    name: '20261128_234322_saved_list_views'
+    name: '20261128_234322_saved_list_views',
+  },
+  {
+    up: migration_20261129_032126_moderation.up,
+    down: migration_20261129_032126_moderation.down,
+    name: '20261129_032126_moderation'
   },
 ];

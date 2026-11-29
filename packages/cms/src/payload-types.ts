@@ -2477,8 +2477,12 @@ export interface Report {
     | "misinformation"
     | "other";
   details?: string | null;
+  /**
+   * Set by Resolve and Dismiss.
+   */
   status: "open" | "reviewing" | "actioned" | "dismissed";
-  resolution?: ("none" | "hidden" | "deleted" | "warned" | "banned") | null;
+  resolution?:
+    ("none" | "hidden" | "deleted" | "warned" | "suspended" | "banned") | null;
   resolvedBy?: (number | null) | User;
   resolvedAt?: string | null;
   updatedAt: string;
@@ -5462,6 +5466,12 @@ export interface SiteSetting {
    * Bottom-bar copyright. Defaults to © {year} {app name}.
    */
   copyright?: string | null;
+  community?: {
+    /**
+     * On: a member's new comment starts as Pending and appears once someone on staff approves it (Community → Comments). Off: comments appear right away.
+     */
+    commentsNeedApproval?: boolean | null;
+  };
   social?: {
     twitter?: string | null;
     github?: string | null;
@@ -6451,6 +6461,11 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         id?: T;
       };
   copyright?: T;
+  community?:
+    | T
+    | {
+        commentsNeedApproval?: T;
+      };
   social?:
     | T
     | {
