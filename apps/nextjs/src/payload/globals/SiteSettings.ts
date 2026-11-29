@@ -1,10 +1,6 @@
 import type { GlobalConfig } from "payload";
 
 import { inSection } from "@acme/mod-kit";
-import {
-  lastModifiedByField,
-  setGlobalLastModifiedBy,
-} from "@acme/mod-kit/payload";
 
 import { anyone, isAdmin, isStaff } from "../access";
 import { BUTTON_VARIANTS } from "../blocks/shared";
@@ -20,11 +16,11 @@ export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
   admin: { ...inSection("settings", 10) },
   access: { read: anyone, update: isStaff, readVersions: isAdmin },
-  // History (PLAN §23.3): the last 20 saves, each with who made it.
+  // History (PLAN §23.3): the last 20 saves. No Last Changed By here: an
+  // early data migration (20260827_194500_move_legal_docs) reads this global
+  // through the Local API, so a new column on it breaks fresh databases.
   versions: { max: 20 },
-  hooks: { beforeChange: [setGlobalLastModifiedBy] },
   fields: [
-    lastModifiedByField(),
     {
       type: "tabs",
       tabs: [
@@ -225,30 +221,6 @@ export const SiteSettings: GlobalConfig = {
                 description:
                   "Bottom-bar copyright. Defaults to © {year} {app name}.",
               },
-            },
-          ],
-        },
-        {
-          label: "Community",
-          fields: [
-            {
-              name: "community",
-              type: "group",
-              label: false,
-              fields: [
-                {
-                  name: "commentsNeedApproval",
-                  label: "Comments Need Approval",
-                  type: "checkbox",
-                  defaultValue: false,
-                  admin: {
-                    description:
-                      "On: a member's new comment starts as Pending and " +
-                      "appears once someone on staff approves it (Community " +
-                      "→ Comments). Off: comments appear right away.",
-                  },
-                },
-              ],
             },
           ],
         },

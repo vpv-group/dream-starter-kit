@@ -19,7 +19,7 @@ import {
  *
  * Moderation (PLAN §11.11): /admin labels the stored `spam` value **Hidden**;
  * staff Approve / Hide one comment from its page or many from the list's ⋯
- * menu. Site Settings → Community → Comments Need Approval makes a member's
+ * menu. Settings → Community → Comments Need Approval makes a member's
  * new comment start Pending. Members read Approved comments plus their own.
  * Suspended and banned members can't comment.
  */

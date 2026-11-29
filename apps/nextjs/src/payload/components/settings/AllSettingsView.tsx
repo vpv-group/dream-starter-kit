@@ -57,6 +57,11 @@ export async function AllSettingsView(view: AdminViewServerProps) {
           line="Image generation"
           title="AI Settings"
         />
+        <SettingsCard
+          href={href("/globals/community-settings")}
+          line="Comment approval"
+          title="Community"
+        />
       </CardGroup>
 
       <CardGroup title="Sign-In">

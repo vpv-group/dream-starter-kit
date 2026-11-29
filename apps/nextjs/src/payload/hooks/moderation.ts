@@ -40,7 +40,7 @@ export const refuseBlockedMembers: CollectionBeforeValidateHook = ({
 };
 
 /**
- * Settings → Site Settings → Community → **Comments Need Approval**: when on,
+ * Settings → Community → **Comments Need Approval**: when on,
  * a member's new comment starts Pending and appears once staff approve it.
  * Off (the default), comments are Approved as before.
  */
@@ -53,10 +53,8 @@ export const startPendingWhenRequired: CollectionBeforeChangeHook = async ({
   const roles = (req.user as { roles?: string[] | null }).roles;
   if (isModerator(roles)) return data;
   const settings = (await req.payload
-    .findGlobal({ slug: "site-settings", depth: 0, req })
-    .catch(() => null)) as {
-    community?: { commentsNeedApproval?: boolean | null } | null;
-  } | null;
-  if (settings?.community?.commentsNeedApproval !== true) return data;
+    .findGlobal({ slug: "community-settings", depth: 0, req })
+    .catch(() => null)) as { commentsNeedApproval?: boolean | null } | null;
+  if (settings?.commentsNeedApproval !== true) return data;
   return { ...data, status: "pending" };
 };

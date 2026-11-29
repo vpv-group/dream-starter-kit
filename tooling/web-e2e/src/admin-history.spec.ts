@@ -27,7 +27,9 @@ async function versionRows(page: Page, path: string) {
   return page.locator("tbody tr");
 }
 
-test("Site Settings keeps each save with who made it", async ({ page }) => {
+test("Site Settings keeps each save; Community records who made it", async ({
+  page,
+}) => {
   test.setTimeout(150_000);
   const me = await json<{ user: { id: number | string } }>(
     await page.request.get("/cms-api/users/me"),
@@ -43,15 +45,24 @@ test("Site Settings keeps each save with who made it", async ({ page }) => {
       }),
     );
   }
-
-  const settings = await json<{ lastModifiedBy?: number | string | null }>(
-    await page.request.get("/cms-api/globals/site-settings?depth=0"),
-  );
-  expect(String(settings.lastModifiedBy)).toBe(String(me.user.id));
-
   const rows = await versionRows(page, "globals/site-settings");
   await expect(rows.first()).toBeVisible({ timeout: 30_000 });
   expect(await rows.count()).toBeGreaterThanOrEqual(2);
+
+  // Saving a global with Last Changed By records the person (Community's
+  // setting is saved unchanged, so other specs are unaffected).
+  const community = await json<{ commentsNeedApproval?: boolean | null }>(
+    await page.request.get("/cms-api/globals/community-settings?depth=0"),
+  );
+  await json(
+    await page.request.post("/cms-api/globals/community-settings", {
+      data: { commentsNeedApproval: community.commentsNeedApproval ?? false },
+    }),
+  );
+  const saved = await json<{ lastModifiedBy?: number | string | null }>(
+    await page.request.get("/cms-api/globals/community-settings?depth=0"),
+  );
+  expect(String(saved.lastModifiedBy)).toBe(String(me.user.id));
 });
 
 test("a plan keeps its versions", async ({ page }) => {

@@ -24591,6 +24591,12 @@
           "primaryKey": true,
           "notNull": true
         },
+        "last_modified_by_id": {
+          "name": "last_modified_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "entitlement": {
           "name": "entitlement",
           "type": "enum_mod_billing_plans_entitlement",
@@ -24775,6 +24781,21 @@
         }
       },
       "indexes": {
+        "mod_billing_plans_last_modified_by_idx": {
+          "name": "mod_billing_plans_last_modified_by_idx",
+          "columns": [
+            {
+              "expression": "last_modified_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "mod_billing_plans_slug_idx": {
           "name": "mod_billing_plans_slug_idx",
           "columns": [
@@ -24821,7 +24842,478 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "mod_billing_plans_last_modified_by_id_users_id_fk": {
+          "name": "mod_billing_plans_last_modified_by_id_users_id_fk",
+          "tableFrom": "mod_billing_plans",
+          "tableTo": "users",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "last_modified_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._mod_billing_plans_v_version_features": {
+      "name": "_mod_billing_plans_v_version_features",
+      "schema": "cms",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "included": {
+          "name": "included",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_mod_billing_plans_v_version_features_order_idx": {
+          "name": "_mod_billing_plans_v_version_features_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_mod_billing_plans_v_version_features_parent_id_idx": {
+          "name": "_mod_billing_plans_v_version_features_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_mod_billing_plans_v_version_features_parent_id_fk": {
+          "name": "_mod_billing_plans_v_version_features_parent_id_fk",
+          "tableFrom": "_mod_billing_plans_v_version_features",
+          "tableTo": "_mod_billing_plans_v",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._mod_billing_plans_v": {
+      "name": "_mod_billing_plans_v",
+      "schema": "cms",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_last_modified_by_id": {
+          "name": "version_last_modified_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_entitlement": {
+          "name": "version_entitlement",
+          "type": "enum__mod_billing_plans_v_version_entitlement",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'premium'"
+        },
+        "version_skip_sync": {
+          "name": "version_skip_sync",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_sync_status": {
+          "name": "version_sync_status",
+          "type": "enum__mod_billing_plans_v_version_sync_status",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'unsynced'"
+        },
+        "version_sync_error": {
+          "name": "version_sync_error",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_last_synced_at": {
+          "name": "version_last_synced_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_name": {
+          "name": "version_name",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_active": {
+          "name": "version_active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "version_slug": {
+          "name": "version_slug",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_description": {
+          "name": "version_description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_pricing_type": {
+          "name": "version_pricing_type",
+          "type": "enum__mod_billing_plans_v_version_pricing_type",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'recurring'"
+        },
+        "version_interval": {
+          "name": "version_interval",
+          "type": "enum__mod_billing_plans_v_version_interval",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'month'"
+        },
+        "version_interval_count": {
+          "name": "version_interval_count",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 1
+        },
+        "version_unit_amount": {
+          "name": "version_unit_amount",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_currency": {
+          "name": "version_currency",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'usd'"
+        },
+        "version_trial_days": {
+          "name": "version_trial_days",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_intro_offer_enabled": {
+          "name": "version_intro_offer_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_intro_offer_intro_amount": {
+          "name": "version_intro_offer_intro_amount",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_intro_offer_intro_interval": {
+          "name": "version_intro_offer_intro_interval",
+          "type": "enum__mod_billing_plans_v_version_intro_offer_intro_interval",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'month'"
+        },
+        "version_intro_offer_intro_periods": {
+          "name": "version_intro_offer_intro_periods",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 1
+        },
+        "version_badge": {
+          "name": "version_badge",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_highlighted": {
+          "name": "version_highlighted",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_display_order": {
+          "name": "version_display_order",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
+        },
+        "version_stripe_product_id": {
+          "name": "version_stripe_product_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_stripe_price_id": {
+          "name": "version_stripe_price_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_stripe_intro_coupon_id": {
+          "name": "version_stripe_intro_coupon_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_updated_at": {
+          "name": "version_updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_at": {
+          "name": "version_created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "_mod_billing_plans_v_parent_idx": {
+          "name": "_mod_billing_plans_v_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_mod_billing_plans_v_version_version_last_modified_by_idx": {
+          "name": "_mod_billing_plans_v_version_version_last_modified_by_idx",
+          "columns": [
+            {
+              "expression": "version_last_modified_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_mod_billing_plans_v_version_version_slug_idx": {
+          "name": "_mod_billing_plans_v_version_version_slug_idx",
+          "columns": [
+            {
+              "expression": "version_slug",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_mod_billing_plans_v_version_version_updated_at_idx": {
+          "name": "_mod_billing_plans_v_version_version_updated_at_idx",
+          "columns": [
+            {
+              "expression": "version_updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_mod_billing_plans_v_version_version_created_at_idx": {
+          "name": "_mod_billing_plans_v_version_version_created_at_idx",
+          "columns": [
+            {
+              "expression": "version_created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_mod_billing_plans_v_created_at_idx": {
+          "name": "_mod_billing_plans_v_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_mod_billing_plans_v_updated_at_idx": {
+          "name": "_mod_billing_plans_v_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_mod_billing_plans_v_parent_id_mod_billing_plans_id_fk": {
+          "name": "_mod_billing_plans_v_parent_id_mod_billing_plans_id_fk",
+          "tableFrom": "_mod_billing_plans_v",
+          "tableTo": "mod_billing_plans",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_mod_billing_plans_v_version_last_modified_by_id_users_id_fk": {
+          "name": "_mod_billing_plans_v_version_last_modified_by_id_users_id_fk",
+          "tableFrom": "_mod_billing_plans_v",
+          "tableTo": "users",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "version_last_modified_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -24837,6 +25329,12 @@
           "type": "serial",
           "primaryKey": true,
           "notNull": true
+        },
+        "last_modified_by_id": {
+          "name": "last_modified_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         },
         "times_redeemed": {
           "name": "times_redeemed",
@@ -24988,6 +25486,21 @@
         }
       },
       "indexes": {
+        "mod_billing_coupons_last_modified_by_idx": {
+          "name": "mod_billing_coupons_last_modified_by_idx",
+          "columns": [
+            {
+              "expression": "last_modified_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "mod_billing_coupons_updated_at_idx": {
           "name": "mod_billing_coupons_updated_at_idx",
           "columns": [
@@ -25019,7 +25532,22 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "mod_billing_coupons_last_modified_by_id_users_id_fk": {
+          "name": "mod_billing_coupons_last_modified_by_id_users_id_fk",
+          "tableFrom": "mod_billing_coupons",
+          "tableTo": "users",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "last_modified_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -25141,6 +25669,450 @@
         "mod_billing_coupons_rels_mod_billing_plans_fk": {
           "name": "mod_billing_coupons_rels_mod_billing_plans_fk",
           "tableFrom": "mod_billing_coupons_rels",
+          "tableTo": "mod_billing_plans",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "mod_billing_plans_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._mod_billing_coupons_v": {
+      "name": "_mod_billing_coupons_v",
+      "schema": "cms",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_last_modified_by_id": {
+          "name": "version_last_modified_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_times_redeemed": {
+          "name": "version_times_redeemed",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
+        },
+        "version_active": {
+          "name": "version_active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "version_skip_sync": {
+          "name": "version_skip_sync",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_sync_status": {
+          "name": "version_sync_status",
+          "type": "enum__mod_billing_coupons_v_version_sync_status",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'unsynced'"
+        },
+        "version_sync_error": {
+          "name": "version_sync_error",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_last_synced_at": {
+          "name": "version_last_synced_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_name": {
+          "name": "version_name",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_discount_type": {
+          "name": "version_discount_type",
+          "type": "enum__mod_billing_coupons_v_version_discount_type",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'percent_off'"
+        },
+        "version_value": {
+          "name": "version_value",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_currency": {
+          "name": "version_currency",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'usd'"
+        },
+        "version_duration": {
+          "name": "version_duration",
+          "type": "enum__mod_billing_coupons_v_version_duration",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'once'"
+        },
+        "version_duration_count": {
+          "name": "version_duration_count",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 1
+        },
+        "version_duration_unit": {
+          "name": "version_duration_unit",
+          "type": "enum__mod_billing_coupons_v_version_duration_unit",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'month'"
+        },
+        "version_max_redemptions": {
+          "name": "version_max_redemptions",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_redeem_by": {
+          "name": "version_redeem_by",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_minimum_amount": {
+          "name": "version_minimum_amount",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_code": {
+          "name": "version_code",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_is_welcome_offer": {
+          "name": "version_is_welcome_offer",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_stripe_coupon_id": {
+          "name": "version_stripe_coupon_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_stripe_promotion_code_id": {
+          "name": "version_stripe_promotion_code_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_updated_at": {
+          "name": "version_updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_at": {
+          "name": "version_created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "_mod_billing_coupons_v_parent_idx": {
+          "name": "_mod_billing_coupons_v_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_mod_billing_coupons_v_version_version_last_modified_by_idx": {
+          "name": "_mod_billing_coupons_v_version_version_last_modified_by_idx",
+          "columns": [
+            {
+              "expression": "version_last_modified_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_mod_billing_coupons_v_version_version_updated_at_idx": {
+          "name": "_mod_billing_coupons_v_version_version_updated_at_idx",
+          "columns": [
+            {
+              "expression": "version_updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_mod_billing_coupons_v_version_version_created_at_idx": {
+          "name": "_mod_billing_coupons_v_version_version_created_at_idx",
+          "columns": [
+            {
+              "expression": "version_created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_mod_billing_coupons_v_created_at_idx": {
+          "name": "_mod_billing_coupons_v_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_mod_billing_coupons_v_updated_at_idx": {
+          "name": "_mod_billing_coupons_v_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_mod_billing_coupons_v_parent_id_mod_billing_coupons_id_fk": {
+          "name": "_mod_billing_coupons_v_parent_id_mod_billing_coupons_id_fk",
+          "tableFrom": "_mod_billing_coupons_v",
+          "tableTo": "mod_billing_coupons",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "_mod_billing_coupons_v_version_last_modified_by_id_users_id_fk": {
+          "name": "_mod_billing_coupons_v_version_last_modified_by_id_users_id_fk",
+          "tableFrom": "_mod_billing_coupons_v",
+          "tableTo": "users",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "version_last_modified_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._mod_billing_coupons_v_rels": {
+      "name": "_mod_billing_coupons_v_rels",
+      "schema": "cms",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "path": {
+          "name": "path",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mod_billing_plans_id": {
+          "name": "mod_billing_plans_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_mod_billing_coupons_v_rels_order_idx": {
+          "name": "_mod_billing_coupons_v_rels_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_mod_billing_coupons_v_rels_parent_idx": {
+          "name": "_mod_billing_coupons_v_rels_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_mod_billing_coupons_v_rels_path_idx": {
+          "name": "_mod_billing_coupons_v_rels_path_idx",
+          "columns": [
+            {
+              "expression": "path",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_mod_billing_coupons_v_rels_mod_billing_plans_id_idx": {
+          "name": "_mod_billing_coupons_v_rels_mod_billing_plans_id_idx",
+          "columns": [
+            {
+              "expression": "mod_billing_plans_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_mod_billing_coupons_v_rels_parent_fk": {
+          "name": "_mod_billing_coupons_v_rels_parent_fk",
+          "tableFrom": "_mod_billing_coupons_v_rels",
+          "tableTo": "_mod_billing_coupons_v",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "_mod_billing_coupons_v_rels_mod_billing_plans_fk": {
+          "name": "_mod_billing_coupons_v_rels_mod_billing_plans_fk",
+          "tableFrom": "_mod_billing_coupons_v_rels",
           "tableTo": "mod_billing_plans",
           "schemaTo": "cms",
           "columnsFrom": [
@@ -29795,13 +30767,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "community_comments_need_approval": {
-          "name": "community_comments_need_approval",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
         "social_twitter": {
           "name": "social_twitter",
           "type": "varchar",
@@ -29876,6 +30841,775 @@
           "schemaTo": "cms",
           "columnsFrom": [
             "default_meta_image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._site_settings_v_version_header_submenu": {
+      "name": "_site_settings_v_version_header_submenu",
+      "schema": "cms",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_site_settings_v_version_header_submenu_order_idx": {
+          "name": "_site_settings_v_version_header_submenu_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_site_settings_v_version_header_submenu_parent_id_idx": {
+          "name": "_site_settings_v_version_header_submenu_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_site_settings_v_version_header_submenu_parent_id_fk": {
+          "name": "_site_settings_v_version_header_submenu_parent_id_fk",
+          "tableFrom": "_site_settings_v_version_header_submenu",
+          "tableTo": "_site_settings_v_version_header",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._site_settings_v_version_header": {
+      "name": "_site_settings_v_version_header",
+      "schema": "cms",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_site_settings_v_version_header_order_idx": {
+          "name": "_site_settings_v_version_header_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_site_settings_v_version_header_parent_id_idx": {
+          "name": "_site_settings_v_version_header_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_site_settings_v_version_header_parent_id_fk": {
+          "name": "_site_settings_v_version_header_parent_id_fk",
+          "tableFrom": "_site_settings_v_version_header",
+          "tableTo": "_site_settings_v",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._site_settings_v_version_header_actions": {
+      "name": "_site_settings_v_version_header_actions",
+      "schema": "cms",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "variant": {
+          "name": "variant",
+          "type": "enum__site_settings_v_version_header_actions_variant",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'default'"
+        },
+        "is_button": {
+          "name": "is_button",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_site_settings_v_version_header_actions_order_idx": {
+          "name": "_site_settings_v_version_header_actions_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_site_settings_v_version_header_actions_parent_id_idx": {
+          "name": "_site_settings_v_version_header_actions_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_site_settings_v_version_header_actions_parent_id_fk": {
+          "name": "_site_settings_v_version_header_actions_parent_id_fk",
+          "tableFrom": "_site_settings_v_version_header_actions",
+          "tableTo": "_site_settings_v",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._site_settings_v_version_footer_columns_links": {
+      "name": "_site_settings_v_version_footer_columns_links",
+      "schema": "cms",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_site_settings_v_version_footer_columns_links_order_idx": {
+          "name": "_site_settings_v_version_footer_columns_links_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_site_settings_v_version_footer_columns_links_parent_id_idx": {
+          "name": "_site_settings_v_version_footer_columns_links_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_site_settings_v_version_footer_columns_links_parent_id_fk": {
+          "name": "_site_settings_v_version_footer_columns_links_parent_id_fk",
+          "tableFrom": "_site_settings_v_version_footer_columns_links",
+          "tableTo": "_site_settings_v_version_footer_columns",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._site_settings_v_version_footer_columns": {
+      "name": "_site_settings_v_version_footer_columns",
+      "schema": "cms",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_site_settings_v_version_footer_columns_order_idx": {
+          "name": "_site_settings_v_version_footer_columns_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_site_settings_v_version_footer_columns_parent_id_idx": {
+          "name": "_site_settings_v_version_footer_columns_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_site_settings_v_version_footer_columns_parent_id_fk": {
+          "name": "_site_settings_v_version_footer_columns_parent_id_fk",
+          "tableFrom": "_site_settings_v_version_footer_columns",
+          "tableTo": "_site_settings_v",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._site_settings_v_version_footer_policies": {
+      "name": "_site_settings_v_version_footer_policies",
+      "schema": "cms",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_site_settings_v_version_footer_policies_order_idx": {
+          "name": "_site_settings_v_version_footer_policies_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_site_settings_v_version_footer_policies_parent_id_idx": {
+          "name": "_site_settings_v_version_footer_policies_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_site_settings_v_version_footer_policies_parent_id_fk": {
+          "name": "_site_settings_v_version_footer_policies_parent_id_fk",
+          "tableFrom": "_site_settings_v_version_footer_policies",
+          "tableTo": "_site_settings_v",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._site_settings_v": {
+      "name": "_site_settings_v",
+      "schema": "cms",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "version_site_name": {
+          "name": "version_site_name",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_site_description": {
+          "name": "version_site_description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_contact_email": {
+          "name": "version_contact_email",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_default_meta_title": {
+          "name": "version_default_meta_title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_default_meta_description": {
+          "name": "version_default_meta_description",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_default_meta_image_id": {
+          "name": "version_default_meta_image_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_copyright": {
+          "name": "version_copyright",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_social_twitter": {
+          "name": "version_social_twitter",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_social_github": {
+          "name": "version_social_github",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_social_instagram": {
+          "name": "version_social_instagram",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_social_facebook": {
+          "name": "version_social_facebook",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_social_youtube": {
+          "name": "version_social_youtube",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_social_linkedin": {
+          "name": "version_social_linkedin",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_updated_at": {
+          "name": "version_updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_at": {
+          "name": "version_created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "_site_settings_v_version_default_meta_version_default_me_idx": {
+          "name": "_site_settings_v_version_default_meta_version_default_me_idx",
+          "columns": [
+            {
+              "expression": "version_default_meta_image_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_site_settings_v_created_at_idx": {
+          "name": "_site_settings_v_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_site_settings_v_updated_at_idx": {
+          "name": "_site_settings_v_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_site_settings_v_version_default_meta_image_id_media_id_fk": {
+          "name": "_site_settings_v_version_default_meta_image_id_media_id_fk",
+          "tableFrom": "_site_settings_v",
+          "tableTo": "media",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "version_default_meta_image_id"
           ],
           "columnsTo": [
             "id"
@@ -31467,6 +33201,12 @@
           "primaryKey": true,
           "notNull": true
         },
+        "last_modified_by_id": {
+          "name": "last_modified_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "enabled": {
           "name": "enabled",
           "type": "boolean",
@@ -31537,8 +33277,208 @@
           "notNull": false
         }
       },
-      "indexes": {},
-      "foreignKeys": {},
+      "indexes": {
+        "image_generation_settings_last_modified_by_idx": {
+          "name": "image_generation_settings_last_modified_by_idx",
+          "columns": [
+            {
+              "expression": "last_modified_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "image_generation_settings_last_modified_by_id_users_id_fk": {
+          "name": "image_generation_settings_last_modified_by_id_users_id_fk",
+          "tableFrom": "image_generation_settings",
+          "tableTo": "users",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "last_modified_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._image_generation_settings_v": {
+      "name": "_image_generation_settings_v",
+      "schema": "cms",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "version_last_modified_by_id": {
+          "name": "version_last_modified_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_enabled": {
+          "name": "version_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "version_model": {
+          "name": "version_model",
+          "type": "enum__image_generation_settings_v_version_model",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'google/imagen-4.0-generate-001'"
+        },
+        "version_system_prompt": {
+          "name": "version_system_prompt",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_audit_enabled": {
+          "name": "version_audit_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_audit_max_attempts": {
+          "name": "version_audit_max_attempts",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 3
+        },
+        "version_audit_failure_action": {
+          "name": "version_audit_failure_action",
+          "type": "enum__image_generation_settings_v_version_audit_failure_action",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'publish'"
+        },
+        "version_audit_model": {
+          "name": "version_audit_model",
+          "type": "enum__image_generation_settings_v_version_audit_model",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'anthropic/claude-sonnet-4.5'"
+        },
+        "version_audit_instructions": {
+          "name": "version_audit_instructions",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_updated_at": {
+          "name": "version_updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_at": {
+          "name": "version_created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "_image_generation_settings_v_version_version_last_modifi_idx": {
+          "name": "_image_generation_settings_v_version_version_last_modifi_idx",
+          "columns": [
+            {
+              "expression": "version_last_modified_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_image_generation_settings_v_created_at_idx": {
+          "name": "_image_generation_settings_v_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_image_generation_settings_v_updated_at_idx": {
+          "name": "_image_generation_settings_v_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_image_generation_settings_v_version_last_modified__d698c020_fk": {
+          "name": "_image_generation_settings_v_version_last_modified__d698c020_fk",
+          "tableFrom": "_image_generation_settings_v",
+          "tableTo": "users",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "version_last_modified_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -31770,6 +33710,12 @@
           "primaryKey": true,
           "notNull": true
         },
+        "last_modified_by_id": {
+          "name": "last_modified_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -31783,8 +33729,378 @@
           "notNull": false
         }
       },
-      "indexes": {},
-      "foreignKeys": {},
+      "indexes": {
+        "profile_fields_last_modified_by_idx": {
+          "name": "profile_fields_last_modified_by_idx",
+          "columns": [
+            {
+              "expression": "last_modified_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "profile_fields_last_modified_by_id_users_id_fk": {
+          "name": "profile_fields_last_modified_by_id_users_id_fk",
+          "tableFrom": "profile_fields",
+          "tableTo": "users",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "last_modified_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._profile_fields_v_version_fields_options": {
+      "name": "_profile_fields_v_version_fields_options",
+      "schema": "cms",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "value": {
+          "name": "value",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_profile_fields_v_version_fields_options_order_idx": {
+          "name": "_profile_fields_v_version_fields_options_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_profile_fields_v_version_fields_options_parent_id_idx": {
+          "name": "_profile_fields_v_version_fields_options_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_profile_fields_v_version_fields_options_parent_id_fk": {
+          "name": "_profile_fields_v_version_fields_options_parent_id_fk",
+          "tableFrom": "_profile_fields_v_version_fields_options",
+          "tableTo": "_profile_fields_v_version_fields",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._profile_fields_v_version_fields": {
+      "name": "_profile_fields_v_version_fields",
+      "schema": "cms",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "enum__profile_fields_v_version_fields_type",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'text'"
+        },
+        "required": {
+          "name": "required",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "visibility": {
+          "name": "visibility",
+          "type": "enum__profile_fields_v_version_fields_visibility",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'members'"
+        },
+        "editable_by_member": {
+          "name": "editable_by_member",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "order": {
+          "name": "order",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_profile_fields_v_version_fields_order_idx": {
+          "name": "_profile_fields_v_version_fields_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_profile_fields_v_version_fields_parent_id_idx": {
+          "name": "_profile_fields_v_version_fields_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_profile_fields_v_version_fields_parent_id_fk": {
+          "name": "_profile_fields_v_version_fields_parent_id_fk",
+          "tableFrom": "_profile_fields_v_version_fields",
+          "tableTo": "_profile_fields_v",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._profile_fields_v": {
+      "name": "_profile_fields_v",
+      "schema": "cms",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "version_last_modified_by_id": {
+          "name": "version_last_modified_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_updated_at": {
+          "name": "version_updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_at": {
+          "name": "version_created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "_profile_fields_v_version_version_last_modified_by_idx": {
+          "name": "_profile_fields_v_version_version_last_modified_by_idx",
+          "columns": [
+            {
+              "expression": "version_last_modified_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_profile_fields_v_created_at_idx": {
+          "name": "_profile_fields_v_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_profile_fields_v_updated_at_idx": {
+          "name": "_profile_fields_v_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_profile_fields_v_version_last_modified_by_id_users_id_fk": {
+          "name": "_profile_fields_v_version_last_modified_by_id_users_id_fk",
+          "tableFrom": "_profile_fields_v",
+          "tableTo": "users",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "version_last_modified_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -32155,6 +34471,12 @@
           "primaryKey": true,
           "notNull": true
         },
+        "last_modified_by_id": {
+          "name": "last_modified_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "account_model": {
           "name": "account_model",
           "type": "enum_authentication_settings_account_model",
@@ -32297,8 +34619,852 @@
           "notNull": false
         }
       },
-      "indexes": {},
-      "foreignKeys": {},
+      "indexes": {
+        "authentication_settings_last_modified_by_idx": {
+          "name": "authentication_settings_last_modified_by_idx",
+          "columns": [
+            {
+              "expression": "last_modified_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "authentication_settings_last_modified_by_id_users_id_fk": {
+          "name": "authentication_settings_last_modified_by_id_users_id_fk",
+          "tableFrom": "authentication_settings",
+          "tableTo": "users",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "last_modified_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._authentication_settings_v_version_onboarding_steps": {
+      "name": "_authentication_settings_v_version_onboarding_steps",
+      "schema": "cms",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "step": {
+          "name": "step",
+          "type": "enum__authentication_settings_v_version_onboarding_steps_step",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_authentication_settings_v_version_onboarding_steps_order_idx": {
+          "name": "_authentication_settings_v_version_onboarding_steps_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_authentication_settings_v_version_onboarding_step_a92bad1f_idx": {
+          "name": "_authentication_settings_v_version_onboarding_step_a92bad1f_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_authentication_settings_v_version_onboarding_steps_0249d9bb_fk": {
+          "name": "_authentication_settings_v_version_onboarding_steps_0249d9bb_fk",
+          "tableFrom": "_authentication_settings_v_version_onboarding_steps",
+          "tableTo": "_authentication_settings_v",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._authentication_settings_v_version_login_methods": {
+      "name": "_authentication_settings_v_version_login_methods",
+      "schema": "cms",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "method": {
+          "name": "method",
+          "type": "enum__authentication_settings_v_version_login_methods_method",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_authentication_settings_v_version_login_methods_order_idx": {
+          "name": "_authentication_settings_v_version_login_methods_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_authentication_settings_v_version_login_methods_parent_id_idx": {
+          "name": "_authentication_settings_v_version_login_methods_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_authentication_settings_v_version_login_methods_parent_id_fk": {
+          "name": "_authentication_settings_v_version_login_methods_parent_id_fk",
+          "tableFrom": "_authentication_settings_v_version_login_methods",
+          "tableTo": "_authentication_settings_v",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._authentication_settings_v_version_email_domains": {
+      "name": "_authentication_settings_v_version_email_domains",
+      "schema": "cms",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "domain": {
+          "name": "domain",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_authentication_settings_v_version_email_domains_order_idx": {
+          "name": "_authentication_settings_v_version_email_domains_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_authentication_settings_v_version_email_domains_parent_id_idx": {
+          "name": "_authentication_settings_v_version_email_domains_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_authentication_settings_v_version_email_domains_parent_id_fk": {
+          "name": "_authentication_settings_v_version_email_domains_parent_id_fk",
+          "tableFrom": "_authentication_settings_v_version_email_domains",
+          "tableTo": "_authentication_settings_v",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._authentication_settings_v_version_sso_domains": {
+      "name": "_authentication_settings_v_version_sso_domains",
+      "schema": "cms",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "domain": {
+          "name": "domain",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "_uuid": {
+          "name": "_uuid",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "_authentication_settings_v_version_sso_domains_order_idx": {
+          "name": "_authentication_settings_v_version_sso_domains_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_authentication_settings_v_version_sso_domains_parent_id_idx": {
+          "name": "_authentication_settings_v_version_sso_domains_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_authentication_settings_v_version_sso_domains_parent_id_fk": {
+          "name": "_authentication_settings_v_version_sso_domains_parent_id_fk",
+          "tableFrom": "_authentication_settings_v_version_sso_domains",
+          "tableTo": "_authentication_settings_v",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._authentication_settings_v": {
+      "name": "_authentication_settings_v",
+      "schema": "cms",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "version_last_modified_by_id": {
+          "name": "version_last_modified_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_account_model": {
+          "name": "version_account_model",
+          "type": "enum__authentication_settings_v_version_account_model",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'consumer'"
+        },
+        "version_account_model_chosen_at": {
+          "name": "version_account_model_chosen_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_workspace_label": {
+          "name": "version_workspace_label",
+          "type": "enum__authentication_settings_v_version_workspace_label",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'Workspace'"
+        },
+        "version_workspace_url_prefix": {
+          "name": "version_workspace_url_prefix",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_invite_expiry_days": {
+          "name": "version_invite_expiry_days",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 7
+        },
+        "version_allow_invite_links": {
+          "name": "version_allow_invite_links",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "version_allow_signups": {
+          "name": "version_allow_signups",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "version_email_domain_mode": {
+          "name": "version_email_domain_mode",
+          "type": "enum__authentication_settings_v_version_email_domain_mode",
+          "typeSchema": "cms",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'off'"
+        },
+        "version_terms_url": {
+          "name": "version_terms_url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'/legal/terms-of-service'"
+        },
+        "version_privacy_url": {
+          "name": "version_privacy_url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'/legal/privacy-policy'"
+        },
+        "version_require_terms_acceptance": {
+          "name": "version_require_terms_acceptance",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_post_login_redirect": {
+          "name": "version_post_login_redirect",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_post_signup_redirect": {
+          "name": "version_post_signup_redirect",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_min_password_length": {
+          "name": "version_min_password_length",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 8
+        },
+        "version_require_captcha": {
+          "name": "version_require_captcha",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_sign_in_heading": {
+          "name": "version_sign_in_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_sign_up_heading": {
+          "name": "version_sign_up_heading",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_subtitle": {
+          "name": "version_subtitle",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_sso_button_label": {
+          "name": "version_sso_button_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'Continue with SAML SSO'"
+        },
+        "version_updated_at": {
+          "name": "version_updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_at": {
+          "name": "version_created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "_authentication_settings_v_version_version_last_modified_idx": {
+          "name": "_authentication_settings_v_version_version_last_modified_idx",
+          "columns": [
+            {
+              "expression": "version_last_modified_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_authentication_settings_v_created_at_idx": {
+          "name": "_authentication_settings_v_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_authentication_settings_v_updated_at_idx": {
+          "name": "_authentication_settings_v_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_authentication_settings_v_version_last_modified_by_6dfd3230_fk": {
+          "name": "_authentication_settings_v_version_last_modified_by_6dfd3230_fk",
+          "tableFrom": "_authentication_settings_v",
+          "tableTo": "users",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "version_last_modified_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms.community_settings": {
+      "name": "community_settings",
+      "schema": "cms",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "last_modified_by_id": {
+          "name": "last_modified_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "comments_need_approval": {
+          "name": "comments_need_approval",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "community_settings_last_modified_by_idx": {
+          "name": "community_settings_last_modified_by_idx",
+          "columns": [
+            {
+              "expression": "last_modified_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "community_settings_last_modified_by_id_users_id_fk": {
+          "name": "community_settings_last_modified_by_id_users_id_fk",
+          "tableFrom": "community_settings",
+          "tableTo": "users",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "last_modified_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._community_settings_v": {
+      "name": "_community_settings_v",
+      "schema": "cms",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "version_last_modified_by_id": {
+          "name": "version_last_modified_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_comments_need_approval": {
+          "name": "version_comments_need_approval",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_updated_at": {
+          "name": "version_updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_at": {
+          "name": "version_created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "_community_settings_v_version_version_last_modified_by_idx": {
+          "name": "_community_settings_v_version_version_last_modified_by_idx",
+          "columns": [
+            {
+              "expression": "version_last_modified_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_community_settings_v_created_at_idx": {
+          "name": "_community_settings_v_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_community_settings_v_updated_at_idx": {
+          "name": "_community_settings_v_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_community_settings_v_version_last_modified_by_id_users_id_fk": {
+          "name": "_community_settings_v_version_last_modified_by_id_users_id_fk",
+          "tableFrom": "_community_settings_v",
+          "tableTo": "users",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "version_last_modified_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -36254,6 +39420,49 @@
         "year"
       ]
     },
+    "cms.enum__mod_billing_plans_v_version_entitlement": {
+      "name": "enum__mod_billing_plans_v_version_entitlement",
+      "schema": "cms",
+      "values": [
+        "members",
+        "premium"
+      ]
+    },
+    "cms.enum__mod_billing_plans_v_version_sync_status": {
+      "name": "enum__mod_billing_plans_v_version_sync_status",
+      "schema": "cms",
+      "values": [
+        "unsynced",
+        "synced",
+        "error"
+      ]
+    },
+    "cms.enum__mod_billing_plans_v_version_pricing_type": {
+      "name": "enum__mod_billing_plans_v_version_pricing_type",
+      "schema": "cms",
+      "values": [
+        "recurring",
+        "one_time"
+      ]
+    },
+    "cms.enum__mod_billing_plans_v_version_interval": {
+      "name": "enum__mod_billing_plans_v_version_interval",
+      "schema": "cms",
+      "values": [
+        "day",
+        "week",
+        "month",
+        "year"
+      ]
+    },
+    "cms.enum__mod_billing_plans_v_version_intro_offer_intro_interval": {
+      "name": "enum__mod_billing_plans_v_version_intro_offer_intro_interval",
+      "schema": "cms",
+      "values": [
+        "month",
+        "year"
+      ]
+    },
     "cms.enum_mod_billing_coupons_sync_status": {
       "name": "enum_mod_billing_coupons_sync_status",
       "schema": "cms",
@@ -36282,6 +39491,40 @@
     },
     "cms.enum_mod_billing_coupons_duration_unit": {
       "name": "enum_mod_billing_coupons_duration_unit",
+      "schema": "cms",
+      "values": [
+        "month",
+        "year"
+      ]
+    },
+    "cms.enum__mod_billing_coupons_v_version_sync_status": {
+      "name": "enum__mod_billing_coupons_v_version_sync_status",
+      "schema": "cms",
+      "values": [
+        "unsynced",
+        "synced",
+        "error"
+      ]
+    },
+    "cms.enum__mod_billing_coupons_v_version_discount_type": {
+      "name": "enum__mod_billing_coupons_v_version_discount_type",
+      "schema": "cms",
+      "values": [
+        "percent_off",
+        "amount_off"
+      ]
+    },
+    "cms.enum__mod_billing_coupons_v_version_duration": {
+      "name": "enum__mod_billing_coupons_v_version_duration",
+      "schema": "cms",
+      "values": [
+        "once",
+        "repeating",
+        "forever"
+      ]
+    },
+    "cms.enum__mod_billing_coupons_v_version_duration_unit": {
+      "name": "enum__mod_billing_coupons_v_version_duration_unit",
       "schema": "cms",
       "values": [
         "month",
@@ -36459,11 +39702,22 @@
         "notifications",
         "banners",
         "pages",
-        "legal"
+        "legal",
+        "payload-jobs"
       ]
     },
     "cms.enum_site_settings_header_actions_variant": {
       "name": "enum_site_settings_header_actions_variant",
+      "schema": "cms",
+      "values": [
+        "default",
+        "glow",
+        "outline",
+        "secondary"
+      ]
+    },
+    "cms.enum__site_settings_v_version_header_actions_variant": {
+      "name": "enum__site_settings_v_version_header_actions_variant",
       "schema": "cms",
       "values": [
         "default",
@@ -36585,6 +39839,33 @@
         "anthropic/claude-haiku-4.5"
       ]
     },
+    "cms.enum__image_generation_settings_v_version_model": {
+      "name": "enum__image_generation_settings_v_version_model",
+      "schema": "cms",
+      "values": [
+        "google/imagen-4.0-generate-001",
+        "google/imagen-4.0-fast-generate-001",
+        "openai/gpt-image-1",
+        "bfl/flux-pro-1.1"
+      ]
+    },
+    "cms.enum__image_generation_settings_v_version_audit_failure_action": {
+      "name": "enum__image_generation_settings_v_version_audit_failure_action",
+      "schema": "cms",
+      "values": [
+        "publish",
+        "skip"
+      ]
+    },
+    "cms.enum__image_generation_settings_v_version_audit_model": {
+      "name": "enum__image_generation_settings_v_version_audit_model",
+      "schema": "cms",
+      "values": [
+        "anthropic/claude-sonnet-4.5",
+        "anthropic/claude-opus-4.1",
+        "anthropic/claude-haiku-4.5"
+      ]
+    },
     "cms.enum_profile_fields_fields_type": {
       "name": "enum_profile_fields_fields_type",
       "schema": "cms",
@@ -36601,6 +39882,30 @@
     },
     "cms.enum_profile_fields_fields_visibility": {
       "name": "enum_profile_fields_fields_visibility",
+      "schema": "cms",
+      "values": [
+        "public",
+        "members",
+        "private",
+        "admin"
+      ]
+    },
+    "cms.enum__profile_fields_v_version_fields_type": {
+      "name": "enum__profile_fields_v_version_fields_type",
+      "schema": "cms",
+      "values": [
+        "text",
+        "textarea",
+        "number",
+        "select",
+        "multiselect",
+        "checkbox",
+        "date",
+        "url"
+      ]
+    },
+    "cms.enum__profile_fields_v_version_fields_visibility": {
+      "name": "enum__profile_fields_v_version_fields_visibility",
       "schema": "cms",
       "values": [
         "public",
@@ -36654,6 +39959,58 @@
     },
     "cms.enum_authentication_settings_email_domain_mode": {
       "name": "enum_authentication_settings_email_domain_mode",
+      "schema": "cms",
+      "values": [
+        "off",
+        "allowlist",
+        "blocklist"
+      ]
+    },
+    "cms.enum__authentication_settings_v_version_onboarding_steps_step": {
+      "name": "enum__authentication_settings_v_version_onboarding_steps_step",
+      "schema": "cms",
+      "values": [
+        "profile",
+        "invite",
+        "integrations",
+        "updates",
+        "plan"
+      ]
+    },
+    "cms.enum__authentication_settings_v_version_login_methods_method": {
+      "name": "enum__authentication_settings_v_version_login_methods_method",
+      "schema": "cms",
+      "values": [
+        "password",
+        "magicLink",
+        "emailOtp",
+        "google",
+        "apple",
+        "sso"
+      ]
+    },
+    "cms.enum__authentication_settings_v_version_account_model": {
+      "name": "enum__authentication_settings_v_version_account_model",
+      "schema": "cms",
+      "values": [
+        "consumer",
+        "business",
+        "hybrid"
+      ]
+    },
+    "cms.enum__authentication_settings_v_version_workspace_label": {
+      "name": "enum__authentication_settings_v_version_workspace_label",
+      "schema": "cms",
+      "values": [
+        "Workspace",
+        "Organization",
+        "Team",
+        "Studio",
+        "Practice"
+      ]
+    },
+    "cms.enum__authentication_settings_v_version_email_domain_mode": {
+      "name": "enum__authentication_settings_v_version_email_domain_mode",
       "schema": "cms",
       "values": [
         "off",
@@ -36780,6 +40137,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "88bb2232-69aa-4af0-988d-2d6c06a250aa",
+  "id": "d3c2cb11-1f13-4245-b179-cc0fa591b3bd",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

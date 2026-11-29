@@ -24591,12 +24591,6 @@
           "primaryKey": true,
           "notNull": true
         },
-        "last_modified_by_id": {
-          "name": "last_modified_by_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "entitlement": {
           "name": "entitlement",
           "type": "enum_mod_billing_plans_entitlement",
@@ -24781,21 +24775,6 @@
         }
       },
       "indexes": {
-        "mod_billing_plans_last_modified_by_idx": {
-          "name": "mod_billing_plans_last_modified_by_idx",
-          "columns": [
-            {
-              "expression": "last_modified_by_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "mod_billing_plans_slug_idx": {
           "name": "mod_billing_plans_slug_idx",
           "columns": [
@@ -24842,478 +24821,7 @@
           "with": {}
         }
       },
-      "foreignKeys": {
-        "mod_billing_plans_last_modified_by_id_users_id_fk": {
-          "name": "mod_billing_plans_last_modified_by_id_users_id_fk",
-          "tableFrom": "mod_billing_plans",
-          "tableTo": "users",
-          "schemaTo": "cms",
-          "columnsFrom": [
-            "last_modified_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "cms._mod_billing_plans_v_version_features": {
-      "name": "_mod_billing_plans_v_version_features",
-      "schema": "cms",
-      "columns": {
-        "_order": {
-          "name": "_order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "text": {
-          "name": "text",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "included": {
-          "name": "included",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": true
-        },
-        "_uuid": {
-          "name": "_uuid",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "_mod_billing_plans_v_version_features_order_idx": {
-          "name": "_mod_billing_plans_v_version_features_order_idx",
-          "columns": [
-            {
-              "expression": "_order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_mod_billing_plans_v_version_features_parent_id_idx": {
-          "name": "_mod_billing_plans_v_version_features_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "_mod_billing_plans_v_version_features_parent_id_fk": {
-          "name": "_mod_billing_plans_v_version_features_parent_id_fk",
-          "tableFrom": "_mod_billing_plans_v_version_features",
-          "tableTo": "_mod_billing_plans_v",
-          "schemaTo": "cms",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "cms._mod_billing_plans_v": {
-      "name": "_mod_billing_plans_v",
-      "schema": "cms",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_last_modified_by_id": {
-          "name": "version_last_modified_by_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_entitlement": {
-          "name": "version_entitlement",
-          "type": "enum__mod_billing_plans_v_version_entitlement",
-          "typeSchema": "cms",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'premium'"
-        },
-        "version_skip_sync": {
-          "name": "version_skip_sync",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "version_sync_status": {
-          "name": "version_sync_status",
-          "type": "enum__mod_billing_plans_v_version_sync_status",
-          "typeSchema": "cms",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'unsynced'"
-        },
-        "version_sync_error": {
-          "name": "version_sync_error",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_last_synced_at": {
-          "name": "version_last_synced_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_name": {
-          "name": "version_name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version_active": {
-          "name": "version_active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": true
-        },
-        "version_slug": {
-          "name": "version_slug",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version_description": {
-          "name": "version_description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_pricing_type": {
-          "name": "version_pricing_type",
-          "type": "enum__mod_billing_plans_v_version_pricing_type",
-          "typeSchema": "cms",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'recurring'"
-        },
-        "version_interval": {
-          "name": "version_interval",
-          "type": "enum__mod_billing_plans_v_version_interval",
-          "typeSchema": "cms",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'month'"
-        },
-        "version_interval_count": {
-          "name": "version_interval_count",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 1
-        },
-        "version_unit_amount": {
-          "name": "version_unit_amount",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version_currency": {
-          "name": "version_currency",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'usd'"
-        },
-        "version_trial_days": {
-          "name": "version_trial_days",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_intro_offer_enabled": {
-          "name": "version_intro_offer_enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "version_intro_offer_intro_amount": {
-          "name": "version_intro_offer_intro_amount",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_intro_offer_intro_interval": {
-          "name": "version_intro_offer_intro_interval",
-          "type": "enum__mod_billing_plans_v_version_intro_offer_intro_interval",
-          "typeSchema": "cms",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'month'"
-        },
-        "version_intro_offer_intro_periods": {
-          "name": "version_intro_offer_intro_periods",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 1
-        },
-        "version_badge": {
-          "name": "version_badge",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_highlighted": {
-          "name": "version_highlighted",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "version_display_order": {
-          "name": "version_display_order",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 0
-        },
-        "version_stripe_product_id": {
-          "name": "version_stripe_product_id",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_stripe_price_id": {
-          "name": "version_stripe_price_id",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_stripe_intro_coupon_id": {
-          "name": "version_stripe_intro_coupon_id",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_updated_at": {
-          "name": "version_updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_created_at": {
-          "name": "version_created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "_mod_billing_plans_v_parent_idx": {
-          "name": "_mod_billing_plans_v_parent_idx",
-          "columns": [
-            {
-              "expression": "parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_mod_billing_plans_v_version_version_last_modified_by_idx": {
-          "name": "_mod_billing_plans_v_version_version_last_modified_by_idx",
-          "columns": [
-            {
-              "expression": "version_last_modified_by_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_mod_billing_plans_v_version_version_slug_idx": {
-          "name": "_mod_billing_plans_v_version_version_slug_idx",
-          "columns": [
-            {
-              "expression": "version_slug",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_mod_billing_plans_v_version_version_updated_at_idx": {
-          "name": "_mod_billing_plans_v_version_version_updated_at_idx",
-          "columns": [
-            {
-              "expression": "version_updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_mod_billing_plans_v_version_version_created_at_idx": {
-          "name": "_mod_billing_plans_v_version_version_created_at_idx",
-          "columns": [
-            {
-              "expression": "version_created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_mod_billing_plans_v_created_at_idx": {
-          "name": "_mod_billing_plans_v_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_mod_billing_plans_v_updated_at_idx": {
-          "name": "_mod_billing_plans_v_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "_mod_billing_plans_v_parent_id_mod_billing_plans_id_fk": {
-          "name": "_mod_billing_plans_v_parent_id_mod_billing_plans_id_fk",
-          "tableFrom": "_mod_billing_plans_v",
-          "tableTo": "mod_billing_plans",
-          "schemaTo": "cms",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "_mod_billing_plans_v_version_last_modified_by_id_users_id_fk": {
-          "name": "_mod_billing_plans_v_version_last_modified_by_id_users_id_fk",
-          "tableFrom": "_mod_billing_plans_v",
-          "tableTo": "users",
-          "schemaTo": "cms",
-          "columnsFrom": [
-            "version_last_modified_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -25329,12 +24837,6 @@
           "type": "serial",
           "primaryKey": true,
           "notNull": true
-        },
-        "last_modified_by_id": {
-          "name": "last_modified_by_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         },
         "times_redeemed": {
           "name": "times_redeemed",
@@ -25486,21 +24988,6 @@
         }
       },
       "indexes": {
-        "mod_billing_coupons_last_modified_by_idx": {
-          "name": "mod_billing_coupons_last_modified_by_idx",
-          "columns": [
-            {
-              "expression": "last_modified_by_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "mod_billing_coupons_updated_at_idx": {
           "name": "mod_billing_coupons_updated_at_idx",
           "columns": [
@@ -25532,22 +25019,7 @@
           "with": {}
         }
       },
-      "foreignKeys": {
-        "mod_billing_coupons_last_modified_by_id_users_id_fk": {
-          "name": "mod_billing_coupons_last_modified_by_id_users_id_fk",
-          "tableFrom": "mod_billing_coupons",
-          "tableTo": "users",
-          "schemaTo": "cms",
-          "columnsFrom": [
-            "last_modified_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -25669,450 +25141,6 @@
         "mod_billing_coupons_rels_mod_billing_plans_fk": {
           "name": "mod_billing_coupons_rels_mod_billing_plans_fk",
           "tableFrom": "mod_billing_coupons_rels",
-          "tableTo": "mod_billing_plans",
-          "schemaTo": "cms",
-          "columnsFrom": [
-            "mod_billing_plans_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "cms._mod_billing_coupons_v": {
-      "name": "_mod_billing_coupons_v",
-      "schema": "cms",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_last_modified_by_id": {
-          "name": "version_last_modified_by_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_times_redeemed": {
-          "name": "version_times_redeemed",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 0
-        },
-        "version_active": {
-          "name": "version_active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": true
-        },
-        "version_skip_sync": {
-          "name": "version_skip_sync",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "version_sync_status": {
-          "name": "version_sync_status",
-          "type": "enum__mod_billing_coupons_v_version_sync_status",
-          "typeSchema": "cms",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'unsynced'"
-        },
-        "version_sync_error": {
-          "name": "version_sync_error",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_last_synced_at": {
-          "name": "version_last_synced_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_name": {
-          "name": "version_name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version_discount_type": {
-          "name": "version_discount_type",
-          "type": "enum__mod_billing_coupons_v_version_discount_type",
-          "typeSchema": "cms",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'percent_off'"
-        },
-        "version_value": {
-          "name": "version_value",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version_currency": {
-          "name": "version_currency",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'usd'"
-        },
-        "version_duration": {
-          "name": "version_duration",
-          "type": "enum__mod_billing_coupons_v_version_duration",
-          "typeSchema": "cms",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'once'"
-        },
-        "version_duration_count": {
-          "name": "version_duration_count",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 1
-        },
-        "version_duration_unit": {
-          "name": "version_duration_unit",
-          "type": "enum__mod_billing_coupons_v_version_duration_unit",
-          "typeSchema": "cms",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'month'"
-        },
-        "version_max_redemptions": {
-          "name": "version_max_redemptions",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_redeem_by": {
-          "name": "version_redeem_by",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_minimum_amount": {
-          "name": "version_minimum_amount",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_code": {
-          "name": "version_code",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_is_welcome_offer": {
-          "name": "version_is_welcome_offer",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "version_stripe_coupon_id": {
-          "name": "version_stripe_coupon_id",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_stripe_promotion_code_id": {
-          "name": "version_stripe_promotion_code_id",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_updated_at": {
-          "name": "version_updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_created_at": {
-          "name": "version_created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "_mod_billing_coupons_v_parent_idx": {
-          "name": "_mod_billing_coupons_v_parent_idx",
-          "columns": [
-            {
-              "expression": "parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_mod_billing_coupons_v_version_version_last_modified_by_idx": {
-          "name": "_mod_billing_coupons_v_version_version_last_modified_by_idx",
-          "columns": [
-            {
-              "expression": "version_last_modified_by_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_mod_billing_coupons_v_version_version_updated_at_idx": {
-          "name": "_mod_billing_coupons_v_version_version_updated_at_idx",
-          "columns": [
-            {
-              "expression": "version_updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_mod_billing_coupons_v_version_version_created_at_idx": {
-          "name": "_mod_billing_coupons_v_version_version_created_at_idx",
-          "columns": [
-            {
-              "expression": "version_created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_mod_billing_coupons_v_created_at_idx": {
-          "name": "_mod_billing_coupons_v_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_mod_billing_coupons_v_updated_at_idx": {
-          "name": "_mod_billing_coupons_v_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "_mod_billing_coupons_v_parent_id_mod_billing_coupons_id_fk": {
-          "name": "_mod_billing_coupons_v_parent_id_mod_billing_coupons_id_fk",
-          "tableFrom": "_mod_billing_coupons_v",
-          "tableTo": "mod_billing_coupons",
-          "schemaTo": "cms",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "_mod_billing_coupons_v_version_last_modified_by_id_users_id_fk": {
-          "name": "_mod_billing_coupons_v_version_last_modified_by_id_users_id_fk",
-          "tableFrom": "_mod_billing_coupons_v",
-          "tableTo": "users",
-          "schemaTo": "cms",
-          "columnsFrom": [
-            "version_last_modified_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "cms._mod_billing_coupons_v_rels": {
-      "name": "_mod_billing_coupons_v_rels",
-      "schema": "cms",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "order": {
-          "name": "order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "path": {
-          "name": "path",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mod_billing_plans_id": {
-          "name": "mod_billing_plans_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "_mod_billing_coupons_v_rels_order_idx": {
-          "name": "_mod_billing_coupons_v_rels_order_idx",
-          "columns": [
-            {
-              "expression": "order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_mod_billing_coupons_v_rels_parent_idx": {
-          "name": "_mod_billing_coupons_v_rels_parent_idx",
-          "columns": [
-            {
-              "expression": "parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_mod_billing_coupons_v_rels_path_idx": {
-          "name": "_mod_billing_coupons_v_rels_path_idx",
-          "columns": [
-            {
-              "expression": "path",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_mod_billing_coupons_v_rels_mod_billing_plans_id_idx": {
-          "name": "_mod_billing_coupons_v_rels_mod_billing_plans_id_idx",
-          "columns": [
-            {
-              "expression": "mod_billing_plans_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "_mod_billing_coupons_v_rels_parent_fk": {
-          "name": "_mod_billing_coupons_v_rels_parent_fk",
-          "tableFrom": "_mod_billing_coupons_v_rels",
-          "tableTo": "_mod_billing_coupons_v",
-          "schemaTo": "cms",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "_mod_billing_coupons_v_rels_mod_billing_plans_fk": {
-          "name": "_mod_billing_coupons_v_rels_mod_billing_plans_fk",
-          "tableFrom": "_mod_billing_coupons_v_rels",
           "tableTo": "mod_billing_plans",
           "schemaTo": "cms",
           "columnsFrom": [
@@ -30725,12 +29753,6 @@
           "primaryKey": true,
           "notNull": true
         },
-        "last_modified_by_id": {
-          "name": "last_modified_by_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "site_name": {
           "name": "site_name",
           "type": "varchar",
@@ -30772,13 +29794,6 @@
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
-        },
-        "community_comments_need_approval": {
-          "name": "community_comments_need_approval",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
         },
         "social_twitter": {
           "name": "social_twitter",
@@ -30830,21 +29845,6 @@
         }
       },
       "indexes": {
-        "site_settings_last_modified_by_idx": {
-          "name": "site_settings_last_modified_by_idx",
-          "columns": [
-            {
-              "expression": "last_modified_by_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "site_settings_default_meta_default_meta_image_idx": {
           "name": "site_settings_default_meta_default_meta_image_idx",
           "columns": [
@@ -30862,20 +29862,6 @@
         }
       },
       "foreignKeys": {
-        "site_settings_last_modified_by_id_users_id_fk": {
-          "name": "site_settings_last_modified_by_id_users_id_fk",
-          "tableFrom": "site_settings",
-          "tableTo": "users",
-          "schemaTo": "cms",
-          "columnsFrom": [
-            "last_modified_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
         "site_settings_default_meta_image_id_media_id_fk": {
           "name": "site_settings_default_meta_image_id_media_id_fk",
           "tableFrom": "site_settings",
@@ -31492,12 +30478,6 @@
           "primaryKey": true,
           "notNull": true
         },
-        "version_last_modified_by_id": {
-          "name": "version_last_modified_by_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "version_site_name": {
           "name": "version_site_name",
           "type": "varchar",
@@ -31539,13 +30519,6 @@
           "type": "varchar",
           "primaryKey": false,
           "notNull": false
-        },
-        "version_community_comments_need_approval": {
-          "name": "version_community_comments_need_approval",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
         },
         "version_social_twitter": {
           "name": "version_social_twitter",
@@ -31611,21 +30584,6 @@
         }
       },
       "indexes": {
-        "_site_settings_v_version_version_last_modified_by_idx": {
-          "name": "_site_settings_v_version_version_last_modified_by_idx",
-          "columns": [
-            {
-              "expression": "version_last_modified_by_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "_site_settings_v_version_default_meta_version_default_me_idx": {
           "name": "_site_settings_v_version_default_meta_version_default_me_idx",
           "columns": [
@@ -31673,20 +30631,6 @@
         }
       },
       "foreignKeys": {
-        "_site_settings_v_version_last_modified_by_id_users_id_fk": {
-          "name": "_site_settings_v_version_last_modified_by_id_users_id_fk",
-          "tableFrom": "_site_settings_v",
-          "tableTo": "users",
-          "schemaTo": "cms",
-          "columnsFrom": [
-            "version_last_modified_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
         "_site_settings_v_version_default_meta_image_id_media_id_fk": {
           "name": "_site_settings_v_version_default_meta_image_id_media_id_fk",
           "tableFrom": "_site_settings_v",
@@ -35343,6 +34287,200 @@
         "_authentication_settings_v_version_last_modified_by_6dfd3230_fk": {
           "name": "_authentication_settings_v_version_last_modified_by_6dfd3230_fk",
           "tableFrom": "_authentication_settings_v",
+          "tableTo": "users",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "version_last_modified_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms.community_settings": {
+      "name": "community_settings",
+      "schema": "cms",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "last_modified_by_id": {
+          "name": "last_modified_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "comments_need_approval": {
+          "name": "comments_need_approval",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "community_settings_last_modified_by_idx": {
+          "name": "community_settings_last_modified_by_idx",
+          "columns": [
+            {
+              "expression": "last_modified_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "community_settings_last_modified_by_id_users_id_fk": {
+          "name": "community_settings_last_modified_by_id_users_id_fk",
+          "tableFrom": "community_settings",
+          "tableTo": "users",
+          "schemaTo": "cms",
+          "columnsFrom": [
+            "last_modified_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "cms._community_settings_v": {
+      "name": "_community_settings_v",
+      "schema": "cms",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "version_last_modified_by_id": {
+          "name": "version_last_modified_by_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_comments_need_approval": {
+          "name": "version_comments_need_approval",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "version_updated_at": {
+          "name": "version_updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_created_at": {
+          "name": "version_created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "_community_settings_v_version_version_last_modified_by_idx": {
+          "name": "_community_settings_v_version_version_last_modified_by_idx",
+          "columns": [
+            {
+              "expression": "version_last_modified_by_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_community_settings_v_created_at_idx": {
+          "name": "_community_settings_v_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "_community_settings_v_updated_at_idx": {
+          "name": "_community_settings_v_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "_community_settings_v_version_last_modified_by_id_users_id_fk": {
+          "name": "_community_settings_v_version_last_modified_by_id_users_id_fk",
+          "tableFrom": "_community_settings_v",
           "tableTo": "users",
           "schemaTo": "cms",
           "columnsFrom": [
@@ -39310,49 +38448,6 @@
         "year"
       ]
     },
-    "cms.enum__mod_billing_plans_v_version_entitlement": {
-      "name": "enum__mod_billing_plans_v_version_entitlement",
-      "schema": "cms",
-      "values": [
-        "members",
-        "premium"
-      ]
-    },
-    "cms.enum__mod_billing_plans_v_version_sync_status": {
-      "name": "enum__mod_billing_plans_v_version_sync_status",
-      "schema": "cms",
-      "values": [
-        "unsynced",
-        "synced",
-        "error"
-      ]
-    },
-    "cms.enum__mod_billing_plans_v_version_pricing_type": {
-      "name": "enum__mod_billing_plans_v_version_pricing_type",
-      "schema": "cms",
-      "values": [
-        "recurring",
-        "one_time"
-      ]
-    },
-    "cms.enum__mod_billing_plans_v_version_interval": {
-      "name": "enum__mod_billing_plans_v_version_interval",
-      "schema": "cms",
-      "values": [
-        "day",
-        "week",
-        "month",
-        "year"
-      ]
-    },
-    "cms.enum__mod_billing_plans_v_version_intro_offer_intro_interval": {
-      "name": "enum__mod_billing_plans_v_version_intro_offer_intro_interval",
-      "schema": "cms",
-      "values": [
-        "month",
-        "year"
-      ]
-    },
     "cms.enum_mod_billing_coupons_sync_status": {
       "name": "enum_mod_billing_coupons_sync_status",
       "schema": "cms",
@@ -39381,40 +38476,6 @@
     },
     "cms.enum_mod_billing_coupons_duration_unit": {
       "name": "enum_mod_billing_coupons_duration_unit",
-      "schema": "cms",
-      "values": [
-        "month",
-        "year"
-      ]
-    },
-    "cms.enum__mod_billing_coupons_v_version_sync_status": {
-      "name": "enum__mod_billing_coupons_v_version_sync_status",
-      "schema": "cms",
-      "values": [
-        "unsynced",
-        "synced",
-        "error"
-      ]
-    },
-    "cms.enum__mod_billing_coupons_v_version_discount_type": {
-      "name": "enum__mod_billing_coupons_v_version_discount_type",
-      "schema": "cms",
-      "values": [
-        "percent_off",
-        "amount_off"
-      ]
-    },
-    "cms.enum__mod_billing_coupons_v_version_duration": {
-      "name": "enum__mod_billing_coupons_v_version_duration",
-      "schema": "cms",
-      "values": [
-        "once",
-        "repeating",
-        "forever"
-      ]
-    },
-    "cms.enum__mod_billing_coupons_v_version_duration_unit": {
-      "name": "enum__mod_billing_coupons_v_version_duration_unit",
       "schema": "cms",
       "values": [
         "month",
@@ -40027,6 +39088,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "cd0ccbc3-83d7-4197-8fd5-7674322a365d",
+  "id": "fc921ad3-bd4d-4eff-ae0b-2c2c4b5b73fb",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -265,7 +265,7 @@ compile.
   User**, each behind a confirmation naming the content; status read-only.
 - Comments: **Approve** / **Hide** on the page and for selected rows; saved
   views Pending and Hidden; a pill and an alert for pending comments; Site
-  Settings › Community › **Comments Need Approval**.
+  Settings › Community › **Comments Need Approval** (its own global).
 
 Prove first: an action that saves the open document on the server shows on
 the form without a stale-data warning. Payload's form replaces its state when
@@ -275,8 +275,9 @@ the server sends a new one, so `router.refresh()` after the action is enough
 Result: proven on real pages. Every action goes through one staff route,
 `/api/cms/moderation` (admins and editors), and runs as that person with
 `overrideAccess: false` (`lib/admin/moderation.ts`), so Payload's access rules
-decide exactly as in the form. One additive migration: a `suspended`
-resolution option and the Comments Need Approval column.
+decide exactly as in the form. Additive schema only: a `suspended`
+resolution option and a small Community global (see "Final check" below for
+why the setting isn't on Site Settings).
 
 - **Labels, not data:** comments keep the stored `spam` value; /admin calls
   it Hidden.
@@ -343,6 +344,8 @@ version on their next save.
 
 Result: proven on real pages.
 
+- **Site Settings has versions but no Last Changed By** (see "Final
+  check").
 - **Last Changed By is shown, not hidden:** a read-only field in the side
   panel, so the current editor is visible as well as each version's.
 - **Modules has no history.** Every module adds its own settings columns to
@@ -404,6 +407,25 @@ Result: proven on real pages.
   that can tell an impersonated session apart and refuse sensitive calls,
   a large change to `@acme/app`; (3) leave it out. (1) answers most support
   questions and keeps every rule.
+
+### Final check (phases 0–12)
+
+A fresh `pnpm db:reset` failed in an early data migration,
+`20260827_194500_move_legal_docs`: it reads Site Settings through Payload's
+Local API, which selects the current config's columns, and this branch had
+added two (Comments Need Approval, Last Changed By) that a fresh database
+doesn't have yet at that step. The same migration already rewrites
+Authentication with plain SQL for this reason. Shipped migrations aren't
+edited, so instead:
+
+- Comments Need Approval moved to its own **Community** global (Settings).
+- Site Settings keeps its history but not Last Changed By.
+- This branch's unshipped Payload migrations were regenerated as one core
+  migration (`admin_moderation_history`) and billing's own
+  (`mod_billing_plan_coupon_history`); a fresh reset now runs clean.
+- docs/CMS.md now says not to add columns to `site-settings`. Changing that
+  old migration's Site Settings step to plain SQL would lift the limit; it
+  is a shipped migration, so that is a decision for the kit's owner.
 
 ## Not in this run
 

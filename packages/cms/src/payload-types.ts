@@ -229,6 +229,7 @@ export interface Config {
     "image-generation-settings": ImageGenerationSetting;
     "profile-fields": ProfileField;
     "authentication-settings": AuthenticationSetting;
+    "community-settings": CommunitySetting;
     "dream-site": DreamSite;
     "native-navigation": NativeNavigation;
     "mod-billing-settings": ModBillingSetting;
@@ -245,6 +246,8 @@ export interface Config {
     "profile-fields": ProfileFieldsSelect<false> | ProfileFieldsSelect<true>;
     "authentication-settings":
       AuthenticationSettingsSelect<false> | AuthenticationSettingsSelect<true>;
+    "community-settings":
+      CommunitySettingsSelect<false> | CommunitySettingsSelect<true>;
     "dream-site": DreamSiteSelect<false> | DreamSiteSelect<true>;
     "native-navigation":
       NativeNavigationSelect<false> | NativeNavigationSelect<true>;
@@ -5407,10 +5410,6 @@ export interface PayloadQueryPresetsSelect<T extends boolean = true> {
 export interface SiteSetting {
   id: number;
   /**
-   * Who saved this last. Each version keeps its own.
-   */
-  lastModifiedBy?: (number | null) | User;
-  /**
    * Canonical site name for meta/SEO. The DISPLAYED app name/logo come from theme-settings branding (getBranding()).
    */
   siteName?: string | null;
@@ -5481,12 +5480,6 @@ export interface SiteSetting {
    * Bottom-bar copyright. Defaults to © {year} {app name}.
    */
   copyright?: string | null;
-  community?: {
-    /**
-     * On: a member's new comment starts as Pending and appears once someone on staff approves it (Community → Comments). Off: comments appear right away.
-     */
-    commentsNeedApproval?: boolean | null;
-  };
   social?: {
     twitter?: string | null;
     github?: string | null;
@@ -6084,6 +6077,25 @@ export interface AuthenticationSetting {
   createdAt?: string | null;
 }
 /**
+ * How member comments are moderated.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "community-settings".
+ */
+export interface CommunitySetting {
+  id: number;
+  /**
+   * Who saved this last. Each version keeps its own.
+   */
+  lastModifiedBy?: (number | null) | User;
+  /**
+   * On: a member's new comment starts as Pending and appears once someone on staff approves it (Community → Comments). Off: comments appear right away.
+   */
+  commentsNeedApproval?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * Your free Dream Starter Kit site license from meetdream.com: kit updates and free modules for life. Registered automatically after setup on a public domain (never on localhost; set DREAM_TELEMETRY=off to opt out). To use paid modules, put your meetdream.com plan on this site at meetdream.com/a/modules.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -6433,7 +6445,6 @@ export interface PayloadJobsStat {
  * via the `definition` "site-settings_select".
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
-  lastModifiedBy?: T;
   siteName?: T;
   siteDescription?: T;
   contactEmail?: T;
@@ -6489,11 +6500,6 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         id?: T;
       };
   copyright?: T;
-  community?:
-    | T
-    | {
-        commentsNeedApproval?: T;
-      };
   social?:
     | T
     | {
@@ -6720,6 +6726,17 @@ export interface AuthenticationSettingsSelect<T extends boolean = true> {
         providerId?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "community-settings_select".
+ */
+export interface CommunitySettingsSelect<T extends boolean = true> {
+  lastModifiedBy?: T;
+  commentsNeedApproval?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -13,6 +13,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE TYPE "cms"."enum__authentication_settings_v_version_account_model" AS ENUM('consumer', 'business', 'hybrid');
   CREATE TYPE "cms"."enum__authentication_settings_v_version_workspace_label" AS ENUM('Workspace', 'Organization', 'Team', 'Studio', 'Practice');
   CREATE TYPE "cms"."enum__authentication_settings_v_version_email_domain_mode" AS ENUM('off', 'allowlist', 'blocklist');
+  ALTER TYPE "cms"."enum_reports_resolution" ADD VALUE 'suspended' BEFORE 'banned';
+  ALTER TYPE "cms"."enum_payload_query_presets_related_collection" ADD VALUE 'payload-jobs';
   CREATE TABLE "cms"."_site_settings_v_version_header_submenu" (
   	"_order" integer NOT NULL,
   	"_parent_id" integer NOT NULL,
@@ -71,7 +73,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   
   CREATE TABLE "cms"."_site_settings_v" (
   	"id" serial PRIMARY KEY NOT NULL,
-  	"version_last_modified_by_id" integer,
   	"version_site_name" varchar,
   	"version_site_description" varchar,
   	"version_contact_email" varchar,
@@ -79,7 +80,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"version_default_meta_description" varchar,
   	"version_default_meta_image_id" integer,
   	"version_copyright" varchar,
-  	"version_community_comments_need_approval" boolean DEFAULT false,
   	"version_social_twitter" varchar,
   	"version_social_github" varchar,
   	"version_social_instagram" varchar,
@@ -204,7 +204,24 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL
   );
   
-  ALTER TABLE "cms"."site_settings" ADD COLUMN "last_modified_by_id" integer;
+  CREATE TABLE "cms"."community_settings" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"last_modified_by_id" integer,
+  	"comments_need_approval" boolean DEFAULT false,
+  	"updated_at" timestamp(3) with time zone,
+  	"created_at" timestamp(3) with time zone
+  );
+  
+  CREATE TABLE "cms"."_community_settings_v" (
+  	"id" serial PRIMARY KEY NOT NULL,
+  	"version_last_modified_by_id" integer,
+  	"version_comments_need_approval" boolean DEFAULT false,
+  	"version_updated_at" timestamp(3) with time zone,
+  	"version_created_at" timestamp(3) with time zone,
+  	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
+  	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL
+  );
+  
   ALTER TABLE "cms"."image_generation_settings" ADD COLUMN "last_modified_by_id" integer;
   ALTER TABLE "cms"."profile_fields" ADD COLUMN "last_modified_by_id" integer;
   ALTER TABLE "cms"."authentication_settings" ADD COLUMN "last_modified_by_id" integer;
@@ -214,7 +231,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "cms"."_site_settings_v_version_footer_columns_links" ADD CONSTRAINT "_site_settings_v_version_footer_columns_links_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "cms"."_site_settings_v_version_footer_columns"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "cms"."_site_settings_v_version_footer_columns" ADD CONSTRAINT "_site_settings_v_version_footer_columns_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "cms"."_site_settings_v"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "cms"."_site_settings_v_version_footer_policies" ADD CONSTRAINT "_site_settings_v_version_footer_policies_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "cms"."_site_settings_v"("id") ON DELETE cascade ON UPDATE no action;
-  ALTER TABLE "cms"."_site_settings_v" ADD CONSTRAINT "_site_settings_v_version_last_modified_by_id_users_id_fk" FOREIGN KEY ("version_last_modified_by_id") REFERENCES "cms"."users"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "cms"."_site_settings_v" ADD CONSTRAINT "_site_settings_v_version_default_meta_image_id_media_id_fk" FOREIGN KEY ("version_default_meta_image_id") REFERENCES "cms"."media"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "cms"."_image_generation_settings_v" ADD CONSTRAINT "_image_generation_settings_v_version_last_modified__d698c020_fk" FOREIGN KEY ("version_last_modified_by_id") REFERENCES "cms"."users"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "cms"."_profile_fields_v_version_fields_options" ADD CONSTRAINT "_profile_fields_v_version_fields_options_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "cms"."_profile_fields_v_version_fields"("id") ON DELETE cascade ON UPDATE no action;
@@ -225,6 +241,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "cms"."_authentication_settings_v_version_email_domains" ADD CONSTRAINT "_authentication_settings_v_version_email_domains_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "cms"."_authentication_settings_v"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "cms"."_authentication_settings_v_version_sso_domains" ADD CONSTRAINT "_authentication_settings_v_version_sso_domains_parent_id_fk" FOREIGN KEY ("_parent_id") REFERENCES "cms"."_authentication_settings_v"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "cms"."_authentication_settings_v" ADD CONSTRAINT "_authentication_settings_v_version_last_modified_by_6dfd3230_fk" FOREIGN KEY ("version_last_modified_by_id") REFERENCES "cms"."users"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "cms"."community_settings" ADD CONSTRAINT "community_settings_last_modified_by_id_users_id_fk" FOREIGN KEY ("last_modified_by_id") REFERENCES "cms"."users"("id") ON DELETE set null ON UPDATE no action;
+  ALTER TABLE "cms"."_community_settings_v" ADD CONSTRAINT "_community_settings_v_version_last_modified_by_id_users_id_fk" FOREIGN KEY ("version_last_modified_by_id") REFERENCES "cms"."users"("id") ON DELETE set null ON UPDATE no action;
   CREATE INDEX "_site_settings_v_version_header_submenu_order_idx" ON "cms"."_site_settings_v_version_header_submenu" USING btree ("_order");
   CREATE INDEX "_site_settings_v_version_header_submenu_parent_id_idx" ON "cms"."_site_settings_v_version_header_submenu" USING btree ("_parent_id");
   CREATE INDEX "_site_settings_v_version_header_order_idx" ON "cms"."_site_settings_v_version_header" USING btree ("_order");
@@ -237,7 +255,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "_site_settings_v_version_footer_columns_parent_id_idx" ON "cms"."_site_settings_v_version_footer_columns" USING btree ("_parent_id");
   CREATE INDEX "_site_settings_v_version_footer_policies_order_idx" ON "cms"."_site_settings_v_version_footer_policies" USING btree ("_order");
   CREATE INDEX "_site_settings_v_version_footer_policies_parent_id_idx" ON "cms"."_site_settings_v_version_footer_policies" USING btree ("_parent_id");
-  CREATE INDEX "_site_settings_v_version_version_last_modified_by_idx" ON "cms"."_site_settings_v" USING btree ("version_last_modified_by_id");
   CREATE INDEX "_site_settings_v_version_default_meta_version_default_me_idx" ON "cms"."_site_settings_v" USING btree ("version_default_meta_image_id");
   CREATE INDEX "_site_settings_v_created_at_idx" ON "cms"."_site_settings_v" USING btree ("created_at");
   CREATE INDEX "_site_settings_v_updated_at_idx" ON "cms"."_site_settings_v" USING btree ("updated_at");
@@ -262,11 +279,13 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "_authentication_settings_v_version_version_last_modified_idx" ON "cms"."_authentication_settings_v" USING btree ("version_last_modified_by_id");
   CREATE INDEX "_authentication_settings_v_created_at_idx" ON "cms"."_authentication_settings_v" USING btree ("created_at");
   CREATE INDEX "_authentication_settings_v_updated_at_idx" ON "cms"."_authentication_settings_v" USING btree ("updated_at");
-  ALTER TABLE "cms"."site_settings" ADD CONSTRAINT "site_settings_last_modified_by_id_users_id_fk" FOREIGN KEY ("last_modified_by_id") REFERENCES "cms"."users"("id") ON DELETE set null ON UPDATE no action;
+  CREATE INDEX "community_settings_last_modified_by_idx" ON "cms"."community_settings" USING btree ("last_modified_by_id");
+  CREATE INDEX "_community_settings_v_version_version_last_modified_by_idx" ON "cms"."_community_settings_v" USING btree ("version_last_modified_by_id");
+  CREATE INDEX "_community_settings_v_created_at_idx" ON "cms"."_community_settings_v" USING btree ("created_at");
+  CREATE INDEX "_community_settings_v_updated_at_idx" ON "cms"."_community_settings_v" USING btree ("updated_at");
   ALTER TABLE "cms"."image_generation_settings" ADD CONSTRAINT "image_generation_settings_last_modified_by_id_users_id_fk" FOREIGN KEY ("last_modified_by_id") REFERENCES "cms"."users"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "cms"."profile_fields" ADD CONSTRAINT "profile_fields_last_modified_by_id_users_id_fk" FOREIGN KEY ("last_modified_by_id") REFERENCES "cms"."users"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "cms"."authentication_settings" ADD CONSTRAINT "authentication_settings_last_modified_by_id_users_id_fk" FOREIGN KEY ("last_modified_by_id") REFERENCES "cms"."users"("id") ON DELETE set null ON UPDATE no action;
-  CREATE INDEX "site_settings_last_modified_by_idx" ON "cms"."site_settings" USING btree ("last_modified_by_id");
   CREATE INDEX "image_generation_settings_last_modified_by_idx" ON "cms"."image_generation_settings" USING btree ("last_modified_by_id");
   CREATE INDEX "profile_fields_last_modified_by_idx" ON "cms"."profile_fields" USING btree ("last_modified_by_id");
   CREATE INDEX "authentication_settings_last_modified_by_idx" ON "cms"."authentication_settings" USING btree ("last_modified_by_id");`)
@@ -290,6 +309,8 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "cms"."_authentication_settings_v_version_email_domains" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "cms"."_authentication_settings_v_version_sso_domains" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "cms"."_authentication_settings_v" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "cms"."community_settings" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "cms"."_community_settings_v" DISABLE ROW LEVEL SECURITY;
   DROP TABLE "cms"."_site_settings_v_version_header_submenu" CASCADE;
   DROP TABLE "cms"."_site_settings_v_version_header" CASCADE;
   DROP TABLE "cms"."_site_settings_v_version_header_actions" CASCADE;
@@ -306,19 +327,27 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TABLE "cms"."_authentication_settings_v_version_email_domains" CASCADE;
   DROP TABLE "cms"."_authentication_settings_v_version_sso_domains" CASCADE;
   DROP TABLE "cms"."_authentication_settings_v" CASCADE;
-  ALTER TABLE "cms"."site_settings" DROP CONSTRAINT "site_settings_last_modified_by_id_users_id_fk";
-  
+  DROP TABLE "cms"."community_settings" CASCADE;
+  DROP TABLE "cms"."_community_settings_v" CASCADE;
   ALTER TABLE "cms"."image_generation_settings" DROP CONSTRAINT "image_generation_settings_last_modified_by_id_users_id_fk";
   
   ALTER TABLE "cms"."profile_fields" DROP CONSTRAINT "profile_fields_last_modified_by_id_users_id_fk";
   
   ALTER TABLE "cms"."authentication_settings" DROP CONSTRAINT "authentication_settings_last_modified_by_id_users_id_fk";
   
-  DROP INDEX "cms"."site_settings_last_modified_by_idx";
+  ALTER TABLE "cms"."reports" ALTER COLUMN "resolution" SET DATA TYPE text;
+  ALTER TABLE "cms"."reports" ALTER COLUMN "resolution" SET DEFAULT 'none'::text;
+  DROP TYPE "cms"."enum_reports_resolution";
+  CREATE TYPE "cms"."enum_reports_resolution" AS ENUM('none', 'hidden', 'deleted', 'warned', 'banned');
+  ALTER TABLE "cms"."reports" ALTER COLUMN "resolution" SET DEFAULT 'none'::"cms"."enum_reports_resolution";
+  ALTER TABLE "cms"."reports" ALTER COLUMN "resolution" SET DATA TYPE "cms"."enum_reports_resolution" USING "resolution"::"cms"."enum_reports_resolution";
+  ALTER TABLE "cms"."payload_query_presets" ALTER COLUMN "related_collection" SET DATA TYPE text;
+  DROP TYPE "cms"."enum_payload_query_presets_related_collection";
+  CREATE TYPE "cms"."enum_payload_query_presets_related_collection" AS ENUM('media', 'posts', 'videos', 'audio', 'photos', 'series', 'lessons', 'locations', 'events', 'community-posts', 'comments', 'reviews', 'reports', 'users', 'enrollments', 'notifications', 'banners', 'pages', 'legal');
+  ALTER TABLE "cms"."payload_query_presets" ALTER COLUMN "related_collection" SET DATA TYPE "cms"."enum_payload_query_presets_related_collection" USING "related_collection"::"cms"."enum_payload_query_presets_related_collection";
   DROP INDEX "cms"."image_generation_settings_last_modified_by_idx";
   DROP INDEX "cms"."profile_fields_last_modified_by_idx";
   DROP INDEX "cms"."authentication_settings_last_modified_by_idx";
-  ALTER TABLE "cms"."site_settings" DROP COLUMN "last_modified_by_id";
   ALTER TABLE "cms"."image_generation_settings" DROP COLUMN "last_modified_by_id";
   ALTER TABLE "cms"."profile_fields" DROP COLUMN "last_modified_by_id";
   ALTER TABLE "cms"."authentication_settings" DROP COLUMN "last_modified_by_id";

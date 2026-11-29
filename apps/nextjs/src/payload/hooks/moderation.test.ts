@@ -14,9 +14,7 @@ function req(
   return {
     user,
     payload: {
-      findGlobal: vi.fn(() =>
-        Promise.resolve({ community: { commentsNeedApproval } }),
-      ),
+      findGlobal: vi.fn(() => Promise.resolve({ commentsNeedApproval })),
     },
   } as unknown as PayloadRequest;
 }

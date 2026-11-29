@@ -66,6 +66,7 @@ import { Users } from "./payload/collections/Users";
 import { Videos } from "./payload/collections/Videos";
 import { keepContractPendingTables } from "./payload/contract-pending";
 import { AuthenticationSettings } from "./payload/globals/AuthenticationSettings";
+import { CommunitySettings } from "./payload/globals/CommunitySettings";
 import { DreamSite } from "./payload/globals/DreamSite";
 import { ImageGenerationSettings } from "./payload/globals/ImageGenerationSettings";
 import { NativeNavigation } from "./payload/globals/NativeNavigation";
@@ -392,6 +393,7 @@ export default buildConfig({
     ImageGenerationSettings,
     ProfileFields,
     AuthenticationSettings,
+    CommunitySettings,
     DreamSite,
     NativeNavigation,
     // Installed modules' globals incl. their settings screens (§1.7)

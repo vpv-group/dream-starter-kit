@@ -1,4 +1,4 @@
-// GENERATED copy (`pnpm mod sync`) of modules/billing/src/payload/migrations/20261129_035144_mod_billing_plan_coupon_history.ts
+// GENERATED copy (`pnpm mod sync`) of modules/billing/src/payload/migrations/20261129_042126_mod_billing_plan_coupon_history.ts
 // so the local `payload migrate` CLI applies it — do not edit.
 import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
