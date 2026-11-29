@@ -64,6 +64,25 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.9.0 — the redesigned `/admin`.** The admin is organised into
+sidebar sections with family tabs, a Home of alerts, numbers and a setup
+guide, an Alerts page, All Settings and module pages, moderation, record
+actions, version history, AI Agents and View as User
+(docs/design/admin-navigation/PLAN.md, BUILD.md). Each staff role now sees only its
+part: authors get Content and edit their own posts, editors add Community,
+Marketing and Channels, and People, Commerce, Settings and System are for
+admins (the settings globals are admin-only to save). Content, settings and
+Commerce pages are laid out in tabs with record actions (Manage in Billing,
+⋯ Open in Stripe, Uninstall with row counts, Send Test Email, Update All).
+Billing 2.6.0, AI Chat 1.2.0, billing-adapter-stripe 1.3.2 and Docs 1.0.2
+come with it; billing and chat need kit 2.9.0. For module authors: alerts
+gain a `success` severity (with `since`), a Home tile can stay off the
+default Home (`admin.home.stats[].home: false`), and the generated registry
+lists each module's tables. Two **additive** Payload migrations (more lists
+with saved views; search indexes, plus one in the docs module). No workflow
+changes. Locally, `pnpm dev` no longer stalls on a "data loss" prompt once
+comments exist.
+
 **New in 2.8.0 — manage billing from MCP; coupons switch off in Stripe.**
 Billing 2.5.0 adds `billing_*` tools to `/mcp` to read, create, edit, delete
 and re-sync plans and coupons (docs/MCP.md → Billing tools). A coupon's

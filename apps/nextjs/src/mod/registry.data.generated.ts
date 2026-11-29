@@ -29,13 +29,13 @@ export interface ModNavDefault {
 
 /** Every installed module (from the vendored manifests). */
 export const modInstalled: ModInstalled[] = [
-  { slug: "billing", name: "Billing", version: "2.5.1", system: true, tables: ["mod_billing_customers", "mod_billing_customer_links", "mod_billing_org_customer_links", "mod_billing_webhook_events", "mod_billing_products", "mod_billing_prices", "mod_billing_subscriptions", "mod_billing_managed_tags"] },
-  { slug: "billing-adapter-stripe", name: "Stripe", version: "1.3.1", system: false },
-  { slug: "chat", name: "AI Chat", version: "1.1.0", system: false, tables: ["mod_chat_threads", "mod_chat_messages", "mod_chat_documents", "mod_chat_suggestions", "mod_chat_votes", "mod_chat_channel_contacts", "mod_chat_channel_threads", "mod_chat_processed_inbound", "mod_chat_outbound_counters"] },
+  { slug: "billing", name: "Billing", version: "2.6.0", system: true, tables: ["mod_billing_customers", "mod_billing_customer_links", "mod_billing_org_customer_links", "mod_billing_webhook_events", "mod_billing_products", "mod_billing_prices", "mod_billing_subscriptions", "mod_billing_managed_tags"] },
+  { slug: "billing-adapter-stripe", name: "Stripe", version: "1.3.2", system: false },
+  { slug: "chat", name: "AI Chat", version: "1.2.0", system: false, tables: ["mod_chat_threads", "mod_chat_messages", "mod_chat_documents", "mod_chat_suggestions", "mod_chat_votes", "mod_chat_channel_contacts", "mod_chat_channel_threads", "mod_chat_processed_inbound", "mod_chat_outbound_counters"] },
   { slug: "chat-adapter-sendblue", name: "Sendblue Adapter", version: "1.0.0", system: false },
   { slug: "chat-adapter-slack", name: "Slack Adapter", version: "1.0.0", system: false },
   { slug: "dashboard", name: "Dashboard", version: "1.0.0", system: true },
-  { slug: "docs", name: "Docs", version: "1.0.1", system: true },
+  { slug: "docs", name: "Docs", version: "1.0.2", system: true },
   { slug: "notifications", name: "Notifications", version: "1.4.0", system: false, tables: ["mod_notifications", "mod_notifications_push_tokens", "mod_notifications_push_tickets", "mod_notifications_categories"] },
   { slug: "reminders", name: "Reminders", version: "1.2.1", system: false, tables: ["mod_reminders"] },
 ];
