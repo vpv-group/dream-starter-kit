@@ -166,7 +166,11 @@ admin: { ...childOf("series"), useAsTitle: "title" }, // no link; Series stays a
   group shows the sum of its links' counts. Counts are read as the signed-in
   user, cached for 60 seconds, and left out when they take over 1.5 seconds.
 - **Background Jobs** (Payload's `payload-jobs` collection) is listed
-  read-only under System for admins.
+  read-only under System for admins, with saved views **Failed** and
+  **Waiting**. A failed job has **Retry** (its page, and ⋯ **Retry
+  Selected** on the list): a fresh copy with the same task, input and queue
+  is queued and the failed one removed (`/api/cms/jobs/retry`,
+  `lib/admin/jobs.ts`), so it gets Payload's full retry count again.
 - The gear at the foot of the sidebar (`nav/SettingsMenu.tsx`) links All
   Settings, Modules, Updates and Your Account. **All Settings**
   (`/admin/settings`) and **Connections** (`/admin/connections`) are custom
@@ -548,7 +552,12 @@ here.)
 (`all`/`segment`/`users`) → `segment`/`targetUsers`, `scheduledAt`, read-only
 `sentAt`/`sentCount`/`openCount`, `status`
 (`draft`/`scheduled`/`sending`/`sent`/`failed`), read-only `attempts`.
-**Access:** all `isStaff`. Trash. **Delivery:** a `scheduled` notification whose
+**Access:** all `isStaff`. Trash. **In /admin:** a side-panel **Preview**
+(the message as a phone shows it, with the app name from Theme Settings,
+updated as you type) and **Send Test to Me** (⋯ menu on phones), which sends
+what is in the form, saved or not, to the editor's own devices only:
+`/api/cms/notifications/test` reads their push tokens with their own
+Supabase session (RLS read-own). **Delivery:** a `scheduled` notification whose
 `scheduledAt` has passed is sent by the `dispatch-notifications` Payload job
 (`payload/jobs`, scheduled every minute with 3 task retries, exponential backoff;
 Supabase Cron runs the Jobs Queue). `POST /api/cms/notifications/dispatch`

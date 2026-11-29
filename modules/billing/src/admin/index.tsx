@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { Banner } from "@payloadcms/ui";
 
+import { PlanResyncMenuItem, PlanSaveButton } from "./plan-actions";
+
 /**
  * Billing's own panel on Modules → Billing (manifest
  * `admin.settingsComponent`; payment providers' panels, e.g. Stripe's
@@ -81,3 +83,12 @@ export function AdminSettings() {
 
   return null;
 }
+
+/**
+ * Billing's own pieces of its collections' admin pages (manifest
+ * `admin.components`), placed with `modAdminComponent("billing", name)`.
+ */
+export const adminComponents = {
+  PlanSaveButton,
+  PlanResyncMenuItem,
+};

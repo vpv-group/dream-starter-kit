@@ -1,7 +1,7 @@
 import type { CollectionConfig } from "payload";
 
 import { inSection } from "@acme/mod-kit";
-import { anyone, isAdmin } from "@acme/mod-kit/payload";
+import { anyone, isAdmin, modAdminComponent } from "@acme/mod-kit/payload";
 
 import { slugField } from "../fields/slug";
 import {
@@ -44,6 +44,13 @@ export const Plans: CollectionConfig = {
       "Plans sync to your payment providers automatically on save (Stripe " +
       "prices are immutable, so changing the amount creates a new price and " +
       "archives the old one).",
+    components: {
+      edit: {
+        // Asks before a price change creates a new provider price.
+        SaveButton: modAdminComponent("billing", "PlanSaveButton"),
+        editMenuItems: [modAdminComponent("billing", "PlanResyncMenuItem")],
+      },
+    },
   },
   access: {
     read: anyone,

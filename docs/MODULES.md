@@ -366,16 +366,43 @@ fields })` from `./payload` and set `cms.hasSettings: true`. The fields
   `@payloadcms/ui` (add it to the module's dependencies) and the kit's panel
   classes, which the wrapper loads so the module ships no CSS:
 
-  | Class                                                            | For                                            |
-  | ---------------------------------------------------------------- | ---------------------------------------------- |
-  | `kit-panels`                                                     | several panels, stacked                        |
-  | `card kit-panel`                                                 | one panel (`<section>`)                        |
-  | `kit-panel__header`, `kit-panel__title`, `kit-panel__description` | its heading (pills go inside the title)        |
-  | `kit-panel__body`                                                | its content                                    |
-  | `kit-panel__actions`                                             | a row of buttons                               |
-  | `kit-panel__muted`, `kit-panel__small`, `kit-panel__error`       | quieter text, smaller text, an error line      |
+  | Class                                                             | For                                       |
+  | ----------------------------------------------------------------- | ----------------------------------------- |
+  | `kit-panels`                                                      | several panels, stacked                   |
+  | `card kit-panel`                                                  | one panel (`<section>`)                   |
+  | `kit-panel__header`, `kit-panel__title`, `kit-panel__description` | its heading (pills go inside the title)   |
+  | `kit-panel__body`                                                 | its content                               |
+  | `kit-panel__actions`                                              | a row of buttons                          |
+  | `kit-panel__muted`, `kit-panel__small`, `kit-panel__error`        | quieter text, smaller text, an error line |
 
   `modules/billing-adapter-stripe/src/admin/index.tsx` is the reference.
+
+- **Components on your own collections' pages** (kit ≥ 2.9): a custom Save
+  button, ⋯ menu items, a side-panel field. Modules can't add Payload
+  import-map entries, so set `admin.components: true`, export
+  `adminComponents` (a map of named client components) from `./admin`, and
+  place them with `modAdminComponent(slug, name)` from
+  `@acme/mod-kit/payload`:
+
+  ```ts
+  admin: {
+    components: {
+      edit: {
+        SaveButton: modAdminComponent("billing", "PlanSaveButton"),
+        editMenuItems: [modAdminComponent("billing", "PlanResyncMenuItem")],
+      },
+    },
+  },
+  ```
+
+  The host renders them through one wrapper
+  (`payload/components/ModComponent.tsx`) that looks the name up in the
+  generated registry and passes Payload's props on. They may use Payload's
+  hooks (`useDocumentInfo`, `useForm`, `useConfig`, …): the web app pins
+  `@payloadcms/ui` to its own copy (`next.config.js`), so a module never
+  gets a second copy with empty contexts. Same rules as a settings
+  component: Payload's components only. `modules/billing/src/admin/plan-actions.tsx`
+  is the reference.
 
 **Access** (who may use a module): staff can set any menu item to
 **Staff only** or **Non-staff only** (`nav-items` `audience`; manifest nav
@@ -745,15 +772,15 @@ with Payload's components, so all modules look the same. Turn each on in the
 manifest and export it from the server-only `./admin-server` entry
 (`@acme/mod-kit/admin` has the types):
 
-| Manifest `admin.*`                | `./admin-server` export            | Shows as                                                                                     |
-| --------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------- |
-| `navBadges: true`                 | `navBadges: NavBadgeProvider`      | Count pills on sidebar links                                                                 |
-| `attention: true`                 | `attention: AttentionProvider`     | Alerts: Home, the Alerts button, `/admin/alerts`, and the bar above the page when `critical` |
-| `setupSteps: true`                | `setupSteps: SetupStepProvider`    | Steps in Finish Setting Up                                                                   |
-| `home.stats: [{ id, label }]`     | `homeStats: HomeStatsProvider`     | Number tiles (widget slug `<module>-<id>`)                                                   |
-| `home.card: true`                 | `homeCard: HomeCardProvider`       | The module's card (widget slug `module-<module>`)                                            |
-| `connection: true`                | `connection: ConnectionProvider`   | A connector's status on Connections and All Settings                                         |
-| `listStats: true`                 | `listStats: ListStatsProvider`     | Up to four numbers above one of the module's lists, each a link that filters the list        |
+| Manifest `admin.*`            | `./admin-server` export          | Shows as                                                                                     |
+| ----------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------- |
+| `navBadges: true`             | `navBadges: NavBadgeProvider`    | Count pills on sidebar links                                                                 |
+| `attention: true`             | `attention: AttentionProvider`   | Alerts: Home, the Alerts button, `/admin/alerts`, and the bar above the page when `critical` |
+| `setupSteps: true`            | `setupSteps: SetupStepProvider`  | Steps in Finish Setting Up                                                                   |
+| `home.stats: [{ id, label }]` | `homeStats: HomeStatsProvider`   | Number tiles (widget slug `<module>-<id>`)                                                   |
+| `home.card: true`             | `homeCard: HomeCardProvider`     | The module's card (widget slug `module-<module>`)                                            |
+| `connection: true`            | `connection: ConnectionProvider` | A connector's status on Connections and All Settings                                         |
+| `listStats: true`             | `listStats: ListStatsProvider`   | Up to four numbers above one of the module's lists, each a link that filters the list        |
 
 ```ts
 // modules/billing/src/admin-server/index.ts
@@ -810,7 +837,12 @@ export const collectionTabs = [
     collection: "users",
     label: "Subscriptions",
     fields: [
-      { name: "subscriptions", type: "join", collection: "mod-billing-subscriptions", on: "user" },
+      {
+        name: "subscriptions",
+        type: "join",
+        collection: "mod-billing-subscriptions",
+        on: "user",
+      },
     ],
   }),
 ];

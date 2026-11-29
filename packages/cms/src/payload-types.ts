@@ -3683,7 +3683,8 @@ export interface PayloadQueryPreset {
     | "notifications"
     | "banners"
     | "pages"
-    | "legal";
+    | "legal"
+    | "payload-jobs";
   /**
    * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
    */

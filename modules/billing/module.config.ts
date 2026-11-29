@@ -82,6 +82,9 @@ export default defineModule({
     // Warns on Modules → Billing when no payment provider is installed or
     // connected (before the providers' own panels).
     settingsComponent: true,
+    // The Plans page's Save button (asks before a price change) and its
+    // ⋯ Resync with Payment Providers (src/admin/plan-actions.tsx).
+    components: true,
     // Plans, Coupons and Subscriptions make up the Commerce section, and
     // "Billing Settings" is linked there too.
     section: "commerce",

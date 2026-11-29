@@ -101,7 +101,9 @@ test("Resolve sets a report's status; the side panel shows the content", async (
   await expect(panel).toContainText(`Spam ${stamp} at spam.example`, {
     timeout: 30_000,
   });
-  await expect(panel).toContainText(`By Moderated ${stamp}`);
+  // The author's display name, or their email's first part when the invite
+  // mirror hasn't kept the name: either way it carries the stamp.
+  await expect(panel).toContainText(new RegExp(`By .*${stamp}`, "i"));
 
   await page.getByRole("button", { name: "Resolve", exact: true }).click();
   await toast(page, "Report resolved.");
@@ -143,7 +145,9 @@ test("⋯ Remove Content trashes the comment; Suspend User suspends its author",
   await page.locator(".doc-controls__popup .popup-button").click();
   await page.getByRole("button", { name: "Suspend User" }).click();
   const suspend = page.locator(".confirmation-modal");
-  await expect(suspend).toContainText(`Suspend Moderated ${stamp}?`);
+  await expect(suspend.getByRole("heading")).toContainText(
+    new RegExp(`^Suspend .*${stamp}\\?$`, "i"),
+  );
   await suspend.getByRole("button", { name: "Suspend User" }).click();
   await toast(page, "The comment's author was suspended.");
 

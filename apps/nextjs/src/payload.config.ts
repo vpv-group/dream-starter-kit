@@ -240,6 +240,13 @@ export default buildConfig({
         path: "~/payload/components/LabelRowLabel#LabelRowLabel",
         type: "component",
       },
+      // A module's own admin components (manifest admin.components), placed
+      // by its collections with modAdminComponent() from
+      // @acme/mod-kit/payload and looked up in the generated registry.
+      modComponent: {
+        path: "~/payload/components/ModComponent#ModComponent",
+        type: "component",
+      },
     },
     components: {
       // Dream brand marks in the admin chrome: the icon in the breadcrumb
@@ -409,24 +416,47 @@ export default buildConfig({
     // Show Payload's jobs collection under System as "Background Jobs",
     // read-only and for admins. With `deleteJobOnComplete`, what's listed is
     // the work still waiting and the work that failed.
-    jobsCollectionOverrides: ({ defaultJobsCollection }) => ({
-      ...defaultJobsCollection,
-      labels: { singular: "Background Job", plural: "Background Jobs" },
-      admin: {
-        ...defaultJobsCollection.admin,
-        ...inSection("system", 30),
-        hidden: false,
-        description:
-          "Work that runs in the background. Finished jobs are removed, so this lists what is waiting and what failed.",
-      },
-      access: {
-        ...defaultJobsCollection.access,
-        read: isAdmin,
-        create: () => false,
-        update: () => false,
-        delete: isAdmin,
-      },
-    }),
+    // A failed job has Retry (its page, and ⋯ Retry Selected on the list):
+    // a fresh copy is queued (lib/admin/jobs.ts).
+    jobsCollectionOverrides: ({ defaultJobsCollection }) =>
+      withListViews({
+        ...defaultJobsCollection,
+        labels: { singular: "Background Job", plural: "Background Jobs" },
+        admin: {
+          ...defaultJobsCollection.admin,
+          ...inSection("system", 30),
+          hidden: false,
+          defaultColumns: [
+            "taskSlug",
+            "queue",
+            "hasError",
+            "totalTried",
+            "waitUntil",
+            "createdAt",
+          ],
+          description:
+            "Work that runs in the background. Finished jobs are removed, so this lists what is waiting and what failed.",
+          components: {
+            ...defaultJobsCollection.admin?.components,
+            edit: {
+              ...defaultJobsCollection.admin?.components?.edit,
+              beforeDocumentControls: [
+                "~/payload/components/jobs/RetryJobs#RetryJobButton",
+              ],
+            },
+            listMenuItems: [
+              "~/payload/components/jobs/RetryJobs#RetrySelectedJobs",
+            ],
+          },
+        },
+        access: {
+          ...defaultJobsCollection.access,
+          read: isAdmin,
+          create: () => false,
+          update: () => false,
+          delete: isAdmin,
+        },
+      }),
     access: {
       run: ({ req }) =>
         Boolean(req.user) ||

@@ -29,6 +29,32 @@ import { settingsGlobalSlug } from "./validate";
 export const ROW_LABEL_COMPONENT =
   "~/payload/components/LabelRowLabel#LabelRowLabel";
 
+/**
+ * The host's wrapper for a module's own admin components (manifest
+ * `admin.components`, kit ≥ 2.9). Payload's import map can't name module
+ * packages, so a module's collection points at this one path and says which
+ * of its `./admin` `adminComponents` to render:
+ *
+ * ```ts
+ * admin: {
+ *   components: {
+ *     edit: { SaveButton: modAdminComponent("billing", "PlanSaveButton") },
+ *   },
+ * }
+ * ```
+ *
+ * Payload's own props for that slot are passed on to the component.
+ */
+export const MOD_COMPONENT_PATH =
+  "~/payload/components/ModComponent#ModComponent";
+
+export function modAdminComponent(
+  module: string,
+  name: string,
+): { path: string; clientProps: { module: string; name: string } } {
+  return { path: MOD_COMPONENT_PATH, clientProps: { module, name } };
+}
+
 const STAFF_ROLES = ["admin", "editor"];
 
 const roles = (req: { user?: unknown }): string[] =>

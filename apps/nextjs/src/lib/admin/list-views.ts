@@ -35,6 +35,7 @@ export const SAVED_VIEW_COLLECTIONS = [
   "banners",
   "pages",
   "legal",
+  "payload-jobs",
 ] as const;
 
 /** The kit's lists that can be grouped (Payload's Group By control). */
@@ -47,6 +48,7 @@ export const GROUP_BY_COLLECTIONS = [
   "users",
   "enrollments",
   "notifications",
+  "payload-jobs",
 ] as const;
 
 /** Turn the two list features on for the collections above. */
@@ -133,6 +135,16 @@ export const SEEDED_VIEWS: SeededView[] = [
     collection: "notifications",
     title: "Failed",
     where: { status: { equals: "failed" } },
+  },
+  {
+    collection: "payload-jobs",
+    title: "Failed",
+    where: { hasError: { equals: true } },
+  },
+  {
+    collection: "payload-jobs",
+    title: "Waiting",
+    where: { hasError: { not_equals: true } },
   },
   ...(
     [

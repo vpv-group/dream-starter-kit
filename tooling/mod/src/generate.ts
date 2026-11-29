@@ -679,25 +679,52 @@ ${registries.join("\n\n")}
 
 /**
  * apps/nextjs/src/mod/registry.admin.generated.tsx — the modules' ./admin
- * settings components by slug. A client module imported only by the /admin
+ * settings components and named admin components, by slug. A client module imported only by the /admin
  * wrapper (payload/components/ModuleAdminSettings.tsx), so Payload's import
  * map stays static however many modules are installed.
  */
 export function buildNextAdminRegistry(mods: LoadedModule[]): string {
-  const adminMods = mods.filter((e) => e.manifest.admin.settingsComponent);
-  const imports = adminMods.map(
-    (e) =>
-      `import { AdminSettings as admin_${ident(e.manifest.slug)} } from "${e.packageName}/admin";`,
+  const adminMods = mods.filter(
+    (e) => e.manifest.admin.settingsComponent || e.manifest.admin.components,
   );
-  const rows = adminMods.map(
-    (e) => `  ${propKey(e.manifest.slug)}: admin_${ident(e.manifest.slug)},`,
-  );
+  const imports = adminMods.map((e) => {
+    const names = [
+      ...(e.manifest.admin.settingsComponent
+        ? [`AdminSettings as admin_${ident(e.manifest.slug)}`]
+        : []),
+      ...(e.manifest.admin.components
+        ? [`adminComponents as parts_${ident(e.manifest.slug)}`]
+        : []),
+    ];
+    return `import { ${names.join(", ")} } from "${e.packageName}/admin";`;
+  });
+  const settingsRows = adminMods
+    .filter((e) => e.manifest.admin.settingsComponent)
+    .map(
+      (e) => `  ${propKey(e.manifest.slug)}: admin_${ident(e.manifest.slug)},`,
+    );
+  const partRows = adminMods
+    .filter((e) => e.manifest.admin.components)
+    .map(
+      (e) => `  ${propKey(e.manifest.slug)}: parts_${ident(e.manifest.slug)},`,
+    );
+  const record = (rows: string[]) =>
+    rows.length === 0 ? "{}" : `{\n${rows.join("\n")}\n}`;
   return `"use client";
 
 ${ESLINT_OFF}${HEADER}import type { ComponentType } from "react";
 ${imports.length > 0 ? `\n${imports.join("\n")}\n` : ""}
 /** slug → the module's \`./admin\` AdminSettings component. */
-export const modAdminComponents: Record<string, ComponentType> = ${rows.length === 0 ? "{}" : `{\n${rows.join("\n")}\n}`};
+export const modAdminComponents: Record<string, ComponentType> = ${record(settingsRows)};
+
+/**
+ * slug → the module's \`./admin\` \`adminComponents\` (manifest
+ * admin.components), rendered by payload/components/ModComponent.tsx.
+ */
+export const modAdminParts: Record<
+  string,
+  Record<string, ComponentType<Record<string, unknown>>>
+> = ${record(partRows)};
 `;
 }
 

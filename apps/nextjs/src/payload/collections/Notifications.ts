@@ -42,7 +42,18 @@ export const Notifications: CollectionConfig = {
   admin: {
     useAsTitle: "title",
     ...inSection("marketing", 10),
-    defaultColumns: ["title", "channel", "status", "scheduledAt", "sentAt"],
+    defaultColumns: ["title", "audience", "status", "scheduledAt", "sentAt"],
+    components: {
+      edit: {
+        // Sends what is in the form to the editor's own devices only.
+        beforeDocumentControls: [
+          "~/payload/components/notifications/SendTest#SendTestButton",
+        ],
+        editMenuItems: [
+          "~/payload/components/notifications/SendTest#SendTestMenuItem",
+        ],
+      },
+    },
   },
   access: {
     read: isStaff,
@@ -51,6 +62,17 @@ export const Notifications: CollectionConfig = {
     delete: isStaff,
   },
   fields: [
+    {
+      name: "preview",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        components: {
+          Field:
+            "~/payload/components/notifications/NotificationPreviewField#NotificationPreviewField",
+        },
+      },
+    },
     { name: "title", type: "text", required: true },
     { name: "body", type: "textarea" },
     {
@@ -124,6 +146,7 @@ export const Notifications: CollectionConfig = {
     },
     {
       name: "scheduledAt",
+      label: "Scheduled For",
       type: "date",
       admin: { date: { pickerAppearance: "dayAndTime" } },
     },

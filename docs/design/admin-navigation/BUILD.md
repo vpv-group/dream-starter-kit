@@ -33,7 +33,7 @@ The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
 | 6   | Saved views and Group By          | W11, W27           | Done   |
 | 7   | Responsive and accessibility pass | M1–M5, T1–T2       | Done   |
 | 8   | Moderation                        | W17                | Done   |
-| 9   | Record actions                    | W18, W19, W33      | To do  |
+| 9   | Record actions                    | W18, W19, W33      | Done   |
 | 10  | Version history                   | W30                | To do  |
 | 11  | AI Agents                         | W32                | To do  |
 | 12  | View as User and Payload settings | —                  | To do  |
@@ -291,13 +291,49 @@ resolution option and the Comments Need Approval column.
   History tabs.
 - Spec: `tooling/web-e2e/src/admin-moderation.spec.ts`.
 
+### Phase 9 — Record actions
+
+- Plans: Save asks before a price change creates a new provider price; ⋯
+  Resync with Payment Providers.
+- Push Notifications: a lock-screen Preview and Send Test to Me.
+- Background Jobs: Retry on a failed job and for selected rows; saved views
+  Failed and Waiting; the columns that matter.
+
+Prove first: a component from a module package uses Payload's hooks inside
+/admin. It didn't at first: pnpm gives each workspace package its own peer
+variant of `@payloadcms/ui` (they differ in `next`'s optional peers), and a
+second copy has its own React contexts, so `useConfig()` came back empty.
+`next.config.js` now pins `@payloadcms/ui` to the app's copy for Turbopack
+and webpack; after that the billing component works.
+
+Result: proven on real pages.
+
+- **A module places its own components** (manifest `admin.components`,
+  `adminComponents` from `./admin`, `modAdminComponent(slug, name)` from
+  `@acme/mod-kit/payload`), through one host wrapper (`ModComponent`) and the
+  generated registry, so Payload's import map never names a module. Billing
+  is the first to use it. Billing's version and `kitCompat` move with the
+  next kit release.
+- **Provider-neutral copy:** billing core says "payment providers", never
+  Stripe; the Stripe tab still names Stripe.
+- **Send Test to Me** reads the editor's own push tokens with their own
+  Supabase session, so it can't reach anyone else's devices, and sends what
+  is in the form, saved or not.
+- **Retry** queues a fresh copy of the job (same task, input and queue) and
+  removes the failed one: Payload's own re-run gives a job with no retries
+  left only one more attempt. One additive migration adds Background Jobs to
+  the saved views' list of collections.
+- Spec: `tooling/web-e2e/src/admin-record-actions.spec.ts` (a failed job
+  can't be made through the API, so the retry itself is covered by unit
+  tests and was checked by hand on a real failed job).
+
 ## Not in this run
 
-W18–W19 record actions, W26–W33 (search, export, redirects, version history,
-rich-text blocks, AI Agents, job retry), View as User, the AI Assistant
+W26–W33 (search, export, redirects, version history,
+rich-text blocks, AI Agents), View as User, the AI Assistant
 widget, the Workspaces mirror, slug renames (PLAN §16) and module extraction
-(PLAN §22). Phases 9–12 above cover record actions, version history, AI
-Agents, job retry and View as User.
+(PLAN §22). Phases 10–12 above cover version history, AI Agents and View
+as User.
 
 ## Deviation register
 
@@ -334,3 +370,5 @@ Where the build knowingly differs from the wireframes.
 | Checkboxes and links in the draft accent (W25)                                      | Payload's style                                                   | Only buttons and the nav marker take the brand color (PLAN §13.2)  |
 | Report tabs Details · Target · History (W17)                                        | One page with a Reported Content card in the side panel           | The target fits one card; Resolved By / At record who acted        |
 | Approve / Hide in the selection bar (W17)                                           | Approve Selected / Hide Selected in the list's ⋯ menu             | Payload's selection bar takes no custom buttons                    |
+| Device preview for iOS and Android (W19)                                            | One lock-screen preview                                           | Both show title and body the same way at this size                 |
+| Background Jobs Status column (W33)                                                 | Has Error and Total Tried                                         | Payload's jobs have no status field                                |

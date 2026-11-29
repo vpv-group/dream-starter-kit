@@ -1,4 +1,7 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { withPayload } from "@payloadcms/next/withPayload";
 import { createJiti } from "jiti";
 
@@ -18,8 +21,36 @@ const modPackages = /** @type {string[]} */ (
   )
 );
 
+/**
+ * One copy of Payload's admin UI for the app AND every module. pnpm gives a
+ * workspace package its own peer-variant of `@payloadcms/ui` when its peers
+ * differ even slightly (e.g. `next`'s optional ones), and a second copy has
+ * its own React contexts: a module component calling `useConfig()` or
+ * `useDocumentInfo()` would find nothing. Modules import only the package
+ * root, so that one specifier is pinned to the entry the app resolves.
+ */
+const appDir = path.dirname(fileURLToPath(import.meta.url));
+const payloadUiEntry = createRequire(import.meta.url).resolve("@payloadcms/ui");
+
 /** @type {import("next").NextConfig} */
 const config = {
+  turbopack: {
+    resolveAlias: {
+      "@payloadcms/ui": `./${path
+        .relative(appDir, payloadUiEntry)
+        .split(path.sep)
+        .join("/")}`,
+    },
+  },
+  webpack: (webpackConfig) => {
+    webpackConfig.resolve ??= {};
+    webpackConfig.resolve.alias = {
+      ...webpackConfig.resolve.alias,
+      "@payloadcms/ui$": payloadUiEntry,
+    };
+    return webpackConfig;
+  },
+
   /** Enables hot reloading for local packages without a build step */
   transpilePackages: [
     "@acme/api",

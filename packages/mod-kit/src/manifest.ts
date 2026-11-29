@@ -239,6 +239,15 @@ export const moduleManifestSchema = z.object({
        */
       settingsComponent: z.boolean().default(false),
       /**
+       * `./admin` exports `adminComponents`: named client components the
+       * module's own collections place in /admin with
+       * `modAdminComponent(slug, name)` from `@acme/mod-kit/payload` (a
+       * custom Save button, ⋯ menu items, a side-panel field). The host
+       * renders them through one wrapper, so Payload's import map never
+       * changes when modules come and go.
+       */
+      components: z.boolean().default(false),
+      /**
        * Where the module's collections go in the /admin sidebar: one of the
        * kit's sections (`ADMIN_SECTIONS`), or `"module"` (the default) for a
        * group of its own, named after the module, in the "Modules" zone. A

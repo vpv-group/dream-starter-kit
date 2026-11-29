@@ -432,6 +432,24 @@ describe("module access + admin settings", () => {
       "modAdminComponents: Record<string, ComponentType> = {};",
     );
   });
+
+  it("lists a module's named admin components (admin.components)", () => {
+    const parts = loaded({
+      slug: "shop",
+      name: "Shop",
+      version: "1.0.0",
+      kitCompat: ">=2.9.0 <3",
+      admin: { components: true },
+    });
+    const admin = buildNextAdminRegistry([parts, crm]);
+    expect(admin).toContain(
+      'import { adminComponents as parts_shop } from "@acme/mod-shop/admin";',
+    );
+    expect(admin).toContain("shop: parts_shop,");
+    // Settings and parts stay in their own maps.
+    expect(admin).not.toContain("shop: admin_shop");
+    expect(admin).not.toContain("crm: parts_crm");
+  });
 });
 
 describe("adapters, services and slots", () => {

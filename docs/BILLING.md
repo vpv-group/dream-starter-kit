@@ -75,6 +75,12 @@ unnamed, so their columns don't move when a provider is added or removed. A perâ
 **skipSync** opts out; failures land on **Sync status / Sync error** instead of
 failing the save.
 
+In /admin, a synced plan's **Save** asks first when its price, currency, billing
+type or interval changed ("Create a new price?": providers can't edit a price, so
+a new one is created and existing subscribers keep theirs), and its â‹¯ menu has
+**Resync with Payment Providers**, which saves it again and says how the sync went
+(`src/admin/plan-actions.tsx`, placed with `modAdminComponent`; docs/MODULES.md).
+
 A coupon's **Active** checkbox controls its promotion code: unticking it deactivates
 the code at the provider (it can no longer be typed in at checkout, including
 Stripe's hosted Checkout with promotion codes allowed); ticking it reactivates it.
