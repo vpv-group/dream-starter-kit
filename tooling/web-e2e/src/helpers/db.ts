@@ -245,3 +245,55 @@ export async function deleteWorkspace(id: string): Promise<void> {
     headers: serviceHeaders(),
   });
 }
+
+/**
+ * A connected MCP client for `supabaseUserId`, as the OAuth flow would leave
+ * it: a registered client and one live refresh token (admin-ai-agents.spec).
+ * Returns the client id; `deleteMcpClient` removes it again.
+ */
+export async function insertMcpConnection(
+  clientName: string,
+  supabaseUserId: string,
+): Promise<string> {
+  const clientId = `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+  const post = async (table: string, row: Record<string, unknown>) => {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
+      method: "POST",
+      headers: { ...serviceHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify(row),
+    });
+    if (!res.ok) throw new Error(`${table}: ${res.status} ${await res.text()}`);
+  };
+  await post("mcp_oauth_clients", {
+    id: clientId,
+    client_name: clientName,
+    redirect_uris: ["http://localhost/callback"],
+    grant_types: ["authorization_code", "refresh_token"],
+    token_endpoint_auth_method: "none",
+  });
+  await post("mcp_refresh_tokens", {
+    token_hash: `${clientId}-token`,
+    client_id: clientId,
+    supabase_user_id: supabaseUserId,
+    expires_at: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+  });
+  return clientId;
+}
+
+export async function fetchMcpTokenRevokedAt(
+  clientId: string,
+): Promise<string | null> {
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/mcp_refresh_tokens?client_id=eq.${encodeURIComponent(clientId)}&select=revoked_at`,
+    { headers: serviceHeaders() },
+  );
+  const rows = (await res.json()) as { revoked_at: string | null }[];
+  return rows[0]?.revoked_at ?? null;
+}
+
+export async function deleteMcpClient(clientId: string): Promise<void> {
+  await fetch(
+    `${SUPABASE_URL}/rest/v1/mcp_oauth_clients?id=eq.${encodeURIComponent(clientId)}`,
+    { method: "DELETE", headers: serviceHeaders() },
+  );
+}

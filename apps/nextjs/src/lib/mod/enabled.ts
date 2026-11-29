@@ -1,6 +1,7 @@
 import "server-only";
 
 import { hasModule } from "~/mod/registry.data.generated";
+import { setDisabledModules, takeDisabledModulesStale } from "./disabled-cache";
 
 /**
  * Runtime enable/disable gate (docs/MODULES-PLAN.md §2.5). A module is
@@ -19,6 +20,8 @@ let cached: { at: number; disabled: Set<string> } | null = null;
 
 async function disabledModules(): Promise<Set<string>> {
   const now = Date.now();
+  // A module toggled in /admin since the last read invalidates the cache.
+  if (takeDisabledModulesStale()) cached = null;
   if (cached && now - cached.at < CACHE_MS) return cached.disabled;
   try {
     const { getPayloadClient } = await import("../cms/payload-client");
@@ -35,6 +38,8 @@ async function disabledModules(): Promise<Set<string>> {
       at: now,
       disabled: new Set(res.docs.flatMap((d) => (d.slug ? [d.slug] : []))),
     };
+    // Keep the synchronous copy (Payload's admin.hidden reads it) in step.
+    setDisabledModules(cached.disabled);
   } catch {
     cached = { at: now, disabled: new Set() };
   }

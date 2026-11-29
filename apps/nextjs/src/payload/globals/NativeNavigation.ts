@@ -1,5 +1,7 @@
 import type { GlobalConfig } from "payload";
 
+import { childOf } from "@acme/mod-kit";
+
 import { isStaff, publishedOrStaff } from "../access";
 
 /**
@@ -8,9 +10,9 @@ import { isStaff, publishedOrStaff } from "../access";
  * The first `tabCount` visible rows are tabs; the rest are listed on the
  * More / Search screen; hidden rows are reachable only by deep link.
  *
- * Edited only from /admin → Navigation ("iOS and Android App" section,
- * payload/components/navigation/NativeNavigationEditor.tsx), so it's hidden
- * from the admin nav (and has no standalone admin page).
+ * Edited only from /admin → Navigation → iOS & Android App
+ * (/admin/navigation/app, payload/components/navigation/AppNavigationView.tsx),
+ * so it's hidden from the admin nav (and has no standalone admin page).
  * Drafts → publish: the app reads only the PUBLISHED version
  * (lib/mod/native-nav.ts → GET /api/nav/native), so a half-finished reorder
  * never ships. Rows a new module adds that aren't listed here yet appear at
@@ -18,12 +20,12 @@ import { isStaff, publishedOrStaff } from "../access";
  */
 export const NativeNavigation: GlobalConfig = {
   slug: "native-navigation",
-  label: "Native navigation",
+  label: "App Navigation",
   admin: {
-    group: "Modules",
+    ...childOf("nav-items"),
     hidden: true,
     description:
-      "The iOS and Android app tab bar. Edit it from Navigation → iOS and Android App.",
+      "The iOS and Android app tab bar. Edit it from Navigation → iOS & Android App.",
   },
   versions: { drafts: true, max: 20 },
   access: { read: publishedOrStaff, update: isStaff, readVersions: isStaff },

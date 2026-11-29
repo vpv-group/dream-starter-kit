@@ -1,0 +1,480 @@
+# Admin redesign: build log
+
+The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
+[meetdream.com wireframes](https://claude.ai/artifact/1kcXppMeTL88yy37Yi4XSR)
+(W1–W33, phone M1–M5, tablet T1–T2). One commit per phase on
+`claude/eager-gates-yz34xr`.
+
+## Rules for every phase
+
+- Payload components and Payload CSS only in `/admin`. Colors and fonts come
+  from the published `theme-settings` global through Payload's CSS variables.
+- No stored-data changes in this run: URL slugs stay as they are, and no
+  content collection moves into a module. From phase 8, additive Payload
+  migrations (a new column, table or option) are allowed.
+- Each phase starts by proving its riskiest unknown on a real page ("Prove
+  first" below), and ends green on `pnpm typecheck && pnpm lint && pnpm test`,
+  with screenshots at 1440, 810 and 390 px in light and dark.
+- After a change under `modules/` or to a manifest: `pnpm mod sync`. After a
+  Payload schema change: `pnpm cms:gen-types` and `pnpm cms:migrate:create`.
+  After adding a component path to the Payload config:
+  `pnpm -F @acme/nextjs payload generate:importmap`.
+
+## Phases
+
+| #   | Phase                             | Wireframes         | Status |
+| --- | --------------------------------- | ------------------ | ------ |
+| 0   | Adopt the plan                    | —                  | Done   |
+| 1   | One theme for `/admin`            | W25, dark frames   | Done   |
+| 2   | Sidebar and sections              | W1, W2, W5, M1     | Done   |
+| 3   | Families, tabs and the Users page | W11–W16, M3–M5, T1 | Done   |
+| 4   | Home and alerts                   | W6–W10, M2, T2     | Done   |
+| 5   | Settings hub and module pages     | W20–W24            | Done   |
+| 6   | Saved views and Group By          | W11, W27           | Done   |
+| 7   | Responsive and accessibility pass | M1–M5, T1–T2       | Done   |
+| 8   | Moderation                        | W17                | Done   |
+| 9   | Record actions                    | W18, W19, W33      | Done   |
+| 10  | Version history                   | W30                | Done   |
+| 11  | AI Agents                         | W32                | Done   |
+| 12  | View as User and Payload settings | —                  | Done   |
+
+### Phase 1 — One theme for `/admin`
+
+Prove first: an unlayered `<style>` from the provider beats Payload's
+`@layer payload-default` variables in both modes, with no flash in dark mode.
+
+- `lib/theme/payload-theme.ts#themeToPayloadCss`: the elevation scale, text,
+  background, input and border variables, the error scale (from `destructive`),
+  the success scale (from `primary`), fonts, radius and focus outline, for
+  `:root` and `html[data-theme='dark']`; Payload's primary-button variables
+  from `primary` (PLAN §13.2).
+- Contrast guard: a mode that fails 4.5:1 falls back to Payload's defaults.
+- Shared `lib/theme/fonts.ts` for the front end and the admin.
+- Theme Settings › Admin tab: Admin Colors, Preview in Admin, contrast result.
+- `admin-theme.ts` (the fixed palette) is removed.
+- Kit admin components carry their own plain-CSS file in
+  `@layer payload-default` (the repo has no Sass, so Payload's breakpoints are
+  written as plain media queries: 400, 768, 1024, 1440 px).
+
+Result: proven on real pages in light and dark. The `--theme-success-*` scale
+comes from `primary`, so success pills, the focus glow and the primary button
+carry the brand. Text selection keeps Payload's color (it reads Payload's raw
+`--color-success-250`, not a theme variable).
+
+### Phase 2 — Sidebar and sections
+
+Prove first: `admin.group: false` keeps a child's routes and drops its nav
+link; an `admin.hidden` function hides a disabled module's collection.
+
+- Section registry with `inSection()` / `childOf()` in `@acme/mod-kit`.
+- Title Case labels and section placement for core collections and globals.
+- Manifest placements and generator support; `pnpm mod sync` rejects unknown
+  groups.
+- Nav model: zones, order, parent highlighting, disabled modules, count pills
+  on links and summed on closed groups.
+- Core and billing badges; Background Jobs under System; the gear menu.
+
+Result: proven on real pages. Lessons (`childOf("series")`) keeps its list
+and edit pages and lights Series in the sidebar; a module switched off on its
+Modules row drops out of the nav and its routes. The admin-only label and
+placement changes make no schema diff.
+
+- A module places its collections with manifest `admin.section`
+  (`placeModuleCollections` in the generated payload registry), not per
+  collection in the manifest: one collection that belongs elsewhere uses
+  `inSection()` itself (docs → Content).
+- Carried into later phases: the **Updates** count pill arrives with the
+  attention API (phase 4); **Private Feeds** (People) and **Tag Groups**
+  (Content) stay as links until phase 3 moves them into the Users tabs and the
+  Categories family tabs; **All Settings** joins the gear menu in phase 5.
+- Below 1441 px Payload starts with the sidebar closed (its own behavior), so
+  the sidebar spec runs at 1600 px.
+
+### Phase 3 — Families, tabs and the Users page
+
+Prove first: regrouping fields into tabs makes no schema diff; a tab hidden by
+`admin.condition`; a join's Add New drawer for a child collection; a Payload
+`Modal` opened from the document controls.
+
+- `FamilyTabs` above sibling lists (Categories, Space Groups, Navigation).
+- Series tabs with Lessons, Episodes and Videos by kind.
+- Users tabs: Profile, Contact, Preferences, Tags, Subscriptions (from the
+  billing module), Enrollments, Private Feeds; a tidy side panel.
+- Change Password button and modal; Send Reset Email Instead.
+
+Result: proven on real pages, and `pnpm cms:migrate:create` reports no schema
+change (fields only moved between unnamed tabs and the side panel; the new
+tabs hold joins).
+
+- **Users**: Profile · Contact · Preferences · Tags · Enrollments · Private
+  Feeds, then module tabs (billing's Subscriptions, through a collection tab
+  with `target: "core"`). Side panel: Avatar, Roles, Account Status, Last
+  Active and a closed Technical group. The Stripe Customer ID stays a core
+  field (Technical) in this run: moving a stored column into a module is a
+  data change.
+- **Create New** asks for the invite's email above the tabs, because the
+  email now lives on the Contact tab and an invite needs nothing else.
+- **Change Password**: a Payload `Modal` from `beforeDocumentControls`; in the
+  ⋯ menu below 768 px. "Send Reset Email Instead" confirms inside the same
+  modal, then emails a one-time `token_hash` link
+  (`/api/cms/user-password-reset`).
+- **Series**: tabs by kind with `admin.condition`; the SEO plugin's fields are
+  placed by hand so they get a tab.
+- **Family tabs** in the list's description slot, with Payload's own tab
+  classes; **parent breadcrumbs** on lessons, spaces, enrollments and private
+  feeds.
+- **Navigation → iOS & Android App** is a custom view at
+  `/admin/navigation/app`, not the global's own route: the editor saves
+  drafts and publishes by itself, and Payload's document controls on a global
+  page would be a second, competing set of Save buttons.
+
+### Phase 4 — Home and alerts
+
+Prove first: a dashboard widget from a module package renders after
+`generate:importmap`; `defaultLayout({ req })` branches on roles.
+
+- Attention, setup and widget types in `@acme/mod-kit`; module providers.
+- Home widgets on Payload's modular dashboard.
+- Alerts bell, popup and `/admin/alerts`; one critical bar in the header.
+
+Result: proven on real pages. Home is Payload's own dashboard
+(`admin.dashboard`), so Edit Dashboard, Add Widget and Reset Layout come for
+free, and the default layout is computed per request (admin or other staff;
+the setup guide only while something is left to do; no widgets of a disabled
+module).
+
+- **Modules supply data, the kit draws.** A module's tiles and card are
+  listed in its manifest (`admin.home`) and filled from `./admin-server`
+  (`homeStats`, `homeCard`), next to `attention` and `setupSteps`. No module
+  ships React or CSS into the admin, so nothing but Payload's components can
+  reach it. PLAN §18.2 had modules registering widget components; a module
+  that needs its own widget can still get that later.
+- **Alerts** are gathered in `lib/admin/attention-server.ts` (the kit's own
+  plus `modAttention`), as the signed-in person, cached a minute. Snoozing is
+  per person, in Payload preferences; a critical alert can't be snoozed.
+- **The bar above the page** shows one critical alert, otherwise the
+  existing Updates bar: never both.
+- **Updates** now has its count pill in the sidebar (deferred from phase 2).
+- `FinishSetupRow` is gone: Connect GitHub is a setup step and an alert.
+- Not built here: the AI Assistant widget (PLAN §18.4) and
+  `billing:stripe-disconnected` / `billing:webhooks-failing` as critical
+  alerts. A site that hasn't connected Stripe yet isn't broken, so that is a
+  setup step; failing webhooks needs the adapter to record failures first.
+
+### Phase 5 — Settings hub and module pages
+
+- `/admin/settings`, `/admin/connections`, `/admin/modules/:slug` and
+  `/admin/modules/:slug/settings`.
+- Modules list columns and the Install Module action.
+- Billing and Stripe admin panels rebuilt with Payload components; Tailwind
+  removed from the admin; a lint rule keeps it out.
+- Module pinning in the sidebar.
+
+**Part a (done): the pages.** All Settings, Connections and a page per
+module, the Modules list's Type column, and the confirmation before a module
+is turned off.
+
+- A module's **Settings** stays the module's row in the Modules collection:
+  Payload's own document page, with drafts of nothing, validation, access
+  and the API tab for free. `/admin/modules/<slug>/settings` redirects
+  there, and the module's tabs (Overview · its lists · Settings) sit on top
+  of both pages, so it reads as one place. Rehosting Payload's document view
+  at another address would mean copying it.
+- The **module page** is drawn by the kit from what a module already
+  declares (alerts, Home tiles, lists, connectors). PLAN §21.1 let a module
+  supply its own body; nothing needs that yet.
+- **Connectors** report their state with `connection` from `./admin-server`.
+  Stripe does; Slack and Sendblue show no status until they do.
+- A module card's status line is its version and its alerts, not a separate
+  `settingsSummary` export (PLAN §20.1): the alerts already say what matters.
+
+**Part b (done): Payload-only styling and pinning.**
+
+- The billing and Stripe settings panels are rebuilt with Payload's
+  `Button`, `Pill` and `Banner` and the kit's `kit-panel` classes
+  (`payload/components/modules/panel.css`, loaded by the wrapper that mounts
+  every module's settings component). Same actions, same test ids; labels
+  are Title Case now.
+- Tailwind is gone from the admin: `(payload)/custom.css` no longer imports
+  it or scans for classes, and the shadcn token bridge is removed from
+  `payload-theme.ts`. A lint rule (`tooling/eslint/base.ts`) rejects
+  `@acme/ui` and `~/components/ui` under `src/payload/components` and a
+  module's `src/admin`.
+- **Pinning**: Pin to Sidebar / Unpin on a module's page, for modules with a
+  sidebar group of their own. Pinned groups come first under "Pinned", in
+  pin order; kept in that person's preferences (`nav-pins`). A module's own
+  group now starts with **Overview** (its page).
+
+### Phase 6 — Saved views and Group By
+
+- Query presets and `groupBy` on lists; seeded shared presets.
+- Subscriptions stats row.
+
+Result: proven on real pages. The one schema change of this run: a Payload
+migration that adds Payload's `payload_query_presets` tables (new tables
+only; nothing existing is altered).
+
+- **Saved views** are on the kit's own lists (`SAVED_VIEW_COLLECTIONS`). The
+  list of collections is a stored enum on Payload's presets table, so a
+  module's collection can't simply opt in from its manifest (PLAN §23.1): it
+  joins when the module ships that enum change in its own Payload migration.
+  Billing's lists therefore have Group By and the numbers row, not Presets.
+- **Sharing**: Payload's Only Me / Everyone / Specific Users, plus "Admins"
+  for who may change or remove a view, which is how the seeded views are
+  kept. Everyone who can open /admin is staff, so "Everyone" is the "Staff"
+  option PLAN §23.1 asked for.
+- **Numbers above a list** come from a module's `listStats`
+  (`./admin-server`); the kit draws them (`ModuleListStats`). Billing shows
+  Active, Trialing, Canceling and Past Due above Subscriptions.
+- The kit's collections that have folders keep their original order in the
+  config (Media first): it is the order of a stored enum, and the phase 4
+  reorder would have rewritten that column.
+
+### Phase 7 — Responsive and accessibility pass
+
+- Playwright projects for phone, tablet and desktop; accessibility checks.
+
+Result: `tooling/web-e2e/src/admin-responsive.spec.ts` visits every screen
+built in this run at 390, 810 and 1440 px, in light and dark: each shows its
+heading, fits the width with no sideways scrolling, and logs no page error.
+At desktop width the kit's own regions pass axe's WCAG A/AA checks.
+
+- **Found and fixed:** muted text (`--theme-elevation-500` on a card) and
+  inactive family and module tabs (Payload's half-opacity tab style, used
+  here on links) were under 4.5:1 in light mode. Muted text in the kit's
+  admin styles is now `--theme-elevation-650`, and inactive link tabs use
+  that color at full opacity.
+- **One spec, a width matrix**, in the Chromium project, instead of separate
+  iPhone and iPad projects: those devices default to WebKit, and the kit's
+  setup installs Chromium only.
+- **Left as Payload has it:** the sidebar's group labels and our "Modules" /
+  "Pinned" labels use Payload's own label color (`--theme-elevation-400`),
+  so they match; axe is scoped to the kit's regions, not Payload's chrome.
+
+### Foundation check (phases 0–7, with `main` merged)
+
+The whole web E2E suite after a fresh `pnpm db:reset`: 86 passed, 3 skipped
+(the real-Stripe Checkout cases, which need a test-mode key), 0 failed. Three
+existing specs now look for Home's heading instead of a sidebar link in a
+closed group, and the updates spec waits longer for the ops route's first
+compile.
+
+### Phase 8 — Moderation
+
+- Reports: **Resolve** / **Dismiss**; ⋯ **Remove Content** and **Suspend
+  User**, each behind a confirmation naming the content; status read-only.
+- Comments: **Approve** / **Hide** on the page and for selected rows; saved
+  views Pending and Hidden; a pill and an alert for pending comments; Site
+  Settings › Community › **Comments Need Approval** (its own global).
+
+Prove first: an action that saves the open document on the server shows on
+the form without a stale-data warning. Payload's form replaces its state when
+the server sends a new one, so `router.refresh()` after the action is enough
+(Payload's own stale-data reload does the same).
+
+Result: proven on real pages. Every action goes through one staff route,
+`/api/cms/moderation` (admins and editors), and runs as that person with
+`overrideAccess: false` (`lib/admin/moderation.ts`), so Payload's access rules
+decide exactly as in the form. Additive schema only: a `suspended`
+resolution option and a small Community global (see "Final check" below for
+why the setting isn't on Site Settings).
+
+- **Labels, not data:** comments keep the stored `spam` value; /admin calls
+  it Hidden.
+- **Members read their own comments in any status** (`approvedOwnOrStaff`),
+  so a Pending comment can show to its author as awaiting approval. The app
+  has no member comment screens yet; the rule is ready for them.
+- **Suspended and banned members can't post or comment**
+  (`refuseBlockedMembers` on comments and community posts). Staff are never
+  blocked. Signing in is unchanged: the SSO bridge only admits staff today.
+- **Report side panel:** a Reported Content card (text, author, In Trash,
+  other reports on the same content) instead of the drawn Details · Target ·
+  History tabs.
+- Spec: `tooling/web-e2e/src/admin-moderation.spec.ts`.
+
+### Phase 9 — Record actions
+
+- Plans: Save asks before a price change creates a new provider price; ⋯
+  Resync with Payment Providers.
+- Push Notifications: a lock-screen Preview and Send Test to Me.
+- Background Jobs: Retry on a failed job and for selected rows; saved views
+  Failed and Waiting; the columns that matter.
+
+Prove first: a component from a module package uses Payload's hooks inside
+/admin. It didn't at first: pnpm gives each workspace package its own peer
+variant of `@payloadcms/ui` (they differ in `next`'s optional peers), and a
+second copy has its own React contexts, so `useConfig()` came back empty.
+`next.config.js` now pins `@payloadcms/ui` to the app's copy for Turbopack
+and webpack; after that the billing component works.
+
+Result: proven on real pages.
+
+- **A module places its own components** (manifest `admin.components`,
+  `adminComponents` from `./admin`, `modAdminComponent(slug, name)` from
+  `@acme/mod-kit/payload`), through one host wrapper (`ModComponent`) and the
+  generated registry, so Payload's import map never names a module. Billing
+  is the first to use it. Billing's version and `kitCompat` move with the
+  next kit release.
+- **Provider-neutral copy:** billing core says "payment providers", never
+  Stripe; the Stripe tab still names Stripe.
+- **Send Test to Me** reads the editor's own push tokens with their own
+  Supabase session, so it can't reach anyone else's devices, and sends what
+  is in the form, saved or not.
+- **Retry** queues a fresh copy of the job (same task, input and queue) and
+  removes the failed one: Payload's own re-run gives a job with no retries
+  left only one more attempt. One additive migration adds Background Jobs to
+  the saved views' list of collections.
+- Spec: `tooling/web-e2e/src/admin-record-actions.spec.ts` (a failed job
+  can't be made through the API, so the retry itself is covered by unit
+  tests and was checked by hand on a real failed job).
+
+### Phase 10 — Version history
+
+- Versions (the last 20) on Site Settings, Authentication, Profile Fields
+  and AI Settings, and per document on Plans and Coupons; admins read them.
+- Last Changed By on each, because Payload's versions don't record the
+  editor.
+
+Prove first: turning versions on for a global and a module collection makes
+only new tables and one new column each. It does: the core migration
+(`admin_history`) and billing's own (`mod_billing_plan_coupon_history`, made
+with `pnpm mod payload-migrate`) only create version tables and add
+`last_modified_by_id`; existing rows keep working and get their first
+version on their next save.
+
+Result: proven on real pages.
+
+- **Site Settings has versions but no Last Changed By** (see "Final
+  check").
+- **Last Changed By is shown, not hidden:** a read-only field in the side
+  panel, so the current editor is visible as well as each version's.
+- **Modules has no history.** Every module adds its own settings columns to
+  that collection, so a versions table would have to change in step with
+  each module's own migrations; one shipped before this would break saving
+  its settings. Left for when modules can declare it.
+- **Restores run hooks:** the Authentication and Plans/Coupons descriptions
+  say what a restore does, since Payload's restore dialog has fixed text.
+- **A plan save can make two versions** (the save, then the provider sync
+  writing back its ids), so 20 versions cover about ten edits.
+- Spec: `tooling/web-e2e/src/admin-history.spec.ts`.
+
+### Phase 11 — AI Agents
+
+- `/admin/ai-agents` under Channels (admins), only once `MCP_JWT_SECRET` is
+  set: status pill, the `/mcp` address with Payload's copy button, the
+  connected clients, Revoke behind a confirmation.
+
+Prove first: there is enough stored to list connections without a schema
+change. There is: a live refresh token (not revoked, not rotated, not
+expired) is a connection, keyed by client and person, and the newest one's
+creation is when it last refreshed its access. No migration.
+
+Result: proven on real pages.
+
+- **Last Used** is the last refresh, not the last tool call: access tokens
+  are stateless JWTs checked without a database read, so a call isn't
+  recorded. A client refreshes about hourly while in use.
+- **Revoke ends refresh tokens only.** An access token already issued stays
+  valid until it expires (one hour); the confirmation says so. Checking
+  every call against a revocation list would add a database read per tool
+  call.
+- Spec: `tooling/web-e2e/src/admin-ai-agents.spec.ts`. Without a secret it
+  checks the page and link don't exist; with one it lists a connection and
+  revokes it. CI sets no MCP secret, so the second case runs locally.
+
+### Phase 12 — View as User and Payload settings
+
+- **Done:** GraphQL is off (`graphQL: { disable: true }`: the kit mounts no
+  GraphQL route, so this only skips building its schema at boot; generated
+  types and the database are unchanged). Live Preview offers Phone 390,
+  Tablet 810 and Desktop 1440 (`lib/preview.ts`).
+- **View as User, read-only** (decided after the spike, see below): Users
+  → ⋯ **View as User** (admins, member accounts only) opens
+  `/admin/view-as/:id`, a page in /admin of what that member sees: account
+  (email, phone, status, sign-up and last sign-in), profile, tags,
+  workspaces, saved items, community posts, enrollments and their latest
+  comments, with a link to billing's own support view for their plan. It
+  never signs in as the member and changes nothing: data is read on the
+  server (`lib/admin/view-as.ts`, service-role client, admins only) and each
+  view is written to the audit log (`admin.view_as_user`). Staff accounts
+  are refused.
+
+  The spike: the plan's separate impersonation cookie, read by the app's
+  server, doesn't work here. The app's shared hooks (`@acme/app`) read and
+  write Supabase from the browser with the browser's own session, and
+  password and email changes call `auth.updateUser` from the browser, so a
+  server-only cookie gives a mixed view, and handing the member's session
+  to the browser would let it change their password or email with nothing
+  on the server to stop it. Vincent chose the read-only view in /admin.
+
+- No "Allow View as User" switch: the page shows nothing an admin can't
+  already open on the Users page and billing's support view, and Site
+  Settings can't take new columns (see "Final check").
+- Spec: `tooling/web-e2e/src/admin-view-as.spec.ts`.
+
+### Final check (phases 0–12)
+
+A fresh `pnpm db:reset` failed in an early data migration,
+`20260827_194500_move_legal_docs`: it reads Site Settings through Payload's
+Local API, which selects the current config's columns, and this branch had
+added two (Comments Need Approval, Last Changed By) that a fresh database
+doesn't have yet at that step. The same migration already rewrites
+Authentication with plain SQL for this reason. Shipped migrations aren't
+edited, so instead:
+
+- Comments Need Approval moved to its own **Community** global (Settings).
+- Site Settings keeps its history but not Last Changed By.
+- This branch's unshipped Payload migrations were regenerated as one core
+  migration (`admin_moderation_history`) and billing's own
+  (`mod_billing_plan_coupon_history`); a fresh reset now runs clean.
+- docs/CMS.md now says not to add columns to `site-settings`. Changing that
+  old migration's Site Settings step to plain SQL would lift the limit; it
+  is a shipped migration, so that is a decision for the kit's owner.
+
+## Not in this run
+
+W26–W33 (search, export, redirects,
+rich-text blocks), the AI Assistant
+widget, the Workspaces mirror, slug renames (PLAN §16) and module extraction
+(PLAN §22).
+
+## Deviation register
+
+Where the build knowingly differs from the wireframes.
+
+| Wireframe                                                                      | Build                                                             | Why                                                                |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Sidebar 260 px, header 56 px, 40 px buttons, pill-shaped document tabs         | Payload's own sizes and document tabs                             | Payload styling only                                               |
+| Blue info banners (W21, W25)                                                   | Payload's default banner unless Payload 3.94 ships an info style  | No info style in Payload's CSS                                     |
+| Workspaces, Redirects, Exports, Search Index links; header Search button       | Appear when those features are built                              | Out of this run                                                    |
+| New slugs in URLs                                                              | Old slugs with new labels                                         | Slug renames are a later release                                   |
+| Videos, Audio, Photos, Events, Locations shown as optional                     | Still core in this run                                            | Extraction is a later release                                      |
+| Dark pills, cards and modals not drawn                                         | Generated from the theme's dark tokens                            | Only W1 was drawn in dark                                          |
+| Module tabs differ between W21 and W22                                         | One style (family tabs) on both                                   | Consistency                                                        |
+| Counts in tab labels ("Lessons (12)", "Enrollments (3)")                       | Plain tab labels; the count shows in the table heading in the tab | Payload tab labels are static                                      |
+| Count pills unchanged for editors and on a fresh install (W05, W07)            | Pills show real counts for what that user can see                 | The drawings reuse sample data                                     |
+| Subscriptions before Enrollments in the Users tabs (W12)                       | Module tabs come after the page's own tabs                        | One rule for every module tab                                      |
+| Lessons drag to reorder (W15)                                                  | Sorted by each lesson's Order number                              | A join's `orderable` adds a column: a data change, not this run    |
+| Workspaces tab, Activity tab, Resend Invite on Users (W12)                     | Appear when those features are built                              | Out of this run                                                    |
+| Series side panel: Status, Publish Date, Author (W15)                          | Payload's own status bar; no Author field exists                  | No new fields in this run                                          |
+| Number tiles two per row on phones (M2)                                        | One per row                                                       | Payload's dashboard stacks every widget below its small breakpoint |
+| Time on each alert ("2 hours ago", W10)                                        | No time                                                           | An alert is a current state, not an event with a start time        |
+| "Dismissed" filter on Alerts (W10)                                             | "Snoozed"                                                         | Alerts can only be snoozed; a fixed problem leaves by itself       |
+| Search button in the header (W6)                                               | Appears with the Search feature                                   | Out of this run                                                    |
+| Install Module as a confirmation after the drawer (W20)                        | The drawer's Install starts it, as today                          | The existing flow already shows each install's stage               |
+| Update column on Modules (W20)                                                 | The update shows next to the version                              | One fewer column; the button is where the number is                |
+| Roles & Permissions, Exports, Search Index cards (W23)                         | Appear when those modules exist                                   | Out of this run                                                    |
+| GitHub Connector card on Connections (W24)                                     | GitHub is under System → Updates                                  | It is the kit's own connection, not an installed connector         |
+| Field tabs General · Pricing Page · … on module settings (W22)                 | The module's own settings tabs                                    | Each module defines its tabs                                       |
+| Pin from a popup on the group's label (PLAN §8.9)                              | Pin from the module's page                                        | One clear place; the sidebar stays free of extra controls          |
+| Presets on Subscriptions (W27)                                                 | Numbers above the list that filter it, and Group By               | A module's list joins saved views with its own migration           |
+| "Presets" menu with the views listed inline (W11)                              | Payload's Select Preset control, which opens a list               | Payload's own control                                              |
+| All Enrollments / All Private Feeds views (W11)                                | Not seeded                                                        | Those lists open unfiltered already                                |
+| Checkboxes and links in the draft accent (W25)                                 | Payload's style                                                   | Only buttons and the nav marker take the brand color (PLAN §13.2)  |
+| Report tabs Details · Target · History (W17)                                   | One page with a Reported Content card in the side panel           | The target fits one card; Resolved By / At record who acted        |
+| Approve / Hide in the selection bar (W17)                                      | Approve Selected / Hide Selected in the list's ⋯ menu             | Payload's selection bar takes no custom buttons                    |
+| Device preview for iOS and Android (W19)                                       | One lock-screen preview                                           | Both show title and body the same way at this size                 |
+| Background Jobs Status column (W33)                                            | Has Error and Total Tried                                         | Payload's jobs have no status field                                |
+| Restore confirmation that names the effect (PLAN §23.3)                        | The page's description says it                                    | Payload's restore dialog has fixed text                            |
+| View as User opens the app as the member, with a banner and Exit (PLAN §11.27) | A read-only page in /admin of what the member sees                | The app uses the browser's own Supabase session (see Phase 12)     |
+| Required Reason before View as User (PLAN §11.27)                              | No reason asked; each view is audited                             | Read-only, and shows only what admins can already open             |

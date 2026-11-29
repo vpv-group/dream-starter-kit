@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Button, Pill } from "@payloadcms/ui";
+
+import "./users/users.css";
 
 interface Tag {
   id: string;
@@ -67,80 +70,77 @@ export function UserTagsManager() {
 
   if (!docId) {
     return (
-      <div className="field-type">
-        <label className="field-label">Tags</label>
-        <p style={{ fontSize: "0.8rem", opacity: 0.7 }}>
-          Save the user first to manage tags.
+      <div className="field-type kit-user-tags">
+        <span className="field-label">Plan and Billing Tags</span>
+        <p className="kit-user-tags__hint">
+          Save the user first to manage these tags.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="field-type" style={{ marginBottom: "1rem" }}>
-      <label className="field-label">Tags</label>
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "0.4rem",
-          marginBottom: "0.5rem",
-        }}
-      >
+    <div className="field-type kit-user-tags">
+      <span className="field-label">Plan and Billing Tags</span>
+      <p className="kit-user-tags__hint">
+        Billing keeps the plan, status and billing cycle tags up to date. You
+        can add your own here too.
+      </p>
+      <ul aria-label="Tags" className="kit-user-tags__list">
         {tags.length === 0 ? (
-          <span style={{ fontSize: "0.8rem", opacity: 0.7 }}>No tags yet.</span>
+          <li className="kit-user-tags__hint">No tags yet.</li>
         ) : (
           tags.map((tag) => (
-            <span
-              key={tag.id}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.35rem",
-                padding: "0.15rem 0.5rem",
-                borderRadius: "999px",
-                fontSize: "0.75rem",
-                background: tag.color ?? "var(--theme-elevation-100)",
-                color: tag.color ? "#fff" : "inherit",
-              }}
-            >
-              {tag.name}
-              <button
-                type="button"
-                aria-label={`Remove ${tag.name}`}
-                disabled={loading}
-                onClick={() => void mutate("DELETE", { tagId: tag.id })}
-                style={{
-                  cursor: "pointer",
-                  background: "none",
-                  border: 0,
-                  color: "inherit",
-                }}
-              >
-                ×
-              </button>
-            </span>
+            <li key={tag.id}>
+              <Pill pillStyle="light-gray" size="small">
+                {tag.color ? (
+                  <span
+                    aria-hidden="true"
+                    className="kit-user-tags__dot"
+                    style={{ background: tag.color }}
+                  />
+                ) : null}
+                {tag.name}
+                <button
+                  aria-label={`Remove ${tag.name}`}
+                  className="kit-user-tags__remove"
+                  disabled={loading}
+                  onClick={() => void mutate("DELETE", { tagId: tag.id })}
+                  type="button"
+                >
+                  ×
+                </button>
+              </Pill>
+            </li>
           ))
         )}
-      </div>
-      <div style={{ display: "flex", gap: "0.5rem" }}>
-        <input
-          type="text"
-          value={name}
-          placeholder="Add a tag"
-          onChange={(e) => setName(e.target.value)}
-          style={{ flex: 1, padding: "0.35rem 0.5rem" }}
-        />
-        <button
-          type="button"
-          className="btn btn--style-secondary btn--size-small"
+      </ul>
+      <div className="kit-user-tags__add">
+        <div className="field-type text">
+          <div className="field-type__wrap">
+            <input
+              aria-label="New tag"
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && name.trim() && !loading) {
+                  e.preventDefault();
+                  void mutate("POST", { name: name.trim() });
+                }
+              }}
+              placeholder="Add a tag"
+              type="text"
+              value={name}
+            />
+          </div>
+        </div>
+        <Button
+          buttonStyle="secondary"
           disabled={loading || !name.trim()}
           onClick={() => void mutate("POST", { name: name.trim() })}
+          size="medium"
         >
-          <span className="btn__content">
-            <span className="btn__label">Add</span>
-          </span>
-        </button>
+          Add Tag
+        </Button>
       </div>
     </div>
   );

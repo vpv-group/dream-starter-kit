@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Founder step "How should your app stay up to date?" — only once GitHub is
- * connected; otherwise straight to /admin (the dashboard's Finish setup row
+ * connected; otherwise straight to /admin (Home's Finish Setting Up card
  * links back to /admin/updates).
  */
 export default async function AppUpdatesPage({

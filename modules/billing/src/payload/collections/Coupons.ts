@@ -1,6 +1,12 @@
 import type { CollectionConfig } from "payload";
 
-import { anyone, isAdmin } from "@acme/mod-kit/payload";
+import { inSection } from "@acme/mod-kit";
+import {
+  anyone,
+  isAdmin,
+  lastModifiedByField,
+  setLastModifiedBy,
+} from "@acme/mod-kit/payload";
 
 import {
   retireCouponWithProviders,
@@ -28,28 +34,34 @@ import {
 export const Coupons: CollectionConfig = {
   slug: "mod-billing-coupons",
   // Namespaced slug + clean admin label (see Plans.ts).
-  labels: { singular: "Billing Coupon", plural: "Billing Coupons" },
+  labels: { singular: "Coupon", plural: "Coupons" },
   admin: {
+    ...inSection("commerce", 20),
     useAsTitle: "name",
-    group: "Commerce",
     defaultColumns: ["name", "discountType", "value", "duration", "syncStatus"],
     description:
       "Discounts synced to your payment providers on save. Changing " +
       "amount/duration creates a new Stripe coupon (they're immutable) and " +
       "archives the old one. Deleting a coupon stops new redemptions; " +
-      "existing subscriptions keep their discount.",
+      "existing subscriptions keep their discount. Restoring an earlier " +
+      "version saves it again, so it syncs like any save.",
   },
   access: {
     read: anyone,
     create: isAdmin,
     update: isAdmin,
     delete: isAdmin,
+    readVersions: isAdmin,
   },
+  // History (PLAN §23.3): the last 20 saves, each with who made it.
+  versions: { maxPerDoc: 20 },
   hooks: {
+    beforeChange: [setLastModifiedBy],
     afterChange: [syncCouponWithProviders],
     afterDelete: [retireCouponWithProviders],
   },
   fields: [
+    lastModifiedByField(),
     {
       name: "timesRedeemed",
       type: "number",

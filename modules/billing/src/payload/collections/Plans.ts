@@ -1,6 +1,13 @@
 import type { CollectionConfig } from "payload";
 
-import { anyone, isAdmin } from "@acme/mod-kit/payload";
+import { inSection } from "@acme/mod-kit";
+import {
+  anyone,
+  isAdmin,
+  lastModifiedByField,
+  modAdminComponent,
+  setLastModifiedBy,
+} from "@acme/mod-kit/payload";
 
 import { slugField } from "../fields/slug";
 import {
@@ -27,11 +34,11 @@ export const Plans: CollectionConfig = {
   slug: "mod-billing-plans",
   // Slug stays namespaced (`mod-billing-*`) per the module framework's
   // collision guard; `labels` is the supported way to keep the admin UI clean
-  // (nav cards, titles, breadcrumbs read "Billing Plans", not "Mod Billing…").
-  labels: { singular: "Billing Plan", plural: "Billing Plans" },
+  // (nav cards, titles, breadcrumbs read "Plans", not "Mod Billing…").
+  labels: { singular: "Plan", plural: "Plans" },
   admin: {
+    ...inSection("commerce", 10),
     useAsTitle: "name",
-    group: "Commerce",
     defaultColumns: [
       "name",
       "pricingType",
@@ -42,19 +49,32 @@ export const Plans: CollectionConfig = {
     description:
       "Plans sync to your payment providers automatically on save (Stripe " +
       "prices are immutable, so changing the amount creates a new price and " +
-      "archives the old one).",
+      "archives the old one). Restoring an earlier version saves it " +
+      "again, so it syncs like any save.",
+    components: {
+      edit: {
+        // Asks before a price change creates a new provider price.
+        SaveButton: modAdminComponent("billing", "PlanSaveButton"),
+        editMenuItems: [modAdminComponent("billing", "PlanResyncMenuItem")],
+      },
+    },
   },
   access: {
     read: anyone,
     create: isAdmin,
     update: isAdmin,
     delete: isAdmin,
+    readVersions: isAdmin,
   },
+  // History (PLAN §23.3): the last 20 saves, each with who made it.
+  versions: { maxPerDoc: 20 },
   hooks: {
+    beforeChange: [setLastModifiedBy],
     afterChange: [syncPlanWithProviders],
     afterDelete: [retirePlanWithProviders],
   },
   fields: [
+    lastModifiedByField(),
     {
       name: "entitlement",
       type: "select",

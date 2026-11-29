@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { childOf } from "@acme/mod-kit";
+
 import { isStaff, publishedOrStaff } from "../access";
 import { slugField } from "../fields/slug";
 
@@ -16,8 +18,19 @@ export const Lessons: CollectionConfig = {
   folders: true,
   admin: {
     useAsTitle: "title",
-    group: "Content",
+    ...childOf("series"),
     defaultColumns: ["title", "course", "module", "order", "_status"],
+    // A lesson's breadcrumb runs through its course.
+    components: {
+      edit: {
+        beforeDocumentControls: [
+          {
+            path: "~/payload/components/family/ParentBreadcrumb#ParentBreadcrumb",
+            clientProps: { field: "course", parent: "series" },
+          },
+        ],
+      },
+    },
   },
   versions: { drafts: { schedulePublish: true }, maxPerDoc: 25 },
   access: {

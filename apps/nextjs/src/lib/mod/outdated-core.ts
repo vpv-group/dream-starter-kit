@@ -172,3 +172,21 @@ export function updateOps(state: OutdatedState): UpdateOp[] {
   }
   return ops;
 }
+
+/** How many things can be updated: the kit (0 or 1) plus modules. */
+export function outdatedCount(state: OutdatedState): number {
+  return (state.kit ? 1 : 0) + state.modules.length;
+}
+
+/** "Kit 2.7.3 and AI Chat 1.5.0", for a one-line summary. */
+export function outdatedSummary(state: OutdatedState): string {
+  const names = [
+    ...(state.kit ? [`Kit ${state.kit.to}`] : []),
+    ...state.modules.map((m) => `${m.name} ${m.to}`),
+  ];
+  if (names.length <= 1) return names[0] ?? "";
+  if (names.length > 3) {
+    return `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`;
+  }
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}

@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { anyone, isStaff } from "../access";
 import { accessLevelField } from "../fields/access-level";
 import { slugField } from "../fields/slug";
@@ -15,8 +17,16 @@ export const SpaceGroups: CollectionConfig = {
   trash: true,
   admin: {
     useAsTitle: "name",
-    group: "Community",
+    ...inSection("community", 10),
     defaultColumns: ["name", "accessLevel", "order"],
+    description: "The sections of your community. Each one holds spaces.",
+    // Space Groups · Spaces share one sidebar link (lib/admin/families.ts).
+    components: {
+      Description: {
+        path: "~/payload/components/family/FamilyTabs#FamilyListDescription",
+        clientProps: { family: "spaces" },
+      },
+    },
   },
   defaultPopulate: { name: true, slug: true, accessLevel: true },
   access: {

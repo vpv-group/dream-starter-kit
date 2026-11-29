@@ -10,8 +10,9 @@ import { getAuthSettings } from "~/lib/payload";
 import { createAdminClient } from "~/lib/supabase/admin";
 
 /**
- * Set a member's Supabase password from /admin (the Users "Password" panel —
- * payload/components/UserPasswordField.tsx). Passwords never live in the CMS:
+ * Set a member's Supabase password from /admin (Users → Change Password, a
+ * modal: payload/components/users/ChangePassword.tsx). Passwords never live
+ * in the CMS:
  * the value goes straight to `auth.admin.updateUserById` (service role,
  * server-only — golden rule #2) and is never stored or logged.
  *

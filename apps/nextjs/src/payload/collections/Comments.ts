@@ -1,8 +1,14 @@
 import type { CollectionConfig } from "payload";
 
-import { approvedOrStaff, ownsOrStaff, staffFieldAccess } from "../access";
+import { inSection } from "@acme/mod-kit";
+
+import { approvedOwnOrStaff, ownsOrStaff, staffFieldAccess } from "../access";
 import { assignOwner } from "../hooks/assign-owner";
 import { requireCommentsEnabled } from "../hooks/comments-gate";
+import {
+  refuseBlockedMembers,
+  startPendingWhenRequired,
+} from "../hooks/moderation";
 
 /**
  * ONE comment system for everything: the community wall (target:
@@ -10,24 +16,41 @@ import { requireCommentsEnabled } from "../hooks/comments-gate";
  * `parent` → the `replies` join. Creation is gated on the target's
  * `commentsEnabled` toggle; moderation via `status` (plain select — safe, no
  * drafts here); deletion is native soft delete (`trash: true`).
+ *
+ * Moderation (PLAN §11.11): /admin labels the stored `spam` value **Hidden**;
+ * staff Approve / Hide one comment from its page or many from the list's ⋯
+ * menu. Settings → Community → Comments Need Approval makes a member's
+ * new comment start Pending. Members read Approved comments plus their own.
+ * Suspended and banned members can't comment.
  */
 export const Comments: CollectionConfig = {
   slug: "comments",
   trash: true,
   admin: {
-    group: "Community",
-    defaultColumns: ["author", "target", "status", "createdAt"],
+    ...inSection("community", 40),
+    useAsTitle: "body",
+    defaultColumns: ["body", "target", "author", "status", "createdAt"],
     description: "Member comments across community posts and content.",
+    components: {
+      edit: {
+        beforeDocumentControls: [
+          "~/payload/components/moderation/CommentActions#CommentActionButtons",
+        ],
+      },
+      listMenuItems: [
+        "~/payload/components/moderation/CommentActions#CommentBulkActions",
+      ],
+    },
   },
   access: {
-    read: approvedOrStaff,
+    read: approvedOwnOrStaff("author"),
     create: ({ req: { user } }) => Boolean(user),
     update: ownsOrStaff("author"),
     delete: ownsOrStaff("author"),
   },
   hooks: {
-    beforeChange: [assignOwner("author")],
-    beforeValidate: [requireCommentsEnabled],
+    beforeChange: [assignOwner("author"), startPendingWhenRequired],
+    beforeValidate: [refuseBlockedMembers, requireCommentsEnabled],
   },
   fields: [
     {
@@ -67,7 +90,8 @@ export const Comments: CollectionConfig = {
       options: [
         { label: "Pending", value: "pending" },
         { label: "Approved", value: "approved" },
-        { label: "Spam", value: "spam" },
+        // Stored as "spam" (unchanged data); shown as Hidden.
+        { label: "Hidden", value: "spam" },
       ],
       // Members can't self-approve; moderation is staff-only.
       access: { update: staffFieldAccess },

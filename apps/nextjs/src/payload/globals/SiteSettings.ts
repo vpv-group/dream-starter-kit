@@ -1,6 +1,8 @@
 import type { GlobalConfig } from "payload";
 
-import { anyone, isStaff } from "../access";
+import { inSection } from "@acme/mod-kit";
+
+import { anyone, isAdmin, isStaff } from "../access";
 import { BUTTON_VARIANTS } from "../blocks/shared";
 
 /**
@@ -12,8 +14,12 @@ import { BUTTON_VARIANTS } from "../blocks/shared";
  */
 export const SiteSettings: GlobalConfig = {
   slug: "site-settings",
-  admin: { group: "System" },
-  access: { read: anyone, update: isStaff },
+  admin: { ...inSection("settings", 10) },
+  access: { read: anyone, update: isStaff, readVersions: isAdmin },
+  // History (PLAN §23.3): the last 20 saves. No Last Changed By here: an
+  // early data migration (20260827_194500_move_legal_docs) reads this global
+  // through the Local API, so a new column on it breaks fresh databases.
+  versions: { max: 20 },
   fields: [
     {
       type: "tabs",

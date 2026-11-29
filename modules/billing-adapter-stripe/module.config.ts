@@ -42,5 +42,7 @@ export default defineModule({
   admin: {
     // The connector panel (connection, webhook, catalog) on Billing's page.
     settingsComponent: true,
+    // Connected or not, for Settings › Connections (src/admin-server).
+    connection: true,
   },
 });

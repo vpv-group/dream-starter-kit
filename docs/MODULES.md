@@ -343,6 +343,13 @@ fields })` from `./payload` and set `cms.hasSettings: true`. The fields
   `updateModuleSettings(payload, settings, data, { req })`. `afterChange`
   hooks set on `settings.global.hooks` run when the module's page is saved,
   with the module's settings as `doc`. Secrets stay in the zod env schema.
+  - **History on a module collection** (kit ≥ 2.9): set
+    `versions: { maxPerDoc: 20 }` and `access.readVersions`, and add
+    `lastModifiedByField()` to its fields and `setLastModifiedBy` to its
+    `beforeChange` hooks (both from `@acme/mod-kit/payload`), so each version
+    shows who saved it. Generate the version tables with
+    `pnpm mod payload-migrate <slug> <desc>`. Billing's Plans and Coupons are
+    the reference.
   - **Array row labels:** modules can't add Payload import-map entries, so
     the kit pins one generic row label. Set
     `admin: { components: { RowLabel: ROW_LABEL_COMPONENT } }` on an array
@@ -360,8 +367,49 @@ fields })` from `./payload` and set `cms.hasSettings: true`. The fields
   `AdminSettings` component from a `./admin` entry. It renders on the
   module's page inside the admin's Supabase + react-query providers
   (`ModAdminProviders`), so the module's own hooks work as the signed-in
-  staff user. RLS still decides what they can do. Tailwind classes in
-  `modules/**` are picked up by the admin stylesheet.
+  staff user. RLS still decides what they can do. **Build it with Payload's
+  components**, not the app's: the admin doesn't load Tailwind, and lint
+  rejects `@acme/ui` in `src/admin`. Use `Button`, `Pill` and `Banner` from
+  `@payloadcms/ui` (add it to the module's dependencies) and the kit's panel
+  classes, which the wrapper loads so the module ships no CSS:
+
+  | Class                                                             | For                                       |
+  | ----------------------------------------------------------------- | ----------------------------------------- |
+  | `kit-panels`                                                      | several panels, stacked                   |
+  | `card kit-panel`                                                  | one panel (`<section>`)                   |
+  | `kit-panel__header`, `kit-panel__title`, `kit-panel__description` | its heading (pills go inside the title)   |
+  | `kit-panel__body`                                                 | its content                               |
+  | `kit-panel__actions`                                              | a row of buttons                          |
+  | `kit-panel__muted`, `kit-panel__small`, `kit-panel__error`        | quieter text, smaller text, an error line |
+
+  `modules/billing-adapter-stripe/src/admin/index.tsx` is the reference.
+
+- **Components on your own collections' pages** (kit ≥ 2.9): a custom Save
+  button, ⋯ menu items, a side-panel field. Modules can't add Payload
+  import-map entries, so set `admin.components: true`, export
+  `adminComponents` (a map of named client components) from `./admin`, and
+  place them with `modAdminComponent(slug, name)` from
+  `@acme/mod-kit/payload`:
+
+  ```ts
+  admin: {
+    components: {
+      edit: {
+        SaveButton: modAdminComponent("billing", "PlanSaveButton"),
+        editMenuItems: [modAdminComponent("billing", "PlanResyncMenuItem")],
+      },
+    },
+  },
+  ```
+
+  The host renders them through one wrapper
+  (`payload/components/ModComponent.tsx`) that looks the name up in the
+  generated registry and passes Payload's props on. They may use Payload's
+  hooks (`useDocumentInfo`, `useForm`, `useConfig`, …): the web app pins
+  `@payloadcms/ui` to its own copy (`next.config.js`), so a module never
+  gets a second copy with empty contexts. Same rules as a settings
+  component: Payload's components only. `modules/billing/src/admin/plan-actions.tsx`
+  is the reference.
 
 **Access** (who may use a module): staff can set any menu item to
 **Staff only** or **Non-staff only** (`nav-items` `audience`; manifest nav
@@ -632,11 +680,11 @@ Four places in `/admin`, all admin-only:
   newest release needs a newer kit (`kitCompat`) shows "after the kit
   update" and waits for the kit PR. Dismissing hides the bar until a newer
   version appears.
-- **Updates** (`/admin/updates`, in the sidebar): the starter kit and module
+- **Updates** (`/admin/updates`, under System in the sidebar): the starter kit and module
   updates in one list, two switches, the GitHub connection and the license.
 - **Modules** (`/admin/collections/kit-modules`): installed modules, their
-  settings, **Install module** (the Dream catalog), **Update** and
-  **Remove module…**. The **Install module** drawer shows the catalog as
+  settings, **Install Module** (the Dream catalog), **Update** and
+  **Remove module…**. The **Install Module** drawer shows the catalog as
   two columns of cards in Payload's own components: **Install** turns into a
   spinner with the install's stage at once (Starting → Preparing → Running
   checks → Deploying, linking to the run or PR), then an **Installed** pill,
@@ -649,7 +697,173 @@ Four places in `/admin`, all admin-only:
   PR marker (`slug` + `also`) and recently merged PRs
   (`lib/mod/install-state.ts`); the drawer polls every 10 seconds while
   anything is in flight.
-- A **Finish setup** row on the dashboard while GitHub isn't connected.
+- A **Connect GitHub** step in Home's Finish Setting Up card, and an alert,
+  while GitHub isn't connected.
+
+### Where a module shows in the sidebar
+
+The `/admin` sidebar is made of the kit's sections (`ADMIN_SECTIONS` in
+`@acme/mod-kit`; docs/CMS.md → Admin sidebar) plus a **Modules** zone. A
+module chooses in its manifest:
+
+```ts
+admin: {
+  section: "commerce", // one of the kit's sections; default "module"
+  ownsSection: true, // link "<Name> Settings" in that section
+  navBadges: true, // ./admin-server exports count pills
+},
+```
+
+- **`section`**: where the module's collections go. With the default,
+  `"module"`, they get a group named after the module in the Modules zone,
+  with a **Settings** link when the module has settings. A module with no
+  collections has no group; it is reached from System → Modules.
+- A single collection can still place itself with `inSection()` or
+  `childOf()` (docs uses `section: "content"`; chat's Skills use the default).
+  A hand-written `admin.group` string stops the app at boot with a message
+  naming the collection.
+- **`ownsSection`** (needs a real section and `cms.hasSettings`): the
+  module's settings page is linked in that section as "<Name> Settings".
+  Billing owns Commerce.
+- **Disabled modules** leave the admin: the generated registry wraps each
+  module's collections in `placeModuleCollections(..., isModuleDisabledCached)`,
+  which sets `admin.hidden` while the module is switched off on its Modules
+  row (`lib/mod/disabled-cache.ts`; the row's `afterChange` hook updates it).
+- **`navBadges`**: a server-only `./admin-server` entry exports
+  `navBadges: NavBadgeProvider` (`@acme/mod-kit/admin`), returning
+  `{ path, count, tone? }` for admin paths such as
+  `/collections/mod-billing-subscriptions`. Run every query as the user
+  (`overrideAccess: false`, pass `req`), so a pill never counts what that
+  person can't open. `modules/billing/src/admin-server` is the reference
+  (past-due subscriptions). The entry is listed in the generated
+  `apps/nextjs/src/mod/registry.admin-server.generated.ts` and banned from
+  the Expo bundle by lint.
+
+### Module pages, All Settings and Connections
+
+- **A module's page** is `/admin/modules/<slug>` (System → Modules links
+  each row there): its name, version and whether it's on, what it reports as
+  needing someone, its Home tiles, and links to its lists and connectors.
+  The kit draws it from what the module already declares; there is nothing
+  to write. Its tabs are **Overview · its lists · Settings**.
+- **Settings** is the module's row in the Modules collection
+  (`/admin/collections/kit-modules/<id>`), Payload's own document page, with
+  the same tabs on top. `/admin/modules/<slug>/settings` and
+  `/admin/module-settings/<slug>` both go there, so link to those, never to
+  a row id. **Enabled** asks before turning a module off.
+- **All Settings** (`/admin/settings`, first in the Settings section and in
+  the gear menu) is one page of cards: the kit's settings, connections,
+  modules and the system pages, each with its state.
+- **Connections** (`/admin/connections`) lists the installed **connectors**:
+  modules that plug into another one (`adapter.for` / `cms.settingsTabFor`).
+  They have no sidebar link; they are named "<Service> Connector" and their
+  settings are a tab on their parent module's settings. A connector says
+  whether it's connected by exporting `connection: ConnectionProvider` from
+  `./admin-server` (manifest `admin.connection: true`); Stripe does
+  (`modules/billing-adapter-stripe/src/admin-server`). One that doesn't
+  report shows no status.
+
+### Alerts, setup steps and Home
+
+The admin Home (`/admin`) is Payload's dashboard with the kit's widgets:
+**Needs Attention**, number tiles, **Finish Setting Up**, Recent Drafts,
+Latest Comments, one card per module, then Payload's list of collections.
+Staff can rearrange it (Dashboard → Edit Dashboard); the starting layout
+differs for admins and other staff (`lib/admin/home-widgets.ts`). Alerts
+also show in the **Alerts** button at the top right of every page and on
+`/admin/alerts`, where anything but a critical alert can be snoozed (kept in
+that person's Payload preferences).
+
+A module joins in with **data, not components**: the kit draws every widget
+with Payload's components, so all modules look the same. Turn each on in the
+manifest and export it from the server-only `./admin-server` entry
+(`@acme/mod-kit/admin` has the types):
+
+| Manifest `admin.*`            | `./admin-server` export          | Shows as                                                                                     |
+| ----------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------- |
+| `navBadges: true`             | `navBadges: NavBadgeProvider`    | Count pills on sidebar links                                                                 |
+| `attention: true`             | `attention: AttentionProvider`   | Alerts: Home, the Alerts button, `/admin/alerts`, and the bar above the page when `critical` |
+| `setupSteps: true`            | `setupSteps: SetupStepProvider`  | Steps in Finish Setting Up                                                                   |
+| `home.stats: [{ id, label }]` | `homeStats: HomeStatsProvider`   | Number tiles (widget slug `<module>-<id>`)                                                   |
+| `home.card: true`             | `homeCard: HomeCardProvider`     | The module's card (widget slug `module-<module>`)                                            |
+| `connection: true`            | `connection: ConnectionProvider` | A connector's status on Connections and All Settings                                         |
+| `listStats: true`             | `listStats: ListStatsProvider`   | Up to four numbers above one of the module's lists, each a link that filters the list        |
+
+```ts
+// modules/billing/src/admin-server/index.ts
+export const attention: AttentionProvider = async ({ req }) => {
+  const pastDue = await count(req, "mod-billing-subscriptions", {
+    status: { equals: "past_due" },
+  });
+  return pastDue === 0
+    ? []
+    : [
+        {
+          id: "past-due",
+          severity: "warning",
+          title: `${pastDue} subscriptions are past due`,
+          description: "Members keep access until the provider stops retrying.",
+          count: pastDue,
+          shortLabel: "Past-Due Subscriptions",
+          href: "/collections/mod-billing-subscriptions?where[status][equals]=past_due",
+          actionLabel: "Review",
+        },
+      ];
+};
+```
+
+Rules:
+
+- Run every query **as the user** (`overrideAccess: false`, pass `req`). A
+  number that needs every member's rows in an RLS table is a server-side
+  count with the service-role client, returning only the number (chat's
+  conversations).
+- An alert is something a person must act on, true right now. `critical`
+  means it is costing the site now: it can't be snoozed and takes the bar
+  above every admin page. Never a promotion or a tip. Default audience is
+  admins; set `audience: "staff"` for what editors can fix.
+- Providers run in parallel with a time limit; one that is slow or throws is
+  logged and left out. Alerts are cached per person for a minute.
+- A disabled module's alerts, steps, tiles and card are not shown.
+- The kit's own alerts are open reports, failed push notifications, failed
+  background jobs, available updates, GitHub not connected and a theme whose
+  colors the admin can't use (`lib/admin/attention-server.ts`).
+
+### Adding a tab to one of the kit's pages
+
+A module can add a tab to a kit collection's edit page without the kit
+importing it: export `collectionTabs` from `./payload` (manifest
+`cms.hasCollectionTabs: true`) with `target: "core"`.
+
+```ts
+// modules/billing/src/payload/collection-tabs.ts
+export const collectionTabs = [
+  defineAdapterCollectionTab({
+    slug: "billing",
+    target: "core", // one of the kit's own collections
+    collection: "users",
+    label: "Subscriptions",
+    fields: [
+      {
+        name: "subscriptions",
+        type: "join",
+        collection: "mod-billing-subscriptions",
+        on: "user",
+      },
+    ],
+  }),
+];
+```
+
+The generated registry exports these as `modCoreCollectionTabs`, and
+`payload.config.ts` merges them into the kit's collections
+(`composeCollectionTabs`). The tab is unnamed, so its fields sit at the
+document root, and it comes after the collection's own tabs. The target must
+have a top-level `tabs` field (Users does); a tab for a collection that
+isn't there stops the app at boot. Prefer a **join** (nothing is stored on
+the kit's collection); a stored field means a Payload migration when the
+module is added or removed. Adapters use the same helper with their target
+module's slug (the Stripe ids on billing's Plans).
 
 ### Connect GitHub (once)
 
@@ -854,7 +1068,7 @@ URL **immediately** (it expires in minutes), verifies its `sha256` before
 anything touches disk, and then runs the normal zip install path. The lock
 records a `{ type: "registry", registry, slug, version, sha256 }` source, so
 updates are the same pristine-base three-way merge as GitHub sources — local
-edits survive. In the Modules screen's **Install module** drawer, paid catalog cards show "Included in
+edits survive. In the Modules screen's **Install Module** drawer, paid catalog cards show "Included in
 \<plan\>" with **Install** when the key is entitled (dispatching
 `op: add, source: dream:<slug>` through the same PR pipeline) and
 **Get access** (the module's pricing page) when it isn't or no key is set;

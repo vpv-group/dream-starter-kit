@@ -67,10 +67,6 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    users: User;
-    "feed-tokens": FeedToken;
-    enrollments: Enrollment;
-    reviews: Review;
     media: Media;
     posts: Post;
     videos: Video;
@@ -87,14 +83,18 @@ export interface Config {
     "community-spaces": CommunitySpace;
     "community-posts": CommunityPost;
     comments: Comment;
+    reviews: Review;
     reports: Report;
-    pages: Page;
-    onboarding: Onboarding;
-    banners: Banner;
+    users: User;
+    enrollments: Enrollment;
+    "feed-tokens": FeedToken;
     notifications: Notification;
+    banners: Banner;
+    pages: Page;
     legal: Legal;
-    "kit-modules": KitModule;
     "nav-items": NavItem;
+    onboarding: Onboarding;
+    "kit-modules": KitModule;
     "mod-billing-plans": ModBillingPlan;
     "mod-billing-coupons": ModBillingCoupon;
     "mod-billing-subscriptions": ModBillingSubscription;
@@ -108,19 +108,16 @@ export interface Config {
     "payload-locked-documents": PayloadLockedDocument;
     "payload-preferences": PayloadPreference;
     "payload-migrations": PayloadMigration;
+    "payload-query-presets": PayloadQueryPreset;
   };
   collectionsJoins: {
-    users: {
-      subscriptions: "mod-billing-subscriptions";
-      enrollments: "enrollments";
-    };
     posts: {
       comments: "comments";
     };
     series: {
-      videoEpisodes: "videos";
-      audioEpisodes: "audio";
       lessons: "lessons";
+      audioEpisodes: "audio";
+      videoEpisodes: "videos";
     };
     locations: {
       reviews: "reviews";
@@ -141,6 +138,11 @@ export interface Config {
     };
     comments: {
       replies: "comments";
+    };
+    users: {
+      enrollments: "enrollments";
+      privateFeeds: "feed-tokens";
+      subscriptions: "mod-billing-subscriptions";
     };
     "mod-billing-plans": {
       subscriptions: "mod-billing-subscriptions";
@@ -164,10 +166,6 @@ export interface Config {
     };
   };
   collectionsSelect: {
-    users: UsersSelect<false> | UsersSelect<true>;
-    "feed-tokens": FeedTokensSelect<false> | FeedTokensSelect<true>;
-    enrollments: EnrollmentsSelect<false> | EnrollmentsSelect<true>;
-    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     videos: VideosSelect<false> | VideosSelect<true>;
@@ -185,14 +183,18 @@ export interface Config {
       CommunitySpacesSelect<false> | CommunitySpacesSelect<true>;
     "community-posts": CommunityPostsSelect<false> | CommunityPostsSelect<true>;
     comments: CommentsSelect<false> | CommentsSelect<true>;
+    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     reports: ReportsSelect<false> | ReportsSelect<true>;
-    pages: PagesSelect<false> | PagesSelect<true>;
-    onboarding: OnboardingSelect<false> | OnboardingSelect<true>;
-    banners: BannersSelect<false> | BannersSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
+    enrollments: EnrollmentsSelect<false> | EnrollmentsSelect<true>;
+    "feed-tokens": FeedTokensSelect<false> | FeedTokensSelect<true>;
     notifications: NotificationsSelect<false> | NotificationsSelect<true>;
+    banners: BannersSelect<false> | BannersSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
     legal: LegalSelect<false> | LegalSelect<true>;
-    "kit-modules": KitModulesSelect<false> | KitModulesSelect<true>;
     "nav-items": NavItemsSelect<false> | NavItemsSelect<true>;
+    onboarding: OnboardingSelect<false> | OnboardingSelect<true>;
+    "kit-modules": KitModulesSelect<false> | KitModulesSelect<true>;
     "mod-billing-plans":
       ModBillingPlansSelect<false> | ModBillingPlansSelect<true>;
     "mod-billing-coupons":
@@ -214,6 +216,8 @@ export interface Config {
       PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     "payload-migrations":
       PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
+    "payload-query-presets":
+      PayloadQueryPresetsSelect<false> | PayloadQueryPresetsSelect<true>;
   };
   db: {
     defaultIDType: number;
@@ -225,6 +229,7 @@ export interface Config {
     "image-generation-settings": ImageGenerationSetting;
     "profile-fields": ProfileField;
     "authentication-settings": AuthenticationSetting;
+    "community-settings": CommunitySetting;
     "dream-site": DreamSite;
     "native-navigation": NativeNavigation;
     "mod-billing-settings": ModBillingSetting;
@@ -241,6 +246,8 @@ export interface Config {
     "profile-fields": ProfileFieldsSelect<false> | ProfileFieldsSelect<true>;
     "authentication-settings":
       AuthenticationSettingsSelect<false> | AuthenticationSettingsSelect<true>;
+    "community-settings":
+      CommunitySettingsSelect<false> | CommunitySettingsSelect<true>;
     "dream-site": DreamSiteSelect<false> | DreamSiteSelect<true>;
     "native-navigation":
       NativeNavigationSelect<false> | NativeNavigationSelect<true>;
@@ -255,6 +262,17 @@ export interface Config {
   };
   locale: null;
   widgets: {
+    attention: AttentionWidget;
+    members: MembersWidget;
+    published: PublishedWidget;
+    "billing-subscriptions": BillingSubscriptionsWidget;
+    "billing-revenue": BillingRevenueWidget;
+    "chat-conversations": ChatConversationsWidget;
+    setup: SetupWidget;
+    "recent-drafts": RecentDraftsWidget;
+    "latest-comments": LatestCommentsWidget;
+    "module-billing": ModuleBillingWidget;
+    "module-chat": ModuleChatWidget;
     collections: CollectionsWidget;
   };
   user: User;
@@ -292,195 +310,6 @@ export interface UserAuthOperations {
     email: string;
     password: string;
   };
-}
-/**
- * All app users — members and staff. Creating a NEW email emails a Supabase invite. The role decides staff access: admin, editor and author can sign in to /admin; member is an app user only. User tags (incl. the plan-name tag) are managed below.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  /**
-   * Login email. Changing it updates the Supabase account immediately (no confirmation email) — members change their own on /profile.
-   */
-  email?: string | null;
-  name?: string | null;
-  /**
-   * Public display name. Falls back to the account name.
-   */
-  displayName?: string | null;
-  /**
-   * Linked Supabase auth user id (managed by the SSO bridge).
-   */
-  supabaseUserId?: string | null;
-  /**
-   * admin/editor/author can sign in to /admin; member is an app user only. Saving updates their staff access.
-   */
-  roles: ("admin" | "editor" | "author" | "member")[];
-  memberStatus?: ("active" | "invited" | "suspended" | "banned") | null;
-  /**
-   * Public handle / profile URL slug.
-   */
-  username?: string | null;
-  firstName?: string | null;
-  lastName?: string | null;
-  pronouns?: string | null;
-  avatar?: (number | null) | Media;
-  /**
-   * Profile banner image.
-   */
-  coverImage?: (number | null) | Media;
-  /**
-   * Short tagline shown on the profile.
-   */
-  headline?: string | null;
-  /**
-   * About — shown for author-role users.
-   */
-  bio?: string | null;
-  location?: string | null;
-  website?: string | null;
-  company?: string | null;
-  jobTitle?: string | null;
-  socialLinks?: {
-    twitter?: string | null;
-    instagram?: string | null;
-    linkedin?: string | null;
-    facebook?: string | null;
-    youtube?: string | null;
-    tiktok?: string | null;
-    github?: string | null;
-  };
-  /**
-   * Member interests / skills (CMS tags).
-   */
-  interests?: (number | Tag)[] | null;
-  profileVisibility?: ("public" | "members" | "private") | null;
-  /**
-   * How they found the app (optional).
-   */
-  referralSource?: string | null;
-  /**
-   * Admin segmentation via CMS tags — distinct from the Supabase plan-name user tags managed below.
-   */
-  tags?: (number | Tag)[] | null;
-  /**
-   * Values for the custom member fields defined in the profile-fields global.
-   */
-  customFields?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  /**
-   * Contact phone (not a login). Required before any SMS send. Synced with the member's profile on save.
-   */
-  phone?: string | null;
-  dateOfBirth?: string | null;
-  /**
-   * IANA timezone — used for scheduling and digests.
-   */
-  timezone?:
-    | (
-        | "Pacific/Midway"
-        | "Pacific/Niue"
-        | "Pacific/Honolulu"
-        | "Pacific/Rarotonga"
-        | "America/Anchorage"
-        | "Pacific/Gambier"
-        | "America/Los_Angeles"
-        | "America/Tijuana"
-        | "America/Denver"
-        | "America/Phoenix"
-        | "America/Chicago"
-        | "America/Guatemala"
-        | "America/New_York"
-        | "America/Bogota"
-        | "America/Caracas"
-        | "America/Santiago"
-        | "America/Buenos_Aires"
-        | "America/Sao_Paulo"
-        | "Atlantic/South_Georgia"
-        | "Atlantic/Azores"
-        | "Atlantic/Cape_Verde"
-        | "Europe/London"
-        | "Europe/Berlin"
-        | "Africa/Lagos"
-        | "Europe/Athens"
-        | "Africa/Cairo"
-        | "Europe/Moscow"
-        | "Asia/Riyadh"
-        | "Asia/Dubai"
-        | "Asia/Baku"
-        | "Asia/Karachi"
-        | "Asia/Tashkent"
-        | "Asia/Calcutta"
-        | "Asia/Dhaka"
-        | "Asia/Almaty"
-        | "Asia/Jakarta"
-        | "Asia/Bangkok"
-        | "Asia/Shanghai"
-        | "Asia/Singapore"
-        | "Asia/Tokyo"
-        | "Asia/Seoul"
-        | "Australia/Brisbane"
-        | "Australia/Sydney"
-        | "Pacific/Guam"
-        | "Pacific/Noumea"
-        | "Pacific/Auckland"
-        | "Pacific/Fiji"
-      )
-    | null;
-  preferredLanguage?:
-    ("en" | "es" | "fr" | "de" | "pt" | "it" | "ja" | "ko" | "zh") | null;
-  /**
-   * Optional billing address.
-   */
-  address?: {
-    street?: string | null;
-    city?: string | null;
-    region?: string | null;
-    postalCode?: string | null;
-    country?: string | null;
-  };
-  pushEnabled?: boolean | null;
-  /**
-   * Explicit SMS consent — required before any SMS send; phone must be present.
-   */
-  smsOptIn?: boolean | null;
-  marketingOptIn?: boolean | null;
-  notificationPreferences?: {
-    emailDigest?: ("off" | "daily" | "weekly") | null;
-    communityReplies?: boolean | null;
-    mentions?: boolean | null;
-    directMessages?: boolean | null;
-    productUpdates?: boolean | null;
-  };
-  onboardingCompleted?: boolean | null;
-  /**
-   * Updated on app launch.
-   */
-  lastActiveAt?: string | null;
-  stripeCustomerID?: string | null;
-  subscriptions?: {
-    docs?: (number | ModBillingSubscription)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  enrollments?: {
-    docs?: (number | Enrollment)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-  collection: "users";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -554,6 +383,8 @@ export interface Tag {
   createdAt: string;
 }
 /**
+ * Sets of tags, such as Topic or Format. Open a group to manage its tags.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "tag-groups".
  */
@@ -756,6 +587,621 @@ export interface Post {
   _status?: ("draft" | "published") | null;
 }
 /**
+ * Every app user: members and staff. Adding a user with a new email sends them an invite. Roles decide staff access: Admin, Editor and Author can sign in to /admin; Member is an app user only.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  avatar?: (number | null) | Media;
+  /**
+   * Admin, Editor and Author can sign in to /admin; Member is an app user only. Saving updates their staff access.
+   */
+  roles: ("admin" | "editor" | "author" | "member")[];
+  memberStatus?: ("active" | "invited" | "suspended" | "banned") | null;
+  /**
+   * Updated when they open the app.
+   */
+  lastActiveAt?: string | null;
+  /**
+   * Linked Supabase auth user ID (managed by the SSO bridge).
+   */
+  supabaseUserId?: string | null;
+  stripeCustomerID?: string | null;
+  /**
+   * Public display name. Falls back to the account name.
+   */
+  displayName?: string | null;
+  name?: string | null;
+  /**
+   * Public handle / profile URL slug.
+   */
+  username?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  pronouns?: string | null;
+  /**
+   * Profile banner image.
+   */
+  coverImage?: (number | null) | Media;
+  /**
+   * Short tagline shown on the profile.
+   */
+  headline?: string | null;
+  /**
+   * About — shown for author-role users.
+   */
+  bio?: string | null;
+  location?: string | null;
+  website?: string | null;
+  company?: string | null;
+  jobTitle?: string | null;
+  socialLinks?: {
+    twitter?: string | null;
+    instagram?: string | null;
+    linkedin?: string | null;
+    facebook?: string | null;
+    youtube?: string | null;
+    tiktok?: string | null;
+    github?: string | null;
+  };
+  /**
+   * Member interests / skills (CMS tags).
+   */
+  interests?: (number | Tag)[] | null;
+  profileVisibility?: ("public" | "members" | "private") | null;
+  /**
+   * How they found the app (optional).
+   */
+  referralSource?: string | null;
+  /**
+   * Values for the custom member fields defined in the profile-fields global.
+   */
+  customFields?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Login email. Changing it updates the Supabase account immediately (no confirmation email) — members change their own on /profile.
+   */
+  email?: string | null;
+  /**
+   * Contact phone (not a login). Required before any SMS send. Synced with the member's profile on save.
+   */
+  phone?: string | null;
+  dateOfBirth?: string | null;
+  /**
+   * IANA timezone — used for scheduling and digests.
+   */
+  timezone?:
+    | (
+        | "Pacific/Midway"
+        | "Pacific/Niue"
+        | "Pacific/Honolulu"
+        | "Pacific/Rarotonga"
+        | "America/Anchorage"
+        | "Pacific/Gambier"
+        | "America/Los_Angeles"
+        | "America/Tijuana"
+        | "America/Denver"
+        | "America/Phoenix"
+        | "America/Chicago"
+        | "America/Guatemala"
+        | "America/New_York"
+        | "America/Bogota"
+        | "America/Caracas"
+        | "America/Santiago"
+        | "America/Buenos_Aires"
+        | "America/Sao_Paulo"
+        | "Atlantic/South_Georgia"
+        | "Atlantic/Azores"
+        | "Atlantic/Cape_Verde"
+        | "Europe/London"
+        | "Europe/Berlin"
+        | "Africa/Lagos"
+        | "Europe/Athens"
+        | "Africa/Cairo"
+        | "Europe/Moscow"
+        | "Asia/Riyadh"
+        | "Asia/Dubai"
+        | "Asia/Baku"
+        | "Asia/Karachi"
+        | "Asia/Tashkent"
+        | "Asia/Calcutta"
+        | "Asia/Dhaka"
+        | "Asia/Almaty"
+        | "Asia/Jakarta"
+        | "Asia/Bangkok"
+        | "Asia/Shanghai"
+        | "Asia/Singapore"
+        | "Asia/Tokyo"
+        | "Asia/Seoul"
+        | "Australia/Brisbane"
+        | "Australia/Sydney"
+        | "Pacific/Guam"
+        | "Pacific/Noumea"
+        | "Pacific/Auckland"
+        | "Pacific/Fiji"
+      )
+    | null;
+  preferredLanguage?:
+    ("en" | "es" | "fr" | "de" | "pt" | "it" | "ja" | "ko" | "zh") | null;
+  /**
+   * Optional billing address.
+   */
+  address?: {
+    street?: string | null;
+    city?: string | null;
+    region?: string | null;
+    postalCode?: string | null;
+    country?: string | null;
+  };
+  pushEnabled?: boolean | null;
+  /**
+   * Explicit SMS consent — required before any SMS send; phone must be present.
+   */
+  smsOptIn?: boolean | null;
+  marketingOptIn?: boolean | null;
+  notificationPreferences?: {
+    emailDigest?: ("off" | "daily" | "weekly") | null;
+    communityReplies?: boolean | null;
+    mentions?: boolean | null;
+    directMessages?: boolean | null;
+    productUpdates?: boolean | null;
+  };
+  onboardingCompleted?: boolean | null;
+  /**
+   * Tags you add to sort members into groups. The plan and billing tags below are kept up to date for you.
+   */
+  tags?: (number | Tag)[] | null;
+  enrollments?: {
+    docs?: (number | Enrollment)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  privateFeeds?: {
+    docs?: (number | FeedToken)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  subscriptions?: {
+    docs?: (number | ModBillingSubscription)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  collection: "users";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enrollments".
+ */
+export interface Enrollment {
+  id: number;
+  user: number | User;
+  course: number | Series;
+  /**
+   * Anchor for relative drip.
+   */
+  enrolledAt: string;
+  status: "active" | "completed" | "refunded" | "expired";
+  source?: ("purchase" | "subscription" | "free" | "manual") | null;
+  /**
+   * When access comes from a plan.
+   */
+  subscription?: (number | null) | ModBillingSubscription;
+  progress?:
+    | {
+        lesson: number | Lesson;
+        completedAt?: string | null;
+        percent?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "series".
+ */
+export interface Series {
+  id: number;
+  title: string;
+  description?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Seasons under a parent series.
+   */
+  parentSeries?: (number | null) | Series;
+  podcast?: {
+    itunesAuthor?: string | null;
+    owner?: {
+      name?: string | null;
+      email?: string | null;
+    };
+    summary?: string | null;
+    /**
+     * Square show art, ≥1400×1400.
+     */
+    artwork?: (number | null) | Media;
+    category?:
+      | (
+          | "arts"
+          | "business"
+          | "comedy"
+          | "education"
+          | "fiction"
+          | "government"
+          | "health_fitness"
+          | "history"
+          | "kids_family"
+          | "leisure"
+          | "music"
+          | "news"
+          | "religion_spirituality"
+          | "science"
+          | "society_culture"
+          | "sports"
+          | "tv_film"
+          | "technology"
+          | "true_crime"
+        )
+      | null;
+    subcategory?:
+      | (
+          | "arts"
+          | "business"
+          | "comedy"
+          | "education"
+          | "fiction"
+          | "government"
+          | "health_fitness"
+          | "history"
+          | "kids_family"
+          | "leisure"
+          | "music"
+          | "news"
+          | "religion_spirituality"
+          | "science"
+          | "society_culture"
+          | "sports"
+          | "tv_film"
+          | "technology"
+          | "true_crime"
+        )
+      | null;
+    explicit?: boolean | null;
+    type?: ("episodic" | "serial") | null;
+    language?: string | null;
+    copyright?: string | null;
+    /**
+     * Show website URL.
+     */
+    link?: string | null;
+    /**
+     * Stable UUID for podcast:guid.
+     */
+    podcastGuid?: string | null;
+    locked?: boolean | null;
+    lockedOwner?: string | null;
+    funding?:
+      | {
+          url: string;
+          label?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    complete?: boolean | null;
+    newFeedUrl?: string | null;
+    /**
+     * Members-only feed (forces itunes:block; served via feed-tokens).
+     */
+    isPrivate?: boolean | null;
+  };
+  course?: {
+    instructors?: (number | User)[] | null;
+    summary?: string | null;
+    dripEnabled?: boolean | null;
+    dripAnchor?: ("enrollment" | "fixed_date") | null;
+    certificateOnComplete?: boolean | null;
+    estimatedHours?: number | null;
+  };
+  lessons?: {
+    docs?: (number | Lesson)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  audioEpisodes?: {
+    docs?: (number | Audio)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  videoEpisodes?: {
+    docs?: (number | Video)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Plans that unlock this show or course, when Access Level is Premium.
+   */
+  requiredPlans?: (number | ModBillingPlan)[] | null;
+  coverArt?: (number | null) | Media;
+  featuredImage?: (number | null) | Media;
+  /**
+   * Describe the image(s) to generate. On save, empty slots above are filled via the AI Gateway. Clear a slot to regenerate just that one.
+   */
+  imagePrompt?: string | null;
+  /**
+   * Alt text for the generated image(s). Defaults to the prompt.
+   */
+  imageAlt?: string | null;
+  /**
+   * hero image (1600×900). Auto-generated from the prompt below when empty.
+   */
+  imageHero?: (number | null) | Media;
+  /**
+   * Cached public URL — generated; do not edit.
+   */
+  imageHeroUrl?: string | null;
+  /**
+   * og image (1200×630). Auto-generated from the prompt below when empty.
+   */
+  imageOg?: (number | null) | Media;
+  /**
+   * Cached public URL — generated; do not edit.
+   */
+  imageOgUrl?: string | null;
+  /**
+   * square image (1080×1080). Auto-generated from the prompt below when empty.
+   */
+  imageSquare?: (number | null) | Media;
+  /**
+   * Cached public URL — generated; do not edit.
+   */
+  imageSquareUrl?: string | null;
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+  };
+  slug: string;
+  /**
+   * Who can view this content in the app.
+   */
+  accessLevel?: ("public" | "members" | "premium") | null;
+  kind: "series" | "season" | "playlist" | "album" | "podcast" | "course";
+  categories?: (number | Category)[] | null;
+  tags?: (number | Tag)[] | null;
+  displayOrder?: number | null;
+  featured?: boolean | null;
+  folder?: (number | null) | FolderInterface;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ("draft" | "published") | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lessons".
+ */
+export interface Lesson {
+  id: number;
+  title: string;
+  slug: string;
+  course: number | Series;
+  /**
+   * Section/module label for grouping.
+   */
+  module?: string | null;
+  /**
+   * Sequence within the course.
+   */
+  order?: number | null;
+  content?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  video?: (number | null) | Video;
+  audio?: (number | null) | Audio;
+  /**
+   * Downloadable resources.
+   */
+  attachments?: (number | Media)[] | null;
+  /**
+   * Estimated minutes.
+   */
+  duration?: number | null;
+  /**
+   * Free preview — bypasses gating.
+   */
+  preview?: boolean | null;
+  dripType?: ("none" | "scheduled" | "relative") | null;
+  releaseAt?: string | null;
+  releaseAfterDays?: number | null;
+  dripMode?: ("gate_content" | "notify_only") | null;
+  notifyPush?: boolean | null;
+  notifyEmail?: boolean | null;
+  /**
+   * Computed release time for countdowns (scheduled drip only; relative drip is resolved per user from the enrollment).
+   */
+  unlocksAt?: string | null;
+  folder?: (number | null) | FolderInterface;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ("draft" | "published") | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "videos".
+ */
+export interface Video {
+  id: number;
+  title: string;
+  slug: string;
+  description?: string | null;
+  /**
+   * Show notes (optional).
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Drives the player and which feed this is in.
+   */
+  orientation: "landscape" | "vertical";
+  /**
+   * Defaults from orientation when unset.
+   */
+  aspectRatio?: ("16:9" | "9:16" | "1:1" | "4:5") | null;
+  sourceType: "url" | "upload" | "mux" | "youtube" | "vimeo";
+  /**
+   * External URL or provider playback ID.
+   */
+  url?: string | null;
+  videoFile?: (number | null) | Media;
+  /**
+   * Landscape poster (16:9).
+   */
+  thumbnail?: (number | null) | Media;
+  /**
+   * Portrait poster for the shorts feed.
+   */
+  verticalThumbnail?: (number | null) | Media;
+  /**
+   * Muted autoplay loop for feeds (optional).
+   */
+  previewClip?: (number | null) | Media;
+  /**
+   * Length in seconds.
+   */
+  duration?: number | null;
+  captions?:
+    | {
+        label: string;
+        language?:
+          ("en" | "es" | "fr" | "de" | "pt" | "it" | "ja" | "ko" | "zh") | null;
+        file?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Long-form landscape only.
+   */
+  chapters?:
+    | {
+        title: string;
+        /**
+         * Seconds from the start.
+         */
+        startTime: number;
+        id?: string | null;
+      }[]
+    | null;
+  series?: (number | null) | Series;
+  episodeNumber?: number | null;
+  seasonNumber?: number | null;
+  categories?: (number | Category)[] | null;
+  tags?: (number | Tag)[] | null;
+  /**
+   * Who can view this content in the app.
+   */
+  accessLevel?: ("public" | "members" | "premium") | null;
+  featured?: boolean | null;
+  /**
+   * Allow members to comment on this item.
+   */
+  commentsEnabled?: boolean | null;
+  publishedAt?: string | null;
+  /**
+   * Describe the image(s) to generate. On save, empty slots above are filled via the AI Gateway. Clear a slot to regenerate just that one.
+   */
+  imagePrompt?: string | null;
+  /**
+   * Alt text for the generated image(s). Defaults to the prompt.
+   */
+  imageAlt?: string | null;
+  /**
+   * hero image (1600×900). Auto-generated from the prompt below when empty.
+   */
+  imageHero?: (number | null) | Media;
+  /**
+   * Cached public URL — generated; do not edit.
+   */
+  imageHeroUrl?: string | null;
+  /**
+   * og image (1200×630). Auto-generated from the prompt below when empty.
+   */
+  imageOg?: (number | null) | Media;
+  /**
+   * Cached public URL — generated; do not edit.
+   */
+  imageOgUrl?: string | null;
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+  };
+  folder?: (number | null) | FolderInterface;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ("draft" | "published") | null;
+}
+/**
+ * Group your content so members can browse it.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "categories".
  */
@@ -787,6 +1233,385 @@ export interface Category {
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audio".
+ */
+export interface Audio {
+  id: number;
+  title: string;
+  slug: string;
+  /**
+   * Stable RSS <guid> (isPermaLink false) — never change once published.
+   */
+  guid?: string | null;
+  subtitle?: string | null;
+  /**
+   * itunes:summary / <description>.
+   */
+  description?: string | null;
+  /**
+   * Show notes → content:encoded.
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Square episode art (≥1400×1400); falls back to the show art.
+   */
+  coverArt?: (number | null) | Media;
+  /**
+   * Seconds → itunes:duration.
+   */
+  duration?: number | null;
+  episodeNumber?: number | null;
+  seasonNumber?: number | null;
+  episodeType?: ("full" | "trailer" | "bonus") | null;
+  explicit?: boolean | null;
+  transcript?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * podcast:transcript file (VTT/SRT/JSON).
+   */
+  transcriptFile?: (number | null) | Media;
+  chapters?:
+    | {
+        title: string;
+        startTime: number;
+        id?: string | null;
+      }[]
+    | null;
+  soundbites?:
+    | {
+        startTime: number;
+        duration: number;
+        title?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * The show (kind: podcast) this episode belongs to.
+   */
+  series?: (number | null) | Series;
+  /**
+   * Hide this single episode from directories.
+   */
+  itunesBlock?: boolean | null;
+  categories?: (number | Category)[] | null;
+  tags?: (number | Tag)[] | null;
+  /**
+   * Who can view this content in the app.
+   */
+  accessLevel?: ("public" | "members" | "premium") | null;
+  featured?: boolean | null;
+  /**
+   * Allow members to comment on this item.
+   */
+  commentsEnabled?: boolean | null;
+  /**
+   * RSS <pubDate>.
+   */
+  publishedAt?: string | null;
+  /**
+   * Describe the image(s) to generate. On save, empty slots above are filled via the AI Gateway. Clear a slot to regenerate just that one.
+   */
+  imagePrompt?: string | null;
+  /**
+   * Alt text for the generated image(s). Defaults to the prompt.
+   */
+  imageAlt?: string | null;
+  /**
+   * hero image (1600×900). Auto-generated from the prompt below when empty.
+   */
+  imageHero?: (number | null) | Media;
+  /**
+   * Cached public URL — generated; do not edit.
+   */
+  imageHeroUrl?: string | null;
+  /**
+   * og image (1200×630). Auto-generated from the prompt below when empty.
+   */
+  imageOg?: (number | null) | Media;
+  /**
+   * Cached public URL — generated; do not edit.
+   */
+  imageOgUrl?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+  };
+  folder?: (number | null) | FolderInterface;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * Plans sync to your payment providers automatically on save (Stripe prices are immutable, so changing the amount creates a new price and archives the old one). Restoring an earlier version saves it again, so it syncs like any save.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mod-billing-plans".
+ */
+export interface ModBillingPlan {
+  id: number;
+  /**
+   * Who saved this last. Each version keeps its own.
+   */
+  lastModifiedBy?: (number | null) | User;
+  /**
+   * Content accessLevel this plan unlocks.
+   */
+  entitlement?: ("members" | "premium") | null;
+  /**
+   * Don't push this plan to the payment providers on save.
+   */
+  skipSync?: boolean | null;
+  syncStatus?: ("unsynced" | "synced" | "error") | null;
+  syncError?: string | null;
+  lastSyncedAt?: string | null;
+  name: string;
+  active?: boolean | null;
+  slug: string;
+  description?: string | null;
+  pricingType: "recurring" | "one_time";
+  interval?: ("day" | "week" | "month" | "year") | null;
+  /**
+   * Bill every N intervals, e.g. every 3 months.
+   */
+  intervalCount?: number | null;
+  /**
+   * Amount in the smallest currency unit, e.g. 999 = $9.99.
+   */
+  unitAmount: number;
+  /**
+   * ISO code, e.g. usd.
+   */
+  currency: string;
+  /**
+   * 0 / empty = no trial.
+   */
+  trialDays?: number | null;
+  /**
+   * Discount the first billing period only (e.g. $1 for the first month, then the standard price recurs). Implemented as a Stripe coupon with duration=once, applied automatically at checkout.
+   */
+  introOffer?: {
+    enabled?: boolean | null;
+    /**
+     * Intro-period price, e.g. 100 = $1.00.
+     */
+    introAmount?: number | null;
+    introInterval?: ("month" | "year") | null;
+    /**
+     * How many intro periods the discount lasts (1 = first invoice only; years count as 12 months each).
+     */
+    introPeriods?: number | null;
+  };
+  /**
+   * Shown on the public pricing card.
+   */
+  features?:
+    | {
+        text: string;
+        included?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * e.g. "Save 17%" or "Best value".
+   */
+  badge?: string | null;
+  highlighted?: boolean | null;
+  displayOrder?: number | null;
+  subscriptions?: {
+    docs?: (number | ModBillingSubscription)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Coupons restricted to this plan.
+   */
+  coupons?: {
+    docs?: (number | ModBillingCoupon)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  stripeProductId?: string | null;
+  stripePriceId?: string | null;
+  stripeIntroCouponId?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Members' subscriptions, written by your payment providers. Read-only: change a subscription in the provider, and plans under Plans.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mod-billing-subscriptions".
+ */
+export interface ModBillingSubscription {
+  id: number;
+  user?: (number | null) | User;
+  plan?: (number | null) | ModBillingPlan;
+  coupon?: (number | null) | ModBillingCoupon;
+  status:
+    "trialing" | "active" | "past_due" | "canceled" | "churned" | "paused";
+  startedAt?: string | null;
+  trialEndsAt?: string | null;
+  currentPeriodStart?: string | null;
+  currentPeriodEnd?: string | null;
+  cancelAtPeriodEnd?: boolean | null;
+  canceledAt?: string | null;
+  lastPaymentAt?: string | null;
+  /**
+   * Cents.
+   */
+  lastPaymentAmount?: number | null;
+  /**
+   * Who sold it, e.g. stripe.
+   */
+  provider?: string | null;
+  providerSubscriptionId?: string | null;
+  providerCustomerId?: string | null;
+  stripeSubscriptionID?: string | null;
+  stripeCustomerID?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Discounts synced to your payment providers on save. Changing amount/duration creates a new Stripe coupon (they're immutable) and archives the old one. Deleting a coupon stops new redemptions; existing subscriptions keep their discount. Restoring an earlier version saves it again, so it syncs like any save.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mod-billing-coupons".
+ */
+export interface ModBillingCoupon {
+  id: number;
+  /**
+   * Who saved this last. Each version keeps its own.
+   */
+  lastModifiedBy?: (number | null) | User;
+  /**
+   * Mirrored from Stripe.
+   */
+  timesRedeemed?: number | null;
+  /**
+   * Off = the promotion code stops working at checkout (deactivated at Stripe); turn back on to reactivate it.
+   */
+  active?: boolean | null;
+  /**
+   * Don't push this coupon to Stripe on save.
+   */
+  skipSync?: boolean | null;
+  syncStatus?: ("unsynced" | "synced" | "error") | null;
+  syncError?: string | null;
+  lastSyncedAt?: string | null;
+  name: string;
+  discountType: "percent_off" | "amount_off";
+  /**
+   * Percent (1–100) or amount in cents.
+   */
+  value: number;
+  currency?: string | null;
+  duration: "once" | "repeating" | "forever";
+  durationCount?: number | null;
+  /**
+   * Years are converted to months for Stripe (2 years → 24 months).
+   */
+  durationUnit?: ("month" | "year") | null;
+  /**
+   * Total redemptions allowed.
+   */
+  maxRedemptions?: number | null;
+  /**
+   * Stripe redeem_by — no new redemptions after this.
+   */
+  redeemBy?: string | null;
+  /**
+   * Optional minimum order amount (cents) — enforced at checkout.
+   */
+  minimumAmount?: number | null;
+  /**
+   * Restrict to specific plans (empty = applies to all).
+   */
+  appliesTo?: (number | ModBillingPlan)[] | null;
+  /**
+   * Optional customer-facing code (e.g. LAUNCH20). Created as a Stripe promotion code on sync. Leave blank for a code-less coupon.
+   */
+  code?: string | null;
+  /**
+   * When set, new free signups get a unique, expiring promotion code for this coupon. Keep at most one active.
+   */
+  isWelcomeOffer?: boolean | null;
+  stripeCouponId?: string | null;
+  stripePromotionCodeId?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Private podcast feed links, one per member and show. Revoke one to cut off access.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feed-tokens".
+ */
+export interface FeedToken {
+  id: number;
+  /**
+   * Opaque secret appearing in the feed URL.
+   */
+  token: string;
+  user: number | User;
+  /**
+   * Optional — scope to one podcast.
+   */
+  show?: (number | null) | Series;
+  /**
+   * Kill switch — the feed stops resolving.
+   */
+  revoked?: boolean | null;
+  /**
+   * Updated on each feed fetch.
+   */
+  lastAccessedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Member comments across community posts and content.
@@ -956,6 +1781,8 @@ export interface CommunityPost {
   deletedAt?: string | null;
 }
 /**
+ * Every space, across all groups.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "community-spaces".
  */
@@ -1000,6 +1827,8 @@ export interface CommunitySpace {
   deletedAt?: string | null;
 }
 /**
+ * The sections of your community. Each one holds spaces.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "space-groups".
  */
@@ -1041,197 +1870,6 @@ export interface SpaceGroup {
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
-}
-/**
- * Plans sync to your payment providers automatically on save (Stripe prices are immutable, so changing the amount creates a new price and archives the old one).
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "mod-billing-plans".
- */
-export interface ModBillingPlan {
-  id: number;
-  /**
-   * Content accessLevel this plan unlocks.
-   */
-  entitlement?: ("members" | "premium") | null;
-  /**
-   * Don't push this plan to the payment providers on save.
-   */
-  skipSync?: boolean | null;
-  syncStatus?: ("unsynced" | "synced" | "error") | null;
-  syncError?: string | null;
-  lastSyncedAt?: string | null;
-  name: string;
-  active?: boolean | null;
-  slug: string;
-  description?: string | null;
-  pricingType: "recurring" | "one_time";
-  interval?: ("day" | "week" | "month" | "year") | null;
-  /**
-   * Bill every N intervals, e.g. every 3 months.
-   */
-  intervalCount?: number | null;
-  /**
-   * Amount in the smallest currency unit, e.g. 999 = $9.99.
-   */
-  unitAmount: number;
-  /**
-   * ISO code, e.g. usd.
-   */
-  currency: string;
-  /**
-   * 0 / empty = no trial.
-   */
-  trialDays?: number | null;
-  /**
-   * Discount the first billing period only (e.g. $1 for the first month, then the standard price recurs). Implemented as a Stripe coupon with duration=once, applied automatically at checkout.
-   */
-  introOffer?: {
-    enabled?: boolean | null;
-    /**
-     * Intro-period price, e.g. 100 = $1.00.
-     */
-    introAmount?: number | null;
-    introInterval?: ("month" | "year") | null;
-    /**
-     * How many intro periods the discount lasts (1 = first invoice only; years count as 12 months each).
-     */
-    introPeriods?: number | null;
-  };
-  /**
-   * Shown on the public pricing card.
-   */
-  features?:
-    | {
-        text: string;
-        included?: boolean | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * e.g. "Save 17%" or "Best value".
-   */
-  badge?: string | null;
-  highlighted?: boolean | null;
-  displayOrder?: number | null;
-  subscriptions?: {
-    docs?: (number | ModBillingSubscription)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  /**
-   * Coupons restricted to this plan.
-   */
-  coupons?: {
-    docs?: (number | ModBillingCoupon)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  stripeProductId?: string | null;
-  stripePriceId?: string | null;
-  stripeIntroCouponId?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Read-only copy written by the payment providers' webhooks. Manage billing in the provider; author the catalog under Plans.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "mod-billing-subscriptions".
- */
-export interface ModBillingSubscription {
-  id: number;
-  user?: (number | null) | User;
-  plan?: (number | null) | ModBillingPlan;
-  coupon?: (number | null) | ModBillingCoupon;
-  status:
-    "trialing" | "active" | "past_due" | "canceled" | "churned" | "paused";
-  startedAt?: string | null;
-  trialEndsAt?: string | null;
-  currentPeriodStart?: string | null;
-  currentPeriodEnd?: string | null;
-  cancelAtPeriodEnd?: boolean | null;
-  canceledAt?: string | null;
-  lastPaymentAt?: string | null;
-  /**
-   * Cents.
-   */
-  lastPaymentAmount?: number | null;
-  /**
-   * Who sold it, e.g. stripe.
-   */
-  provider?: string | null;
-  providerSubscriptionId?: string | null;
-  providerCustomerId?: string | null;
-  stripeSubscriptionID?: string | null;
-  stripeCustomerID?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Discounts synced to your payment providers on save. Changing amount/duration creates a new Stripe coupon (they're immutable) and archives the old one. Deleting a coupon stops new redemptions; existing subscriptions keep their discount.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "mod-billing-coupons".
- */
-export interface ModBillingCoupon {
-  id: number;
-  /**
-   * Mirrored from Stripe.
-   */
-  timesRedeemed?: number | null;
-  /**
-   * Off = the promotion code stops working at checkout (deactivated at Stripe); turn back on to reactivate it.
-   */
-  active?: boolean | null;
-  /**
-   * Don't push this coupon to Stripe on save.
-   */
-  skipSync?: boolean | null;
-  syncStatus?: ("unsynced" | "synced" | "error") | null;
-  syncError?: string | null;
-  lastSyncedAt?: string | null;
-  name: string;
-  discountType: "percent_off" | "amount_off";
-  /**
-   * Percent (1–100) or amount in cents.
-   */
-  value: number;
-  currency?: string | null;
-  duration: "once" | "repeating" | "forever";
-  durationCount?: number | null;
-  /**
-   * Years are converted to months for Stripe (2 years → 24 months).
-   */
-  durationUnit?: ("month" | "year") | null;
-  /**
-   * Total redemptions allowed.
-   */
-  maxRedemptions?: number | null;
-  /**
-   * Stripe redeem_by — no new redemptions after this.
-   */
-  redeemBy?: string | null;
-  /**
-   * Optional minimum order amount (cents) — enforced at checkout.
-   */
-  minimumAmount?: number | null;
-  /**
-   * Restrict to specific plans (empty = applies to all).
-   */
-  appliesTo?: (number | ModBillingPlan)[] | null;
-  /**
-   * Optional customer-facing code (e.g. LAUNCH20). Created as a Stripe promotion code on sync. Leave blank for a code-less coupon.
-   */
-  code?: string | null;
-  /**
-   * When set, new free signups get a unique, expiring promotion code for this coupon. Keep at most one active.
-   */
-  isWelcomeOffer?: boolean | null;
-  stripeCouponId?: string | null;
-  stripePromotionCodeId?: string | null;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1479,548 +2117,6 @@ export interface ProseBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: "prose";
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "videos".
- */
-export interface Video {
-  id: number;
-  title: string;
-  slug: string;
-  description?: string | null;
-  /**
-   * Show notes (optional).
-   */
-  body?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ("ltr" | "rtl") | null;
-      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * Drives the player and which feed this is in.
-   */
-  orientation: "landscape" | "vertical";
-  /**
-   * Defaults from orientation when unset.
-   */
-  aspectRatio?: ("16:9" | "9:16" | "1:1" | "4:5") | null;
-  sourceType: "url" | "upload" | "mux" | "youtube" | "vimeo";
-  /**
-   * External URL or provider playback ID.
-   */
-  url?: string | null;
-  videoFile?: (number | null) | Media;
-  /**
-   * Landscape poster (16:9).
-   */
-  thumbnail?: (number | null) | Media;
-  /**
-   * Portrait poster for the shorts feed.
-   */
-  verticalThumbnail?: (number | null) | Media;
-  /**
-   * Muted autoplay loop for feeds (optional).
-   */
-  previewClip?: (number | null) | Media;
-  /**
-   * Length in seconds.
-   */
-  duration?: number | null;
-  captions?:
-    | {
-        label: string;
-        language?:
-          ("en" | "es" | "fr" | "de" | "pt" | "it" | "ja" | "ko" | "zh") | null;
-        file?: (number | null) | Media;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Long-form landscape only.
-   */
-  chapters?:
-    | {
-        title: string;
-        /**
-         * Seconds from the start.
-         */
-        startTime: number;
-        id?: string | null;
-      }[]
-    | null;
-  series?: (number | null) | Series;
-  episodeNumber?: number | null;
-  seasonNumber?: number | null;
-  categories?: (number | Category)[] | null;
-  tags?: (number | Tag)[] | null;
-  /**
-   * Who can view this content in the app.
-   */
-  accessLevel?: ("public" | "members" | "premium") | null;
-  featured?: boolean | null;
-  /**
-   * Allow members to comment on this item.
-   */
-  commentsEnabled?: boolean | null;
-  publishedAt?: string | null;
-  /**
-   * Describe the image(s) to generate. On save, empty slots above are filled via the AI Gateway. Clear a slot to regenerate just that one.
-   */
-  imagePrompt?: string | null;
-  /**
-   * Alt text for the generated image(s). Defaults to the prompt.
-   */
-  imageAlt?: string | null;
-  /**
-   * hero image (1600×900). Auto-generated from the prompt below when empty.
-   */
-  imageHero?: (number | null) | Media;
-  /**
-   * Cached public URL — generated; do not edit.
-   */
-  imageHeroUrl?: string | null;
-  /**
-   * og image (1200×630). Auto-generated from the prompt below when empty.
-   */
-  imageOg?: (number | null) | Media;
-  /**
-   * Cached public URL — generated; do not edit.
-   */
-  imageOgUrl?: string | null;
-  meta?: {
-    title?: string | null;
-    description?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (number | null) | Media;
-  };
-  folder?: (number | null) | FolderInterface;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-  _status?: ("draft" | "published") | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "series".
- */
-export interface Series {
-  id: number;
-  title: string;
-  slug: string;
-  kind: "series" | "season" | "playlist" | "album" | "podcast" | "course";
-  description?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ("ltr" | "rtl") | null;
-      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  coverArt?: (number | null) | Media;
-  featuredImage?: (number | null) | Media;
-  /**
-   * Seasons under a parent series.
-   */
-  parentSeries?: (number | null) | Series;
-  categories?: (number | Category)[] | null;
-  tags?: (number | Tag)[] | null;
-  /**
-   * Who can view this content in the app.
-   */
-  accessLevel?: ("public" | "members" | "premium") | null;
-  /**
-   * Plans that unlock this show/course (premium gating).
-   */
-  requiredPlans?: (number | ModBillingPlan)[] | null;
-  displayOrder?: number | null;
-  featured?: boolean | null;
-  podcast?: {
-    itunesAuthor?: string | null;
-    owner?: {
-      name?: string | null;
-      email?: string | null;
-    };
-    summary?: string | null;
-    /**
-     * Square show art, ≥1400×1400.
-     */
-    artwork?: (number | null) | Media;
-    category?:
-      | (
-          | "arts"
-          | "business"
-          | "comedy"
-          | "education"
-          | "fiction"
-          | "government"
-          | "health_fitness"
-          | "history"
-          | "kids_family"
-          | "leisure"
-          | "music"
-          | "news"
-          | "religion_spirituality"
-          | "science"
-          | "society_culture"
-          | "sports"
-          | "tv_film"
-          | "technology"
-          | "true_crime"
-        )
-      | null;
-    subcategory?:
-      | (
-          | "arts"
-          | "business"
-          | "comedy"
-          | "education"
-          | "fiction"
-          | "government"
-          | "health_fitness"
-          | "history"
-          | "kids_family"
-          | "leisure"
-          | "music"
-          | "news"
-          | "religion_spirituality"
-          | "science"
-          | "society_culture"
-          | "sports"
-          | "tv_film"
-          | "technology"
-          | "true_crime"
-        )
-      | null;
-    explicit?: boolean | null;
-    type?: ("episodic" | "serial") | null;
-    language?: string | null;
-    copyright?: string | null;
-    /**
-     * Show website URL.
-     */
-    link?: string | null;
-    /**
-     * Stable UUID for podcast:guid.
-     */
-    podcastGuid?: string | null;
-    locked?: boolean | null;
-    lockedOwner?: string | null;
-    funding?:
-      | {
-          url: string;
-          label?: string | null;
-          id?: string | null;
-        }[]
-      | null;
-    complete?: boolean | null;
-    newFeedUrl?: string | null;
-    /**
-     * Members-only feed (forces itunes:block; served via feed-tokens).
-     */
-    isPrivate?: boolean | null;
-  };
-  course?: {
-    instructors?: (number | User)[] | null;
-    summary?: string | null;
-    dripEnabled?: boolean | null;
-    dripAnchor?: ("enrollment" | "fixed_date") | null;
-    certificateOnComplete?: boolean | null;
-    estimatedHours?: number | null;
-  };
-  videoEpisodes?: {
-    docs?: (number | Video)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  audioEpisodes?: {
-    docs?: (number | Audio)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  lessons?: {
-    docs?: (number | Lesson)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  /**
-   * Describe the image(s) to generate. On save, empty slots above are filled via the AI Gateway. Clear a slot to regenerate just that one.
-   */
-  imagePrompt?: string | null;
-  /**
-   * Alt text for the generated image(s). Defaults to the prompt.
-   */
-  imageAlt?: string | null;
-  /**
-   * hero image (1600×900). Auto-generated from the prompt below when empty.
-   */
-  imageHero?: (number | null) | Media;
-  /**
-   * Cached public URL — generated; do not edit.
-   */
-  imageHeroUrl?: string | null;
-  /**
-   * og image (1200×630). Auto-generated from the prompt below when empty.
-   */
-  imageOg?: (number | null) | Media;
-  /**
-   * Cached public URL — generated; do not edit.
-   */
-  imageOgUrl?: string | null;
-  /**
-   * square image (1080×1080). Auto-generated from the prompt below when empty.
-   */
-  imageSquare?: (number | null) | Media;
-  /**
-   * Cached public URL — generated; do not edit.
-   */
-  imageSquareUrl?: string | null;
-  meta?: {
-    title?: string | null;
-    description?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (number | null) | Media;
-  };
-  folder?: (number | null) | FolderInterface;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-  _status?: ("draft" | "published") | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "audio".
- */
-export interface Audio {
-  id: number;
-  title: string;
-  slug: string;
-  /**
-   * Stable RSS <guid> (isPermaLink false) — never change once published.
-   */
-  guid?: string | null;
-  subtitle?: string | null;
-  /**
-   * itunes:summary / <description>.
-   */
-  description?: string | null;
-  /**
-   * Show notes → content:encoded.
-   */
-  body?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ("ltr" | "rtl") | null;
-      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * Square episode art (≥1400×1400); falls back to the show art.
-   */
-  coverArt?: (number | null) | Media;
-  /**
-   * Seconds → itunes:duration.
-   */
-  duration?: number | null;
-  episodeNumber?: number | null;
-  seasonNumber?: number | null;
-  episodeType?: ("full" | "trailer" | "bonus") | null;
-  explicit?: boolean | null;
-  transcript?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ("ltr" | "rtl") | null;
-      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * podcast:transcript file (VTT/SRT/JSON).
-   */
-  transcriptFile?: (number | null) | Media;
-  chapters?:
-    | {
-        title: string;
-        startTime: number;
-        id?: string | null;
-      }[]
-    | null;
-  soundbites?:
-    | {
-        startTime: number;
-        duration: number;
-        title?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * The show (kind: podcast) this episode belongs to.
-   */
-  series?: (number | null) | Series;
-  /**
-   * Hide this single episode from directories.
-   */
-  itunesBlock?: boolean | null;
-  categories?: (number | Category)[] | null;
-  tags?: (number | Tag)[] | null;
-  /**
-   * Who can view this content in the app.
-   */
-  accessLevel?: ("public" | "members" | "premium") | null;
-  featured?: boolean | null;
-  /**
-   * Allow members to comment on this item.
-   */
-  commentsEnabled?: boolean | null;
-  /**
-   * RSS <pubDate>.
-   */
-  publishedAt?: string | null;
-  /**
-   * Describe the image(s) to generate. On save, empty slots above are filled via the AI Gateway. Clear a slot to regenerate just that one.
-   */
-  imagePrompt?: string | null;
-  /**
-   * Alt text for the generated image(s). Defaults to the prompt.
-   */
-  imageAlt?: string | null;
-  /**
-   * hero image (1600×900). Auto-generated from the prompt below when empty.
-   */
-  imageHero?: (number | null) | Media;
-  /**
-   * Cached public URL — generated; do not edit.
-   */
-  imageHeroUrl?: string | null;
-  /**
-   * og image (1200×630). Auto-generated from the prompt below when empty.
-   */
-  imageOg?: (number | null) | Media;
-  /**
-   * Cached public URL — generated; do not edit.
-   */
-  imageOgUrl?: string | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
-  meta?: {
-    title?: string | null;
-    description?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (number | null) | Media;
-  };
-  folder?: (number | null) | FolderInterface;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "lessons".
- */
-export interface Lesson {
-  id: number;
-  title: string;
-  slug: string;
-  course: number | Series;
-  /**
-   * Section/module label for grouping.
-   */
-  module?: string | null;
-  /**
-   * Sequence within the course.
-   */
-  order?: number | null;
-  content?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ("ltr" | "rtl") | null;
-      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  video?: (number | null) | Video;
-  audio?: (number | null) | Audio;
-  /**
-   * Downloadable resources.
-   */
-  attachments?: (number | Media)[] | null;
-  /**
-   * Estimated minutes.
-   */
-  duration?: number | null;
-  /**
-   * Free preview — bypasses gating.
-   */
-  preview?: boolean | null;
-  dripType?: ("none" | "scheduled" | "relative") | null;
-  releaseAt?: string | null;
-  releaseAfterDays?: number | null;
-  dripMode?: ("gate_content" | "notify_only") | null;
-  notifyPush?: boolean | null;
-  notifyEmail?: boolean | null;
-  /**
-   * Computed release time for countdowns (scheduled drip only; relative drip is resolved per user from the enrollment).
-   */
-  unlocksAt?: string | null;
-  folder?: (number | null) | FolderInterface;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-  _status?: ("draft" | "published") | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2392,8 +2488,12 @@ export interface Report {
     | "misinformation"
     | "other";
   details?: string | null;
+  /**
+   * Set by Resolve and Dismiss.
+   */
   status: "open" | "reviewing" | "actioned" | "dismissed";
-  resolution?: ("none" | "hidden" | "deleted" | "warned" | "banned") | null;
+  resolution?:
+    ("none" | "hidden" | "deleted" | "warned" | "suspended" | "banned") | null;
   resolvedBy?: (number | null) | User;
   resolvedAt?: string | null;
   updatedAt: string;
@@ -2483,236 +2583,6 @@ export interface Photo {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "enrollments".
- */
-export interface Enrollment {
-  id: number;
-  user: number | User;
-  course: number | Series;
-  /**
-   * Anchor for relative drip.
-   */
-  enrolledAt: string;
-  status: "active" | "completed" | "refunded" | "expired";
-  source?: ("purchase" | "subscription" | "free" | "manual") | null;
-  /**
-   * When access comes from a plan.
-   */
-  subscription?: (number | null) | ModBillingSubscription;
-  progress?:
-    | {
-        lesson: number | Lesson;
-        completedAt?: string | null;
-        percent?: number | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Tokenized private podcast feed URLs.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "feed-tokens".
- */
-export interface FeedToken {
-  id: number;
-  /**
-   * Opaque secret appearing in the feed URL.
-   */
-  token: string;
-  user: number | User;
-  /**
-   * Optional — scope to one podcast.
-   */
-  show?: (number | null) | Series;
-  /**
-   * Kill switch — the feed stops resolving.
-   */
-  revoked?: boolean | null;
-  /**
-   * Updated on each feed fetch.
-   */
-  lastAccessedAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "onboarding".
- */
-export interface Onboarding {
-  id: number;
-  title: string;
-  body?: string | null;
-  image?: (number | null) | Media;
-  /**
-   * Lottie JSON (optional).
-   */
-  animation?: (number | null) | Media;
-  cta?: {
-    /**
-     * Button text.
-     */
-    label?: string | null;
-    destination?: {
-      type?: ("page" | "appScreen" | "url") | null;
-      page?:
-        | ({
-            relationTo: "pages";
-            value: number | Page;
-          } | null)
-        | ({
-            relationTo: "posts";
-            value: number | Post;
-          } | null)
-        | ({
-            relationTo: "videos";
-            value: number | Video;
-          } | null)
-        | ({
-            relationTo: "audio";
-            value: number | Audio;
-          } | null)
-        | ({
-            relationTo: "series";
-            value: number | Series;
-          } | null)
-        | ({
-            relationTo: "events";
-            value: number | Event;
-          } | null)
-        | ({
-            relationTo: "locations";
-            value: number | Location;
-          } | null);
-      /**
-       * Web route or Expo screen key, e.g. /courses/intro/lessons/1
-       */
-      screen?: string | null;
-      params?:
-        | {
-            [k: string]: unknown;
-          }
-        | unknown[]
-        | string
-        | number
-        | boolean
-        | null;
-      url?: string | null;
-    };
-  };
-  /**
-   * Optional “Skip”/secondary action.
-   */
-  secondaryCta?: {
-    label?: string | null;
-    destination?: {
-      type?: ("page" | "appScreen" | "url") | null;
-      page?:
-        | ({
-            relationTo: "pages";
-            value: number | Page;
-          } | null)
-        | ({
-            relationTo: "posts";
-            value: number | Post;
-          } | null)
-        | ({
-            relationTo: "videos";
-            value: number | Video;
-          } | null)
-        | ({
-            relationTo: "audio";
-            value: number | Audio;
-          } | null)
-        | ({
-            relationTo: "series";
-            value: number | Series;
-          } | null)
-        | ({
-            relationTo: "events";
-            value: number | Event;
-          } | null)
-        | ({
-            relationTo: "locations";
-            value: number | Location;
-          } | null);
-      /**
-       * Web route or Expo screen key, e.g. /courses/intro/lessons/1
-       */
-      screen?: string | null;
-      params?:
-        | {
-            [k: string]: unknown;
-          }
-        | unknown[]
-        | string
-        | number
-        | boolean
-        | null;
-      url?: string | null;
-    };
-  };
-  /**
-   * The “Get started” / finish screen.
-   */
-  isFinalSlide?: boolean | null;
-  order: number;
-  /**
-   * Hex (optional).
-   */
-  backgroundColor?: string | null;
-  active?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "banners".
- */
-export interface Banner {
-  id: number;
-  title: string;
-  body?: string | null;
-  image?: (number | null) | Media;
-  icon?: string | null;
-  variant: "info" | "promo" | "warning" | "announcement";
-  /**
-   * Optional CTA.
-   */
-  link?: {
-    /**
-     * Link/button text.
-     */
-    label?: string | null;
-    /**
-     * Internal path (e.g. /pricing) or full external URL (https://example.com).
-     */
-    url?: string | null;
-    newTab?: boolean | null;
-    appearance?: ("default" | "button" | "outline" | "link") | null;
-  };
-  placement: "home" | "global" | "content" | "onboarding";
-  /**
-   * Empty = all platforms.
-   */
-  targetPlatform?: ("ios" | "android" | "web")[] | null;
-  audience?: ("all" | "guests" | "members") | null;
-  startsAt?: string | null;
-  endsAt?: string | null;
-  /**
-   * Higher wins.
-   */
-  priority?: number | null;
-  dismissible?: boolean | null;
-  active?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "notifications".
  */
 export interface Notification {
@@ -2776,6 +2646,49 @@ export interface Notification {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "banners".
+ */
+export interface Banner {
+  id: number;
+  title: string;
+  body?: string | null;
+  image?: (number | null) | Media;
+  icon?: string | null;
+  variant: "info" | "promo" | "warning" | "announcement";
+  /**
+   * Optional CTA.
+   */
+  link?: {
+    /**
+     * Link/button text.
+     */
+    label?: string | null;
+    /**
+     * Internal path (e.g. /pricing) or full external URL (https://example.com).
+     */
+    url?: string | null;
+    newTab?: boolean | null;
+    appearance?: ("default" | "button" | "outline" | "link") | null;
+  };
+  placement: "home" | "global" | "content" | "onboarding";
+  /**
+   * Empty = all platforms.
+   */
+  targetPlatform?: ("ios" | "android" | "web")[] | null;
+  audience?: ("all" | "guests" | "members") | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  /**
+   * Higher wins.
+   */
+  priority?: number | null;
+  dismissible?: boolean | null;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "legal".
  */
 export interface Legal {
@@ -2816,7 +2729,41 @@ export interface Legal {
   _status?: ("draft" | "published") | null;
 }
 /**
- * Installed modules. Disabling a module hides its menu items and blocks its pages and API without uninstalling it.
+ * The app menus. New modules add their entries here automatically on install.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nav-items".
+ */
+export interface NavItem {
+  id: number;
+  _order?: string | null;
+  kind?: ("link" | "group") | null;
+  key: string;
+  /**
+   * Empty for core entries.
+   */
+  module?: (number | null) | KitModule;
+  label: string;
+  href?: string | null;
+  /**
+   * Web sidebar only: list this item in that group's collapsible submenu. Leave empty for a top-level item. Make a new group with Create New.
+   */
+  parent?: (number | null) | NavItem;
+  /**
+   * Icon name from the kit's icon map (e.g. IconMessageCircle). Unknown names fall back to a default icon.
+   */
+  icon?: string | null;
+  platforms?: ("web" | "native")[] | null;
+  /**
+   * Staff only = shown only to users with staff access (profiles.is_staff). Non-staff only = hidden from staff (e.g. a client portal's own pages). Applies on web and native. A module can also hide its entries for users it doesn't allow (its own access setting).
+   */
+  audience?: ("everyone" | "staff" | "members") | null;
+  enabled?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Modules and connectors installed on this site. Disabling one hides its menu items and blocks its pages and API without uninstalling it.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "kit-modules".
@@ -3084,36 +3031,132 @@ export interface KitModule {
   createdAt: string;
 }
 /**
- * The app menus. New modules add their entries here automatically on install.
- *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "nav-items".
+ * via the `definition` "onboarding".
  */
-export interface NavItem {
+export interface Onboarding {
   id: number;
-  _order?: string | null;
-  kind?: ("link" | "group") | null;
-  key: string;
+  title: string;
+  body?: string | null;
+  image?: (number | null) | Media;
   /**
-   * Empty for core entries.
+   * Lottie JSON (optional).
    */
-  module?: (number | null) | KitModule;
-  label: string;
-  href?: string | null;
+  animation?: (number | null) | Media;
+  cta?: {
+    /**
+     * Button text.
+     */
+    label?: string | null;
+    destination?: {
+      type?: ("page" | "appScreen" | "url") | null;
+      page?:
+        | ({
+            relationTo: "pages";
+            value: number | Page;
+          } | null)
+        | ({
+            relationTo: "posts";
+            value: number | Post;
+          } | null)
+        | ({
+            relationTo: "videos";
+            value: number | Video;
+          } | null)
+        | ({
+            relationTo: "audio";
+            value: number | Audio;
+          } | null)
+        | ({
+            relationTo: "series";
+            value: number | Series;
+          } | null)
+        | ({
+            relationTo: "events";
+            value: number | Event;
+          } | null)
+        | ({
+            relationTo: "locations";
+            value: number | Location;
+          } | null);
+      /**
+       * Web route or Expo screen key, e.g. /courses/intro/lessons/1
+       */
+      screen?: string | null;
+      params?:
+        | {
+            [k: string]: unknown;
+          }
+        | unknown[]
+        | string
+        | number
+        | boolean
+        | null;
+      url?: string | null;
+    };
+  };
   /**
-   * Web sidebar only: list this item in that group's collapsible submenu. Leave empty for a top-level item. Make a new group with Create New.
+   * Optional “Skip”/secondary action.
    */
-  parent?: (number | null) | NavItem;
+  secondaryCta?: {
+    label?: string | null;
+    destination?: {
+      type?: ("page" | "appScreen" | "url") | null;
+      page?:
+        | ({
+            relationTo: "pages";
+            value: number | Page;
+          } | null)
+        | ({
+            relationTo: "posts";
+            value: number | Post;
+          } | null)
+        | ({
+            relationTo: "videos";
+            value: number | Video;
+          } | null)
+        | ({
+            relationTo: "audio";
+            value: number | Audio;
+          } | null)
+        | ({
+            relationTo: "series";
+            value: number | Series;
+          } | null)
+        | ({
+            relationTo: "events";
+            value: number | Event;
+          } | null)
+        | ({
+            relationTo: "locations";
+            value: number | Location;
+          } | null);
+      /**
+       * Web route or Expo screen key, e.g. /courses/intro/lessons/1
+       */
+      screen?: string | null;
+      params?:
+        | {
+            [k: string]: unknown;
+          }
+        | unknown[]
+        | string
+        | number
+        | boolean
+        | null;
+      url?: string | null;
+    };
+  };
   /**
-   * Icon name from the kit's icon map (e.g. IconMessageCircle). Unknown names fall back to a default icon.
+   * The “Get started” / finish screen.
    */
-  icon?: string | null;
-  platforms?: ("web" | "native")[] | null;
+  isFinalSlide?: boolean | null;
+  order: number;
   /**
-   * Staff only = shown only to users with staff access (profiles.is_staff). Non-staff only = hidden from staff (e.g. a client portal's own pages). Applies on web and native. A module can also hide its entries for users it doesn't allow (its own access setting).
+   * Hex (optional).
    */
-  audience?: ("everyone" | "staff" | "members") | null;
-  enabled?: boolean | null;
+  backgroundColor?: string | null;
+  active?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -3409,6 +3452,8 @@ export interface PayloadKv {
     | null;
 }
 /**
+ * Work that runs in the background. Finished jobs are removed, so this lists what is waiting and what failed.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs".
  */
@@ -3591,137 +3636,72 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users_select".
+ * via the `definition` "payload-query-presets".
  */
-export interface UsersSelect<T extends boolean = true> {
-  email?: T;
-  name?: T;
-  displayName?: T;
-  supabaseUserId?: T;
-  roles?: T;
-  memberStatus?: T;
-  username?: T;
-  firstName?: T;
-  lastName?: T;
-  pronouns?: T;
-  avatar?: T;
-  coverImage?: T;
-  headline?: T;
-  bio?: T;
-  location?: T;
-  website?: T;
-  company?: T;
-  jobTitle?: T;
-  socialLinks?:
-    | T
+export interface PayloadQueryPreset {
+  id: number;
+  title: string;
+  isShared?: boolean | null;
+  access?: {
+    read?: {
+      constraint?: ("everyone" | "onlyMe" | "specificUsers") | null;
+      users?: (number | User)[] | null;
+    };
+    update?: {
+      constraint?: ("everyone" | "onlyMe" | "specificUsers" | "admins") | null;
+      users?: (number | User)[] | null;
+    };
+    delete?: {
+      constraint?: ("everyone" | "onlyMe" | "specificUsers" | "admins") | null;
+      users?: (number | User)[] | null;
+    };
+  };
+  where?:
     | {
-        twitter?: T;
-        instagram?: T;
-        linkedin?: T;
-        facebook?: T;
-        youtube?: T;
-        tiktok?: T;
-        github?: T;
-      };
-  interests?: T;
-  profileVisibility?: T;
-  referralSource?: T;
-  tags?: T;
-  customFields?: T;
-  phone?: T;
-  dateOfBirth?: T;
-  timezone?: T;
-  preferredLanguage?: T;
-  address?:
-    | T
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  columns?:
     | {
-        street?: T;
-        city?: T;
-        region?: T;
-        postalCode?: T;
-        country?: T;
-      };
-  pushEnabled?: T;
-  smsOptIn?: T;
-  marketingOptIn?: T;
-  notificationPreferences?:
-    | T
-    | {
-        emailDigest?: T;
-        communityReplies?: T;
-        mentions?: T;
-        directMessages?: T;
-        productUpdates?: T;
-      };
-  onboardingCompleted?: T;
-  lastActiveAt?: T;
-  stripeCustomerID?: T;
-  subscriptions?: T;
-  enrollments?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "feed-tokens_select".
- */
-export interface FeedTokensSelect<T extends boolean = true> {
-  token?: T;
-  user?: T;
-  show?: T;
-  revoked?: T;
-  lastAccessedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "enrollments_select".
- */
-export interface EnrollmentsSelect<T extends boolean = true> {
-  user?: T;
-  course?: T;
-  enrolledAt?: T;
-  status?: T;
-  source?: T;
-  subscription?: T;
-  progress?:
-    | T
-    | {
-        lesson?: T;
-        completedAt?: T;
-        percent?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "reviews_select".
- */
-export interface ReviewsSelect<T extends boolean = true> {
-  author?: T;
-  target?: T;
-  rating?: T;
-  title?: T;
-  authorTitle?: T;
-  body?: T;
-  photos?: T;
-  status?: T;
-  helpfulCount?: T;
-  verifiedVisit?: T;
-  response?:
-    | T
-    | {
-        body?: T;
-        respondedBy?: T;
-        respondedAt?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  groupBy?: string | null;
+  relatedCollection:
+    | "media"
+    | "posts"
+    | "videos"
+    | "audio"
+    | "photos"
+    | "series"
+    | "lessons"
+    | "locations"
+    | "events"
+    | "community-posts"
+    | "comments"
+    | "reviews"
+    | "reports"
+    | "users"
+    | "enrollments"
+    | "notifications"
+    | "banners"
+    | "pages"
+    | "legal"
+    | "payload-jobs";
+  /**
+   * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
+   */
+  isTemp?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4039,18 +4019,8 @@ export interface PhotosSelect<T extends boolean = true> {
  */
 export interface SeriesSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
-  kind?: T;
   description?: T;
-  coverArt?: T;
-  featuredImage?: T;
   parentSeries?: T;
-  categories?: T;
-  tags?: T;
-  accessLevel?: T;
-  requiredPlans?: T;
-  displayOrder?: T;
-  featured?: T;
   podcast?:
     | T
     | {
@@ -4094,9 +4064,12 @@ export interface SeriesSelect<T extends boolean = true> {
         certificateOnComplete?: T;
         estimatedHours?: T;
       };
-  videoEpisodes?: T;
-  audioEpisodes?: T;
   lessons?: T;
+  audioEpisodes?: T;
+  videoEpisodes?: T;
+  requiredPlans?: T;
+  coverArt?: T;
+  featuredImage?: T;
   imagePrompt?: T;
   imageAlt?: T;
   imageHero?: T;
@@ -4112,6 +4085,13 @@ export interface SeriesSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  slug?: T;
+  accessLevel?: T;
+  kind?: T;
+  categories?: T;
+  tags?: T;
+  displayOrder?: T;
+  featured?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4422,6 +4402,32 @@ export interface CommentsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews_select".
+ */
+export interface ReviewsSelect<T extends boolean = true> {
+  author?: T;
+  target?: T;
+  rating?: T;
+  title?: T;
+  authorTitle?: T;
+  body?: T;
+  photos?: T;
+  status?: T;
+  helpfulCount?: T;
+  verifiedVisit?: T;
+  response?:
+    | T
+    | {
+        body?: T;
+        respondedBy?: T;
+        respondedAt?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "reports_select".
  */
 export interface ReportsSelect<T extends boolean = true> {
@@ -4433,6 +4439,169 @@ export interface ReportsSelect<T extends boolean = true> {
   resolution?: T;
   resolvedBy?: T;
   resolvedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users_select".
+ */
+export interface UsersSelect<T extends boolean = true> {
+  avatar?: T;
+  roles?: T;
+  memberStatus?: T;
+  lastActiveAt?: T;
+  supabaseUserId?: T;
+  stripeCustomerID?: T;
+  displayName?: T;
+  name?: T;
+  username?: T;
+  firstName?: T;
+  lastName?: T;
+  pronouns?: T;
+  coverImage?: T;
+  headline?: T;
+  bio?: T;
+  location?: T;
+  website?: T;
+  company?: T;
+  jobTitle?: T;
+  socialLinks?:
+    | T
+    | {
+        twitter?: T;
+        instagram?: T;
+        linkedin?: T;
+        facebook?: T;
+        youtube?: T;
+        tiktok?: T;
+        github?: T;
+      };
+  interests?: T;
+  profileVisibility?: T;
+  referralSource?: T;
+  customFields?: T;
+  email?: T;
+  phone?: T;
+  dateOfBirth?: T;
+  timezone?: T;
+  preferredLanguage?: T;
+  address?:
+    | T
+    | {
+        street?: T;
+        city?: T;
+        region?: T;
+        postalCode?: T;
+        country?: T;
+      };
+  pushEnabled?: T;
+  smsOptIn?: T;
+  marketingOptIn?: T;
+  notificationPreferences?:
+    | T
+    | {
+        emailDigest?: T;
+        communityReplies?: T;
+        mentions?: T;
+        directMessages?: T;
+        productUpdates?: T;
+      };
+  onboardingCompleted?: T;
+  tags?: T;
+  enrollments?: T;
+  privateFeeds?: T;
+  subscriptions?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enrollments_select".
+ */
+export interface EnrollmentsSelect<T extends boolean = true> {
+  user?: T;
+  course?: T;
+  enrolledAt?: T;
+  status?: T;
+  source?: T;
+  subscription?: T;
+  progress?:
+    | T
+    | {
+        lesson?: T;
+        completedAt?: T;
+        percent?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feed-tokens_select".
+ */
+export interface FeedTokensSelect<T extends boolean = true> {
+  token?: T;
+  user?: T;
+  show?: T;
+  revoked?: T;
+  lastAccessedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notifications_select".
+ */
+export interface NotificationsSelect<T extends boolean = true> {
+  title?: T;
+  body?: T;
+  image?: T;
+  deepLink?: T;
+  data?: T;
+  channel?: T;
+  smsBody?: T;
+  audience?: T;
+  segment?: T;
+  targetUsers?: T;
+  scheduledAt?: T;
+  sentAt?: T;
+  status?: T;
+  attempts?: T;
+  sentCount?: T;
+  openCount?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "banners_select".
+ */
+export interface BannersSelect<T extends boolean = true> {
+  title?: T;
+  body?: T;
+  image?: T;
+  icon?: T;
+  variant?: T;
+  link?:
+    | T
+    | {
+        label?: T;
+        url?: T;
+        newTab?: T;
+        appearance?: T;
+      };
+  placement?: T;
+  targetPlatform?: T;
+  audience?: T;
+  startsAt?: T;
+  endsAt?: T;
+  priority?: T;
+  dismissible?: T;
+  active?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4603,6 +4772,47 @@ export interface ProseBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "legal_select".
+ */
+export interface LegalSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  content?: T;
+  effectiveDate?: T;
+  order?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nav-items_select".
+ */
+export interface NavItemsSelect<T extends boolean = true> {
+  _order?: T;
+  kind?: T;
+  key?: T;
+  module?: T;
+  label?: T;
+  href?: T;
+  parent?: T;
+  icon?: T;
+  platforms?: T;
+  audience?: T;
+  enabled?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "onboarding_select".
  */
 export interface OnboardingSelect<T extends boolean = true> {
@@ -4644,82 +4854,6 @@ export interface OnboardingSelect<T extends boolean = true> {
   active?: T;
   updatedAt?: T;
   createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "banners_select".
- */
-export interface BannersSelect<T extends boolean = true> {
-  title?: T;
-  body?: T;
-  image?: T;
-  icon?: T;
-  variant?: T;
-  link?:
-    | T
-    | {
-        label?: T;
-        url?: T;
-        newTab?: T;
-        appearance?: T;
-      };
-  placement?: T;
-  targetPlatform?: T;
-  audience?: T;
-  startsAt?: T;
-  endsAt?: T;
-  priority?: T;
-  dismissible?: T;
-  active?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "notifications_select".
- */
-export interface NotificationsSelect<T extends boolean = true> {
-  title?: T;
-  body?: T;
-  image?: T;
-  deepLink?: T;
-  data?: T;
-  channel?: T;
-  smsBody?: T;
-  audience?: T;
-  segment?: T;
-  targetUsers?: T;
-  scheduledAt?: T;
-  sentAt?: T;
-  status?: T;
-  attempts?: T;
-  sentCount?: T;
-  openCount?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "legal_select".
- */
-export interface LegalSelect<T extends boolean = true> {
-  title?: T;
-  slug?: T;
-  content?: T;
-  effectiveDate?: T;
-  order?: T;
-  meta?:
-    | T
-    | {
-        title?: T;
-        description?: T;
-        image?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
-  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4875,28 +5009,10 @@ export interface KitModulesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "nav-items_select".
- */
-export interface NavItemsSelect<T extends boolean = true> {
-  _order?: T;
-  kind?: T;
-  key?: T;
-  module?: T;
-  label?: T;
-  href?: T;
-  parent?: T;
-  icon?: T;
-  platforms?: T;
-  audience?: T;
-  enabled?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "mod-billing-plans_select".
  */
 export interface ModBillingPlansSelect<T extends boolean = true> {
+  lastModifiedBy?: T;
   entitlement?: T;
   skipSync?: T;
   syncStatus?: T;
@@ -4943,6 +5059,7 @@ export interface ModBillingPlansSelect<T extends boolean = true> {
  * via the `definition` "mod-billing-coupons_select".
  */
 export interface ModBillingCouponsSelect<T extends boolean = true> {
+  lastModifiedBy?: T;
   timesRedeemed?: T;
   active?: T;
   skipSync?: T;
@@ -5251,6 +5368,43 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-query-presets_select".
+ */
+export interface PayloadQueryPresetsSelect<T extends boolean = true> {
+  title?: T;
+  isShared?: T;
+  access?:
+    | T
+    | {
+        read?:
+          | T
+          | {
+              constraint?: T;
+              users?: T;
+            };
+        update?:
+          | T
+          | {
+              constraint?: T;
+              users?: T;
+            };
+        delete?:
+          | T
+          | {
+              constraint?: T;
+              users?: T;
+            };
+      };
+  where?: T;
+  columns?: T;
+  groupBy?: T;
+  relatedCollection?: T;
+  isTemp?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings".
  */
 export interface SiteSetting {
@@ -5338,7 +5492,7 @@ export interface SiteSetting {
   createdAt?: string | null;
 }
 /**
- * Branding, colors, typography and styles for the entire app and this admin panel.
+ * Branding, colors, typography and styles for your site, your app and this admin.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "theme-settings".
@@ -5682,6 +5836,10 @@ export interface ThemeSetting {
     offsetX?: number | null;
     offsetY?: number | null;
   };
+  /**
+   * Use Site Theme colors the admin with this theme. Payload Default keeps Payload's gray.
+   */
+  adminColors: "site" | "payload";
   _status?: ("draft" | "published") | null;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -5694,6 +5852,10 @@ export interface ThemeSetting {
  */
 export interface ImageGenerationSetting {
   id: number;
+  /**
+   * Who saved this last. Each version keeps its own.
+   */
+  lastModifiedBy?: (number | null) | User;
   /**
    * Master switch. When off, saving a doc with an imagePrompt does NOT generate images (the save still succeeds).
    */
@@ -5751,6 +5913,10 @@ export interface ImageGenerationSetting {
  */
 export interface ProfileField {
   id: number;
+  /**
+   * Who saved this last. Each version keeps its own.
+   */
+  lastModifiedBy?: (number | null) | User;
   fields?:
     | {
         /**
@@ -5785,13 +5951,17 @@ export interface ProfileField {
   createdAt?: string | null;
 }
 /**
- * Choose the default sign-in method and which methods the auth screens offer, plus sign-up access rules and copy. This controls the UI and client logic only — each method must also be enabled in Supabase. Setup guide: https://github.com/vpv-group/dream-starter-kit/blob/main/docs/AUTH.md
+ * Choose the default sign-in method and which methods the auth screens offer, plus sign-up access rules and copy. This controls the UI and client logic only — each method must also be enabled in Supabase. Setup guide: https://github.com/vpv-group/dream-starter-kit/blob/main/docs/AUTH.md. Restoring an earlier version applies to sign-in at once.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "authentication-settings".
  */
 export interface AuthenticationSetting {
   id: number;
+  /**
+   * Who saved this last. Each version keeps its own.
+   */
+  lastModifiedBy?: (number | null) | User;
   /**
    * Switching Teams → Individuals keeps all workspace data but hides it. Switching Individuals → Teams sends existing members to “Name your workspace” on their next sign-in.
    */
@@ -5907,6 +6077,25 @@ export interface AuthenticationSetting {
   createdAt?: string | null;
 }
 /**
+ * How member comments are moderated.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "community-settings".
+ */
+export interface CommunitySetting {
+  id: number;
+  /**
+   * Who saved this last. Each version keeps its own.
+   */
+  lastModifiedBy?: (number | null) | User;
+  /**
+   * On: a member's new comment starts as Pending and appears once someone on staff approves it (Community → Comments). Off: comments appear right away.
+   */
+  commentsNeedApproval?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * Your free Dream Starter Kit site license from meetdream.com: kit updates and free modules for life. Registered automatically after setup on a public domain (never on localhost; set DREAM_TELEMETRY=off to opt out). To use paid modules, put your meetdream.com plan on this site at meetdream.com/a/modules.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -5935,7 +6124,7 @@ export interface DreamSite {
   createdAt?: string | null;
 }
 /**
- * The iOS and Android app tab bar. Edit it from Navigation → iOS and Android App.
+ * The iOS and Android app tab bar. Edit it from Navigation → iOS & Android App.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "native-navigation".
@@ -6432,6 +6621,7 @@ export interface ThemeSettingsSelect<T extends boolean = true> {
         offsetX?: T;
         offsetY?: T;
       };
+  adminColors?: T;
   _status?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -6442,6 +6632,7 @@ export interface ThemeSettingsSelect<T extends boolean = true> {
  * via the `definition` "image-generation-settings_select".
  */
 export interface ImageGenerationSettingsSelect<T extends boolean = true> {
+  lastModifiedBy?: T;
   enabled?: T;
   model?: T;
   systemPrompt?: T;
@@ -6459,6 +6650,7 @@ export interface ImageGenerationSettingsSelect<T extends boolean = true> {
  * via the `definition` "profile-fields_select".
  */
 export interface ProfileFieldsSelect<T extends boolean = true> {
+  lastModifiedBy?: T;
   fields?:
     | T
     | {
@@ -6487,6 +6679,7 @@ export interface ProfileFieldsSelect<T extends boolean = true> {
  * via the `definition` "authentication-settings_select".
  */
 export interface AuthenticationSettingsSelect<T extends boolean = true> {
+  lastModifiedBy?: T;
   accountModel?: T;
   accountModelChosenAt?: T;
   workspaceLabel?: T;
@@ -6533,6 +6726,17 @@ export interface AuthenticationSettingsSelect<T extends boolean = true> {
         providerId?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "community-settings_select".
+ */
+export interface CommunitySettingsSelect<T extends boolean = true> {
+  lastModifiedBy?: T;
+  commentsNeedApproval?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -6735,6 +6939,116 @@ export interface PayloadJobsStatsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "attention_widget".
+ */
+export interface AttentionWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "medium" | "large" | "x-large" | "full";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "members_widget".
+ */
+export interface MembersWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "x-small" | "small" | "medium";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "published_widget".
+ */
+export interface PublishedWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "x-small" | "small" | "medium";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "billing-subscriptions_widget".
+ */
+export interface BillingSubscriptionsWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "x-small" | "small" | "medium";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "billing-revenue_widget".
+ */
+export interface BillingRevenueWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "x-small" | "small" | "medium";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "chat-conversations_widget".
+ */
+export interface ChatConversationsWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "x-small" | "small" | "medium";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "setup_widget".
+ */
+export interface SetupWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "small" | "medium" | "large" | "x-large" | "full";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "recent-drafts_widget".
+ */
+export interface RecentDraftsWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "small" | "medium" | "large" | "x-large" | "full";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "latest-comments_widget".
+ */
+export interface LatestCommentsWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "small" | "medium" | "large" | "x-large" | "full";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "module-billing_widget".
+ */
+export interface ModuleBillingWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "x-small" | "small" | "medium" | "large";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "module-chat_widget".
+ */
+export interface ModuleChatWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "x-small" | "small" | "medium" | "large";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

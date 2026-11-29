@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { CollectionConfig } from "payload";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { nodemailerAdapter } from "@payloadcms/email-nodemailer";
 import { formBuilderPlugin } from "@payloadcms/plugin-form-builder";
@@ -10,8 +11,13 @@ import { s3Storage } from "@payloadcms/storage-s3";
 import { buildConfig } from "payload";
 import sharp from "sharp";
 
+import { childOf, inSection } from "@acme/mod-kit";
+import { composeCollectionTabs } from "@acme/mod-kit/payload";
+
 import type { SmtpEnv } from "./lib/email/smtp";
 import type { S3ConfigSource } from "./lib/s3-config";
+import { buildHomeDashboard } from "./lib/admin/home-widgets";
+import { withListViews } from "./lib/admin/list-views";
 import { resolveCmsCredentials } from "./lib/cms/derived-credentials";
 import { generateMediaFileURL } from "./lib/cms/media-url";
 import { noDocumentLock } from "./lib/cms/no-document-lock";
@@ -24,11 +30,13 @@ import { resolveSmtpConfig } from "./lib/email/smtp";
 import { resolveS3Config } from "./lib/s3-config";
 import {
   modCollections,
+  modCoreCollectionTabs,
   modGlobals,
+  modHomeWidgets,
   modPayloadMigrations,
   modPlugins,
 } from "./mod/registry.payload.generated";
-import { isStaff } from "./payload/access";
+import { isAdmin, isStaff } from "./payload/access";
 import { Audio } from "./payload/collections/Audio";
 import { Banners } from "./payload/collections/Banners";
 import { Categories } from "./payload/collections/Categories";
@@ -58,6 +66,7 @@ import { Users } from "./payload/collections/Users";
 import { Videos } from "./payload/collections/Videos";
 import { keepContractPendingTables } from "./payload/contract-pending";
 import { AuthenticationSettings } from "./payload/globals/AuthenticationSettings";
+import { CommunitySettings } from "./payload/globals/CommunitySettings";
 import { DreamSite } from "./payload/globals/DreamSite";
 import { ImageGenerationSettings } from "./payload/globals/ImageGenerationSettings";
 import { NativeNavigation } from "./payload/globals/NativeNavigation";
@@ -120,12 +129,81 @@ const s3 = resolveS3Config(process.env as S3ConfigSource) ?? {
   credentials: { accessKeyId: "", secretAccessKey: "" },
 };
 
+/**
+ * A module's list gets a row of numbers above it when the module supplies
+ * them (`./admin-server` → `listStats`); the component shows nothing
+ * otherwise (payload/components/lists/ModuleListStats.tsx).
+ */
+function withModuleListStats(collection: CollectionConfig): CollectionConfig {
+  const components = collection.admin?.components ?? {};
+  return {
+    ...collection,
+    admin: {
+      ...collection.admin,
+      components: {
+        ...components,
+        beforeListTable: [
+          "~/payload/components/lists/ModuleListStats#ModuleListStats",
+          ...(components.beforeListTable ?? []),
+        ],
+      },
+    },
+  };
+}
+
+/** The kit's own collections (modules' come from the generated registry). */
+const CORE_COLLECTIONS: CollectionConfig[] = [
+  // In the sidebar's section order, which is also the order of Payload's
+  // "All Collections" list on Home. Within Content, the collections with
+  // folders keep the order they were first registered in (Media first,
+  // Locations before Events): it is the order of a stored enum, and changing
+  // it would mean a migration that rewrites the column.
+  // Content
+  Media,
+  Posts,
+  Videos,
+  Audio,
+  Photos,
+  Series,
+  Lessons,
+  Locations,
+  Events,
+  Categories,
+  Tags,
+  TagGroups,
+  // Community
+  SpaceGroups,
+  CommunitySpaces,
+  CommunityPosts,
+  Comments,
+  Reviews,
+  Reports,
+  // People
+  Users,
+  Enrollments,
+  FeedTokens,
+  // Marketing
+  Notifications,
+  Banners,
+  // Channels
+  Pages,
+  LegalPages,
+  NavItems,
+  Onboarding,
+  // System (framework-owned: the module install registry)
+  KitModules,
+];
+
 export default buildConfig({
   ...(buildPhase ? { logger: { options: { level: "silent" } } } : {}),
   // Payload's own admin auth (content editors), separate from Supabase Auth.
   admin: {
     user: Users.slug,
     importMap: { baseDir: path.resolve(dirname, "app/(payload)") },
+    // Home: Payload's dashboard with the kit's widgets and the installed
+    // modules' tiles and cards; the default layout differs for admins and
+    // other staff (lib/admin/home-widgets.ts).
+    dashboard: buildHomeDashboard(modHomeWidgets),
     // Favicon set for the /admin chrome (same RealFaviconGenerator output in
     // /public). Payload's meta extends Next.js Metadata, so we declare the SVG +
     // PNG + apple-touch icons explicitly rather than relying on Payload's default.
@@ -163,6 +241,13 @@ export default buildConfig({
         path: "~/payload/components/LabelRowLabel#LabelRowLabel",
         type: "component",
       },
+      // A module's own admin components (manifest admin.components), placed
+      // by its collections with modAdminComponent() from
+      // @acme/mod-kit/payload and looked up in the generated registry.
+      modComponent: {
+        path: "~/payload/components/ModComponent#ModComponent",
+        type: "component",
+      },
     },
     components: {
       // Dream brand marks in the admin chrome: the icon in the breadcrumb
@@ -177,14 +262,17 @@ export default buildConfig({
       // disables once the CMS has content. See payload/components/SeedGate.tsx.
       beforeDashboard: [
         "~/payload/components/SeedGate#SeedGate",
-        // One "Finish setup" row until GitHub is connected for updates —
-        // see payload/components/FinishSetupRow.tsx.
-        "~/payload/components/FinishSetupRow#FinishSetupRow",
         "~/payload/components/DreamSiteSync#DreamSiteSync",
+        // Home's title and greeting, above the dashboard's widgets.
+        "~/payload/components/home/HomeHeader#HomeHeader",
       ],
-      // Wraps every admin route and injects the site-wide shadcn theme as a
-      // <style> (from the theme-settings global) so the admin chrome follows the
-      // same theme as the front end. See payload/components/ThemeStyleProvider.tsx.
+      // The Alerts button at the top right of every admin page: a count and
+      // a popup of what needs someone (payload/components/alerts/).
+      actions: ["~/payload/components/alerts/AlertsBell#AlertsBell"],
+      // Wraps every admin route and injects the site theme (the published
+      // theme-settings global) as Payload's own CSS variables, so the admin
+      // follows the same theme as the front end. See
+      // payload/components/ThemeStyleProvider.tsx.
       providers: [
         "~/payload/components/ThemeStyleProvider#ThemeStyleProvider",
         // Supabase + react-query for module settings components on their
@@ -195,17 +283,25 @@ export default buildConfig({
       // default logout can't end the session. Replace it with one that signs out
       // of Supabase and returns to the host root. See payload/components/LogoutButton.tsx.
       logout: { Button: "~/payload/components/LogoutButton#LogoutButton" },
-      // Sidebar with accordion groups: one open at a time, and the group of
-      // the current page open on load. See payload/components/AdminNav.tsx.
+      // The sidebar: Home, the kit's sections, a group per module, then
+      // Settings and System; built from what's installed, enabled and
+      // readable. Groups are an accordion. See payload/components/AdminNav.tsx
+      // and docs/design/admin-navigation/PLAN.md §5.
       Nav: "~/payload/components/AdminNav#AdminNav",
-      // "Updates available" bar above every admin page, with Update /
-      // Update all, when the kit or a module is behind (admins only;
-      // payload/components/updates/UpdatesAlert.tsx).
-      header: ["~/payload/components/updates/UpdatesAlert#UpdatesAlert"],
-      // "Updates" link for admins (payload/components/updates/).
-      afterNavLinks: [
-        "~/payload/components/updates/UpdatesNavLink#UpdatesNavLink",
+      // One bar above every admin page: the most urgent critical alert, or
+      // else "Updates available" with Update / Update all when the kit or a
+      // module is behind (admins only; payload/components/alerts/
+      // AdminHeaderBar.tsx, updates/UpdatesAlert.tsx).
+      // Also the "Previewing draft theme" bar, for the person previewing a
+      // draft from Theme Settings → Admin (payload/components/theme/).
+      header: [
+        "~/payload/components/theme/ThemePreviewBar#ThemePreviewBar",
+        "~/payload/components/alerts/AdminHeaderBar#AdminHeaderBar",
       ],
+      // The gear menu at the foot of the sidebar: Modules, Updates and Your
+      // Account (payload/components/nav/SettingsMenu.tsx). "Updates" itself
+      // is a System link in the sidebar (AdminNav).
+      settingsMenu: ["~/payload/components/nav/SettingsMenu#SettingsMenu"],
       // Module install/update/remove lives on the Modules collection screen
       // (payload/collections/KitModules.ts + payload/components/modules/).
       views: {
@@ -221,6 +317,57 @@ export default buildConfig({
           Component: "~/payload/components/updates/UpdatesView#UpdatesView",
           path: "/updates",
         },
+        // /admin/settings — All Settings: every place that configures the
+        // site; /admin/connections — the installed connectors and their
+        // state; /admin/modules/<slug> — a module's page, with
+        // /admin/modules/<slug>/settings going on to its settings
+        // (payload/components/settings/).
+        allSettings: {
+          Component:
+            "~/payload/components/settings/AllSettingsView#AllSettingsView",
+          path: "/settings",
+        },
+        connections: {
+          Component:
+            "~/payload/components/settings/ConnectionsView#ConnectionsView",
+          path: "/connections",
+        },
+        moduleOverview: {
+          Component:
+            "~/payload/components/settings/ModuleOverviewView#ModuleOverviewView",
+          path: "/modules/:slug",
+        },
+        moduleOverviewSettings: {
+          Component:
+            "~/payload/components/settings/ModuleOverviewView#ModuleOverviewView",
+          path: "/modules/:slug/settings",
+        },
+        // /admin/view-as/:id — Users → ⋯ → View as User: a read-only page of
+        // what one member sees (payload/components/view-as/).
+        viewAsUser: {
+          Component:
+            "~/payload/components/view-as/ViewAsUserView#ViewAsUserView",
+          path: "/view-as/:id",
+        },
+        // /admin/ai-agents — Channels → AI Agents: the MCP server's address
+        // and the clients staff connected (payload/components/ai-agents/).
+        aiAgents: {
+          Component: "~/payload/components/ai-agents/AiAgentsView#AiAgentsView",
+          path: "/ai-agents",
+        },
+        // /admin/alerts — everything that needs someone, from the kit and
+        // the installed modules (payload/components/alerts/AlertsView.tsx).
+        alerts: {
+          Component: "~/payload/components/alerts/AlertsView#AlertsView",
+          path: "/alerts",
+        },
+        // /admin/navigation/app — Navigation → iOS & Android App (the native
+        // tab bar editor; the second tab of the Navigation family).
+        appNavigation: {
+          Component:
+            "~/payload/components/navigation/AppNavigationView#AppNavigationView",
+          path: "/navigation/app",
+        },
       },
     },
   },
@@ -230,43 +377,19 @@ export default buildConfig({
     admin: "/admin",
     api: "/cms-api",
   },
+  // The kit uses the REST API (/cms-api) and the Local API only, and mounts
+  // no GraphQL route, so Payload needn't build a GraphQL schema at boot.
+  graphQL: { disable: true },
   collections: [
-    // People
-    Users,
-    FeedTokens,
-    Enrollments,
-    Reviews,
-    // Content
-    Media,
-    Posts,
-    Videos,
-    Audio,
-    Photos,
-    Series,
-    Lessons,
-    Locations,
-    Events,
-    Categories,
-    Tags,
-    TagGroups,
-    // Community
-    SpaceGroups,
-    CommunitySpaces,
-    CommunityPosts,
-    Comments,
-    Reports,
-    // Marketing
-    Pages,
-    Onboarding,
-    Banners,
-    Notifications,
-    // System
-    LegalPages,
-    // Modules (framework-owned: install registry + CMS-driven menu)
-    KitModules,
-    NavItems,
-    // Installed modules' collections (generated registry — `pnpm mod sync`)
-    ...modCollections,
+    // The kit's own collections, plus the tabs modules add to them (billing's
+    // Subscriptions tab on Users: the collection-tabs seam, docs/MODULES.md).
+    // Saved views and Group By on the kit's lists (lib/admin/list-views.ts).
+    ...composeCollectionTabs(CORE_COLLECTIONS, modCoreCollectionTabs).map(
+      withListViews,
+    ),
+    // Installed modules' collections (generated registry — `pnpm mod sync`),
+    // each with room above its list for the numbers its module supplies.
+    ...modCollections.map(withModuleListStats),
   ]
     .map(noDocumentLock)
     .map(withCollectionCacheInvalidation)
@@ -277,6 +400,7 @@ export default buildConfig({
     ImageGenerationSettings,
     ProfileFields,
     AuthenticationSettings,
+    CommunitySettings,
     DreamSite,
     NativeNavigation,
     // Installed modules' globals incl. their settings screens (§1.7)
@@ -287,6 +411,18 @@ export default buildConfig({
   // One shared, cross-collection folder tree ("Browse by Folder") for the
   // collections that enable `folders: true`.
   folders: { browseByFolder: true },
+  // Saved list views (Payload's query presets) on the kit's lists
+  // (lib/admin/list-views.ts). Anyone who can open /admin may save and read
+  // views (Payload's default); on top of Only Me / Everyone / Specific
+  // Users, a view can be left for admins to change or remove, which is how
+  // the seeded shared views are kept.
+  queryPresets: {
+    access: {},
+    constraints: {
+      update: [{ label: "Admins", value: "admins", access: isAdmin }],
+      delete: [{ label: "Admins", value: "admins", access: isAdmin }],
+    },
+  },
   // Payload Jobs Queue — the app's background work (payload/jobs) plus
   // scheduled publishing (`schedulePublish` on the content collections).
   // Supabase Cron calls `GET /cms-api/payload-jobs/run?allQueues=true` every
@@ -295,6 +431,50 @@ export default buildConfig({
   // may also trigger it. Never `autoRun` — it doesn't work on serverless.
   jobs: {
     tasks: coreTasks,
+    // Show Payload's jobs collection under System as "Background Jobs",
+    // read-only and for admins. With `deleteJobOnComplete`, what's listed is
+    // the work still waiting and the work that failed.
+    // A failed job has Retry (its page, and ⋯ Retry Selected on the list):
+    // a fresh copy is queued (lib/admin/jobs.ts).
+    jobsCollectionOverrides: ({ defaultJobsCollection }) =>
+      withListViews({
+        ...defaultJobsCollection,
+        labels: { singular: "Background Job", plural: "Background Jobs" },
+        admin: {
+          ...defaultJobsCollection.admin,
+          ...inSection("system", 30),
+          hidden: false,
+          defaultColumns: [
+            "taskSlug",
+            "queue",
+            "hasError",
+            "totalTried",
+            "waitUntil",
+            "createdAt",
+          ],
+          description:
+            "Work that runs in the background. Finished jobs are removed, so this lists what is waiting and what failed.",
+          components: {
+            ...defaultJobsCollection.admin?.components,
+            edit: {
+              ...defaultJobsCollection.admin?.components?.edit,
+              beforeDocumentControls: [
+                "~/payload/components/jobs/RetryJobs#RetryJobButton",
+              ],
+            },
+            listMenuItems: [
+              "~/payload/components/jobs/RetryJobs#RetrySelectedJobs",
+            ],
+          },
+        },
+        access: {
+          ...defaultJobsCollection.access,
+          read: isAdmin,
+          create: () => false,
+          update: () => false,
+          delete: isAdmin,
+        },
+      }),
     access: {
       run: ({ req }) =>
         Boolean(req.user) ||
@@ -485,7 +665,7 @@ export default buildConfig({
         "legal",
         "events",
         "locations",
-        "series",
+        // Series places the same `meta` fields itself, in its SEO tab.
       ],
       uploadsCollection: "media",
     }),
@@ -509,7 +689,7 @@ export default buildConfig({
       },
       redirectRelationships: ["pages"],
       formOverrides: {
-        admin: { group: "Marketing" },
+        admin: { ...inSection("marketing", 30) },
         // Surface a form's submissions inline (inverse of form-submissions.form)
         // so the form is the single page for both — submissions are hidden from
         // the nav below.
@@ -528,7 +708,7 @@ export default buildConfig({
         ],
       },
       formSubmissionOverrides: {
-        admin: { group: "Marketing", hidden: true },
+        admin: { ...childOf("forms"), hidden: true },
         access: { read: isStaff, delete: isStaff },
       },
     }),

@@ -26,7 +26,7 @@ const DRAWER_SLUG = "install-module";
 
 /**
  * The Modules collection's `Description` slot: renders the description as
- * usual and puts "Install module" next to the list title, where other
+ * usual and puts "Install Module" next to the list title, where other
  * collections show Payload's "Create New" (modules aren't created by hand,
  * and Payload has no custom slot there, so the button is portaled into the
  * list header). On the module page there is no list header: description only.
@@ -62,7 +62,7 @@ export function ModulesListDescription({
 }
 
 /**
- * "Install module": opens a drawer with the Dream catalog (two columns of
+ * "Install Module": opens a drawer with the Dream catalog (two columns of
  * cards). Each card's Install turns into a spinner with the install's stage
  * (preparing → checks → deploying) and then "Installed", and the drawer stays
  * open, so several
@@ -89,7 +89,7 @@ export function InstallModuleAction() {
         margin={false}
         onClick={() => openModal(DRAWER_SLUG)}
       >
-        Install module
+        Install Module
       </Button>
       <Drawer slug={DRAWER_SLUG} title="Install a module">
         <InstallModuleDrawerBody />

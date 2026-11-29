@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
 import { ownsOrStaff } from "@acme/mod-kit/payload";
 
 /**
@@ -15,17 +16,17 @@ import { ownsOrStaff } from "@acme/mod-kit/payload";
 export const Subscriptions: CollectionConfig = {
   slug: "mod-billing-subscriptions",
   // Namespaced slug + clean admin label (see Plans.ts).
-  labels: { singular: "Billing Subscription", plural: "Billing Subscriptions" },
+  labels: { singular: "Subscription", plural: "Subscriptions" },
   admin: {
-    group: "Commerce",
+    // A read-only list under Commerce, for the overview and for counts (the
+    // sidebar's past-due pill). The same rows show on each Plan and each user.
+    ...inSection("commerce", 30),
     defaultColumns: ["user", "plan", "status", "currentPeriodEnd"],
+    // Group By in the list (by plan or status).
+    groupBy: true,
     description:
-      "Read-only copy written by the payment providers' webhooks. Manage " +
-      "billing in the provider; author the catalog under Plans.",
-    // Read-only mirror; surfaced inline on each Plan (the `subscriptions` join).
-    // Every row has a plan, so hide the standalone list to keep Plans the
-    // single Commerce entry point. A member's subscriptions also show on Users.
-    hidden: true,
+      "Members' subscriptions, written by your payment providers. Read-only: " +
+      "change a subscription in the provider, and plans under Plans.",
   },
   disableDuplicate: true,
   access: {

@@ -1,5 +1,7 @@
 import type { GlobalConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { isAdmin } from "../access";
 
 /**
@@ -16,7 +18,7 @@ export const DreamSite: GlobalConfig = {
   slug: "dream-site",
   label: "Site License",
   admin: {
-    group: "System",
+    ...inSection("system", 90),
     description:
       "Your free Dream Starter Kit site license from meetdream.com: kit " +
       "updates and free modules for life. Registered automatically after " +

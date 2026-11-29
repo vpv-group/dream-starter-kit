@@ -18,8 +18,8 @@ describe("themeToCss", () => {
 
     // Doubled selector so the override outranks theme.css's plain `:root`.
     expect(css).toContain(":root:root {");
-    // Dark block targets the front end's `.dark` only — the admin uses a fixed
-    // palette (admin-theme.ts), so this serializer no longer emits the admin's
+    // Dark block targets the front end's `.dark` only — the admin is themed by
+    // payload-theme.ts, so this serializer doesn't emit the admin's
     // `[data-theme="dark"]` selector.
     expect(css).toContain(":root:root.dark {");
     expect(css).not.toContain('[data-theme="dark"]');

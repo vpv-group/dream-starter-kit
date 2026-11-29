@@ -364,6 +364,8 @@ export interface ThemeSettingsInput {
   fontMono?: string | null;
   fontSerif?: string | null;
   shadow?: ShadowSettings | null;
+  /** How the theme colors the Payload admin: `site` (default) or `payload`. */
+  adminColors?: string | null;
 }
 
 /** Default light palette keyed by Payload field name. */

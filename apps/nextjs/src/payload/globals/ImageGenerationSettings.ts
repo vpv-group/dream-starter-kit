@@ -8,8 +8,13 @@ import {
   DEFAULT_IMAGE_SYSTEM_PROMPT,
   IMAGE_GENERATION_MODELS,
 } from "@acme/config";
+import { inSection } from "@acme/mod-kit";
+import {
+  lastModifiedByField,
+  setGlobalLastModifiedBy,
+} from "@acme/mod-kit/payload";
 
-import { isStaff } from "../access";
+import { isAdmin, isStaff } from "../access";
 
 /**
  * Workspace settings for core CMS image generation (System → Image Generation).
@@ -28,16 +33,20 @@ import { isStaff } from "../access";
  */
 export const ImageGenerationSettings: GlobalConfig = {
   slug: "image-generation-settings",
-  label: "Image Generation",
+  label: "AI Settings",
   admin: {
-    group: "System",
+    ...inSection("settings", 60),
     description:
       "Auto-generate content images from a text prompt (the `imagePrompt` " +
       "field on image-enabled collections and the generate_media MCP tool). " +
       "Renders via the Vercel AI Gateway and stores results in the Media library.",
   },
-  access: { read: isStaff, update: isStaff },
+  access: { read: isStaff, update: isStaff, readVersions: isAdmin },
+  // History (PLAN §23.3): the last 20 saves, each with who made it.
+  versions: { max: 20 },
+  hooks: { beforeChange: [setGlobalLastModifiedBy] },
   fields: [
+    lastModifiedByField(),
     {
       name: "enabled",
       type: "checkbox",

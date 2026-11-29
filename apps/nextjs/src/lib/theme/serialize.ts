@@ -2,8 +2,8 @@
  * Turns a theme (the `theme-settings` global, or the built-in defaults) into the
  * CSS injected into the front end by `<ThemeStyle />`. The output overrides the
  * static defaults from `theme.css` and targets the front end's `.dark` selector
- * (see packages/ui/src/theme.tsx). The Payload admin is NOT themed from this
- * global — it uses a fixed palette (`~/lib/theme/admin-theme.ts`).
+ * (see packages/ui/src/theme.tsx). The Payload admin is themed from the same
+ * global by `./payload-theme.ts`, through Payload's own CSS variables.
  *
  * Selectors are doubled (`:root:root`) to raise specificity above theme.css's
  * plain `:root` — so the override wins no matter the `<head>` source order

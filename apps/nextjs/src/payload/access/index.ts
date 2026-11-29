@@ -1,4 +1,9 @@
-import type { Access, FieldAccess, PayloadRequest } from "payload";
+import type {
+  Access,
+  AccessResult,
+  FieldAccess,
+  PayloadRequest,
+} from "payload";
 
 /**
  * Role-based access helpers for the `roles: string[]` model on `users`
@@ -91,6 +96,23 @@ export const approvedOrStaff: Access = ({ req: { user } }) => {
   if (hasRole(user, STAFF_ROLES)) return true;
   return { status: { equals: "approved" } };
 };
+
+/**
+ * Approved rows for everyone; a signed-in member also sees their own rows in
+ * any status (e.g. a comment still Pending approval); staff see all.
+ */
+export const approvedOwnOrStaff =
+  (ownerField: string): Access =>
+  ({ req: { user } }): AccessResult => {
+    if (hasRole(user, STAFF_ROLES)) return true;
+    if (!user) return { status: { equals: "approved" } };
+    return {
+      or: [
+        { status: { equals: "approved" } },
+        { [ownerField]: { equals: user.id } },
+      ],
+    };
+  };
 
 /** Field-level lock: only staff may read/update the field. */
 export const staffFieldAccess: FieldAccess = ({ req: { user } }) =>

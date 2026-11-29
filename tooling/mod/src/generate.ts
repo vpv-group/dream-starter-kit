@@ -373,10 +373,12 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
   const spread = (cond: boolean, expr: string): string[] =>
     cond ? [expr] : [];
 
+  // Each module's collections, placed in the /admin sidebar (its
+  // admin.section) and hidden while the module is disabled.
   const collections = cmsMods.flatMap((e) =>
     spread(
       e.manifest.cms.collections.length > 0,
-      `  ...payload_${ident(e.manifest.slug)}.collections,`,
+      `  ...placeModuleCollections({ slug: ${quote(e.manifest.slug)}, name: ${quote(e.manifest.name)}, section: ${quote(e.manifest.admin.section)} }, payload_${ident(e.manifest.slug)}.collections, isModuleDisabledCached),`,
     ),
   );
   const collectionTabs = cmsMods.flatMap((e) =>
@@ -449,9 +451,12 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
     rows.length === 0 ? "{}" : `{\n${rows.join("\n")}\n}`;
 
   const composeNames = [
-    ...(collectionTabs.length > 0 ? ["composeCollectionTabs"] : []),
+    ...(collectionTabs.length > 0
+      ? ["composeCollectionTabs", "coreCollectionTabs", "moduleCollectionTabs"]
+      : []),
     ...(settingsConsts.length > 0 ? ["composeSettingsTabs"] : []),
-  ];
+    ...(collections.length > 0 ? ["placeModuleCollections"] : []),
+  ].sort((a, b) => a.localeCompare(b));
   const composeImport =
     composeNames.length > 0
       ? `import { ${composeNames.join(", ")} } from "@acme/mod-kit/payload";\n`
@@ -459,22 +464,63 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
   const loaderImport = loaders
     ? `import { registerModAdapters } from "@acme/mod-kit/server";\n`
     : "";
+  const disabledImport =
+    collections.length > 0
+      ? `\nimport { isModuleDisabledCached } from "../lib/mod/disabled-cache";\n`
+      : "";
+  // The modules' widgets on the admin Home (the kit draws them).
+  const homeWidgets = mods.flatMap((e) => {
+    const m = e.manifest;
+    return [
+      ...m.admin.home.stats.map(
+        (stat) =>
+          `  { slug: ${quote(`${m.slug}-${stat.id}`)}, module: ${quote(m.slug)}, kind: "stat", id: ${quote(stat.id)}, label: ${quote(stat.label)}, audience: ${quote(stat.audience)} },`,
+      ),
+      ...(m.admin.home.card
+        ? [
+            `  { slug: ${quote(`module-${m.slug}`)}, module: ${quote(m.slug)}, kind: "card", id: "card", label: ${quote(m.name)}, audience: "admin" },`,
+          ]
+        : []),
+    ];
+  });
+  // What the /admin sidebar needs to know about each module.
+  const adminNav = mods.map((e) => {
+    const m = e.manifest;
+    // An adapter is listed as a connector of the module it plugs into.
+    const parent = m.adapter?.for ?? m.cms.settingsTabFor;
+    return `  { slug: ${quote(m.slug)}, name: ${quote(m.name)}, section: ${quote(m.admin.section)}, ownsSection: ${m.admin.ownsSection}, hasSettings: ${m.cms.hasSettings}, connectorFor: ${parent ? quote(parent) : "null"} },`;
+  });
+  // Tabs modules add to other collections: to another module's (merged in
+  // here) or to one of the kit's own (merged in by payload.config.ts).
+  const tabsConst =
+    collectionTabs.length > 0
+      ? `\nconst collectionTabs: AdapterCollectionTab[] = ${arr(collectionTabs)};\n`
+      : "";
   const collectionsExpr =
     collectionTabs.length > 0
-      ? `composeCollectionTabs(${arr(collections)}, ${arr(collectionTabs)})`
+      ? `composeCollectionTabs(${arr(collections)}, moduleCollectionTabs(collectionTabs))`
       : arr(collections);
+  const coreTabsExpr =
+    collectionTabs.length > 0 ? "coreCollectionTabs(collectionTabs)" : "[]";
 
   return `${ESLINT_OFF}${HEADER}import type { CollectionConfig, Config, GlobalConfig } from "payload";
 
-import type { ModuleSettings, ModSeedStep } from "@acme/mod-kit/payload";
-${composeImport}${loaderImport}${imports.length > 0 ? `\n${imports.join("\n")}\n` : ""}
+import type { AdminSection } from "@acme/mod-kit";
+import type { AdapterCollectionTab, ModuleSettings, ModSeedStep } from "@acme/mod-kit/payload";
+${composeImport}${loaderImport}${disabledImport}${imports.length > 0 ? `\n${imports.join("\n")}\n` : ""}
 export interface ModPayloadMigration {
   name: string;
   up: (args: any) => Promise<void>;
   down: (args: any) => Promise<void>;
 }
-${settingsConsts.length > 0 ? `\n${settingsConsts.join("\n")}\n` : ""}
+${settingsConsts.length > 0 ? `\n${settingsConsts.join("\n")}\n` : ""}${tabsConst}
 export const modCollections: CollectionConfig[] = ${collectionsExpr};
+
+/**
+ * Tabs modules add to the kit's own collections (\`target: "core"\`), e.g.
+ * billing's Subscriptions tab on Users. payload.config.ts merges them in.
+ */
+export const modCoreCollectionTabs: AdapterCollectionTab[] = ${coreTabsExpr};
 
 export const modGlobals: GlobalConfig[] = ${arr(globals)};
 
@@ -505,30 +551,180 @@ export const modAdminSettings: { slug: string; page?: string }[] = ${arr(
         return `  { slug: ${quote(e.manifest.slug)}${page ? `, page: ${quote(page)}` : ""} },`;
       }),
   )};
+
+/**
+ * Every installed module, as the /admin sidebar sees it: its section (or
+ * "module" for a group of its own), whether it owns that section, and
+ * whether it has a settings page. See lib/admin/nav-model.ts.
+ */
+export interface ModAdminNavEntry {
+  slug: string;
+  name: string;
+  section: AdminSection | "module";
+  ownsSection: boolean;
+  hasSettings: boolean;
+  /** A connector (adapter): the slug of the module it plugs into. */
+  connectorFor: string | null;
+}
+
+export const modAdminNav: ModAdminNavEntry[] = ${arr(adminNav)};
+
+/**
+ * The modules' widgets on the admin Home (manifest \`admin.home\`): number
+ * tiles and one card per module. The kit registers and draws them
+ * (lib/admin/home-widgets.ts); the values come from \`./admin-server\`.
+ */
+export interface ModHomeWidget {
+  /** The dashboard widget's slug: \`<module>-<id>\` or \`module-<module>\`. */
+  slug: string;
+  module: string;
+  kind: "stat" | "card";
+  id: string;
+  label: string;
+  audience: "admin" | "staff";
+}
+
+export const modHomeWidgets: ModHomeWidget[] = ${arr(homeWidgets)};
 ${loaders ? `\n${loaders}\n` : ""}`;
 }
 
 /**
+ * apps/nextjs/src/mod/registry.admin-server.generated.ts — what modules add
+ * to the /admin from their server-only \`./admin-server\` entry. Imported
+ * only by server code under lib/admin.
+ */
+export function buildNextAdminServerRegistry(mods: LoadedModule[]): string {
+  // One named export of `./admin-server` per manifest flag.
+  const kinds = [
+    {
+      exportName: "navBadges",
+      registry: "modNavBadges",
+      type: "NavBadgeProvider",
+      doc: "the module's sidebar count pills (manifest admin.navBadges)",
+      on: (e: LoadedModule) => e.manifest.admin.navBadges,
+    },
+    {
+      exportName: "attention",
+      registry: "modAttention",
+      type: "AttentionProvider",
+      doc: "what needs a person right now (manifest admin.attention)",
+      on: (e: LoadedModule) => e.manifest.admin.attention,
+    },
+    {
+      exportName: "setupSteps",
+      registry: "modSetupSteps",
+      type: "SetupStepProvider",
+      doc: "the module's Finish Setting Up steps (manifest admin.setupSteps)",
+      on: (e: LoadedModule) => e.manifest.admin.setupSteps,
+    },
+    {
+      exportName: "connection",
+      registry: "modConnections",
+      type: "ConnectionProvider",
+      doc: "whether a connector reaches its service (manifest admin.connection)",
+      on: (e: LoadedModule) => e.manifest.admin.connection,
+    },
+    {
+      exportName: "listStats",
+      registry: "modListStats",
+      type: "ListStatsProvider",
+      doc: "numbers above the module's lists (manifest admin.listStats)",
+      on: (e: LoadedModule) => e.manifest.admin.listStats,
+    },
+    {
+      exportName: "homeStats",
+      registry: "modHomeStats",
+      type: "HomeStatsProvider",
+      doc: "the values of the module's Home tiles (manifest admin.home.stats)",
+      on: (e: LoadedModule) => e.manifest.admin.home.stats.length > 0,
+    },
+    {
+      exportName: "homeCard",
+      registry: "modHomeCards",
+      type: "HomeCardProvider",
+      doc: "the module's card on Home (manifest admin.home.card)",
+      on: (e: LoadedModule) => e.manifest.admin.home.card,
+    },
+  ];
+  const imports = mods.flatMap((e) => {
+    const names = kinds
+      .filter((k) => k.on(e))
+      .map(
+        (k) => `${k.exportName} as ${k.exportName}_${ident(e.manifest.slug)}`,
+      );
+    return names.length > 0
+      ? [`import { ${names.join(", ")} } from "${e.packageName}/admin-server";`]
+      : [];
+  });
+  const registries = kinds.map((k) => {
+    const rows = mods
+      .filter((e) => k.on(e))
+      .map(
+        (e) =>
+          `  ${propKey(e.manifest.slug)}: ${k.exportName}_${ident(e.manifest.slug)},`,
+      );
+    return `/** slug → ${k.doc}. */
+export const ${k.registry}: Record<string, ${k.type}> = ${rows.length === 0 ? "{}" : `{\n${rows.join("\n")}\n}`};`;
+  });
+  return `${ESLINT_OFF}${HEADER}import "server-only";
+
+import type { ${kinds
+    .map((k) => k.type)
+    .sort((x, y) => x.localeCompare(y))
+    .join(", ")} } from "@acme/mod-kit/admin";
+${imports.length > 0 ? `\n${imports.join("\n")}\n` : ""}
+${registries.join("\n\n")}
+`;
+}
+
+/**
  * apps/nextjs/src/mod/registry.admin.generated.tsx — the modules' ./admin
- * settings components by slug. A client module imported only by the /admin
+ * settings components and named admin components, by slug. A client module imported only by the /admin
  * wrapper (payload/components/ModuleAdminSettings.tsx), so Payload's import
  * map stays static however many modules are installed.
  */
 export function buildNextAdminRegistry(mods: LoadedModule[]): string {
-  const adminMods = mods.filter((e) => e.manifest.admin.settingsComponent);
-  const imports = adminMods.map(
-    (e) =>
-      `import { AdminSettings as admin_${ident(e.manifest.slug)} } from "${e.packageName}/admin";`,
+  const adminMods = mods.filter(
+    (e) => e.manifest.admin.settingsComponent || e.manifest.admin.components,
   );
-  const rows = adminMods.map(
-    (e) => `  ${propKey(e.manifest.slug)}: admin_${ident(e.manifest.slug)},`,
-  );
+  const imports = adminMods.map((e) => {
+    const names = [
+      ...(e.manifest.admin.settingsComponent
+        ? [`AdminSettings as admin_${ident(e.manifest.slug)}`]
+        : []),
+      ...(e.manifest.admin.components
+        ? [`adminComponents as parts_${ident(e.manifest.slug)}`]
+        : []),
+    ];
+    return `import { ${names.join(", ")} } from "${e.packageName}/admin";`;
+  });
+  const settingsRows = adminMods
+    .filter((e) => e.manifest.admin.settingsComponent)
+    .map(
+      (e) => `  ${propKey(e.manifest.slug)}: admin_${ident(e.manifest.slug)},`,
+    );
+  const partRows = adminMods
+    .filter((e) => e.manifest.admin.components)
+    .map(
+      (e) => `  ${propKey(e.manifest.slug)}: parts_${ident(e.manifest.slug)},`,
+    );
+  const record = (rows: string[]) =>
+    rows.length === 0 ? "{}" : `{\n${rows.join("\n")}\n}`;
   return `"use client";
 
 ${ESLINT_OFF}${HEADER}import type { ComponentType } from "react";
 ${imports.length > 0 ? `\n${imports.join("\n")}\n` : ""}
 /** slug → the module's \`./admin\` AdminSettings component. */
-export const modAdminComponents: Record<string, ComponentType> = ${rows.length === 0 ? "{}" : `{\n${rows.join("\n")}\n}`};
+export const modAdminComponents: Record<string, ComponentType> = ${record(settingsRows)};
+
+/**
+ * slug → the module's \`./admin\` \`adminComponents\` (manifest
+ * admin.components), rendered by payload/components/ModComponent.tsx.
+ */
+export const modAdminParts: Record<
+  string,
+  Record<string, ComponentType<Record<string, unknown>>>
+> = ${record(partRows)};
 `;
 }
 
@@ -926,6 +1122,10 @@ export function buildAllGeneratedFiles(mods: LoadedModule[]): GeneratedFile[] {
     {
       path: MOD_PATHS.nextAdminRegistry,
       content: buildNextAdminRegistry(mods),
+    },
+    {
+      path: MOD_PATHS.nextAdminServerRegistry,
+      content: buildNextAdminServerRegistry(mods),
     },
     { path: MOD_PATHS.nextEnv, content: buildNextEnv(mods) },
     { path: MOD_PATHS.nextTranspileJson, content: buildTranspileJson(mods) },

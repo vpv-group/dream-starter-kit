@@ -36,6 +36,10 @@ import * as migration_20261126_193316_billing_provider_adapters from './20261126
 import * as migration_20261127_174251_sync_snapshot_after_billing_adapters from './20261127_174251_sync_snapshot_after_billing_adapters';
 import * as migration_20261127_180845_sync_snapshot_after_feedback_removal from './20261127_180845_sync_snapshot_after_feedback_removal';
 import * as migration_20261128_010900_payload_3_94_identifier_names from './20261128_010900_payload_3_94_identifier_names';
+import * as migration_20261128_214148_admin_theme_colors from './20261128_214148_admin_theme_colors';
+import * as migration_20261128_234322_saved_list_views from './20261128_234322_saved_list_views';
+import * as migration_20261129_042114_admin_moderation_history from './20261129_042114_admin_moderation_history';
+import * as migration_20261129_042126_mod_billing_plan_coupon_history from './20261129_042126_mod_billing_plan_coupon_history';
 
 export const migrations = [
   {
@@ -226,6 +230,26 @@ export const migrations = [
   {
     up: migration_20261128_010900_payload_3_94_identifier_names.up,
     down: migration_20261128_010900_payload_3_94_identifier_names.down,
-    name: '20261128_010900_payload_3_94_identifier_names'
+    name: '20261128_010900_payload_3_94_identifier_names',
+  },
+  {
+    up: migration_20261128_214148_admin_theme_colors.up,
+    down: migration_20261128_214148_admin_theme_colors.down,
+    name: '20261128_214148_admin_theme_colors',
+  },
+  {
+    up: migration_20261128_234322_saved_list_views.up,
+    down: migration_20261128_234322_saved_list_views.down,
+    name: '20261128_234322_saved_list_views',
+  },
+  {
+    up: migration_20261129_042114_admin_moderation_history.up,
+    down: migration_20261129_042114_admin_moderation_history.down,
+    name: '20261129_042114_admin_moderation_history',
+  },
+  {
+    up: migration_20261129_042126_mod_billing_plan_coupon_history.up,
+    down: migration_20261129_042126_mod_billing_plan_coupon_history.down,
+    name: '20261129_042126_mod_billing_plan_coupon_history'
   },
 ];

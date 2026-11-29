@@ -7,7 +7,8 @@
  *
  *  - the contact phone (`profiles.phone` / `cms.users.phone` — not a Supabase
  *    Auth phone, so there's no Supabase notification for it);
- *  - a password an admin sets from /admin (auth.admin.updateUserById).
+ *  - a password an admin sets from /admin (auth.admin.updateUserById);
+ *  - the reset link an admin sends from /admin instead of setting one.
  */
 
 export interface NoticeEmail {
@@ -34,13 +35,30 @@ export function maskPhone(phone: string): string {
 const FOOTER_TEXT =
   "If this was you, there's nothing else to do. If it wasn't, sign in, change your password and review your account — someone may have access to it.";
 
-function render(heading: string, lines: string[]): NoticeEmail {
+function render(
+  heading: string,
+  lines: string[],
+  opts: { action?: { label: string; url: string }; footer?: string } = {},
+): NoticeEmail {
+  const footer = opts.footer ?? FOOTER_TEXT;
   const html = [
     `<h2>${escapeHtml(heading)}</h2>`,
     ...lines.map((l) => `<p>${escapeHtml(l)}</p>`),
-    `<p>${escapeHtml(FOOTER_TEXT)}</p>`,
+    ...(opts.action
+      ? [
+          `<p><a href="${escapeHtml(opts.action.url)}">${escapeHtml(opts.action.label)}</a></p>`,
+        ]
+      : []),
+    `<p>${escapeHtml(footer)}</p>`,
   ].join("\n");
-  const text = [heading, "", ...lines, "", FOOTER_TEXT].join("\n");
+  const text = [
+    heading,
+    "",
+    ...lines,
+    ...(opts.action ? ["", `${opts.action.label}: ${opts.action.url}`] : []),
+    "",
+    footer,
+  ].join("\n");
   return { subject: heading, html, text };
 }
 
@@ -69,4 +87,23 @@ export function passwordSetByAdminEmail(input: { email: string }): NoticeEmail {
     `An administrator set a new password for the account ${input.email}.`,
     "Ask your administrator for it, or reset it yourself from the sign-in page.",
   ]);
+}
+
+/** An admin sent this account a link to choose a new password. */
+export function passwordResetByAdminEmail(input: {
+  email: string;
+  link: string;
+}): NoticeEmail {
+  return render(
+    "Set a new password",
+    [
+      `An administrator sent you a link to choose a new password for the account ${input.email}.`,
+      "The link works once. Your current password keeps working until you set a new one.",
+    ],
+    {
+      action: { label: "Choose a new password", url: input.link },
+      footer:
+        "If you weren't expecting this, you can ignore this email. Nothing changes unless you use the link.",
+    },
+  );
 }

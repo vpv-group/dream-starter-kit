@@ -65,17 +65,14 @@ describe("adapter manifests", () => {
     expect(validateManifestSet([billing, m])).toEqual([]);
   });
 
-  it("needs settingsTabFor for collection tabs", () => {
+  it("allows collection tabs without settingsTabFor (tabs on the kit's own collections)", () => {
     const m = defineModule({
       ...base,
-      slug: "billing-adapter-stripe",
-      name: "Stripe",
-      requires: ["billing"],
+      slug: "billing",
+      name: "Billing",
       cms: { hasCollectionTabs: true },
     });
-    expect(validateManifest(m).join("\n")).toMatch(
-      /hasCollectionTabs needs cms.settingsTabFor/,
-    );
+    expect(validateManifest(m)).toEqual([]);
   });
 });
 

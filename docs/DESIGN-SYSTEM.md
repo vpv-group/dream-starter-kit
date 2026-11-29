@@ -409,13 +409,35 @@ tone is used consistently as a **dot** (tables, filters, board columns), a **bad
 
 ## 7. Where it lives in code
 
-| Layer             | Package                      | Contents                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ----------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tokens            | `tooling/tailwind/theme.css` | colours, status tones, radius, shadows (BRAND.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Layer             | Package                      | Contents                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tokens            | `tooling/tailwind/theme.css` | colours, status tones, radius, shadows (BRAND.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Primitives        | `@acme/ui`                   | button, badge (tones `neutral` / `info` / `success` / `warning` / `danger`), card (`variant="framed"`, `size="sm"`), input, select, field, dropdown-menu, separator, dialog, alert-dialog, sheet, tabs (`variant="line"`), popover, command (cmdk), checkbox, avatar, tooltip, skeleton, progress, textarea, switch, table, toggle, toggle-group, radio-group, scroll-area, alert, kbd, empty, status-dot (`Tone`), calendar, date-picker (`yyyy-MM-dd` values), chart (`ChartContainer` over Recharts, §4.8). Not in the kit yet: combobox (compose popover + command) |
-| Generic blocks    | `@acme/ui`                   | **Shipped (kit 2.6):** `data-table` (toolbar / selection bar / sortable headers / Columns menu / groups / pagination, client or server), `filters` + `filters-query` (chips builder; pure matcher and URL encoding), `board` (kanban shell: columns, sortable cards, keyboard dragging), status dot + tone map type, empty state. **Not yet:** page header, stat tile, timeline                                                                                                                                                  |
-| Domain composites | the owning module            | e.g. the CRM's record form, path, related lists and pipeline board, all built from the blocks above                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Generic blocks    | `@acme/ui`                   | **Shipped (kit 2.6):** `data-table` (toolbar / selection bar / sortable headers / Columns menu / groups / pagination, client or server), `filters` + `filters-query` (chips builder; pure matcher and URL encoding), `board` (kanban shell: columns, sortable cards, keyboard dragging), status dot + tone map type, empty state. **Not yet:** page header, stat tile, timeline                                                                                                                                                                                         |
+| Domain composites | the owning module            | e.g. the CRM's record form, path, related lists and pipeline board, all built from the blocks above                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 Existing pages keep the current card look. The framed variant is opt-in
-(`<Card variant="framed">`), so adopting the system is incremental. The `/admin`
-panel is out of scope: it keeps its fixed palette (`lib/theme/admin-theme.ts`).
+(`<Card variant="framed">`), so adopting the system is incremental.
+
+### The admin panel
+
+The `/admin` panel is out of scope for these components. It is built from
+**Payload's own components and CSS only**, and takes its colors and fonts
+from the same theme (`lib/theme/payload-theme.ts`; see
+`docs/design/admin-navigation/PLAN.md`). The rules:
+
+- Components come from `@payloadcms/ui` (`Button`, `Pill`, `Banner`,
+  `Popup`, `Modal`, `ConfirmationModal`, `Drawer`, `Link`, the field inputs).
+  The admin loads no Tailwind, so `@acme/ui` and `~/components/ui` don't
+  work there; lint rejects them under `src/payload/components` and a
+  module's `src/admin`.
+- A kit admin component carries its own plain-CSS file, inside
+  `@layer payload-default`, using Payload's variables (`--theme-elevation-*`,
+  `--theme-success-*`, `--theme-error-*`, `--base`, `--style-radius-*`,
+  `--gutter-h`) and breakpoints (400, 768, 1024, 1440 px). Class names start
+  with `kit-`. Reuse Payload's classes where one fits (`card`, `banner`,
+  `tabs-field__tab-button`, `confirmation-modal`, `field-type`).
+- The only Payload class the kit restyles is `.btn--style-primary`, through
+  Payload's own button variables (PLAN §13.2).
+- Which overlay to use (toast, popup, modal, drawer, page) is in PLAN §12.
+- Labels are Title Case; sentences are sentence case.

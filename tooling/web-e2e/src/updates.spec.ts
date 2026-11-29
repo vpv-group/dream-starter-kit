@@ -105,8 +105,11 @@ test("Meet Dream's hold, a paused merge and Merge now", async ({ page }) => {
 
   await expect(page.getByText("Update crm 1.0.0 → 1.1.0")).toBeVisible();
   await page.getByRole("button", { name: "Merge now" }).click();
+  // The ops route compiles on its first hit in `next dev` (about 5 s).
   await expect
-    .poll(async () => (await sent("dispatch")).at(-1)?.body)
+    .poll(async () => (await sent("dispatch")).at(-1)?.body, {
+      timeout: 30_000,
+    })
     .toMatchObject({ inputs: { op: "merge", pr: "7" } });
 });
 
@@ -114,8 +117,13 @@ test("not connected: Connect GitHub, and only catalog installs", async ({
   page,
 }) => {
   await scene({ connected: false });
+  // Home's setup guide lists it as a step still to do.
   await page.goto("/admin");
-  await expect(page.getByText("Finish setup")).toBeVisible();
+  await expect(
+    page
+      .locator(".kit-setup__step", { hasText: "Connect GitHub" })
+      .getByRole("link", { name: "Connect", exact: true }),
+  ).toBeVisible({ timeout: 60_000 });
 
   await openUpdates(page);
   await page.getByRole("button", { name: "Connect GitHub" }).click();
@@ -130,7 +138,7 @@ test("not connected: Connect GitHub, and only catalog installs", async ({
   // clicks a few seconds apart go out as one run.
   await scene({ connected: true });
   await page.goto("/admin/collections/kit-modules");
-  await page.getByRole("button", { name: "Install module" }).click();
+  await page.getByRole("button", { name: "Install Module" }).click();
   const row = (name: string) =>
     page
       .locator(".kit-modules-catalog__card")

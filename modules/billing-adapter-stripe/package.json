@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./admin": "./src/admin/index.tsx",
+    "./admin-server": "./src/admin-server/index.ts",
     "./payload": "./src/payload/index.ts",
     "./server": "./src/server/index.ts",
     "./web": "./src/web/index.ts"
@@ -25,6 +26,7 @@
     "@acme/mod-billing": "workspace:*",
     "@acme/mod-kit": "workspace:*",
     "@acme/ui": "workspace:*",
+    "@payloadcms/ui": "catalog:",
     "@stripe/react-stripe-js": "^7.1.0",
     "@stripe/stripe-js": "^10.4.0",
     "@supabase/supabase-js": "catalog:",

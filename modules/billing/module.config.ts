@@ -82,6 +82,27 @@ export default defineModule({
     // Warns on Modules → Billing when no payment provider is installed or
     // connected (before the providers' own panels).
     settingsComponent: true,
+    // The Plans page's Save button (asks before a price change) and its
+    // ⋯ Resync with Payment Providers (src/admin/plan-actions.tsx).
+    components: true,
+    // Plans, Coupons and Subscriptions make up the Commerce section, and
+    // "Billing Settings" is linked there too.
+    section: "commerce",
+    ownsSection: true,
+    // Past-due subscriptions show as a count on Commerce › Subscriptions
+    // (src/admin-server), which also supplies billing's alerts, setup steps
+    // and its tiles and card on the admin Home.
+    navBadges: true,
+    attention: true,
+    setupSteps: true,
+    listStats: true,
+    home: {
+      stats: [
+        { id: "subscriptions", label: "Active Subscriptions" },
+        { id: "revenue", label: "Monthly Revenue" },
+      ],
+      card: true,
+    },
   },
   database: {
     tables: [
@@ -106,5 +127,7 @@ export default defineModule({
     hasMigrations: true,
     hasSeed: true,
     hasSettings: true,
+    // The Subscriptions tab on the kit's Users page (payload/collection-tabs).
+    hasCollectionTabs: true,
   },
 });

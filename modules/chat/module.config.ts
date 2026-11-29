@@ -32,6 +32,16 @@ export default defineModule({
     ],
   },
   widgets: { web: "ChatWidget", native: "ChatWidget" },
+  // /admin: an alert and a setup step while no AI Gateway key is set, and
+  // the week's conversations on Home (src/admin-server).
+  admin: {
+    attention: true,
+    setupSteps: true,
+    home: {
+      stats: [{ id: "conversations", label: "Chat Conversations" }],
+      card: true,
+    },
+  },
   server: {
     routes: true,
   },

@@ -1,13 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import {
-  Geist,
-  Geist_Mono,
-  Instrument_Serif,
-  Inter,
-  JetBrains_Mono,
-  Lora,
-  Merriweather,
-} from "next/font/google";
 import Script from "next/script";
 
 import { cn } from "@acme/ui";
@@ -22,6 +13,9 @@ import { getBranding } from "~/lib/payload";
 import "~/lib/mod/host-services";
 
 import { getSiteUrl } from "~/lib/site-url";
+// The curated font set (shared with the Payload admin). Its variables go on
+// <html> so the :root `--font-sans` override resolves them.
+import { fontVariables } from "~/lib/theme/fonts";
 
 import "~/app/styles.css";
 
@@ -90,44 +84,6 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: dark)", color: "#090C14" },
   ],
 };
-
-// The curated font set. Each exposes a CSS variable; the active theme
-// (theme-settings global) selects which one `--font-sans`/`--font-mono` resolve
-// to at runtime — see lib/theme/defaults.ts (FONT_*_OPTIONS). Variables are set
-// on <html> so the :root `--font-sans` override resolves them.
-const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-});
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
-});
-const merriweather = Merriweather({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-merriweather",
-});
-const lora = Lora({ subsets: ["latin"], variable: "--font-lora" });
-// Dream's serif: italic only, and only for the customer's own words.
-const instrumentSerif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-instrument-serif",
-});
-
-const fontVariables = cn(
-  geistSans.variable,
-  geistMono.variable,
-  instrumentSerif.variable,
-  inter.variable,
-  jetbrainsMono.variable,
-  merriweather.variable,
-  lora.variable,
-);
 
 export default function RootLayout(props: { children: React.ReactNode }) {
   return (

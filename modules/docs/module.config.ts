@@ -38,6 +38,8 @@ export default defineModule({
     routes: true,
     publicRoutes: true,
   },
+  // Docs pages are content: they sit under Content in the /admin sidebar.
+  admin: { section: "content" },
   cms: {
     collections: ["mod-docs-pages"],
     hasSettings: true,

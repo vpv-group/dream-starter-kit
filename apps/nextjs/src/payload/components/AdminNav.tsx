@@ -1,4 +1,5 @@
 import type {
+  LabelFunction,
   PayloadComponent,
   PayloadRequest,
   ServerProps,
@@ -7,33 +8,44 @@ import type {
 import { NavHamburger, NavWrapper } from "@payloadcms/next/client";
 import { Logout } from "@payloadcms/ui";
 import { RenderServerComponent } from "@payloadcms/ui/elements/RenderServerComponent";
-import { groupNavItems } from "@payloadcms/ui/shared";
-import { EntityType } from "payload";
 import { PREFERENCE_KEYS } from "payload/shared";
 
-import type { AdminNavGroup } from "./AdminNavClient";
+import type { NavEntity, NavLink } from "~/lib/admin/nav-model";
+import { env } from "~/env";
+import { mcpStatus } from "~/lib/admin/ai-agents";
+import { NAV_EXTRA_PATHS } from "~/lib/admin/families";
+import { getNavBadges } from "~/lib/admin/nav-badges";
+import { buildNavModel, NAV_PINS_PREFERENCE_KEY } from "~/lib/admin/nav-model";
+import { getAdminPreference } from "~/lib/admin/provider-utils";
+import { disabledModuleSlugs } from "~/lib/mod/enabled";
+import { modAdminNav } from "~/mod/registry.payload.generated";
 import { AdminNavGroups, SettingsMenuButton } from "./AdminNavClient";
-
-// groupNavItems types `type` with @payloadcms/ui's own EntityType enum; its
-// values match payload's ("collections" / "globals").
-const GLOBAL_TYPE: string = EntityType.global;
 
 type NavPreferences = {
   groups?: Partial<Record<string, { open?: boolean }>>;
 } | null;
 
+type Readable = Partial<Record<string, { read?: unknown }>> | undefined;
+
 /**
  * Custom Payload admin sidebar (`admin.components.Nav`).
  *
  * Same chrome as Payload's DefaultNav (wrapper, hamburger, before/after slots,
- * settings menu, logout), but the collection groups behave as an accordion:
- * only one group is open at a time, and on load the group holding the
- * current page is the one expanded (its link is bold via Payload's active
- * indicator). See AdminNavClient.tsx.
+ * settings menu, logout), with the kit's own structure for the links
+ * (docs/design/admin-navigation/PLAN.md §5):
  *
- * DefaultNav keeps per-group open/closed state in the `nav` preference; we
- * read the same preference to pick the group to open when no page in the nav
- * is active (e.g. the dashboard).
+ * - Home first, then the kit's sections in a fixed order, a "Modules" zone
+ *   with one group per module that has screens of its own, then Settings and
+ *   System. A section with nothing in it isn't shown.
+ * - What's in each group comes from each collection's / global's placement
+ *   (`inSection()` / `childOf()`, or the owning module's `admin.section`), from
+ *   what the signed-in user may read, and from which modules are enabled.
+ * - Links with work waiting carry a count pill (lib/admin/nav-badges.ts).
+ *
+ * The structure is computed by `buildNavModel` (lib/admin/nav-model.ts); the
+ * accordion behavior is in AdminNavClient.tsx. DefaultNav keeps per-group
+ * open/closed state in the `nav` preference; this reads the same preference
+ * to pick the group to open when no page in the nav is active (Home).
  */
 export async function AdminNav(props: ServerProps & { req?: PayloadRequest }) {
   const {
@@ -87,34 +99,104 @@ export async function AdminNav(props: ServerProps & { req?: PayloadRequest }) {
       serverProps,
     });
 
-  const groups: AdminNavGroup[] = groupNavItems(
-    [
-      ...collections
-        .filter(({ slug }) => visibleEntities?.collections.includes(slug))
-        .map((entity) => ({ type: EntityType.collection, entity }) as const),
-      ...globals
-        .filter(({ slug }) => visibleEntities?.globals.includes(slug))
-        .map((entity) => ({ type: EntityType.global, entity }) as const),
-    ],
-    permissions ?? {},
-    i18n,
-  ).map((group) => ({
-    label: group.label,
-    entities: group.entities.map((entity) => ({
-      slug: entity.slug,
-      type: String(entity.type) === GLOBAL_TYPE ? "global" : "collection",
-      label: translateLabel(entity.label, i18n),
-    })),
-  }));
+  // What this user may see: not hidden (Payload's visibleEntities, which also
+  // drops a disabled module's collections) and readable under access control.
+  const canRead = (readable: Readable, slug: string) =>
+    Boolean(readable?.[slug]?.read);
+  const entities: NavEntity[] = [
+    ...collections
+      .filter(
+        ({ slug }) =>
+          visibleEntities?.collections.includes(slug) &&
+          canRead(permissions?.collections as Readable, slug),
+      )
+      .map((collection): NavEntity => ({
+        type: "collection",
+        slug: collection.slug,
+        label: translateLabel(collection.labels.plural, i18n),
+        group: translateGroup(collection.admin.group, i18n),
+        placement: collection.admin.custom ?? {},
+      })),
+    ...globals
+      .filter(
+        ({ slug }) =>
+          visibleEntities?.globals.includes(slug) &&
+          canRead(permissions?.globals as Readable, slug),
+      )
+      .map((global): NavEntity => ({
+        type: "global",
+        slug: global.slug,
+        label: translateLabel(global.label, i18n),
+        group: translateGroup(global.admin.group, i18n),
+        placement: global.admin.custom,
+      })),
+  ];
 
-  // The group to open when no page in the nav is active (e.g. the dashboard):
-  // the one the user last opened, or, before they have toggled any group,
-  // the first one (Payload's default nav starts with every group open).
+  const roles = (user as { roles?: string[] } | null | undefined)?.roles ?? [];
+  const isAdmin = roles.includes("admin");
+  // Custom views that sit in the sidebar. Each view checks access itself too.
+  const links: NavLink[] = isAdmin
+    ? [
+        {
+          id: "nav-all-settings",
+          label: "All Settings",
+          path: "/settings",
+          section: "settings",
+          order: 1,
+        },
+        {
+          id: "nav-connections",
+          label: "Connections",
+          path: "/connections",
+          section: "settings",
+          order: 50,
+        },
+        {
+          id: "nav-updates",
+          label: "Updates",
+          path: "/updates",
+          section: "system",
+          order: 20,
+        },
+        // Only once the MCP server has a signing secret (docs/MCP.md).
+        ...(mcpStatus(env) === "not-configured"
+          ? []
+          : [
+              {
+                id: "nav-ai-agents",
+                label: "AI Agents",
+                path: "/ai-agents",
+                section: "channels",
+                order: 50,
+              } satisfies NavLink,
+            ]),
+      ]
+    : [];
+
+  const disabledModules = await disabledModuleSlugs();
+  const groups = buildNavModel({
+    entities,
+    modules: modAdminNav,
+    links,
+    disabledModules,
+    badges: req ? await getNavBadges(req, disabledModules) : [],
+    isAdmin,
+    extraPaths: NAV_EXTRA_PATHS,
+    pinned: req
+      ? ((
+          await getAdminPreference<{ pinned?: string[] }>(
+            req,
+            NAV_PINS_PREFERENCE_KEY,
+          ).catch(() => null)
+        )?.pinned ?? [])
+      : [],
+  });
+
+  // The group to open when no page in the nav is active (Home): the one the
+  // user last opened. Before they have opened any, all stay closed.
   const savedGroups = (await getNavPreferences(req))?.groups ?? {};
-  const hasSavedGroups = groups.some((group) => group.label in savedGroups);
-  const preferredOpenGroup = hasSavedGroups
-    ? (groups.find((group) => savedGroups[group.label]?.open)?.label ?? null)
-    : (groups[0]?.label ?? null);
+  const preferredOpenGroup =
+    groups.find((group) => savedGroups[group.key]?.open)?.key ?? null;
 
   const LogoutComponent = RenderServerComponent({
     clientProps,
@@ -154,9 +236,27 @@ export async function AdminNav(props: ServerProps & { req?: PayloadRequest }) {
   );
 }
 
+/** An `admin.group` resolved for the admin's language (`false` for a child). */
+function translateGroup(
+  group: false | Record<string, string> | string | undefined,
+  i18n: ServerProps["i18n"],
+): string | false | undefined {
+  if (group === false || group === undefined || typeof group === "string") {
+    return group;
+  }
+  return translateLabel(group, i18n);
+}
+
 /** A collection/global label resolved for the admin's current language. */
-function translateLabel(label: StaticLabel, i18n: ServerProps["i18n"]): string {
+function translateLabel(
+  label: LabelFunction | StaticLabel | undefined,
+  i18n: ServerProps["i18n"],
+): string {
+  if (label === undefined) return "";
   if (typeof label === "string") return label;
+  if (typeof label === "function") {
+    return label({ i18n, t: i18n.t } as Parameters<LabelFunction>[0]);
+  }
   return (
     label[i18n.language] ??
     label[i18n.fallbackLanguage] ??

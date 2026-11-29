@@ -275,7 +275,8 @@ surface unread items.
 
 Content AND member-engagement data are managed by **Payload CMS v3 (MIT)** — the
 kit's **second backend**, deliberately kept separate from the Supabase app data.
-The registry spans five admin groups:
+The registry spans these groups of data (the `/admin` sidebar arranges them
+into sections; see `docs/CMS.md` → Admin sidebar):
 
 - **Content** — `posts` (the blog), `videos` (16:9 + vertical shorts), `audio`
   (podcast episodes as an upload collection, with RSS fields + tokenized private

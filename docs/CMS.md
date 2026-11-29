@@ -81,9 +81,10 @@ caller's Supabase session and JIT-provisions a `cms.users` row (linked by
   `email`, `displayName`, `phone` and `jobTitle` write through to Supabase
   (`payload/hooks/sync-user-to-supabase.ts` — email via
   `auth.admin.updateUserById`, pre-confirmed; the rest to `profiles` +
-  `user_metadata`), and the sidebar **Password** panel
-  (`components/UserPasswordField.tsx` → `POST /api/cms/user-password`, admin role)
-  sets a member's password without storing it. The other direction:
+  `user_metadata`), and **Change Password** on a user's page (a modal,
+  `components/users/ChangePassword.tsx` → `POST /api/cms/user-password`, admin
+  role) sets a member's password without storing it, or emails them a reset
+  link instead (`POST /api/cms/user-password-reset`). The other direction:
   `ensureCmsUser` keeps `cms.users.email` equal to the Supabase login email on every
   mirror call, and a `/profile` save posts `{ syncProfile: true }` to
   `/api/cms/mirror-self`, which copies display name / phone / job title from the
@@ -126,6 +127,90 @@ caller's Supabase session and JIT-provisions a `cms.users` row (linked by
 | `notify-contact-change`         | On Users updates (member sync or admin edit): email the member a masked "phone number changed" security notice (best-effort)                                                                                                                                                                                                                                                              |
 | `sync-with-providers` (billing) | afterChange on plans/coupons → each payment provider's `syncPlan`/`syncCoupon` (Stripe: create/update product, **recreate + archive** immutable prices/coupons, coupon `active` ↔ promotion code active); status lands on `syncStatus`/`syncError`. afterDelete → `deletePlan`/`deleteCoupon` (Stripe: archive product/price; deactivate promotion code + delete coupon), failures logged |
 | `validate-custom-fields`        | Validates `users.customFields` against the `profile-fields` global                                                                                                                                                                                                                                                                                                                        |
+
+## Admin sidebar: sections, not free-text groups
+
+The `/admin` sidebar is built from a fixed list of **sections** in
+`@acme/mod-kit` (`ADMIN_SECTIONS`): Content, Community, People, Sales, Support,
+Operations, Commerce, Marketing, Insights, Channels, then Settings and System.
+A section with nothing in it isn't shown. A collection or global never sets
+`admin.group` to a string by hand:
+
+```ts
+import { childOf, inSection } from "@acme/mod-kit";
+
+admin: { ...inSection("content", 20), useAsTitle: "title" }, // a link in Content
+admin: { ...childOf("series"), useAsTitle: "title" }, // no link; Series stays active
+```
+
+- `inSection(section, order)` places a link (lower order first; core content
+  uses 10–100, the shared libraries 900+).
+- `childOf(parentSlug)` gives a collection or global its pages without a link
+  of its own (`admin.group: false`); the parent's link is the active one on
+  the child's pages. Today: `lessons` → `series`, `community-spaces` →
+  `space-groups`, `enrollments` and `feed-tokens` → `users`, `tag-groups` →
+  `categories`, `form-submissions` → `forms`, `native-navigation` →
+  `nav-items`. A child's edit page shows a breadcrumb through its parent
+  record (`family/ParentBreadcrumb.tsx`: Series / Intro to Pottery / Lesson).
+- **Family tabs** (`lib/admin/families.ts`, `family/FamilyTabs.tsx`): sibling
+  lists that share one sidebar link show tabs under the page title —
+  Categories · Tag Groups, Space Groups · Spaces, and Navigation's Web App ·
+  iOS & Android App. Add a family there and set each member's
+  `admin.components.Description` to `FamilyListDescription`.
+- The sidebar itself is `payload/components/AdminNav.tsx`, rendering the pure
+  model in `lib/admin/nav-model.ts`: Home, the sections, a **Modules** zone
+  (one group per module that keeps its own pages), then Settings and System.
+  Only one group is open at a time, and none on Home until the user opens one.
+- **Count pills** (`lib/admin/nav-badges.ts`): open reports, failed push
+  notifications and failed background jobs, plus what modules add. A closed
+  group shows the sum of its links' counts. Counts are read as the signed-in
+  user, cached for 60 seconds, and left out when they take over 1.5 seconds.
+- **Background Jobs** (Payload's `payload-jobs` collection) is listed
+  read-only under System for admins, with saved views **Failed** and
+  **Waiting**. A failed job has **Retry** (its page, and ⋯ **Retry
+  Selected** on the list): a fresh copy with the same task, input and queue
+  is queued and the failed one removed (`/api/cms/jobs/retry`,
+  `lib/admin/jobs.ts`), so it gets Payload's full retry count again.
+- **View as User** (Users → ⋯; admins, member accounts only) opens
+  `/admin/view-as/:id`: a read-only page of what that member sees in the
+  app (account, profile, tags, workspaces, saved items, activity, a link to
+  billing's support view). It never signs in as them; each view is audited.
+- **AI Agents** (`/admin/ai-agents`, Channels; admins) appears once the MCP
+  server has a signing secret: its address and the connected clients, with
+  Revoke (docs/MCP.md → Connecting a client).
+- The gear at the foot of the sidebar (`nav/SettingsMenu.tsx`) links All
+  Settings, Modules, Updates and Your Account. **All Settings**
+  (`/admin/settings`) and **Connections** (`/admin/connections`) are custom
+  pages in the Settings section (docs/MODULES.md → Module pages, All Settings
+  and Connections).
+
+- **Saved views and Group By** (`lib/admin/list-views.ts`): the kit's lists
+  have Payload's **Presets** control (query presets), and the lists where it
+  helps have **Group By**. The seed adds shared views every site starts with
+  (Users: Members, Staff, Invited, Suspended; Reports: Open; Push
+  Notifications: Scheduled, Failed; Series by kind; Drafts on each content
+  type). All staff see them; admins can change or remove them; anyone can
+  save their own. `pnpm cms:seed` on an existing site adds only the ones
+  that are missing. The set of lists with saved views is a stored enum
+  (`SAVED_VIEW_COLLECTIONS`): changing it needs a Payload migration.
+
+Where each collection and global sits:
+
+| Section   | Links (in order)                                                                                            |
+| --------- | ----------------------------------------------------------------------------------------------------------- |
+| Content   | Posts · Videos · Audio · Photos · Series · Events · Locations · Docs (module) · Categories · Media          |
+| Community | Space Groups · Community Posts · Comments · Reviews · Reports                                               |
+| People    | Users                                                                                                       |
+| Commerce  | Plans · Coupons · Subscriptions · Billing Settings (all from the billing module)                            |
+| Marketing | Push Notifications (`notifications`) · Banners · Forms                                                      |
+| Channels  | Pages · Legal Pages (`legal`) · Navigation (`nav-items`) · App Onboarding (`onboarding`)                    |
+| Settings  | All Settings · Site Settings · Theme Settings · Authentication · Profile Fields · Connections · AI Settings |
+| System    | Modules (`kit-modules`) · Updates · Background Jobs · Site License                                          |
+
+Labels changed; **slugs and URLs did not** (the renames in
+`docs/design/admin-navigation/PLAN.md` §16 are a later release). The group
+headings below (Content group, People group, …) describe the data, not the
+sidebar.
 
 ---
 
@@ -184,6 +269,16 @@ RSS metadata: iTunes author/owner/category, artwork, `podcastGuid`, funding,
 `dripEnabled` + `dripAnchor`, `certificateOnComplete`, `estimatedHours`); joins
 `videoEpisodes`/`audioEpisodes`/`lessons`. **Access:** read `publishedOrStaff`;
 write `isStaff`. Drafts · trash · folders.
+
+The edit page is tabs: **Overview** · the children for its kind (**Lessons**
+for a course, sorted by each lesson's `order`; **Episodes** for a podcast show
+or album; **Videos** for a season or playlist; a plain series shows both) ·
+**Access** (`requiredPlans`) · **Media** · **SEO**. A tab that can't apply to
+the kind is hidden (`admin.condition`). Slug, access level, kind, categories,
+tags, display order and featured are in the side panel. Series places the SEO
+plugin's `meta` fields itself (`@payloadcms/plugin-seo/fields`) to give them a
+tab, so it isn't in the plugin's `collections` list; the stored `meta` group
+is the same.
 
 ### `lessons` — course lessons with drip release
 
@@ -263,7 +358,8 @@ Distinct from editorial `posts`; no drafts — moderation via plain `status`
 (default true), staff-only `pinned`, read-only `reportCount` (recounted when a
 report is filed), virtual `authorName`, `publishedAt`;
 joins `comments`/`reports`. **Access:** read published-or-staff; **create any
-authenticated user**; update/delete `ownsOrStaff("author")`. Hook
+authenticated user** except a suspended or banned member
+(`refuseBlockedMembers`); update/delete `ownsOrStaff("author")`. Hook
 `assignOwner("author")`. Trash.
 
 ### `comments` — one threaded comment system
@@ -271,10 +367,20 @@ authenticated user**; update/delete `ownsOrStaff("author")`. Hook
 Polymorphic `target` → community-posts, posts, videos, audio, photos, events,
 locations; replies via `parent`. **Fields:** `author`_ (auto-assigned),
 `target`_, `parent`, `body`\*, staff-only `status`
-(`pending`/`approved`/`spam`), read-only `reportCount`, staff-only
-`isPinned`, `editedAt`; join `replies`. **Access:** read `approvedOrStaff`;
-**create any authenticated user** (gated by the target's `commentsEnabled` via
+(`pending`/`approved`/`spam` — `spam` is labelled **Hidden** in /admin),
+read-only `reportCount`, staff-only `isPinned`, `editedAt`; join `replies`.
+**Access:** read `approvedOwnOrStaff("author")` (Approved comments, plus a
+member's own in any status); **create any authenticated user** except a
+suspended or banned member (gated by the target's `commentsEnabled` via
 `requireCommentsEnabled`); update/delete `ownsOrStaff("author")`. Trash.
+
+**Moderation:** a comment's page has **Approve** / **Hide**, and the list's ⋯
+menu **Approve Selected** / **Hide Selected** (Hide asks first); both call
+`/api/cms/moderation` as the staff member (admins and editors). Seeded saved
+views **Pending** and **Hidden**; pending comments show as a sidebar pill and
+the `core:comments-pending` alert. **Settings → Community → Comments
+Need Approval** (off by default): on, a member's new comment starts Pending
+(`startPendingWhenRequired`); staff comments never wait.
 
 ### `reports` — moderation queue
 
@@ -282,9 +388,20 @@ One **open** report per reporter+target (`uniquePolymorphic`); filing
 increments the target's `reportCount`. **Fields:** `reporter`_ (auto-assigned),
 `target`_ (community-posts/comments), `reason`\*
 (`spam`/`harassment`/`hate`/`nudity`/`violence`/`misinformation`/`other`),
-`details`, `status` (`open`/`reviewing`/`actioned`/`dismissed`), `resolution`,
-`resolvedBy`/`resolvedAt`. **Access:** create any authenticated user;
-read/update/delete `isStaff`.
+`details`, `status` (`open`/`reviewing`/`actioned`/`dismissed`), `resolution`
+(`none`/`hidden`/`deleted`/`warned`/`suspended`/`banned`),
+`resolvedBy`/`resolvedAt`; a side-panel **Reported Content** card (the
+target's text, author, whether it is in the Trash, and how many reports it
+has). **Access:** create any authenticated user; read/update/delete
+`isStaff`.
+
+**Moderation:** status, resolution and the resolved fields are read-only on
+the form; the report's **Resolve** / **Dismiss** buttons set them, and its ⋯
+menu has **Remove Content** (moves the comment or post to the Trash) and
+**Suspend User** (sets the author's Account Status to Suspended), each
+behind a confirmation that names the content. All four go through
+`/api/cms/moderation` (`lib/admin/moderation.ts`) and run as the staff
+member, so Payload's access rules apply.
 
 ---
 
@@ -292,19 +409,25 @@ read/update/delete `isStaff`.
 
 ### `users` — members & staff (auth collection)
 
-SSO from Supabase (`supabaseStrategy`, local strategy disabled). **Fields:**
-`email`, `name`, `displayName`, read-only unique `supabaseUserId`, admin-only
-`roles[]`\*, staff-only `memberStatus`
-(`active`/`invited`/`suspended`/`banned`); **Profile tab** (`username`,
-`firstName`/`lastName`, `pronouns`, `avatar`/`coverImage`, `headline`, `bio`,
-`location`, `website`, `company`/`jobTitle`, `socialLinks`, `interests` (tags),
-`profileVisibility`, `customFields` validated against the `profile-fields`
-global, staff-managed `tags`); **Contact tab** (phone, DOB, timezone, language,
-address); **Preferences tab** (push/SMS/marketing opt-ins,
-`notificationPreferences`, `onboardingCompleted`, `lastActiveAt`); **Billing
-tab** (read-only `stripeCustomerID`); joins
-`subscriptions`/`enrollments`/`devices`; UI fields `tagsManager` and the
-admin-only `passwordManager`. `email` is admin-only to update and, like
+SSO from Supabase (`supabaseStrategy`, local strategy disabled). The page is
+tabs plus a short side panel:
+
+| Where             | Fields                                                                                                                                                                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Side panel**    | `avatar`, admin-only `roles[]`\*, staff-only `memberStatus` (`active`/`invited`/`suspended`/`banned`), read-only `lastActiveAt`, and a closed **Technical** group with the read-only `supabaseUserId` and `stripeCustomerID` |
+| **Profile**       | `displayName`, `name`, `username`, `firstName`/`lastName`, `pronouns`, `coverImage`, `headline`, `bio`, `location`, `website`, `company`/`jobTitle`, `socialLinks`, `interests` (tags), `profileVisibility`, `customFields`  |
+| **Contact**       | `email`, phone, DOB, timezone, language, address                                                                                                                                                                             |
+| **Preferences**   | push/SMS/marketing opt-ins, `notificationPreferences`, `onboardingCompleted`                                                                                                                                                 |
+| **Tags**          | staff-managed `tags`, and the User Tags panel (`tagsManager`: plan and billing tags in `public.user_tags`)                                                                                                                   |
+| **Enrollments**   | join → `enrollments` (Add New opens a drawer)                                                                                                                                                                                |
+| **Private Feeds** | join → `feed-tokens`                                                                                                                                                                                                         |
+| **Subscriptions** | join → `mod-billing-subscriptions`, read-only. Added by the **billing module** (a collection tab with `target: "core"`, docs/MODULES.md), so it goes when billing is removed                                                 |
+
+On **Create New**, the invite's email is asked for above the tabs
+(`InviteEmailField`; it edits the same `email`). Admins get a **Change
+Password** button next to Save (in the ⋯ menu on phones). Enrollments and
+Private Feeds have no sidebar link: they are children of Users (`childOf`),
+and their breadcrumb runs through the member. `email` is admin-only to update and, like
 `displayName`/`phone`/`jobTitle`, writes through to Supabase on save
 (`sync-user-to-supabase` hook); `roles` (admin-only) writes through as
 `profiles.is_staff`. **Access:** admin panel
@@ -318,6 +441,8 @@ signed-in user by `mod_notifications_register_push_token`). The former
 
 ### `feed-tokens` — private podcast feed tokens
 
+Labelled **Private Feeds**; managed from a member's page (Users → Private
+Feeds tab), with no sidebar link of its own.
 Opaque per-member tokens embedded in private RSS URLs. **Fields:** read-only
 unique `token`_ (UUID default), `user`_, `show` (podcast series), `revoked`,
 `lastAccessedAt`. **Access:** create any user; the rest `ownsOrStaff`.
@@ -434,7 +559,12 @@ here.)
 (`all`/`segment`/`users`) → `segment`/`targetUsers`, `scheduledAt`, read-only
 `sentAt`/`sentCount`/`openCount`, `status`
 (`draft`/`scheduled`/`sending`/`sent`/`failed`), read-only `attempts`.
-**Access:** all `isStaff`. Trash. **Delivery:** a `scheduled` notification whose
+**Access:** all `isStaff`. Trash. **In /admin:** a side-panel **Preview**
+(the message as a phone shows it, with the app name from Theme Settings,
+updated as you type) and **Send Test to Me** (⋯ menu on phones), which sends
+what is in the form, saved or not, to the editor's own devices only:
+`/api/cms/notifications/test` reads their push tokens with their own
+Supabase session (RLS read-own). **Delivery:** a `scheduled` notification whose
 `scheduledAt` has passed is sent by the `dispatch-notifications` Payload job
 (`payload/jobs`, scheduled every minute with 3 task retries, exponential backoff;
 Supabase Cron runs the Jobs Queue). `POST /api/cms/notifications/dispatch`
@@ -504,7 +634,7 @@ One row per installed module, created and updated only by the boot reconcile
 (`lib/mod/reconcile-nav.ts`). This collection is the whole **Modules** screen
 (docs/MODULES.md → Admin panel + automatic updates): its list adds Version
 (update available), Source and Enabled/System cells, a module-ops status
-banner and an **Install module** button beside the title (where other
+banner and an **Install Module** button beside the title (where other
 collections show Create New) that opens the catalog drawer; each module's page
 adds a sidebar **Module** panel with Update and Remove. They live in
 `payload/components/modules/` and dispatch module-ops through
@@ -551,8 +681,9 @@ The screen has two sections:
   deleted; deleting one moves its items back to the top level. A group with
   no visible items, or whose own row is off or hidden for the user, isn't
   shown, nor are its items. Native ignores `parent` (`lib/mod/nav-tree.ts`).
-- **iOS and Android App** — the native tab bar editor
-  (`payload/components/navigation/NativeNavigationEditor.tsx`), saved to
+- **iOS & Android App** (the family's second tab, `/admin/navigation/app`,
+  `payload/components/navigation/AppNavigationView.tsx`) — the native tab bar
+  editor (`NativeNavigationEditor.tsx`), saved to
   the `native-navigation` global (below). Staff drag the native rows into
   an order of their own, choose a **3- or 4-tab** bar, **hide** rows on
   native, and optionally override a row's native icons (SF Symbol / Material
@@ -608,15 +739,34 @@ app release; a brand-new module's screens still ship in a build.
 
 ## Globals
 
-| Global                                     | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Read                   | Update    |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------- |
-| `site-settings`                            | Site chrome: General (siteName, defaultMeta), Header nav + actions, Footer columns/policies/copyright, Social handles — consumed by the Launch UI navbar/footer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `anyone`               | `isStaff` |
-| `mod-billing-settings` (Modules → Billing) | Tabs: **Pricing page** (`/pricing`: heading/subheading, `billingToggleDefault`, up to 3 `featuredPlans`, Free/Enterprise tier cards, featured review, disclaimer — public read), **Tags** (billing tag groups + names, re-sync — staff), one tab per payment provider (e.g. **Stripe** checkout options — staff)                                                                                                                                                                                                                                                                                                                                                                                                                                              | `anyone` (pricing tab) | `isAdmin` |
-| `theme-settings`                           | The **front-end** shadcn theme (versioned, drafts→publish): Branding (appName, brandLink, appIcon, light/dark logos), Light/Dark color tokens, Typography (sans/serif/mono, letterSpacing), Other (radius, spacing, shadow). Serialized by `lib/theme/serialize.ts` into `<ThemeStyle />`; branding read by `getBranding()`. The `/admin` chrome uses a separate fixed palette (`lib/theme/admin-theme.ts`)                                                                                                                                                                                                                                                                                                                                                   | `publishedOrStaff`     | `isStaff` |
-| `profile-fields`                           | Admin-defined custom member fields (key, label, type, options, required, visibility, editableByMember, order) — drives `users.customFields` validation + profile UI                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `anyone`               | `isStaff` |
-| `image-generation-settings`                | **System → Image Generation.** Workspace settings for AI image generation: `enabled` (kill switch), `model` (gateway image-model slug from the `@acme/config` catalog), `systemPrompt` (art direction). Resolution order at generation time: global → env → code default. Also a **post-generation audit** (`auditEnabled`, `auditMaxAttempts`, `auditFailureAction` publish/skip, `auditModel`, `auditInstructions`) and a **Regenerate all images** button (re-renders every image-enabled doc against the current settings; backed by the staff-only `/api/cms/regenerate-images` route)                                                                                                                                                                   | `isStaff`              | `isStaff` |
-| `authentication-settings`                  | **System → Authentication.** Front-end auth config: an **orderable** login-method list (password · magic link · email OTP · Google · Apple · SAML SSO — drag to reorder, toggle on/off; first enabled = primary CTA), sign-up access (invite-only, email-domain allow/block, terms links + checkbox, post-login/signup redirects), security (min password length, Turnstile toggle), copy, and SAML SSO domain routing. A **UI + client-logic** layer — Supabase still gates what each method actually does. Read server-side via `getAuthSettings()` and over the public `GET /api/auth/config` (mobile). Drives `AuthFlow` (web) + the Expo auth screens. Full guide: [docs/AUTH.md](https://github.com/vpv-group/dream-starter-kit/blob/main/docs/AUTH.md) | `anyone`               | `isStaff` |
-| `native-navigation`                        | **Hidden — edited from Navigation → iOS and Android App.** The native app tab bar: `tabCount` (3/4) and an ordered `items` array (`item` → `nav-items`, `hidden`, `sfSymbol`, `materialIcon`). Drafts → publish (`versions.drafts`); `GET /api/nav/native` and the web app's phone/tablet tab bar read the published version.                                                                                                                                                                                                                                                                                                                                                                                                                                 | `publishedOrStaff`     | `isStaff` |
+| Global                                      | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Read                   | Update    |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------- |
+| `site-settings`                             | Site chrome: General (siteName, defaultMeta), Header nav + actions, Footer columns/policies/copyright, Social handles — consumed by the Launch UI navbar/footer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `anyone`               | `isStaff` |
+| `community-settings` (Settings → Community) | Comment moderation: `commentsNeedApproval` (off by default; on, a member's new comment starts Pending). Versioned, with Last Changed By                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `anyone`               | `isStaff` |
+| `mod-billing-settings` (Modules → Billing)  | Tabs: **Pricing page** (`/pricing`: heading/subheading, `billingToggleDefault`, up to 3 `featuredPlans`, Free/Enterprise tier cards, featured review, disclaimer — public read), **Tags** (billing tag groups + names, re-sync — staff), one tab per payment provider (e.g. **Stripe** checkout options — staff)                                                                                                                                                                                                                                                                                                                                                                                                                                              | `anyone` (pricing tab) | `isAdmin` |
+| `theme-settings`                            | The site theme, for the front end **and the admin** (versioned, drafts→publish): Branding (appName, brandLink, appIcon, light/dark logos), Light/Dark color tokens, Typography (sans/serif/mono, letterSpacing), Other (radius, spacing, shadow), Admin (Admin Colors, Preview in Admin, contrast check). Serialized by `lib/theme/serialize.ts` into `<ThemeStyle />`; branding read by `getBranding()`. `ThemeStyleProvider` turns the published theme into Payload's own CSS variables for `/admin` (`lib/theme/payload-theme.ts`).                                                                                                                                                                                                                        | `publishedOrStaff`     | `isStaff` |
+| `profile-fields`                            | Admin-defined custom member fields (key, label, type, options, required, visibility, editableByMember, order) — drives `users.customFields` validation + profile UI                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `anyone`               | `isStaff` |
+| `image-generation-settings`                 | **System → Image Generation.** Workspace settings for AI image generation: `enabled` (kill switch), `model` (gateway image-model slug from the `@acme/config` catalog), `systemPrompt` (art direction). Resolution order at generation time: global → env → code default. Also a **post-generation audit** (`auditEnabled`, `auditMaxAttempts`, `auditFailureAction` publish/skip, `auditModel`, `auditInstructions`) and a **Regenerate all images** button (re-renders every image-enabled doc against the current settings; backed by the staff-only `/api/cms/regenerate-images` route)                                                                                                                                                                   | `isStaff`              | `isStaff` |
+| `authentication-settings`                   | **System → Authentication.** Front-end auth config: an **orderable** login-method list (password · magic link · email OTP · Google · Apple · SAML SSO — drag to reorder, toggle on/off; first enabled = primary CTA), sign-up access (invite-only, email-domain allow/block, terms links + checkbox, post-login/signup redirects), security (min password length, Turnstile toggle), copy, and SAML SSO domain routing. A **UI + client-logic** layer — Supabase still gates what each method actually does. Read server-side via `getAuthSettings()` and over the public `GET /api/auth/config` (mobile). Drives `AuthFlow` (web) + the Expo auth screens. Full guide: [docs/AUTH.md](https://github.com/vpv-group/dream-starter-kit/blob/main/docs/AUTH.md) | `anyone`               | `isStaff` |
+| `native-navigation`                         | **Hidden — edited from Navigation → iOS and Android App.** The native app tab bar: `tabCount` (3/4) and an ordered `items` array (`item` → `nav-items`, `hidden`, `sfSymbol`, `materialIcon`). Drafts → publish (`versions.drafts`); `GET /api/nav/native` and the web app's phone/tablet tab bar read the published version.                                                                                                                                                                                                                                                                                                                                                                                                                                 | `publishedOrStaff`     | `isStaff` |
+
+**History** (PLAN §23.3): Site Settings, Authentication, Profile Fields, AI
+Settings (`image-generation-settings`) and Community keep their last 20 saves
+(`versions: { max: 20 }`), and billing's Plans and Coupons theirs per document
+(`maxPerDoc: 20`). Admins read them on the **Versions** tab (`readVersions`)
+and can restore one; a restore saves again, so its hooks run (sign-in settings
+apply at once; a plan or coupon syncs to the payment providers). Payload's
+versions don't record the editor, so each also has a read-only **Last Changed
+By** field set on every save (not Site Settings: see below) (`lastModifiedByField()` + `setLastModifiedBy` /
+`setGlobalLastModifiedBy` from `@acme/mod-kit/payload`). Not versioned: Users
+(Supabase is the source of truth), Modules (each module adds its own settings
+columns there) and the Site License (written by the system).
+
+**Don't add columns to `site-settings`.** An early data migration
+(`20260827_194500_move_legal_docs`) reads it through the Local API, which
+selects the current config's columns, so on a fresh database a newer column
+fails that migration. Put new settings in their own global (as Community
+does) until that migration is changed to plain SQL.
 
 ---
 

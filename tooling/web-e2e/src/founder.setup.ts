@@ -122,9 +122,11 @@ test("founder sign-up seeds the CMS before /admin", async ({ page }) => {
 
   // The founder can actually VIEW /admin — the Payload dashboard must render
   // for them (the supabase-strategy bridge provisioned a cms.users row), not
-  // just resolve the URL. Generous: first admin paint compiles a big bundle.
+  // just resolve the URL. Home's heading is always shown (sidebar groups
+  // start closed, so a sidebar link isn't). Generous: first admin paint
+  // compiles a big bundle.
   await expect(
-    page.getByRole("link", { name: "Users", exact: true }),
+    page.getByRole("heading", { name: "Home", level: 1 }),
   ).toBeVisible({ timeout: 60_000 });
 
   // Directly assert the seed actually populated the CMS — not just that we

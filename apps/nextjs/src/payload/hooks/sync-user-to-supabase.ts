@@ -36,8 +36,8 @@ const norm = (v: unknown): string | null =>
  *    depth. An admin can't drop their own `admin` role — with `is_staff`
  *    following the roles that would lock them out of /admin on the spot.
  *
- * Passwords never live in the CMS — they're set from the "Password" panel
- * (components/UserPasswordField.tsx → /api/cms/user-password).
+ * Passwords never live in the CMS — they're set from Change Password
+ * (components/users/ChangePassword.tsx → /api/cms/user-password).
  *
  * Runs as `beforeChange` so a Supabase failure (e.g. the email is taken)
  * aborts the save with an admin toast instead of leaving the two out of sync.

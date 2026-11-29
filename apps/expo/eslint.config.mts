@@ -29,6 +29,7 @@ export default defineConfig(
             {
               group: [
                 "@acme/mod-*/server",
+                "@acme/mod-*/admin-server",
                 "@acme/mod-*/payload",
                 "@acme/mod-*/web",
                 "@acme/mod-*/web-server",

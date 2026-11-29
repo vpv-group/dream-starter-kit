@@ -39,10 +39,8 @@ test("a non-staff user is bounced from /admin to the app", async ({ page }) => {
   await expect(page).toHaveURL(/\/a(?:[/?#]|$)/);
 
   // Attempting to open the CMS admin redirects non-staff back to /a,
-  // and Payload's admin chrome (e.g. the Users nav link) never renders.
+  // and Payload's admin chrome (the sidebar's Home entry) never renders.
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/a(?:[/?#]|$)/);
-  await expect(
-    page.getByRole("link", { name: "Users", exact: true }),
-  ).toHaveCount(0);
+  await expect(page.locator("#nav-home")).toHaveCount(0);
 });

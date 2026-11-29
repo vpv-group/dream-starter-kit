@@ -14,8 +14,10 @@ import { env } from "../env";
  * enables `admin.livePreview`.
  */
 export const previewBreakpoints = [
-  { label: "Mobile", name: "mobile", width: 375, height: 667 },
-  { label: "Tablet", name: "tablet", width: 768, height: 1024 },
+  // The widths the admin and app are designed and tested at (a current
+  // iPhone, an iPad held upright, a laptop).
+  { label: "Phone", name: "mobile", width: 390, height: 844 },
+  { label: "Tablet", name: "tablet", width: 810, height: 1080 },
   { label: "Desktop", name: "desktop", width: 1440, height: 900 },
 ];
 

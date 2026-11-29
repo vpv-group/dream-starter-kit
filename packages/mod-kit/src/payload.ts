@@ -1,12 +1,16 @@
 import type {
   Access,
+  CollectionBeforeChangeHook,
   CollectionConfig,
   Field,
   FieldAccess,
+  GlobalBeforeChangeHook,
   GlobalConfig,
   Payload,
 } from "payload";
 
+import type { AdminNavPlacement, AdminSection } from "./admin-sections";
+import { inSection } from "./admin-sections";
 import { settingsGlobalSlug } from "./validate";
 
 /**
@@ -26,6 +30,76 @@ import { settingsGlobalSlug } from "./validate";
  */
 export const ROW_LABEL_COMPONENT =
   "~/payload/components/LabelRowLabel#LabelRowLabel";
+
+/**
+ * The host's wrapper for a module's own admin components (manifest
+ * `admin.components`, kit ≥ 2.9). Payload's import map can't name module
+ * packages, so a module's collection points at this one path and says which
+ * of its `./admin` `adminComponents` to render:
+ *
+ * ```ts
+ * admin: {
+ *   components: {
+ *     edit: { SaveButton: modAdminComponent("billing", "PlanSaveButton") },
+ *   },
+ * }
+ * ```
+ *
+ * Payload's own props for that slot are passed on to the component.
+ */
+export const MOD_COMPONENT_PATH =
+  "~/payload/components/ModComponent#ModComponent";
+
+export function modAdminComponent(
+  module: string,
+  name: string,
+): { path: string; clientProps: { module: string; name: string } } {
+  return { path: MOD_COMPONENT_PATH, clientProps: { module, name } };
+}
+
+/**
+ * History (PLAN §23.3, kit ≥ 2.9): Payload's versions don't record who saved
+ * a version, so a versioned collection or global adds this read-only
+ * **Last Changed By** field and the `setLastModifiedBy` hook, which fills it
+ * from the signed-in user on every save (empty for system writes). Each
+ * version then shows who made it.
+ */
+export function lastModifiedByField(): Field {
+  return {
+    name: "lastModifiedBy",
+    label: "Last Changed By",
+    type: "relationship",
+    relationTo: "users",
+    admin: {
+      position: "sidebar",
+      readOnly: true,
+      description: "Who saved this last. Each version keeps its own.",
+    },
+  };
+}
+
+const lastModifiedBy = (user: unknown): string | number | null => {
+  const id = (user as { id?: unknown } | null | undefined)?.id;
+  return typeof id === "string" || typeof id === "number" ? id : null;
+};
+
+/** Sets `lastModifiedBy` on a collection save (pair with the field above). */
+export const setLastModifiedBy: CollectionBeforeChangeHook = ({
+  data,
+  req,
+}) => ({
+  ...(data as Record<string, unknown>),
+  lastModifiedBy: lastModifiedBy(req.user),
+});
+
+/** The same for a global. */
+export const setGlobalLastModifiedBy: GlobalBeforeChangeHook = ({
+  data,
+  req,
+}) => ({
+  ...(data as Record<string, unknown>),
+  lastModifiedBy: lastModifiedBy(req.user),
+});
 
 const STAFF_ROLES = ["admin", "editor"];
 
@@ -478,16 +552,24 @@ export async function getAdapterSettings<
 }
 
 /* -------------------------------------------------------------------------- */
-/* Collection tabs — adapter fields merged into a target module's collection   */
-/* (e.g. the Stripe adapter's product/price ids on billing's Plans).           */
+/* Collection tabs — a module's fields merged into another collection:         */
+/* an adapter's into its target module's (the Stripe adapter's product/price   */
+/* ids on billing's Plans), or any module's into one of the kit's own          */
+/* collections (billing's Subscriptions tab on Users).                         */
 /* -------------------------------------------------------------------------- */
+
+/** `target` of a tab that goes on one of the kit's own collections. */
+export const CORE_COLLECTION_TARGET = "core";
 
 export interface AdapterCollectionTabOptions {
   /** The contributing module's slug. */
   slug: string;
-  /** Target module slug (the adapter's `cms.settingsTabFor`). */
+  /**
+   * Who owns the target collection: a module's slug (the adapter's
+   * `cms.settingsTabFor`), or `"core"` for one of the kit's own collections.
+   */
   target: string;
-  /** The target collection slug, e.g. "mod-billing-plans". */
+  /** The target collection slug, e.g. "mod-billing-plans" or "users". */
   collection: string;
   /** Tab label, e.g. "Stripe". */
   label: string;
@@ -498,16 +580,34 @@ export interface AdapterCollectionTabOptions {
 export type AdapterCollectionTab = AdapterCollectionTabOptions;
 
 /**
- * Define an UNNAMED tab an adapter adds to a target module's collection.
- * Unnamed tabs keep their fields at the document root, so adding or removing
- * the adapter never moves columns. The target collection must have a
- * top-level `tabs` field; the generated payload registry merges the tab in
- * via `composeCollectionTabs`.
+ * Define an UNNAMED tab a module adds to another collection: an adapter to
+ * its target module's, or any module to one of the kit's own
+ * (`target: "core"`, e.g. a Subscriptions tab on `users`). Unnamed tabs keep
+ * their fields at the document root, so adding or removing the module never
+ * moves columns. The target collection must have a top-level `tabs` field;
+ * the tab is added after the collection's own tabs. The generated payload
+ * registry merges module-targeted tabs in via `composeCollectionTabs`, and
+ * the Payload config does the same for the kit's collections with
+ * `modCoreCollectionTabs`.
  */
 export function defineAdapterCollectionTab(
   opts: AdapterCollectionTabOptions,
 ): AdapterCollectionTab {
   return { ...opts };
+}
+
+/** The tabs that go on the kit's own collections (`target: "core"`). */
+export function coreCollectionTabs(
+  tabs: AdapterCollectionTab[],
+): AdapterCollectionTab[] {
+  return tabs.filter((t) => t.target === CORE_COLLECTION_TARGET);
+}
+
+/** The tabs that go on other modules' collections. */
+export function moduleCollectionTabs(
+  tabs: AdapterCollectionTab[],
+): AdapterCollectionTab[] {
+  return tabs.filter((t) => t.target !== CORE_COLLECTION_TARGET);
 }
 
 /**
@@ -558,6 +658,83 @@ export function composeCollectionTabs(
   }
   return out;
 }
+
+/** A module, as far as the /admin sidebar is concerned. */
+export interface ModulePlacement {
+  slug: string;
+  /** The module's name: the label of its own group in the Modules zone. */
+  name: string;
+  /** Manifest `admin.section`: one of the kit's sections, or `"module"`. */
+  section: AdminSection | "module";
+}
+
+/**
+ * Place a module's collections in the /admin sidebar (called from the
+ * generated payload registry):
+ *
+ * - a collection that placed itself (`inSection()` / `childOf()`) keeps its
+ *   place; any other goes to the module's section, or to the module's own
+ *   group when the section is `"module"`;
+ * - every collection is tagged with its module (`admin.custom.modSlug`), and,
+ *   when `isDisabled` is given, hidden from the admin (nav, dashboard and
+ *   routes) while that module is disabled.
+ *
+ * A collection that sets `admin.group` to a string by hand fails loudly:
+ * groups come from the kit's sections, not from free text.
+ */
+export function placeModuleCollections(
+  module: ModulePlacement,
+  collections: CollectionConfig[],
+  isDisabled?: (slug: string) => boolean,
+): CollectionConfig[] {
+  return collections.map((collection) => {
+    const admin = collection.admin ?? {};
+    const custom = (admin.custom ?? {}) as AdminNavPlacement;
+    const placed = custom.navSection !== undefined || admin.group === false;
+    if (!placed && typeof admin.group === "string") {
+      throw new Error(
+        `[${module.slug}] collection "${collection.slug}" sets admin.group to "${admin.group}" — use inSection() / childOf() from @acme/mod-kit, or leave it out to use the module's admin.section`,
+      );
+    }
+    const placement = placed
+      ? { group: admin.group, custom }
+      : module.section === "module"
+        ? {
+            group: module.name,
+            custom: { ...custom, navModule: module.slug },
+          }
+        : (() => {
+            const section = inSection(module.section, custom.navOrder);
+            return {
+              group: section.group,
+              custom: { ...custom, ...section.custom },
+            };
+          })();
+    const alreadyHidden = admin.hidden;
+    return {
+      ...collection,
+      admin: {
+        ...admin,
+        group: placement.group,
+        custom: { ...placement.custom, modSlug: module.slug },
+        ...(isDisabled && alreadyHidden !== true
+          ? {
+              hidden: (args: Parameters<HiddenFn>[0]) =>
+                isDisabled(module.slug) ||
+                (typeof alreadyHidden === "function"
+                  ? alreadyHidden(args)
+                  : false),
+            }
+          : {}),
+      },
+    };
+  });
+}
+
+type HiddenFn = Extract<
+  NonNullable<CollectionConfig["admin"]>["hidden"],
+  (...args: never[]) => unknown
+>;
 
 /**
  * One step of a module's CMS seed — appended after the core steps and run

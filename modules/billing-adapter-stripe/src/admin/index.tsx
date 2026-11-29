@@ -1,17 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-
-import { Alert, AlertDescription, AlertTitle } from "@acme/ui/alert";
-import { Badge } from "@acme/ui/badge";
-import { Button } from "@acme/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@acme/ui/card";
+import { Banner, Button, Pill } from "@payloadcms/ui";
 
 /**
  * The Stripe connector panel on Modules → Billing (manifest
@@ -29,6 +19,9 @@ import {
  *
  * Every action goes through admin-only routes (src/server/index.ts); no
  * secret reaches the browser. Checkout options are the "Stripe" tab above.
+ *
+ * Built with Payload's components and the kit's panel classes (`kit-panel`,
+ * docs/MODULES.md → Settings panels), like the rest of /admin.
  */
 
 const API = "/api/mod/billing-adapter-stripe/admin";
@@ -86,9 +79,9 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 function mode(livemode: boolean | null) {
   if (livemode === null) return null;
   return (
-    <Badge variant={livemode ? "default" : "secondary"}>
-      {livemode ? "Live mode" : "Test mode"}
-    </Badge>
+    <Pill pillStyle={livemode ? "success" : "light-gray"} size="small">
+      {livemode ? "Live Mode" : "Test Mode"}
+    </Pill>
   );
 }
 
@@ -168,14 +161,14 @@ export function AdminSettings() {
 
   if (!status) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Stripe</CardTitle>
-          <CardDescription>
+      <section className="card kit-panel">
+        <header className="kit-panel__header">
+          <h3 className="kit-panel__title">Stripe</h3>
+          <p className="kit-panel__description">
             {error ?? "Loading the Stripe connection…"}
-          </CardDescription>
-        </CardHeader>
-      </Card>
+          </p>
+        </header>
+      </section>
     );
   }
 
@@ -187,45 +180,46 @@ export function AdminSettings() {
   const coupons = status.catalog.coupons;
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex flex-wrap items-center gap-2">
+    <div className="kit-panels">
+      <section className="card kit-panel">
+        <header className="kit-panel__header">
+          <h3 className="kit-panel__title">
             Stripe
             {connected ? (
-              <Badge variant={onboarding ? "outline" : "default"}>
+              <Pill pillStyle={onboarding ? "warning" : "success"} size="small">
                 {c.source === "env"
-                  ? "Own API keys"
+                  ? "Own API Keys"
                   : onboarding
                     ? "Onboarding"
                     : "Connected"}
-              </Badge>
+              </Pill>
             ) : (
-              <Badge variant="outline">Not connected</Badge>
+              <Pill pillStyle="light-gray" size="small">
+                Not Connected
+              </Pill>
             )}
             {connected && mode(c.livemode)}
-            {!status.enabled && <Badge variant="outline">Switched off</Badge>}
-          </CardTitle>
-          <CardDescription>
+            {!status.enabled && (
+              <Pill pillStyle="warning" size="small">
+                Switched Off
+              </Pill>
+            )}
+          </h3>
+          <p className="kit-panel__description">
             Takes web payments for billing: checkout, the customer portal,
             invoices and the plan catalog.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {note && (
-            <Alert>
-              <AlertDescription>{note}</AlertDescription>
-            </Alert>
-          )}
+          </p>
+        </header>
+        <div className="kit-panel__body">
+          {note && <Banner type="success">{note}</Banner>}
           {error && (
-            <Alert variant="destructive">
-              <AlertTitle>Something went wrong</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
+            <Banner type="error">
+              <strong>Something went wrong.</strong> {error}
+            </Banner>
           )}
 
           {c.source === "env" && (
-            <p className="text-muted-foreground text-sm">
+            <p className="kit-panel__muted">
               Using <code>STRIPE_SECRET_KEY</code> from the environment
               {c.publishableKey
                 ? ""
@@ -234,7 +228,7 @@ export function AdminSettings() {
             </p>
           )}
           {c.source === "meetdream" && (
-            <p className="text-sm">
+            <p>
               Connected via Meet Dream to{" "}
               <strong>{c.accountName ?? c.accountId}</strong>
               {c.accountName && c.accountId ? ` (${c.accountId})` : ""}.
@@ -242,16 +236,14 @@ export function AdminSettings() {
             </p>
           )}
           {onboarding && (
-            <Alert>
-              <AlertTitle>Finish setting up Stripe</AlertTitle>
-              <AlertDescription>
-                Stripe needs a few more details before this account can take
-                payments. Until then checkout says payments aren’t set up yet.
-              </AlertDescription>
-            </Alert>
+            <Banner type="default">
+              <strong>Finish setting up Stripe.</strong> Stripe needs a few more
+              details before this account can take payments. Until then checkout
+              says payments aren’t set up yet.
+            </Banner>
           )}
           {c.source === "none" && (
-            <p className="text-muted-foreground text-sm">
+            <p className="kit-panel__muted">
               Connect with Stripe to start selling — no keys to copy. Stripe
               walks you through setting up the account payments go to. To use a
               Stripe account you already have, set{" "}
@@ -262,21 +254,21 @@ export function AdminSettings() {
             </p>
           )}
 
-          <div className="flex flex-wrap gap-2">
+          <div className="kit-panel__actions">
             {onboarding && c.source === "meetdream" && c.onboardingUrl && (
-              <Button asChild>
-                <a href={c.onboardingUrl}>Finish Stripe onboarding</a>
+              <Button el="anchor" size="medium" url={c.onboardingUrl}>
+                Finish Stripe Onboarding
               </Button>
             )}
             {c.source === "meetdream" && !onboarding && (
-              <Button asChild variant="outline">
-                <a
-                  href="https://dashboard.stripe.com"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Open Stripe Dashboard
-                </a>
+              <Button
+                buttonStyle="secondary"
+                el="anchor"
+                newTab
+                size="medium"
+                url="https://dashboard.stripe.com"
+              >
+                Open Stripe Dashboard
               </Button>
             )}
             {status.canConnect && c.source === "none" && (
@@ -284,21 +276,23 @@ export function AdminSettings() {
                 <Button
                   disabled={busy !== null}
                   onClick={() => void connect("live")}
+                  size="medium"
                 >
                   Connect with Stripe
                 </Button>
                 <Button
-                  variant="outline"
+                  buttonStyle="secondary"
                   disabled={busy !== null}
                   onClick={() => void connect("test")}
+                  size="medium"
                 >
-                  Connect in test mode
+                  Connect in Test Mode
                 </Button>
               </>
             )}
             {connected && (
               <Button
-                variant="outline"
+                buttonStyle="secondary"
                 disabled={busy !== null}
                 onClick={() =>
                   void run("test", async () => {
@@ -306,13 +300,14 @@ export function AdminSettings() {
                     return "Stripe answered — the connection works.";
                   })
                 }
+                size="medium"
               >
-                {busy === "test" ? "Testing…" : "Test connection"}
+                {busy === "test" ? "Testing…" : "Test Connection"}
               </Button>
             )}
             {c.source === "meetdream" && (
               <Button
-                variant="ghost"
+                buttonStyle="subtle"
                 disabled={busy !== null}
                 onClick={() =>
                   void run("disconnect", async () => {
@@ -320,54 +315,61 @@ export function AdminSettings() {
                     return "Disconnected from Stripe.";
                   })
                 }
+                size="medium"
               >
                 Disconnect
               </Button>
             )}
           </div>
           {!status.canConnect && c.source === "none" && (
-            <p className="text-muted-foreground text-xs">
+            <p className="kit-panel__muted kit-panel__small">
               Connect with Stripe needs this site's free Meet Dream license
               (registered after the first setup on a public domain; not
               available with DREAM_TELEMETRY=off).
             </p>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex flex-wrap items-center gap-2">
+      <section className="card kit-panel">
+        <header className="kit-panel__header">
+          <h3 className="kit-panel__title">
             Webhook
             {w.endpoint ? (
-              <Badge
-                variant={
-                  w.endpoint.status === "enabled" ? "default" : "outline"
+              <Pill
+                pillStyle={
+                  w.endpoint.status === "enabled" ? "success" : "warning"
                 }
+                size="small"
               >
                 {w.endpoint.status === "enabled"
                   ? "Registered"
                   : w.endpoint.status}
-              </Badge>
+              </Pill>
             ) : w.envSecret ? (
-              <Badge variant="secondary">Managed by you</Badge>
+              <Pill pillStyle="light-gray" size="small">
+                Managed by You
+              </Pill>
             ) : (
-              <Badge variant="outline">Not registered</Badge>
+              <Pill pillStyle="light-gray" size="small">
+                Not Registered
+              </Pill>
             )}
-          </CardTitle>
-          <CardDescription>
+          </h3>
+          <p className="kit-panel__description">
             Stripe tells the app about purchases, renewals and cancellations
             here. It's registered automatically every hour once Stripe is
             connected and the site has a public https address.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 text-sm">
+          </p>
+        </header>
+        <div className="kit-panel__body">
           {w.expectedUrl && (
             <p>
-              Endpoint: <code className="break-all">{w.expectedUrl}</code>
+              Endpoint:{" "}
+              <code className="kit-panel__break">{w.expectedUrl}</code>
             </p>
           )}
-          <p className="text-muted-foreground">
+          <p className="kit-panel__muted">
             Signing secret:{" "}
             {w.envSecret
               ? "STRIPE_WEBHOOK_SECRET (env)"
@@ -381,13 +383,12 @@ export function AdminSettings() {
               : "none yet"}
           </p>
           {status.apiError && (
-            <p className="text-destructive">Stripe API: {status.apiError}</p>
+            <p className="kit-panel__error">Stripe API: {status.apiError}</p>
           )}
           {connected && (
-            <div>
+            <div className="kit-panel__actions">
               <Button
-                variant="outline"
-                size="sm"
+                buttonStyle="secondary"
                 disabled={busy !== null}
                 onClick={() =>
                   void run("webhook", async () => {
@@ -405,24 +406,24 @@ export function AdminSettings() {
                     return "Webhook registered.";
                   })
                 }
+                size="small"
               >
-                {busy === "webhook" ? "Registering…" : "Register now"}
+                {busy === "webhook" ? "Registering…" : "Register Now"}
               </Button>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Catalog</CardTitle>
-          <CardDescription>
+      <section className="card kit-panel">
+        <header className="kit-panel__header">
+          <h3 className="kit-panel__title">Catalog</h3>
+          <p className="kit-panel__description">
             Billing plans and coupons are pushed to Stripe when you save them
-            (Commerce → Billing Plans / Coupons; their Stripe tab shows the
-            ids).
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3 text-sm">
+            (Commerce → Plans / Coupons; their Stripe tab shows the ids).
+          </p>
+        </header>
+        <div className="kit-panel__body">
           <p>
             Plans: {plans.synced} synced
             {plans.error > 0 ? `, ${plans.error} failed` : ""}
@@ -433,10 +434,9 @@ export function AdminSettings() {
             {coupons.unsynced > 0 ? `, ${coupons.unsynced} not synced yet` : ""}
           </p>
           {connected && (
-            <div>
+            <div className="kit-panel__actions">
               <Button
-                variant="outline"
-                size="sm"
+                buttonStyle="secondary"
                 disabled={busy !== null || !status.enabled}
                 onClick={() =>
                   void run("resync", async () => {
@@ -462,13 +462,14 @@ export function AdminSettings() {
                       .join(" ");
                   })
                 }
+                size="small"
               >
-                {busy === "resync" ? "Syncing…" : "Sync everything now"}
+                {busy === "resync" ? "Syncing…" : "Sync Everything Now"}
               </Button>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   );
 }

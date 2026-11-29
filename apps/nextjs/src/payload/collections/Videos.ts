@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { isStaff, premiumFieldAccess, publishedOrStaff } from "../access";
 import { accessLevelField } from "../fields/access-level";
 import { commentsEnabledField } from "../fields/comments-enabled";
@@ -32,7 +34,7 @@ export const Videos: CollectionConfig = {
   folders: true,
   admin: {
     useAsTitle: "title",
-    group: "Content",
+    ...inSection("content", 20),
     defaultColumns: ["title", "orientation", "series", "_status"],
     listSearchableFields: ["title", "description"],
   },

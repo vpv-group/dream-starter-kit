@@ -1,5 +1,7 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { isStaff } from "../access";
 
 /**
@@ -32,14 +34,26 @@ export const resetAttemptsOnReschedule: CollectionBeforeChangeHook = ({
  */
 export const Notifications: CollectionConfig = {
   slug: "notifications",
+  labels: { singular: "Push Notification", plural: "Push Notifications" },
   // The dispatcher's "due and scheduled" scan.
   indexes: [{ fields: ["status", "scheduledAt"] }],
   trash: true,
   hooks: { beforeChange: [resetAttemptsOnReschedule] },
   admin: {
     useAsTitle: "title",
-    group: "Marketing",
-    defaultColumns: ["title", "channel", "status", "scheduledAt", "sentAt"],
+    ...inSection("marketing", 10),
+    defaultColumns: ["title", "audience", "status", "scheduledAt", "sentAt"],
+    components: {
+      edit: {
+        // Sends what is in the form to the editor's own devices only.
+        beforeDocumentControls: [
+          "~/payload/components/notifications/SendTest#SendTestButton",
+        ],
+        editMenuItems: [
+          "~/payload/components/notifications/SendTest#SendTestMenuItem",
+        ],
+      },
+    },
   },
   access: {
     read: isStaff,
@@ -48,6 +62,17 @@ export const Notifications: CollectionConfig = {
     delete: isStaff,
   },
   fields: [
+    {
+      name: "preview",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        components: {
+          Field:
+            "~/payload/components/notifications/NotificationPreviewField#NotificationPreviewField",
+        },
+      },
+    },
     { name: "title", type: "text", required: true },
     { name: "body", type: "textarea" },
     {
@@ -121,6 +146,7 @@ export const Notifications: CollectionConfig = {
     },
     {
       name: "scheduledAt",
+      label: "Scheduled For",
       type: "date",
       admin: { date: { pickerAppearance: "dayAndTime" } },
     },

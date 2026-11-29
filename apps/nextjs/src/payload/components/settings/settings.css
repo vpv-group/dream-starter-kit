@@ -1,0 +1,152 @@
+/*
+ * All Settings, Connections and a module's page. Payload's `card`, variables
+ * and breakpoints.
+ */
+@layer payload-default {
+  .kit-settings__header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: calc(var(--base) * 0.25) var(--base);
+    margin-bottom: calc(var(--base) * 1.5);
+  }
+  .kit-settings__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--base) * 0.5);
+  }
+  .kit-settings__title h1 {
+    margin: 0;
+  }
+  .kit-settings__actions .btn {
+    margin: 0;
+  }
+  .kit-settings__header > p {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--theme-elevation-650);
+  }
+  .kit-settings__empty {
+    color: var(--theme-elevation-650);
+  }
+
+  .kit-settings__group {
+    margin-bottom: calc(var(--base) * 1.75);
+  }
+  .kit-settings__group h2,
+  .kit-module__links h2 {
+    margin: 0 0 calc(var(--base) * 0.6);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .kit-settings__cards,
+  .kit-module__tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: calc(var(--base) * 0.75);
+  }
+  .kit-settings-card.card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: calc(var(--base) * 0.2);
+    min-height: calc(var(--base) * 4);
+    color: inherit;
+    text-decoration: none;
+  }
+  .kit-settings-card.card:hover,
+  .kit-settings-card.card:focus-visible {
+    border-color: var(--theme-elevation-250);
+  }
+  .kit-settings-card__title {
+    font-weight: 600;
+  }
+  .kit-settings-card__line {
+    color: var(--theme-elevation-650);
+  }
+  .kit-settings-card__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--base) * 0.3);
+    margin-top: calc(var(--base) * 0.3);
+  }
+
+  .kit-connections {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.75);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kit-connection.card {
+    align-items: center;
+    gap: var(--base);
+  }
+  .kit-connection__main {
+    flex: 1;
+    min-width: 0;
+  }
+  .kit-connection__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--base) * 0.5);
+  }
+  .kit-connection h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .kit-connection p {
+    margin: calc(var(--base) * 0.15) 0 0;
+  }
+  .kit-connection__detail {
+    color: var(--theme-elevation-650);
+  }
+  .kit-connection .btn {
+    margin: 0;
+    flex: none;
+  }
+
+  .kit-module {
+    display: flex;
+    flex-direction: column;
+    gap: var(--base);
+    margin-top: calc(var(--base) * 1.25);
+  }
+  .kit-module .banner {
+    margin: 0;
+  }
+  .kit-module__alert.banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--base);
+  }
+  .kit-module__alert .btn {
+    margin: 0;
+    flex: none;
+  }
+  .kit-module__links ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--base) * 0.4) var(--base);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (max-width: 768px) {
+    .kit-settings__header {
+      grid-template-columns: 1fr;
+    }
+    .kit-connection.card,
+    .kit-module__alert.banner {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  }
+}

@@ -1,0 +1,42 @@
+/*
+ * Family tabs above sibling lists, and custom admin pages that sit in a
+ * family. Reuses Payload's tab classes; only the placement is ours.
+ */
+@layer payload-default {
+  .kit-family-tabs {
+    margin-top: var(--base);
+    width: 100%;
+  }
+  .kit-family-tabs .tabs-field__tabs-wrap {
+    margin-bottom: 0;
+  }
+  /* Payload's field tabs pad for a full-bleed row; a list header already has gutters. */
+  .kit-family-tabs .tabs-field__tabs::before,
+  .kit-family-tabs .tabs-field__tabs::after {
+    display: none;
+  }
+  .kit-family-tabs .tabs-field__tab-button {
+    text-decoration: none;
+  }
+  /*
+   * Payload dims an inactive tab to half opacity, which is fine for a
+   * button but too faint for a link's text (under 4.5:1). Keep the same
+   * quieter look with a color that passes instead.
+   */
+  .kit-family-tabs
+    .tabs-field__tab-button:not(.tabs-field__tab-button--active) {
+    opacity: 1;
+    color: var(--theme-elevation-650);
+  }
+  .kit-family-tabs
+    .tabs-field__tab-button:not(.tabs-field__tab-button--active):hover {
+    color: var(--theme-text);
+  }
+
+  .kit-family-page__header {
+    margin-bottom: calc(var(--base) * 1.5);
+  }
+  .kit-family-page__header h1 {
+    margin: 0 0 calc(var(--base) * 0.5);
+  }
+}

@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { anyone, isStaff } from "../access";
 import { linkField } from "../fields/link";
 
@@ -12,7 +14,7 @@ export const Banners: CollectionConfig = {
   slug: "banners",
   admin: {
     useAsTitle: "title",
-    group: "Marketing",
+    ...inSection("marketing", 20),
     defaultColumns: ["title", "variant", "placement", "startsAt", "endsAt"],
   },
   access: {

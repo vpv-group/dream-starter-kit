@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
 import { isStaff, publishedOrStaff } from "@acme/mod-kit/payload";
 
 import { slugField } from "../fields/slug";
@@ -12,10 +13,10 @@ import { slugField } from "../fields/slug";
  */
 export const Pages: CollectionConfig = {
   slug: "mod-docs-pages",
-  labels: { singular: "Documentation Page", plural: "Documentation" },
+  labels: { singular: "Doc", plural: "Docs" },
   admin: {
+    ...inSection("content", 80),
     useAsTitle: "title",
-    group: "Content",
     defaultColumns: ["title", "category", "order", "source", "_status"],
     listSearchableFields: ["title", "excerpt"],
   },

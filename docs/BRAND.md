@@ -85,8 +85,8 @@ as a Tailwind colour, for example `bg-ink text-on-ink` or `text-link`.
 
 Native surfaces that take a plain colour value instead of a class (navigation
 headers, screen backgrounds) read `apps/expo/src/lib/brand.ts`. The Payload
-admin has its own fixed copy of the palette in
-`apps/nextjs/src/lib/theme/admin-theme.ts`.
+admin follows the same published theme: `apps/nextjs/src/lib/theme/payload-theme.ts`
+turns it into Payload's own CSS variables (colors, fonts and radius).
 
 ## Type
 
@@ -124,8 +124,8 @@ D: flat on the left, round on the right
    or updating `apps/expo/app.config.ts` and
    `apps/nextjs/src/app/(frontend)/layout.tsx`.
 3. Update the Open Graph image in
-   `apps/nextjs/src/app/(frontend)/opengraph-image.tsx`, the palette in
-   `apps/expo/src/lib/brand.ts` and the admin palette in
-   `apps/nextjs/src/lib/theme/admin-theme.ts`.
+   `apps/nextjs/src/app/(frontend)/opengraph-image.tsx`, and the palette in
+   `apps/expo/src/lib/brand.ts`. The admin needs nothing: it follows the
+   published theme.
 4. Change the site copy in `apps/nextjs/src/lib/site-chrome.ts` and the seeded
    pages in `apps/nextjs/src/payload/seed.ts`.

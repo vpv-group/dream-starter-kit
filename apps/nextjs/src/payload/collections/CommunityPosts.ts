@@ -1,10 +1,13 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { ownsOrStaff, staffFieldAccess } from "../access";
 import { accessLevelField } from "../fields/access-level";
 import { commentsEnabledField } from "../fields/comments-enabled";
 import { destinationField } from "../fields/destination";
 import { assignOwner } from "../hooks/assign-owner";
+import { refuseBlockedMembers } from "../hooks/moderation";
 
 /**
  * Member-authored posts on the community wall (distinct from editorial
@@ -20,7 +23,7 @@ export const CommunityPosts: CollectionConfig = {
   trash: true,
   admin: {
     useAsTitle: "title",
-    group: "Community",
+    ...inSection("community", 20),
     defaultColumns: ["title", "authorName", "space", "status", "publishedAt"],
   },
   access: {
@@ -33,7 +36,10 @@ export const CommunityPosts: CollectionConfig = {
     update: ownsOrStaff("author"),
     delete: ownsOrStaff("author"),
   },
-  hooks: { beforeChange: [assignOwner("author")] },
+  hooks: {
+    beforeChange: [assignOwner("author")],
+    beforeValidate: [refuseBlockedMembers],
+  },
   fields: [
     {
       name: "author",

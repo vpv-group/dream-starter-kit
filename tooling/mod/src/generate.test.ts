@@ -11,6 +11,7 @@ import {
   buildExpoPluginsJson,
   buildExpoRegistry,
   buildNextAdminRegistry,
+  buildNextAdminServerRegistry,
   buildNextClientRegistry,
   buildNextDataRegistry,
   buildNextPayloadRegistry,
@@ -431,6 +432,24 @@ describe("module access + admin settings", () => {
       "modAdminComponents: Record<string, ComponentType> = {};",
     );
   });
+
+  it("lists a module's named admin components (admin.components)", () => {
+    const parts = loaded({
+      slug: "shop",
+      name: "Shop",
+      version: "1.0.0",
+      kitCompat: ">=2.9.0 <3",
+      admin: { components: true },
+    });
+    const admin = buildNextAdminRegistry([parts, crm]);
+    expect(admin).toContain(
+      'import { adminComponents as parts_shop } from "@acme/mod-shop/admin";',
+    );
+    expect(admin).toContain("shop: parts_shop,");
+    // Settings and parts stay in their own maps.
+    expect(admin).not.toContain("shop: admin_shop");
+    expect(admin).not.toContain("crm: parts_crm");
+  });
 });
 
 describe("adapters, services and slots", () => {
@@ -474,18 +493,117 @@ describe("adapters, services and slots", () => {
   it("composes adapter settings + collection tabs and registers loaders in the payload registry", () => {
     const payload = buildNextPayloadRegistry([core, stripe]);
     expect(payload).toContain(
-      "import { composeCollectionTabs, composeSettingsTabs } from",
+      "import { composeCollectionTabs, composeSettingsTabs, coreCollectionTabs, moduleCollectionTabs, placeModuleCollections } from",
     );
     expect(payload).toContain(
       "...payload_billing_adapter_stripe.collectionTabs,",
+    );
+    // Tabs on other modules' collections merge here; tabs on the kit's own
+    // are handed to payload.config.ts.
+    expect(payload).toContain("moduleCollectionTabs(collectionTabs))");
+    expect(payload).toContain(
+      "modCoreCollectionTabs: AdapterCollectionTab[] = coreCollectionTabs(collectionTabs);",
+    );
+    expect(buildNextPayloadRegistry([chat])).toContain(
+      "modCoreCollectionTabs: AdapterCollectionTab[] = [];",
     );
     expect(payload).toContain(
       "const billingSettings = composeSettingsTabs(payload_billing.settings, [",
     );
     expect(payload).toContain("registerModAdapters({");
+    // An adapter is a connector of the module it plugs into.
+    expect(payload).toContain(
+      '{ slug: "billing-adapter-stripe", name: "Stripe", section: "module", ownsSection: false, hasSettings: false, connectorFor: "billing" },',
+    );
     // The adapter's panel renders on billing's page.
     expect(payload).toContain(
       '{ slug: "billing-adapter-stripe", page: "billing" },',
+    );
+  });
+
+  it("places each module's collections in the admin sidebar", () => {
+    const commerce = loaded({
+      slug: "billing",
+      name: "Billing",
+      version: "2.0.0",
+      kitCompat: ">=2.0.0 <3",
+      admin: { section: "commerce", ownsSection: true, navBadges: true },
+      cms: { collections: ["mod-billing-plans"], hasSettings: true },
+    });
+    const payload = buildNextPayloadRegistry([commerce, chat]);
+    expect(payload).toContain(
+      '...placeModuleCollections({ slug: "billing", name: "Billing", section: "commerce" }, payload_billing.collections, isModuleDisabledCached),',
+    );
+    expect(payload).toContain(
+      'import { isModuleDisabledCached } from "../lib/mod/disabled-cache";',
+    );
+    // Every module is listed for the sidebar, with or without collections.
+    expect(payload).toContain(
+      '{ slug: "billing", name: "Billing", section: "commerce", ownsSection: true, hasSettings: true, connectorFor: null },',
+    );
+    expect(payload).toContain('{ slug: "chat", ');
+
+    // Count pills come from the modules that declare them.
+    const server = buildNextAdminServerRegistry([commerce, chat]);
+    expect(server).toContain('import "server-only";');
+    expect(server).toContain(
+      'import { navBadges as navBadges_billing } from "@acme/mod-billing/admin-server";',
+    );
+    expect(server).toContain("billing: navBadges_billing,");
+    expect(buildNextAdminServerRegistry([chat])).toContain(
+      "modNavBadges: Record<string, NavBadgeProvider> = {};",
+    );
+  });
+
+  it("lists what a module adds to Home and the alerts", () => {
+    const billing = loaded({
+      slug: "billing",
+      name: "Billing",
+      version: "2.0.0",
+      kitCompat: ">=2.0.0 <3",
+      admin: {
+        attention: true,
+        setupSteps: true,
+        listStats: true,
+        home: {
+          stats: [
+            { id: "subscriptions", label: "Active Subscriptions" },
+            { id: "drafts", label: "Draft Plans", audience: "staff" },
+          ],
+          card: true,
+        },
+      },
+    });
+    const server = buildNextAdminServerRegistry([billing, chat]);
+    expect(server).toContain(
+      'import { attention as attention_billing, setupSteps as setupSteps_billing, listStats as listStats_billing, homeStats as homeStats_billing, homeCard as homeCard_billing } from "@acme/mod-billing/admin-server";',
+    );
+    for (const row of [
+      "modAttention: Record<string, AttentionProvider> = {\n  billing: attention_billing,",
+      "modSetupSteps: Record<string, SetupStepProvider> = {\n  billing: setupSteps_billing,",
+      "modHomeStats: Record<string, HomeStatsProvider> = {\n  billing: homeStats_billing,",
+      "modListStats: Record<string, ListStatsProvider> = {\n  billing: listStats_billing,",
+      "modConnections: Record<string, ConnectionProvider> = {};",
+      "modHomeCards: Record<string, HomeCardProvider> = {\n  billing: homeCard_billing,",
+      // A flag that's off imports nothing.
+      "modNavBadges: Record<string, NavBadgeProvider> = {};",
+    ]) {
+      expect(server).toContain(row);
+    }
+
+    // The kit draws the widgets; the payload registry only lists them.
+    const payload = buildNextPayloadRegistry([billing, chat]);
+    expect(payload).toContain(
+      '{ slug: "billing-subscriptions", module: "billing", kind: "stat", id: "subscriptions", label: "Active Subscriptions", audience: "admin" },',
+    );
+    expect(payload).toContain(
+      '{ slug: "billing-drafts", module: "billing", kind: "stat", id: "drafts", label: "Draft Plans", audience: "staff" },',
+    );
+    expect(payload).toContain(
+      '{ slug: "module-billing", module: "billing", kind: "card", id: "card", label: "Billing", audience: "admin" },',
+    );
+    expect(buildNextPayloadRegistry([chat])).toContain(
+      "modHomeWidgets: ModHomeWidget[] = [];",
     );
   });
 

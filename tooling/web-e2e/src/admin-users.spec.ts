@@ -11,9 +11,9 @@ import {
 /**
  * Admin account editing on /admin/collections/users/:id: changing a member's
  * email / phone writes through to Supabase (payload/hooks/sync-user-to-
- * supabase.ts — service role, email pre-confirmed), and the sidebar
- * "Password" panel sets their password (/api/cms/user-password). The member
- * then signs in with the new email + password.
+ * supabase.ts — service role, email pre-confirmed), and Change Password (a
+ * modal) sets their password (/api/cms/user-password). The member then signs
+ * in with the new email + password.
  *
  * Acts as the founder (admin) via founder.setup.ts's saved session. Requires
  * SUPABASE_SERVICE_ROLE_KEY in the web app's .env.
@@ -54,9 +54,9 @@ test("admin edits a member's email, phone and password → member signs in", asy
   await page.waitForURL(/\/admin\/collections\/users\/[^/]+$/);
   await page.waitForLoadState("networkidle");
 
-  // Email (top-level) + phone (Contact tab), then save → write-through.
-  await page.locator("#field-email").fill(newEmail);
+  // Email + phone (both on the Contact tab), then save → write-through.
   await page.getByRole("button", { name: "Contact" }).click();
+  await page.locator("#field-email").fill(newEmail);
   await page.locator("#field-phone").fill("+44 7700 900123");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText(/successfully/i)).toBeVisible({
@@ -74,13 +74,16 @@ test("admin edits a member's email, phone and password → member signs in", asy
     await fetchEmailText(newEmail, "Your phone number was changed"),
   ).toContain("ending in 0123");
 
-  // Set a password from the sidebar panel (never stored in the CMS).
-  await page.locator("#user-new-password").fill(newPassword);
-  await page.locator("#user-confirm-password").fill(newPassword);
-  await page.getByRole("button", { name: "Set password" }).click();
-  await expect(page.getByText("Password updated.")).toBeVisible({
-    timeout: 30_000,
-  });
+  // Change Password opens a modal (the value is never stored in the CMS).
+  await page.getByRole("button", { name: "Change Password" }).click();
+  const modal = page.locator(".kit-change-password");
+  await modal.getByLabel("New Password").fill(newPassword);
+  await modal.getByLabel("Confirm Password").fill(newPassword);
+  await modal.getByRole("button", { name: "Change Password" }).click();
+  await expect(
+    page.getByText("Password changed for Managed Member."),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(modal).toBeHidden();
   // …and about the admin-set password (/api/cms/user-password).
   expect(await fetchEmailText(newEmail, "Your password was changed")).toContain(
     "An administrator set a new password",
@@ -92,6 +95,71 @@ test("admin edits a member's email, phone and password → member signs in", asy
   });
   const signInPage = await signInCtx.newPage();
   await signInWithPasswordUI(signInPage, newEmail, newPassword);
+  await signInPage.waitForURL(/\/a(\/|$)/, { timeout: 60_000 });
+  await signInCtx.close();
+});
+
+test("admin sends a reset email instead → member chooses a new password", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const email = `e2e+reset-${stamp}@example.com`;
+  const newPassword = "member-chose-passw0rd";
+
+  const memberCtx = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
+  await signUpAndConfirm(await memberCtx.newPage(), {
+    name: "Reset Member",
+    email,
+  });
+  await memberCtx.close();
+
+  await page.goto(
+    `/admin/collections/users?search=${encodeURIComponent(email)}`,
+  );
+  await page
+    .getByRole("link", { name: "Reset Member" })
+    .first()
+    .click({ timeout: 60_000 });
+  await page.waitForURL(/\/admin\/collections\/users\/[^/]+$/);
+  await page.waitForLoadState("networkidle");
+
+  // The admin never sees or sets a password this way.
+  await page.getByRole("button", { name: "Change Password" }).click();
+  const modal = page.locator(".kit-change-password");
+  await modal.getByRole("button", { name: "Send Reset Email Instead" }).click();
+  await modal.getByRole("button", { name: "Send Reset Email" }).click();
+  await expect(page.getByText("Reset email sent to Reset Member.")).toBeVisible(
+    { timeout: 30_000 },
+  );
+
+  // A one-time token_hash link, opened in a browser that never saw the site.
+  const text = await fetchEmailText(email, "Set a new password");
+  const link = /https?:\/\/\S*\/confirm-email\?\S+/.exec(text)?.[0];
+  expect(link).toContain("type=recovery");
+
+  const resetCtx = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
+  const resetPage = await resetCtx.newPage();
+  await resetPage.goto(
+    new URL(link ?? "").pathname + new URL(link ?? "").search,
+  );
+  await resetPage.waitForURL(/\/reset-password/, { timeout: 60_000 });
+  await resetPage.locator("#password").fill(newPassword);
+  await resetPage.locator("#confirmPassword").fill(newPassword);
+  await resetPage.getByRole("button", { name: "Update password" }).click();
+  await resetPage.waitForURL(/\/profile/, { timeout: 60_000 });
+  await resetCtx.close();
+
+  const signInCtx = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
+  const signInPage = await signInCtx.newPage();
+  await signInWithPasswordUI(signInPage, email, newPassword);
   await signInPage.waitForURL(/\/a(\/|$)/, { timeout: 60_000 });
   await signInCtx.close();
 });

@@ -1,0 +1,75 @@
+/*
+ * Users → View as User (read-only). Payload's variables, sizes and
+ * breakpoints only.
+ */
+@layer payload-default {
+  .kit-view-as {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: var(--base);
+    margin-top: var(--base);
+  }
+  .kit-view-as__panel.card {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.5);
+    padding: var(--base);
+  }
+  .kit-view-as__panel .btn {
+    align-self: flex-start;
+    margin: 0;
+  }
+  .kit-view-as__panel h2,
+  .kit-view-as__panel h3 {
+    margin: 0;
+  }
+  .kit-view-as__panel h3 {
+    margin-top: calc(var(--base) * 0.5);
+  }
+  .kit-view-as__panel dl {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.35);
+    margin: 0;
+  }
+  .kit-view-as__row {
+    display: flex;
+    gap: calc(var(--base) * 0.5);
+    justify-content: space-between;
+  }
+  .kit-view-as__row dt {
+    color: var(--theme-elevation-650);
+  }
+  .kit-view-as__row dd {
+    margin: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .kit-view-as__muted {
+    margin: 0;
+    color: var(--theme-elevation-650);
+  }
+  .kit-view-as__list {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.35);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kit-view-as__excerpt {
+    overflow-wrap: anywhere;
+  }
+  .kit-view-as__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--base) * 0.25);
+  }
+  .kit-view-as__back {
+    margin-top: calc(var(--base) * 1.5);
+  }
+  .kit-view-as__back a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}

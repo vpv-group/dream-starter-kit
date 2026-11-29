@@ -1,5 +1,7 @@
 import type { CollectionConfig } from "payload";
 
+import { inSection } from "@acme/mod-kit";
+
 import { anyone, isStaff, premiumFieldAccess } from "../access";
 import { accessLevelField } from "../fields/access-level";
 import { commentsEnabledField } from "../fields/comments-enabled";
@@ -23,7 +25,7 @@ export const Audio: CollectionConfig = {
   upload: { mimeTypes: ["audio/*"] },
   admin: {
     useAsTitle: "title",
-    group: "Content",
+    ...inSection("content", 30),
     defaultColumns: ["title", "series", "episodeNumber", "publishedAt"],
     listSearchableFields: ["title", "description"],
   },
