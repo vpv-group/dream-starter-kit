@@ -46,6 +46,7 @@ import { ChangePasswordButton as ChangePasswordButton_f868da1a44d150031c3d35c6c7
 import { ChangePasswordMenuItem as ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
 import { CopyUserIdMenuItem as CopyUserIdMenuItem_53fc3497c52e73953d7fd72feb79ea79 } from '~/payload/components/users/UserListActions'
 import { ViewAsUserMenuItem as ViewAsUserMenuItem_ba5bfc419d1ede6465df30210c4b609f } from '~/payload/components/view-as/ViewAsUserMenuItem'
+import { ProgressCell as ProgressCell_be5d9ff954f6d18c948e6d879d297434 } from '~/payload/components/enrollments/ProgressCell'
 import { NotificationPreviewField as NotificationPreviewField_53478d0b9c0ec89a7e2496ab7f773944 } from '~/payload/components/notifications/NotificationPreviewField'
 import { AudienceReach as AudienceReach_32ac0f2d005fa35e7fa011b131713b5a } from '~/payload/components/notifications/AudienceReach'
 import { SendTestButton as SendTestButton_c21a27353cdfd285963ac915c6a816db } from '~/payload/components/notifications/SendTest'
@@ -167,6 +168,7 @@ export const importMap = {
   "~/payload/components/users/ChangePassword#ChangePasswordMenuItem": ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5,
   "~/payload/components/users/UserListActions#CopyUserIdMenuItem": CopyUserIdMenuItem_53fc3497c52e73953d7fd72feb79ea79,
   "~/payload/components/view-as/ViewAsUserMenuItem#ViewAsUserMenuItem": ViewAsUserMenuItem_ba5bfc419d1ede6465df30210c4b609f,
+  "~/payload/components/enrollments/ProgressCell#ProgressCell": ProgressCell_be5d9ff954f6d18c948e6d879d297434,
   "~/payload/components/notifications/NotificationPreviewField#NotificationPreviewField": NotificationPreviewField_53478d0b9c0ec89a7e2496ab7f773944,
   "~/payload/components/notifications/AudienceReach#AudienceReach": AudienceReach_32ac0f2d005fa35e7fa011b131713b5a,
   "~/payload/components/notifications/SendTest#SendTestButton": SendTestButton_c21a27353cdfd285963ac915c6a816db,
