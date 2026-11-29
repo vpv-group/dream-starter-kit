@@ -12,8 +12,8 @@ export const modulesLock = {
   },
   "modules": {
     "billing": {
-      "version": "2.5.1",
-      "kitCompat": ">=2.6.0 <3",
+      "version": "2.6.0",
+      "kitCompat": ">=2.9.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
       "stubs": [
@@ -32,7 +32,7 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "billing-adapter-stripe": {
-      "version": "1.3.1",
+      "version": "1.3.2",
       "kitCompat": ">=2.6.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
@@ -40,8 +40,8 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "chat": {
-      "version": "1.1.0",
-      "kitCompat": ">=2.0.0 <3",
+      "version": "1.2.0",
+      "kitCompat": ">=2.9.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
       "stubs": [
@@ -88,7 +88,7 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "docs": {
-      "version": "1.0.1",
+      "version": "1.0.2",
       "kitCompat": ">=2.0.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
