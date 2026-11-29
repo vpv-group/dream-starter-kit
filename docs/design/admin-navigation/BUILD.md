@@ -473,6 +473,24 @@ it stays out (schema or larger work not picked for this run).
 | Mobile polish (tab edge fade, popup sheet, 44 px checks, fewer columns on phones); screenshot comparisons                                                                                                                      | §15, M3                             | Recorded   |
 | Remaining `custom.css` into per-component files                                                                                                                                                                                | §13.6                               | Recorded   |
 
+### Follow-up results (PRs 1–11)
+
+- **Production build** (`pnpm -F @acme/nextjs build`): passes, no warnings;
+  the `@payloadcms/ui` single-copy alias holds in production.
+- **Fresh database:** `pnpm db:reset` applies every migration, including the
+  new saved-views enum values and the search indexes (core and the docs
+  module's own).
+- **Full E2E against the production build** (`E2E_SERVER=prod`), fresh
+  database: 101 passed; the one failure (the Background Jobs Error column on
+  an empty list) is fixed. Skipped: real Stripe Checkout (no test key) and
+  "MCP not set up" (E2E now runs with MCP on).
+- **Dev push prompt (pre-existing bug, fixed in PR 11):** the counters
+  removed in `20261125_233209_indexes_and_counters` kept their columns, but
+  nothing declared them, so once `comments` or `community_posts` had rows,
+  dev push stopped at an interactive "data loss" prompt and every request
+  waited on Payload. `keepContractPendingColumns`
+  (`payload/contract-pending.ts`) declares them for dev push only.
+
 ## Not in this run
 
 W26–W33 (search, export, redirects,

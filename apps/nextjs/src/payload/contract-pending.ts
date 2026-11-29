@@ -5,6 +5,7 @@ import {
   foreignKey,
   index,
   integer,
+  numeric,
   pgSchema,
   serial,
   timestamp,
@@ -102,4 +103,39 @@ export const keepContractPendingTables: NonNullable<
     enums: { ...schema.enums, enum_device_tokens_platform: platform },
     tables: { ...schema.tables, device_tokens: deviceTokens },
   };
+};
+
+/**
+ * Columns kept for one release after their field was removed (the counters
+ * dropped in 20261125_233209_indexes_and_counters): `comments.like_count`,
+ * `community_posts.like_count` and `community_posts.comment_count`. Without
+ * them in the pushed schema, dev push plans to drop them, and once those
+ * tables have rows it stops at an interactive "data loss" prompt that a dev
+ * server can't answer, so every request waits on Payload. Dev push only, as
+ * above; remove each with its `dream:contract` migration.
+ */
+export const CONTRACT_PENDING_COLUMNS: Record<string, string[]> = {
+  comments: ["like_count"],
+  community_posts: ["like_count", "comment_count"],
+};
+
+export const keepContractPendingColumns: NonNullable<
+  PostgresAdapterArgs["afterSchemaInit"]
+>[number] = ({ schema, extendTable }) => {
+  // eslint-disable-next-line no-restricted-properties
+  const production = process.env.NODE_ENV === "production";
+  // eslint-disable-next-line no-restricted-properties, turbo/no-undeclared-env-vars
+  const migrating = process.env.PAYLOAD_MIGRATING === "true";
+  if (production || migrating) return schema;
+  for (const [tableName, columns] of Object.entries(CONTRACT_PENDING_COLUMNS)) {
+    const table = schema.tables[tableName];
+    if (!table) continue;
+    extendTable({
+      table,
+      columns: Object.fromEntries(
+        columns.map((name) => [name, numeric(name).default("0")]),
+      ),
+    });
+  }
+  return schema;
 };
