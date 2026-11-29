@@ -2,7 +2,9 @@ import type { CollectionConfig } from "payload";
 import { describe, expect, it } from "vitest";
 
 import {
+  DRAFT_TYPES,
   GROUP_BY_COLLECTIONS,
+  RETIRED_SEEDED_VIEWS,
   SAVED_VIEW_COLLECTIONS,
   SEEDED_VIEW_ACCESS,
   SEEDED_VIEWS,
@@ -47,6 +49,24 @@ describe("list views", () => {
     expect(keys).toContain("users:Staff");
     expect(keys).toContain("reports:Open");
     expect(keys).toContain("posts:Drafts");
+  });
+
+  it("filters on drafts only where the collection has them", () => {
+    const draftViews = SEEDED_VIEWS.filter((v) =>
+      JSON.stringify(v.where).includes("_status"),
+    );
+    for (const view of draftViews) {
+      expect(DRAFT_TYPES as readonly string[]).toContain(view.collection);
+    }
+    // Audio and Photos have no drafts; their old "Drafts" views are removed.
+    for (const retired of RETIRED_SEEDED_VIEWS) {
+      expect(
+        SEEDED_VIEWS.some(
+          (v) =>
+            v.collection === retired.collection && v.title === retired.title,
+        ),
+      ).toBe(false);
+    }
   });
 
   it("shares seeded views with all staff and leaves changes to admins", () => {

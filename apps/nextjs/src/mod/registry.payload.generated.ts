@@ -41,7 +41,7 @@ export const modCollections: CollectionConfig[] = composeCollectionTabs([
   ...placeModuleCollections({ slug: "billing", name: "Billing", section: "commerce" }, payload_billing.collections, isModuleDisabledCached),
   ...placeModuleCollections({ slug: "chat", name: "AI Chat", section: "module" }, payload_chat.collections, isModuleDisabledCached),
   ...placeModuleCollections({ slug: "docs", name: "Docs", section: "content" }, payload_docs.collections, isModuleDisabledCached),
-], moduleCollectionTabs(collectionTabs));
+], moduleCollectionTabs(collectionTabs), isModuleDisabledCached);
 
 /**
  * Tabs modules add to the kit's own collections (`target: "core"`), e.g.

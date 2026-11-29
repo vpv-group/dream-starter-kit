@@ -500,7 +500,9 @@ describe("adapters, services and slots", () => {
     );
     // Tabs on other modules' collections merge here; tabs on the kit's own
     // are handed to payload.config.ts.
-    expect(payload).toContain("moduleCollectionTabs(collectionTabs))");
+    expect(payload).toContain(
+      "moduleCollectionTabs(collectionTabs), isModuleDisabledCached)",
+    );
     expect(payload).toContain(
       "modCoreCollectionTabs: AdapterCollectionTab[] = coreCollectionTabs(collectionTabs);",
     );

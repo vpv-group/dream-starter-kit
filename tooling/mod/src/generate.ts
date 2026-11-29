@@ -498,7 +498,7 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
       : "";
   const collectionsExpr =
     collectionTabs.length > 0
-      ? `composeCollectionTabs(${arr(collections)}, moduleCollectionTabs(collectionTabs))`
+      ? `composeCollectionTabs(${arr(collections)}, moduleCollectionTabs(collectionTabs), isModuleDisabledCached)`
       : arr(collections);
   const coreTabsExpr =
     collectionTabs.length > 0 ? "coreCollectionTabs(collectionTabs)" : "[]";

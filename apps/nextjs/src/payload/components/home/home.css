@@ -55,6 +55,9 @@
     text-decoration: underline;
     cursor: pointer;
   }
+  .kit-widget__error {
+    margin: 0;
+  }
   .kit-widget__empty {
     margin: 0;
     color: var(--theme-elevation-650);

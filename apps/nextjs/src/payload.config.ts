@@ -27,6 +27,7 @@ import { isCronAuthorized } from "./lib/cron-secret";
 import { pgConnectionOptions } from "./lib/db/bootstrap-core";
 import { isGuardedPreview } from "./lib/db/preview-guard";
 import { resolveSmtpConfig } from "./lib/email/smtp";
+import { isModuleDisabledCached } from "./lib/mod/disabled-cache";
 import { resolveS3Config } from "./lib/s3-config";
 import {
   modCollections,
@@ -384,9 +385,11 @@ export default buildConfig({
     // The kit's own collections, plus the tabs modules add to them (billing's
     // Subscriptions tab on Users: the collection-tabs seam, docs/MODULES.md).
     // Saved views and Group By on the kit's lists (lib/admin/list-views.ts).
-    ...composeCollectionTabs(CORE_COLLECTIONS, modCoreCollectionTabs).map(
-      withListViews,
-    ),
+    ...composeCollectionTabs(
+      CORE_COLLECTIONS,
+      modCoreCollectionTabs,
+      isModuleDisabledCached,
+    ).map(withListViews),
     // Installed modules' collections (generated registry — `pnpm mod sync`),
     // each with room above its list for the numbers its module supplies.
     ...modCollections.map(withModuleListStats),
