@@ -1,6 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { CollectionConfig } from "payload";
+import type { CollectionConfig, Field } from "payload";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { nodemailerAdapter } from "@payloadcms/email-nodemailer";
 import { formBuilderPlugin } from "@payloadcms/plugin-form-builder";
@@ -198,6 +198,37 @@ const CORE_COLLECTIONS: CollectionConfig[] = [
   // System (framework-owned: the module install registry)
   KitModules,
 ];
+
+/**
+ * Background Jobs: render Payload's own `error` field (it sits inside the
+ * jobs collection's tabs) with the kit's one-line Error cell (W33).
+ */
+function withJobErrorCell(fields: Field[]): Field[] {
+  return fields.map((field): Field => {
+    if (field.type === "tabs") {
+      return {
+        ...field,
+        tabs: field.tabs.map((tab) => ({
+          ...tab,
+          fields: withJobErrorCell(tab.fields),
+        })),
+      };
+    }
+    if ("name" in field && field.name === "error") {
+      return {
+        ...field,
+        admin: {
+          ...field.admin,
+          components: {
+            ...field.admin?.components,
+            Cell: "~/payload/components/jobs/JobErrorCell#JobErrorCell",
+          },
+        },
+      } as Field;
+    }
+    return field;
+  });
+}
 
 export default buildConfig({
   ...(buildPhase ? { logger: { options: { level: "silent" } } } : {}),
@@ -465,6 +496,7 @@ export default buildConfig({
             "taskSlug",
             "queue",
             "hasError",
+            "error",
             "totalTried",
             "waitUntil",
             "createdAt",
@@ -484,6 +516,9 @@ export default buildConfig({
             ],
           },
         },
+        // Payload's own `error` field (inside its tabs), shown as a one-line
+        // Error column (W33).
+        fields: withJobErrorCell(defaultJobsCollection.fields),
         access: {
           ...defaultJobsCollection.access,
           read: isAdmin,
@@ -707,6 +742,8 @@ export default buildConfig({
       redirectRelationships: ["pages"],
       formOverrides: {
         admin: { ...inSection("marketing", 30) },
+        // Saved views (lib/admin/list-views.ts lists "forms").
+        enableQueryPresets: true,
         // Surface a form's submissions inline (inverse of form-submissions.form)
         // so the form is the single page for both — submissions are hidden from
         // the nav below.

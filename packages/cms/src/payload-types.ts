@@ -118,6 +118,7 @@ export interface Config {
       lessons: "lessons";
       audioEpisodes: "audio";
       videoEpisodes: "videos";
+      privateFeeds: "feed-tokens";
     };
     locations: {
       reviews: "reviews";
@@ -315,6 +316,8 @@ export interface UserAuthOperations {
   };
 }
 /**
+ * Images, video and audio used across the site and app. Alt text is required: it's what screen readers say.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -488,7 +491,6 @@ export interface FolderInterface {
 export interface Post {
   id: number;
   title: string;
-  slug: string;
   /**
    * Feed/preview text.
    */
@@ -533,19 +535,6 @@ export interface Post {
    */
   readingTime?: number | null;
   authorName?: string | null;
-  /**
-   * Who can view this content in the app.
-   */
-  accessLevel?: ("public" | "members" | "premium") | null;
-  /**
-   * Pin to home/feed.
-   */
-  featured?: boolean | null;
-  /**
-   * Allow members to comment on this item.
-   */
-  commentsEnabled?: boolean | null;
-  publishedAt?: string | null;
   comments?: {
     docs?: (number | Comment)[];
     hasNextPage?: boolean;
@@ -583,6 +572,20 @@ export interface Post {
      */
     image?: (number | null) | Media;
   };
+  slug: string;
+  /**
+   * Who can view this content in the app.
+   */
+  accessLevel?: ("public" | "members" | "premium") | null;
+  /**
+   * Pin to home/feed.
+   */
+  featured?: boolean | null;
+  /**
+   * Allow members to comment on this item.
+   */
+  commentsEnabled?: boolean | null;
+  publishedAt?: string | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
@@ -598,11 +601,11 @@ export interface Post {
 export interface User {
   id: number;
   avatar?: (number | null) | Media;
+  memberStatus?: ("active" | "invited" | "suspended" | "banned") | null;
   /**
    * Admin, Editor and Author can sign in to /admin; Member is an app user only. Saving updates their staff access.
    */
   roles: ("admin" | "editor" | "author" | "member")[];
-  memberStatus?: ("active" | "invited" | "suspended" | "banned") | null;
   /**
    * Updated when they open the app.
    */
@@ -946,6 +949,11 @@ export interface Series {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
+  privateFeeds?: {
+    docs?: (number | FeedToken)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   /**
    * Plans that unlock this show or course, when Access Level is Premium.
    */
@@ -1077,7 +1085,6 @@ export interface Lesson {
 export interface Video {
   id: number;
   title: string;
-  slug: string;
   description?: string | null;
   /**
    * Show notes (optional).
@@ -1155,16 +1162,6 @@ export interface Video {
   categories?: (number | Category)[] | null;
   tags?: (number | Tag)[] | null;
   /**
-   * Who can view this content in the app.
-   */
-  accessLevel?: ("public" | "members" | "premium") | null;
-  featured?: boolean | null;
-  /**
-   * Allow members to comment on this item.
-   */
-  commentsEnabled?: boolean | null;
-  publishedAt?: string | null;
-  /**
    * Describe the image(s) to generate. On save, empty slots above are filled via the AI Gateway. Clear a slot to regenerate just that one.
    */
   imagePrompt?: string | null;
@@ -1196,6 +1193,17 @@ export interface Video {
      */
     image?: (number | null) | Media;
   };
+  slug: string;
+  /**
+   * Who can view this content in the app.
+   */
+  accessLevel?: ("public" | "members" | "premium") | null;
+  featured?: boolean | null;
+  /**
+   * Allow members to comment on this item.
+   */
+  commentsEnabled?: boolean | null;
+  publishedAt?: string | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
@@ -1244,7 +1252,6 @@ export interface Category {
 export interface Audio {
   id: number;
   title: string;
-  slug: string;
   /**
    * Stable RSS <guid> (isPermaLink false) — never change once published.
    */
@@ -1329,19 +1336,6 @@ export interface Audio {
   categories?: (number | Category)[] | null;
   tags?: (number | Tag)[] | null;
   /**
-   * Who can view this content in the app.
-   */
-  accessLevel?: ("public" | "members" | "premium") | null;
-  featured?: boolean | null;
-  /**
-   * Allow members to comment on this item.
-   */
-  commentsEnabled?: boolean | null;
-  /**
-   * RSS <pubDate>.
-   */
-  publishedAt?: string | null;
-  /**
    * Describe the image(s) to generate. On save, empty slots above are filled via the AI Gateway. Clear a slot to regenerate just that one.
    */
   imagePrompt?: string | null;
@@ -1365,6 +1359,7 @@ export interface Audio {
    * Cached public URL — generated; do not edit.
    */
   imageOgUrl?: string | null;
+  url?: string | null;
   prefix?: string | null;
   _objectKey?: string | null;
   meta?: {
@@ -1375,11 +1370,24 @@ export interface Audio {
      */
     image?: (number | null) | Media;
   };
+  slug: string;
+  /**
+   * Who can view this content in the app.
+   */
+  accessLevel?: ("public" | "members" | "premium") | null;
+  featured?: boolean | null;
+  /**
+   * Allow members to comment on this item.
+   */
+  commentsEnabled?: boolean | null;
+  /**
+   * RSS <pubDate>.
+   */
+  publishedAt?: string | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
-  url?: string | null;
   thumbnailURL?: string | null;
   filename?: string | null;
   mimeType?: string | null;
@@ -1388,6 +1396,34 @@ export interface Audio {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * Private podcast feed links, one per member and show. Revoke one to cut off access.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feed-tokens".
+ */
+export interface FeedToken {
+  id: number;
+  /**
+   * Opaque secret appearing in the feed URL.
+   */
+  token: string;
+  user: number | User;
+  /**
+   * Optional — scope to one podcast.
+   */
+  show?: (number | null) | Series;
+  /**
+   * Kill switch — the feed stops resolving.
+   */
+  revoked?: boolean | null;
+  /**
+   * Updated on each feed fetch.
+   */
+  lastAccessedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Plans sync to your payment providers automatically on save (Stripe prices are immutable, so changing the amount creates a new price and archives the old one). Restoring an earlier version saves it again, so it syncs like any save.
@@ -1590,34 +1626,6 @@ export interface ModBillingCoupon {
   };
   stripeCouponId?: string | null;
   stripePromotionCodeId?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Private podcast feed links, one per member and show. Revoke one to cut off access.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "feed-tokens".
- */
-export interface FeedToken {
-  id: number;
-  /**
-   * Opaque secret appearing in the feed URL.
-   */
-  token: string;
-  user: number | User;
-  /**
-   * Optional — scope to one podcast.
-   */
-  show?: (number | null) | Series;
-  /**
-   * Kill switch — the feed stops resolving.
-   */
-  revoked?: boolean | null;
-  /**
-   * Updated on each feed fetch.
-   */
-  lastAccessedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1886,7 +1894,6 @@ export interface SpaceGroup {
 export interface Page {
   id: number;
   title: string;
-  slug: string;
   layout?:
     | (
         | HeroBlock
@@ -1898,8 +1905,6 @@ export interface Page {
         | ProseBlock
       )[]
     | null;
-  showInNav?: boolean | null;
-  publishedAt?: string | null;
   /**
    * Describe the image(s) to generate. On save, empty slots above are filled via the AI Gateway. Clear a slot to regenerate just that one.
    */
@@ -1924,15 +1929,6 @@ export interface Page {
    * Cached public URL — generated; do not edit.
    */
   imageOgUrl?: string | null;
-  meta?: {
-    title?: string | null;
-    description?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (number | null) | Media;
-  };
-  parent?: (number | null) | Page;
   breadcrumbs?:
     | {
         doc?: (number | null) | Page;
@@ -1941,6 +1937,18 @@ export interface Page {
         id?: string | null;
       }[]
     | null;
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+  };
+  slug: string;
+  showInNav?: boolean | null;
+  publishedAt?: string | null;
+  parent?: (number | null) | Page;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -2133,7 +2141,6 @@ export interface ProseBlock {
 export interface Event {
   id: number;
   title: string;
-  slug: string;
   /**
    * Card text.
    */
@@ -2232,13 +2239,6 @@ export interface Event {
   registrationRequired?: boolean | null;
   organizer?: (number | null) | User;
   speakers?: (number | User)[] | null;
-  eventStatus?: ("scheduled" | "rescheduled" | "cancelled" | "sold_out") | null;
-  featured?: boolean | null;
-  /**
-   * Allow members to comment on this item.
-   */
-  commentsEnabled?: boolean | null;
-  publishedAt?: string | null;
   /**
    * Describe the image(s) to generate. On save, empty slots above are filled via the AI Gateway. Clear a slot to regenerate just that one.
    */
@@ -2279,6 +2279,14 @@ export interface Event {
      */
     image?: (number | null) | Media;
   };
+  slug: string;
+  eventStatus?: ("scheduled" | "rescheduled" | "cancelled" | "sold_out") | null;
+  featured?: boolean | null;
+  /**
+   * Allow members to comment on this item.
+   */
+  commentsEnabled?: boolean | null;
+  publishedAt?: string | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
@@ -2292,7 +2300,6 @@ export interface Event {
 export interface Location {
   id: number;
   name: string;
-  slug: string;
   /**
    * Map-pin/card text.
    */
@@ -2361,16 +2368,6 @@ export interface Location {
   gallery?: (number | Media)[] | null;
   locationType?: (number | null) | Category;
   tags?: (number | Tag)[] | null;
-  /**
-   * Denormalized from approved reviews.
-   */
-  ratingAverage?: number | null;
-  temporarilyClosed?: boolean | null;
-  featured?: boolean | null;
-  /**
-   * Allow members to comment on this item.
-   */
-  commentsEnabled?: boolean | null;
   reviews?: {
     docs?: (number | Review)[];
     hasNextPage?: boolean;
@@ -2421,6 +2418,17 @@ export interface Location {
      */
     image?: (number | null) | Media;
   };
+  slug: string;
+  /**
+   * Denormalized from approved reviews.
+   */
+  ratingAverage?: number | null;
+  temporarilyClosed?: boolean | null;
+  featured?: boolean | null;
+  /**
+   * Allow members to comment on this item.
+   */
+  commentsEnabled?: boolean | null;
   folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
@@ -2454,9 +2462,6 @@ export interface Review {
   authorTitle?: string | null;
   body?: string | null;
   photos?: (number | Media)[] | null;
-  status: "pending" | "approved" | "rejected";
-  helpfulCount?: number | null;
-  verifiedVisit?: boolean | null;
   /**
    * Owner/staff response shown under the review.
    */
@@ -2465,6 +2470,9 @@ export interface Review {
     respondedBy?: (number | null) | User;
     respondedAt?: string | null;
   };
+  status: "pending" | "approved" | "rejected";
+  helpfulCount?: number | null;
+  verifiedVisit?: boolean | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -2514,7 +2522,6 @@ export interface Report {
 export interface Photo {
   id: number;
   title: string;
-  slug: string;
   caption?: string | null;
   /**
    * Accessibility description.
@@ -2529,39 +2536,7 @@ export interface Photo {
   album?: (number | null) | Series;
   categories?: (number | Category)[] | null;
   tags?: (number | Tag)[] | null;
-  /**
-   * Who can view this content in the app.
-   */
-  accessLevel?: ("public" | "members" | "premium") | null;
-  featured?: boolean | null;
-  /**
-   * Allow members to comment on this item.
-   */
-  commentsEnabled?: boolean | null;
-  publishedAt?: string | null;
-  prefix?: string | null;
-  _objectKey?: string | null;
-  meta?: {
-    title?: string | null;
-    description?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (number | null) | Media;
-  };
-  folder?: (number | null) | FolderInterface;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
   url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
   sizes?: {
     thumbnail?: {
       url?: string | null;
@@ -2588,6 +2563,39 @@ export interface Photo {
       filename?: string | null;
     };
   };
+  prefix?: string | null;
+  _objectKey?: string | null;
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+  };
+  slug: string;
+  /**
+   * Who can view this content in the app.
+   */
+  accessLevel?: ("public" | "members" | "premium") | null;
+  featured?: boolean | null;
+  /**
+   * Allow members to comment on this item.
+   */
+  commentsEnabled?: boolean | null;
+  publishedAt?: string | null;
+  folder?: (number | null) | FolderInterface;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2595,6 +2603,11 @@ export interface Photo {
  */
 export interface Notification {
   id: number;
+  status: "draft" | "scheduled" | "sending" | "sent" | "failed";
+  /**
+   * Send attempts. Marked failed after 5.
+   */
+  attempts?: number | null;
   title: string;
   body?: string | null;
   /**
@@ -2641,11 +2654,6 @@ export interface Notification {
    * Set by the send job.
    */
   sentAt?: string | null;
-  status: "draft" | "scheduled" | "sending" | "sent" | "failed";
-  /**
-   * Send attempts. Marked failed after 5.
-   */
-  attempts?: number | null;
   sentCount?: number | null;
   openCount?: number | null;
   updatedAt: string;
@@ -2702,7 +2710,6 @@ export interface Banner {
 export interface Legal {
   id: number;
   title: string;
-  slug: string;
   content: {
     root: {
       type: string;
@@ -2718,11 +2725,6 @@ export interface Legal {
     };
     [k: string]: unknown;
   };
-  /**
-   * Shown under the title as “Effective <date>”.
-   */
-  effectiveDate?: string | null;
-  order?: number | null;
   meta?: {
     title?: string | null;
     description?: string | null;
@@ -2731,6 +2733,12 @@ export interface Legal {
      */
     image?: (number | null) | Media;
   };
+  slug: string;
+  /**
+   * Shown under the title as “Effective <date>”.
+   */
+  effectiveDate?: string | null;
+  order?: number | null;
   updatedAt: string;
   createdAt: string;
   deletedAt?: string | null;
@@ -3693,16 +3701,22 @@ export interface PayloadQueryPreset {
     | "lessons"
     | "locations"
     | "events"
+    | "categories"
+    | "tags"
+    | "space-groups"
     | "community-posts"
     | "comments"
     | "reviews"
     | "reports"
     | "users"
     | "enrollments"
+    | "feed-tokens"
     | "notifications"
     | "banners"
     | "pages"
     | "legal"
+    | "kit-modules"
+    | "forms"
     | "payload-jobs";
   /**
    * This is a temporary field used to determine if updating the preset would remove the user's access to it. When `true`, this record will be deleted after running the preset's `validate` function.
@@ -3776,7 +3790,6 @@ export interface MediaSelect<T extends boolean = true> {
  */
 export interface PostsSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
   excerpt?: T;
   body?: T;
   featuredImage?: T;
@@ -3789,10 +3802,6 @@ export interface PostsSelect<T extends boolean = true> {
   relatedPosts?: T;
   readingTime?: T;
   authorName?: T;
-  accessLevel?: T;
-  featured?: T;
-  commentsEnabled?: T;
-  publishedAt?: T;
   comments?: T;
   imagePrompt?: T;
   imageAlt?: T;
@@ -3807,6 +3816,11 @@ export interface PostsSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  slug?: T;
+  accessLevel?: T;
+  featured?: T;
+  commentsEnabled?: T;
+  publishedAt?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -3819,7 +3833,6 @@ export interface PostsSelect<T extends boolean = true> {
  */
 export interface VideosSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
   description?: T;
   body?: T;
   orientation?: T;
@@ -3851,10 +3864,6 @@ export interface VideosSelect<T extends boolean = true> {
   seasonNumber?: T;
   categories?: T;
   tags?: T;
-  accessLevel?: T;
-  featured?: T;
-  commentsEnabled?: T;
-  publishedAt?: T;
   imagePrompt?: T;
   imageAlt?: T;
   imageHero?: T;
@@ -3868,6 +3877,11 @@ export interface VideosSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  slug?: T;
+  accessLevel?: T;
+  featured?: T;
+  commentsEnabled?: T;
+  publishedAt?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -3880,7 +3894,6 @@ export interface VideosSelect<T extends boolean = true> {
  */
 export interface AudioSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
   guid?: T;
   subtitle?: T;
   description?: T;
@@ -3912,16 +3925,13 @@ export interface AudioSelect<T extends boolean = true> {
   itunesBlock?: T;
   categories?: T;
   tags?: T;
-  accessLevel?: T;
-  featured?: T;
-  commentsEnabled?: T;
-  publishedAt?: T;
   imagePrompt?: T;
   imageAlt?: T;
   imageHero?: T;
   imageHeroUrl?: T;
   imageOg?: T;
   imageOgUrl?: T;
+  url?: T;
   prefix?: T;
   _objectKey?: T;
   meta?:
@@ -3931,11 +3941,15 @@ export interface AudioSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  slug?: T;
+  accessLevel?: T;
+  featured?: T;
+  commentsEnabled?: T;
+  publishedAt?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
-  url?: T;
   thumbnailURL?: T;
   filename?: T;
   mimeType?: T;
@@ -3951,7 +3965,6 @@ export interface AudioSelect<T extends boolean = true> {
  */
 export interface PhotosSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
   caption?: T;
   altText?: T;
   credit?: T;
@@ -3960,32 +3973,7 @@ export interface PhotosSelect<T extends boolean = true> {
   album?: T;
   categories?: T;
   tags?: T;
-  accessLevel?: T;
-  featured?: T;
-  commentsEnabled?: T;
-  publishedAt?: T;
-  prefix?: T;
-  _objectKey?: T;
-  meta?:
-    | T
-    | {
-        title?: T;
-        description?: T;
-        image?: T;
-      };
-  folder?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  deletedAt?: T;
   url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
   sizes?:
     | T
     | {
@@ -4020,6 +4008,32 @@ export interface PhotosSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+  prefix?: T;
+  _objectKey?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  slug?: T;
+  accessLevel?: T;
+  featured?: T;
+  commentsEnabled?: T;
+  publishedAt?: T;
+  folder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4075,6 +4089,7 @@ export interface SeriesSelect<T extends boolean = true> {
   lessons?: T;
   audioEpisodes?: T;
   videoEpisodes?: T;
+  privateFeeds?: T;
   requiredPlans?: T;
   coverArt?: T;
   featuredImage?: T;
@@ -4141,7 +4156,6 @@ export interface LessonsSelect<T extends boolean = true> {
  */
 export interface LocationsSelect<T extends boolean = true> {
   name?: T;
-  slug?: T;
   shortDescription?: T;
   description?: T;
   address?:
@@ -4173,10 +4187,6 @@ export interface LocationsSelect<T extends boolean = true> {
   gallery?: T;
   locationType?: T;
   tags?: T;
-  ratingAverage?: T;
-  temporarilyClosed?: T;
-  featured?: T;
-  commentsEnabled?: T;
   reviews?: T;
   events?: T;
   imagePrompt?: T;
@@ -4194,6 +4204,11 @@ export interface LocationsSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  slug?: T;
+  ratingAverage?: T;
+  temporarilyClosed?: T;
+  featured?: T;
+  commentsEnabled?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4206,7 +4221,6 @@ export interface LocationsSelect<T extends boolean = true> {
  */
 export interface EventsSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
   shortDescription?: T;
   description?: T;
   eventType?: T;
@@ -4234,10 +4248,6 @@ export interface EventsSelect<T extends boolean = true> {
   registrationRequired?: T;
   organizer?: T;
   speakers?: T;
-  eventStatus?: T;
-  featured?: T;
-  commentsEnabled?: T;
-  publishedAt?: T;
   imagePrompt?: T;
   imageAlt?: T;
   imageHero?: T;
@@ -4253,6 +4263,11 @@ export interface EventsSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  slug?: T;
+  eventStatus?: T;
+  featured?: T;
+  commentsEnabled?: T;
+  publishedAt?: T;
   folder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4420,9 +4435,6 @@ export interface ReviewsSelect<T extends boolean = true> {
   authorTitle?: T;
   body?: T;
   photos?: T;
-  status?: T;
-  helpfulCount?: T;
-  verifiedVisit?: T;
   response?:
     | T
     | {
@@ -4430,6 +4442,9 @@ export interface ReviewsSelect<T extends boolean = true> {
         respondedBy?: T;
         respondedAt?: T;
       };
+  status?: T;
+  helpfulCount?: T;
+  verifiedVisit?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -4456,8 +4471,8 @@ export interface ReportsSelect<T extends boolean = true> {
  */
 export interface UsersSelect<T extends boolean = true> {
   avatar?: T;
-  roles?: T;
   memberStatus?: T;
+  roles?: T;
   lastActiveAt?: T;
   supabaseUserId?: T;
   stripeCustomerID?: T;
@@ -4564,6 +4579,8 @@ export interface FeedTokensSelect<T extends boolean = true> {
  * via the `definition` "notifications_select".
  */
 export interface NotificationsSelect<T extends boolean = true> {
+  status?: T;
+  attempts?: T;
   title?: T;
   body?: T;
   image?: T;
@@ -4576,8 +4593,6 @@ export interface NotificationsSelect<T extends boolean = true> {
   targetUsers?: T;
   scheduledAt?: T;
   sentAt?: T;
-  status?: T;
-  attempts?: T;
   sentCount?: T;
   openCount?: T;
   updatedAt?: T;
@@ -4619,7 +4634,6 @@ export interface BannersSelect<T extends boolean = true> {
  */
 export interface PagesSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
   layout?:
     | T
     | {
@@ -4631,22 +4645,12 @@ export interface PagesSelect<T extends boolean = true> {
         faq?: T | FAQBlockSelect<T>;
         prose?: T | ProseBlockSelect<T>;
       };
-  showInNav?: T;
-  publishedAt?: T;
   imagePrompt?: T;
   imageAlt?: T;
   imageHero?: T;
   imageHeroUrl?: T;
   imageOg?: T;
   imageOgUrl?: T;
-  meta?:
-    | T
-    | {
-        title?: T;
-        description?: T;
-        image?: T;
-      };
-  parent?: T;
   breadcrumbs?:
     | T
     | {
@@ -4655,6 +4659,17 @@ export interface PagesSelect<T extends boolean = true> {
         label?: T;
         id?: T;
       };
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  slug?: T;
+  showInNav?: T;
+  publishedAt?: T;
+  parent?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;
@@ -4784,10 +4799,7 @@ export interface ProseBlockSelect<T extends boolean = true> {
  */
 export interface LegalSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
   content?: T;
-  effectiveDate?: T;
-  order?: T;
   meta?:
     | T
     | {
@@ -4795,6 +4807,9 @@ export interface LegalSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  slug?: T;
+  effectiveDate?: T;
+  order?: T;
   updatedAt?: T;
   createdAt?: T;
   deletedAt?: T;

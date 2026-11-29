@@ -54,8 +54,10 @@ export interface AdminProviderContext {
  *   error banner, in the bar above every admin page, and can't be snoozed.
  * - `warning`: work someone should do soon (open reports, past-due plans).
  * - `info`: worth knowing, no deadline (an update is available).
+ * - `success`: something just finished (the site is registered). Shown as a
+ *   green banner and gone 24 hours after `since`.
  */
-export type AttentionSeverity = "critical" | "warning" | "info";
+export type AttentionSeverity = "critical" | "warning" | "info" | "success";
 
 /** Something that needs a person. Never a promotion or a tip. */
 export interface AttentionItem {
@@ -76,6 +78,8 @@ export interface AttentionItem {
   actionLabel: string;
   /** Who sees it. Default `"admin"`; `"staff"` adds editors and authors. */
   audience?: "admin" | "staff";
+  /** ISO time it became true. A `success` alert hides 24 hours after it. */
+  since?: string;
 }
 
 /**

@@ -820,14 +820,18 @@ Rules:
   conversations).
 - An alert is something a person must act on, true right now. `critical`
   means it is costing the site now: it can't be snoozed and takes the bar
-  above every admin page. Never a promotion or a tip. Default audience is
+  above every admin page. `success` reports something that just finished
+  (the site registered): a green banner that hides itself 24 hours after
+  its `since` time. Never a promotion or a tip. Default audience is
   admins; set `audience: "staff"` for what editors can fix.
 - Providers run in parallel with a time limit; one that is slow or throws is
   logged and left out. Alerts are cached per person for a minute.
 - A disabled module's alerts, steps, tiles and card are not shown.
-- The kit's own alerts are open reports, failed push notifications, failed
-  background jobs, available updates, GitHub not connected and a theme whose
-  colors the admin can't use (`lib/admin/attention-server.ts`).
+- The kit's own alerts are open reports, comments waiting for approval,
+  failed push notifications, failed background jobs, available updates,
+  GitHub not connected, a theme whose colors the admin can't use, a public
+  site without a site license (and a success banner once it registers) and
+  a CMS with no starter content (`lib/admin/attention-server.ts`).
 
 ### Adding a tab to one of the kit's pages
 

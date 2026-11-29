@@ -5,6 +5,7 @@ import type { AttentionItem } from "@acme/mod-kit/admin";
 import {
   bellCount,
   countBySeverity,
+  dropStaleSuccess,
   groupBySource,
   HOME_MAX_PILLS,
   homeAttention,
@@ -97,7 +98,12 @@ describe("alerts", () => {
   });
 
   it("counts what needs someone for the bell (not info)", () => {
-    expect(countBySeverity(all)).toEqual({ critical: 1, warning: 3, info: 2 });
+    expect(countBySeverity(all)).toEqual({
+      critical: 1,
+      warning: 3,
+      info: 2,
+      success: 0,
+    });
     expect(bellCount(all)).toBe(4);
     expect(bellCount([])).toBe(0);
   });
@@ -136,5 +142,19 @@ describe("alerts", () => {
       ["AI Chat", 1],
       ["Billing", 2],
     ]);
+  });
+
+  it("shows a success for a day, as a banner, without ringing the bell", () => {
+    const now = new Date("2026-11-29T12:00:00Z");
+    const done = tagAlerts("core", "Core", [
+      item({ id: "fresh", severity: "success", since: "2026-11-29T01:00:00Z" }),
+      item({ id: "old", severity: "success", since: "2026-11-27T12:00:00Z" }),
+      item({ id: "undated", severity: "success" }),
+    ]);
+    const kept = dropStaleSuccess([...done, ...chat], now);
+    expect(kept.map((a) => a.id)).toEqual(["fresh", "gateway-missing"]);
+    expect(homeAttention(kept).banners.map((a) => a.id)).toContain("fresh");
+    expect(bellCount(kept)).toBe(1);
+    expect(sortAlerts(kept).at(-1)?.id).toBe("fresh");
   });
 });

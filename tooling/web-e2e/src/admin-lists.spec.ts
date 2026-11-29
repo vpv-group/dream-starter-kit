@@ -89,3 +89,33 @@ test("billing puts its numbers above the Subscriptions list", async ({
     /where\[status\]\[equals\]=past_due|where%5Bstatus%5D%5Bequals%5D=past_due/,
   );
 });
+
+test("Modules and Private Feeds have their own saved views", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  for (const [list, titles] of [
+    ["kit-modules", ["Enabled", "Disabled"]],
+    ["feed-tokens", ["Active", "Revoked"]],
+  ] as const) {
+    await openList(page, list);
+    await page.locator("#select-preset").click();
+    const drawer = page.locator(".drawer").last();
+    for (const title of titles) {
+      await expect(drawer.getByText(title, { exact: true })).toBeVisible();
+    }
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("Background Jobs shows why a job failed", async ({ page }) => {
+  test.setTimeout(120_000);
+  await openList(page, "payload-jobs");
+  // The list may be empty (a fresh site), so check the column itself: it
+  // is one of the list's columns, shown by default (the cell text is
+  // unit-tested in lib/admin/jobs.test.ts).
+  await page.getByRole("button", { name: "Columns" }).click();
+  await expect(
+    page.locator(".pill-selector__pill--selected", { hasText: /^Error$/ }),
+  ).toHaveCount(1, { timeout: 30_000 });
+});

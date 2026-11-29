@@ -29,7 +29,7 @@ describe("list views", () => {
     expect(pages.enableQueryPresets).toBe(true);
     expect(pages.admin?.groupBy).toBeUndefined();
 
-    const untouched = collection("kit-modules");
+    const untouched = collection("nav-items");
     expect(withListViews(untouched)).toBe(untouched);
   });
 
