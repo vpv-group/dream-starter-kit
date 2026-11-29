@@ -8,6 +8,7 @@ import {
   Button,
   Drawer,
   Pill,
+  TextInput,
   useAuth,
   useModal,
   ViewDescription,
@@ -16,9 +17,11 @@ import { createPortal } from "react-dom";
 
 import type { User } from "@acme/cms";
 
+import type { CatalogFilter } from "./catalog-filter";
 import type { CatalogEntry } from "./use-modules-admin";
 import { isBusy } from "~/lib/mod/install-state";
 import { hasStaffRole } from "../../access";
+import { CATALOG_FILTERS, filterCatalog } from "./catalog-filter";
 import { ModuleInstallButton } from "./ModuleInstallButton";
 import { isPaidEntry, useModulesAdmin } from "./use-modules-admin";
 
@@ -99,8 +102,10 @@ export function InstallModuleAction() {
 }
 
 function InstallModuleDrawerBody() {
-  const { registry, registryLoaded, loaded, visibleCatalog } =
+  const { registry, registryLoaded, loaded, visibleCatalog, installedSlugs } =
     useModulesAdmin();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<CatalogFilter>("all");
   if (!registry) {
     return (
       <p className="kit-modules-install__hint">
@@ -131,11 +136,61 @@ function InstallModuleDrawerBody() {
             minute.
           </p>
         ) : (
-          <div className="kit-modules-catalog">
-            {visibleCatalog.map((entry) => (
-              <CatalogCard key={entry.slug} entry={entry} />
-            ))}
-          </div>
+          <>
+            <div className="kit-modules-install__filters">
+              <TextInput
+                label="Search"
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                  setQuery(e.target.value)
+                }
+                path="kit-install-search"
+                placeholder="Search modules"
+                value={query}
+              />
+              <div
+                className="kit-modules-install__filter-buttons"
+                role="group"
+                aria-label="Show"
+              >
+                {CATALOG_FILTERS.filter(
+                  // Paid filters only where paid modules are offered.
+                  (f) =>
+                    registry.paidModulesEnabled ||
+                    (f.value !== "paid" && f.value !== "free"),
+                ).map((f) => (
+                  <Button
+                    key={f.value}
+                    aria-pressed={filter === f.value}
+                    buttonStyle={filter === f.value ? "pill" : "subtle"}
+                    margin={false}
+                    onClick={() => setFilter(f.value)}
+                    size="small"
+                  >
+                    {f.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            {(() => {
+              const shown = filterCatalog(
+                visibleCatalog,
+                query,
+                filter,
+                installedSlugs,
+              );
+              return shown.length === 0 ? (
+                <p className="kit-modules-install__hint">
+                  No modules match. Try another search or filter.
+                </p>
+              ) : (
+                <div className="kit-modules-catalog">
+                  {shown.map((entry) => (
+                    <CatalogCard key={entry.slug} entry={entry} />
+                  ))}
+                </div>
+              );
+            })()}
+          </>
         )}
         <p className="kit-modules-install__hint">
           Building your own module? Install it from a repository or a ZIP with

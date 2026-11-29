@@ -1,10 +1,14 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Button,
   ConfirmationModal,
   Pill,
+  PopupList,
+  TextInput,
+  toast,
   useDocumentInfo,
   useModal,
 } from "@payloadcms/ui";
@@ -15,6 +19,8 @@ import {
   useModulesAdmin,
 } from "./use-modules-admin";
 
+import "./panel.css";
+
 interface ModuleDoc {
   slug?: string;
   name?: string;
@@ -24,19 +30,18 @@ interface ModuleDoc {
 
 /**
  * Sidebar panel on a module's page (/admin/collections/kit-modules/<id>):
- * version + update, where it came from, license, a link to its menu items,
- * and — at the bottom, behind a confirmation — removal. Update and removal
- * dispatch module-ops and land as PRs; they show only for admins with module
- * ops set up. Removal isn't offered for system modules.
+ * version + update, where it came from, license and a link to its menu
+ * items. It also holds the Uninstall confirmation the ⋯ menu opens
+ * (`UninstallModuleMenuItem`). Update and removal dispatch module-ops and
+ * land as PRs; they show only for admins with module ops set up. Removal
+ * isn't offered for system modules.
  */
 export function ModuleInfoPanel() {
   const { data, initialData } = useDocumentInfo();
   const doc = (data ?? initialData ?? {}) as ModuleDoc;
   const slug = doc.slug ?? "";
   const { registry, statusFor, busy } = useModulesAdmin();
-  const { openModal } = useModal();
   const status = slug ? statusFor(slug) : null;
-  const removeSlug = `remove-module-${slug}`;
   const name = doc.name ?? slug;
 
   return (
@@ -116,38 +121,7 @@ export function ModuleInfoPanel() {
         </p>
       ) : null}
 
-      {status?.canRemove ? (
-        <>
-          <Button
-            buttonStyle="subtle"
-            size="small"
-            margin={false}
-            disabled={busy}
-            className="kit-module-info__remove"
-            onClick={() => openModal(removeSlug)}
-          >
-            Remove module…
-          </Button>
-          <ConfirmationModal
-            modalSlug={removeSlug}
-            heading={`Remove ${name}?`}
-            body={
-              <p>
-                This opens a pull request that uninstalls {name}. Its database
-                tables are <strong>dropped</strong> by the generated migration
-                unless you edit the pull request to keep data (
-                <code>--keep-data</code>). Removal pull requests never merge on
-                their own.
-              </p>
-            }
-            confirmLabel="Remove module"
-            confirmingLabel="Requesting…"
-            onConfirm={async () => {
-              await dispatchModuleOp({ op: "remove", slug });
-            }}
-          />
-        </>
-      ) : null}
+      {status?.canRemove ? <UninstallModal name={name} slug={slug} /> : null}
     </div>
   );
 }
@@ -159,5 +133,129 @@ export function NoModuleSettings() {
       This module has no settings. Turn it on or off with{" "}
       <strong>Enabled</strong> in the sidebar.
     </p>
+  );
+}
+
+const uninstallModal = (slug: string) => `uninstall-module-${slug}`;
+
+/** The module's page ⋯ → **Uninstall…** (admins, removable modules only). */
+export function UninstallModuleMenuItem() {
+  const { data, initialData } = useDocumentInfo();
+  const slug = ((data ?? initialData ?? {}) as ModuleDoc).slug ?? "";
+  const { statusFor, busy } = useModulesAdmin();
+  const { openModal } = useModal();
+  if (!slug || !statusFor(slug)?.canRemove) return null;
+  return (
+    <PopupList.Button
+      disabled={busy}
+      onClick={() => openModal(uninstallModal(slug))}
+    >
+      Uninstall…
+    </PopupList.Button>
+  );
+}
+
+interface TableCount {
+  table: string;
+  rows: number | null;
+}
+
+function useRowCounts(slug: string, open: boolean) {
+  const [counts, setCounts] = useState<{
+    slug: string;
+    tables: TableCount[] | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void fetch(`/api/modules/row-counts?slug=${encodeURIComponent(slug)}`, {
+      credentials: "include",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { tables?: TableCount[] } | null) => {
+        if (!cancelled) setCounts({ slug, tables: data?.tables ?? null });
+      })
+      .catch(() => {
+        if (!cancelled) setCounts({ slug, tables: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, open]);
+  return counts?.slug === slug ? counts.tables : undefined;
+}
+
+/**
+ * Uninstall confirmation (PLAN §11.18): names the rows that go with the
+ * module and asks for its slug typed out, since removal drops its tables.
+ */
+function UninstallModal({ name, slug }: { name: string; slug: string }) {
+  const modalSlug = uninstallModal(slug);
+  const { isModalOpen } = useModal();
+  const open = isModalOpen(modalSlug);
+  const tables = useRowCounts(slug, open);
+  const [typed, setTyped] = useState("");
+
+  const total = (tables ?? []).reduce((n, t) => n + (t.rows ?? 0), 0);
+  return (
+    <ConfirmationModal
+      modalSlug={modalSlug}
+      heading={`Uninstall ${name}?`}
+      body={
+        <div className="kit-module-uninstall">
+          <p>
+            This opens a pull request that uninstalls {name}. Its database
+            tables are <strong>dropped</strong> by the generated migration
+            unless you edit the pull request to keep data (
+            <code>--keep-data</code>). Removal pull requests never merge on
+            their own.
+          </p>
+          {tables === undefined ? (
+            <p>Counting its data…</p>
+          ) : tables === null ? (
+            <p>Couldn&apos;t count its data.</p>
+          ) : tables.length === 0 ? (
+            <p>It has no tables of its own.</p>
+          ) : (
+            <>
+              <p>
+                {total.toLocaleString("en-US")} {total === 1 ? "row" : "rows"}{" "}
+                would be deleted:
+              </p>
+              <ul>
+                {tables.map((t) => (
+                  <li key={t.table}>
+                    <code>{t.table}</code>:{" "}
+                    {t.rows === null
+                      ? "unknown"
+                      : t.rows.toLocaleString("en-US")}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <TextInput
+            label={`Type ${slug} to confirm`}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+              setTyped(e.target.value)
+            }
+            path={`kit-uninstall-${slug}`}
+            value={typed}
+          />
+        </div>
+      }
+      confirmLabel="Uninstall"
+      confirmingLabel="Requesting…"
+      onCancel={() => setTyped("")}
+      onConfirm={async () => {
+        const ok = typed.trim() === slug;
+        setTyped("");
+        if (!ok) {
+          toast.error(`Type ${slug} to uninstall. Nothing was changed.`);
+          return;
+        }
+        await dispatchModuleOp({ op: "remove", slug });
+      }}
+    />
   );
 }

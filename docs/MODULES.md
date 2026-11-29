@@ -1009,10 +1009,11 @@ updates and free modules work without anyone creating or pasting a key:
 
 **No key yet?** Deployments set up before site licenses existed never ran
 the post-seed registration, and a failed attempt otherwise waits a day for
-its retry. While the global has no key, **System → Site License** shows a
-**Generate license key** button (admin-only;
-`POST /api/cms/dream-site/register`) that registers right away and shows
-the registry's error if it fails.
+its retry. **System → Site License** shows the license's state in the side
+panel (Active / Not Registered, key prefix, last report, last error) and a
+**Register** button while there is no key, then **Report Now** (admin-only;
+`POST /api/cms/dream-site/register`). It registers or reports right away and
+shows the registry's error if it fails.
 
 The app signs in to meetdream.com with the site key. `module-ops.yml` signs
 in with its GitHub Actions OIDC token instead, which meetdream.com maps to

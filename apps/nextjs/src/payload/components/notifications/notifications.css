@@ -66,3 +66,10 @@
     overflow-wrap: anywhere;
   }
 }
+
+@layer payload-default {
+  .kit-push-reach {
+    margin: 0 0 var(--base);
+    color: var(--theme-elevation-650);
+  }
+}

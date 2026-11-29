@@ -11,8 +11,8 @@ import { isAdmin } from "../access";
  * reported daily. Admins see the key's prefix only: the full key is used by
  * the server (updates, paid modules) and never shown or sent to the browser
  * (rotate it from meetdream.com). Nobody edits it here.
- * Without a key, a "Generate license key" button registers on demand
- * (/api/cms/dream-site/register).
+ * The side panel shows the license's state; **Register** / **Report Now**
+ * in the document controls runs /api/cms/dream-site/register on demand.
  */
 export const DreamSite: GlobalConfig = {
   slug: "dream-site",
@@ -25,17 +25,24 @@ export const DreamSite: GlobalConfig = {
       "setup on a public domain (never on localhost; set DREAM_TELEMETRY=off " +
       "to opt out). To use paid modules, put " +
       "your meetdream.com plan on this site at meetdream.com/a/modules.",
+    components: {
+      elements: {
+        beforeDocumentControls: [
+          "~/payload/components/DreamSiteRegister#DreamSiteRegister",
+        ],
+      },
+    },
   },
   access: { read: isAdmin, update: () => false },
   fields: [
     {
-      // "Generate license key" while there is no key (sites set up before
-      // site licenses, or a failed registration) — no data stored.
-      name: "register",
+      // Active / Not Registered, key prefix, last report (no data stored).
+      name: "status",
       type: "ui",
       admin: {
+        position: "sidebar",
         components: {
-          Field: "~/payload/components/DreamSiteRegister#DreamSiteRegister",
+          Field: "~/payload/components/DreamSiteRegister#DreamSiteStatus",
         },
       },
     },
@@ -55,7 +62,7 @@ export const DreamSite: GlobalConfig = {
     {
       name: "licenseKeyPrefix",
       type: "text",
-      label: "License key",
+      label: "License Key",
       admin: {
         readOnly: true,
         description:
@@ -63,8 +70,18 @@ export const DreamSite: GlobalConfig = {
           "server; rotate it from meetdream.com.",
       },
     },
-    { name: "registeredAt", type: "date", admin: { readOnly: true } },
-    { name: "lastReportedAt", type: "date", admin: { readOnly: true } },
+    {
+      name: "registeredAt",
+      label: "Registered At",
+      type: "date",
+      admin: { readOnly: true },
+    },
+    {
+      name: "lastReportedAt",
+      label: "Last Reported At",
+      type: "date",
+      admin: { readOnly: true },
+    },
     {
       name: "lastError",
       type: "text",

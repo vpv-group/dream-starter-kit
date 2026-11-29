@@ -147,7 +147,16 @@ export const KitModules: CollectionConfig = {
       ],
       // Also puts "Install Module" next to the list title (Create New's spot).
       Description: `${COMPONENTS}/InstallModuleAction#ModulesListDescription`,
+      edit: {
+        // ⋯ → Uninstall… (the confirmation lives in the side panel).
+        editMenuItems: [
+          `${COMPONENTS}/ModuleInfoPanel#UninstallModuleMenuItem`,
+        ],
+      },
     },
+    // Group By (W20): Enabled or System. Type and Source are computed
+    // columns, which Payload cannot group.
+    groupBy: true,
   },
   access: {
     read: anyone,

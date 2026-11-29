@@ -11,8 +11,7 @@ import type { CollectionConfig, Field, Plugin } from "payload";
  * already there. A collection that already has tabs is left alone.
  */
 const inSidebar = (field: Field): boolean =>
-  "admin" in field &&
-  field.admin?.position === "sidebar";
+  "admin" in field && field.admin?.position === "sidebar";
 
 export function withContentTabs(
   collection: CollectionConfig,

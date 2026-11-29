@@ -63,6 +63,17 @@ export const ThemeSettings: GlobalConfig = {
   access: { read: publishedOrStaff, update: isAdmin, readVersions: isAdmin },
   fields: [
     {
+      // When the live theme was published, and by whom (W25).
+      name: "lastPublished",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        components: {
+          Field: "~/payload/components/theme/LastPublished#LastPublished",
+        },
+      },
+    },
+    {
       type: "tabs",
       tabs: [
         {

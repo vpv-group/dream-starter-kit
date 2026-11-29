@@ -150,3 +150,33 @@
     }
   }
 }
+
+/* System → Site License status card (PLAN §11.22). */
+@layer payload-default {
+  .kit-license {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.35);
+    margin-bottom: var(--base);
+    padding: calc(var(--base) * 0.75);
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-m);
+    background: var(--theme-elevation-50);
+  }
+  .kit-license p {
+    margin: 0;
+  }
+  .kit-license__head {
+    display: flex;
+    gap: calc(var(--base) * 0.5);
+    align-items: center;
+    justify-content: space-between;
+  }
+  .kit-license__label {
+    font-weight: 600;
+  }
+  .kit-license__error {
+    color: var(--theme-error-500);
+    overflow-wrap: anywhere;
+  }
+}

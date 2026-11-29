@@ -42,6 +42,13 @@ export const AuthenticationSettings: GlobalConfig = {
       "client logic only — each method must also be enabled in Supabase. " +
       `Setup guide: ${DOCS_AUTH}. Restoring an earlier version applies to ` +
       "sign-in at once.",
+    components: {
+      elements: {
+        beforeDocumentControls: [
+          "~/payload/components/settings/SendTestEmail#SendTestEmailButton",
+        ],
+      },
+    },
   },
   access: { read: anyone, update: isAdmin, readVersions: isAdmin },
   // History (PLAN §23.3): the last 20 saves, each with who made it.
@@ -80,7 +87,7 @@ export const AuthenticationSettings: GlobalConfig = {
       type: "tabs",
       tabs: [
         {
-          label: "Account model",
+          label: "Account Model",
           description:
             "Who signs up for your app. Individuals keeps today's sign-up. " +
             "Teams puts every user in a shared workspace with invites and a " +
@@ -287,7 +294,7 @@ export const AuthenticationSettings: GlobalConfig = {
           ],
         },
         {
-          label: "Sign-up & access",
+          label: "Sign-Up",
           fields: [
             {
               name: "allowSignups",
@@ -425,7 +432,7 @@ export const AuthenticationSettings: GlobalConfig = {
           ],
         },
         {
-          label: "Appearance",
+          label: "Copy",
           fields: [
             {
               name: "signInHeading",
@@ -453,7 +460,7 @@ export const AuthenticationSettings: GlobalConfig = {
           ],
         },
         {
-          label: "SSO",
+          label: "SSO Routing",
           description:
             "SAML 2.0 single sign-on. This screen only surfaces the entry " +
             "point and routes by email domain — SAML must be enabled in " +

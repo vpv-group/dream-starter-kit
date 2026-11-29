@@ -1,73 +1,112 @@
 "use client";
 
 import { useState } from "react";
-import { useFormFields } from "@payloadcms/ui";
+import { useRouter } from "next/navigation";
+import { Button, Pill, toast, useAuth, useFormFields } from "@payloadcms/ui";
+
+import "./settings/settings.css";
+
+function useLicense() {
+  const prefix = useFormFields(([f]) => f.licenseKeyPrefix?.value);
+  const domain = useFormFields(([f]) => f.domain?.value);
+  const lastReportedAt = useFormFields(([f]) => f.lastReportedAt?.value);
+  const lastError = useFormFields(([f]) => f.lastError?.value);
+  const text = (v: unknown) => (typeof v === "string" && v ? v : null);
+  return {
+    prefix: text(prefix),
+    domain: text(domain),
+    lastReportedAt: text(lastReportedAt),
+    lastError: text(lastError),
+  };
+}
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 
 /**
- * Top of System → Site License: a "Generate license key" button while this
- * deployment has no site key — e.g. it was set up before site licenses
- * existed, or the automatic registration failed. Calls the admin-only
- * /api/cms/dream-site/register, then reloads so the global shows the key.
- * Renders nothing once a key exists.
+ * System → Site License, side panel (PLAN §11.22): Active / Not Registered,
+ * the key's prefix, the last report and the last error.
+ */
+export function DreamSiteStatus() {
+  const { prefix, domain, lastReportedAt, lastError } = useLicense();
+  return (
+    <div className="kit-license">
+      <div className="kit-license__head">
+        <span className="kit-license__label">License</span>
+        <Pill pillStyle={prefix ? "success" : "warning"} size="small">
+          {prefix ? "Active" : "Not Registered"}
+        </Pill>
+      </div>
+      {prefix ? (
+        <>
+          <p>
+            Key <code>{prefix}…</code>
+            {domain ? ` for ${domain}` : ""}
+          </p>
+          <p>
+            {lastReportedAt
+              ? `Last report ${when(lastReportedAt)}`
+              : "Not reported yet"}
+          </p>
+        </>
+      ) : (
+        <p>Register to get kit updates and free modules.</p>
+      )}
+      {lastError ? <p className="kit-license__error">{lastError}</p> : null}
+    </div>
+  );
+}
+
+/**
+ * Document controls: **Register** while there's no key, then **Report
+ * Now**. Both run the same admin-only registration (it reports when the
+ * site is already registered); the full key never reaches the browser.
  */
 export function DreamSiteRegister() {
-  const hasKey = useFormFields(([fields]) => {
-    const value = fields.licenseKey?.value;
-    return typeof value === "string" && value.length > 0;
-  });
+  const { user } = useAuth<{ roles?: string[] | null }>();
+  const { prefix } = useLicense();
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  if (!(user?.roles ?? []).includes("admin")) return null;
 
-  if (hasKey) return null;
-
-  async function generate() {
+  const run = async () => {
     setBusy(true);
-    setMessage(null);
     try {
       const res = await fetch("/api/cms/dream-site/register", {
         method: "POST",
+        credentials: "include",
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (res.ok) {
-        setMessage("License key generated. Loading it…");
-        window.location.reload();
-        return;
+      const data = (await res.json().catch(() => ({}))) as {
+        status?: string;
+        error?: string;
+      };
+      if (res.ok && data.status === "registered") {
+        toast.success("Registered. This site has a license key.");
+      } else if (res.ok && data.status === "reported") {
+        toast.success("Reported to meetdream.com.");
+      } else {
+        toast.error(data.error ?? `Failed (HTTP ${res.status}).`);
       }
-      setMessage(data.error ?? `Failed (HTTP ${res.status}).`);
+      router.refresh();
     } catch {
-      setMessage("Failed. Check your connection and try again.");
+      toast.error("Failed. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
-  }
+  };
 
   return (
-    <div className="field-type" style={{ marginBottom: "1.5rem" }}>
-      <p style={{ marginBottom: "0.75rem", opacity: 0.8 }}>
-        This site has no license key yet. Generate one now to register this
-        domain with meetdream.com.
-      </p>
-      <button
-        type="button"
-        className="btn btn--style-primary btn--size-medium"
-        style={{ margin: 0 }}
-        disabled={busy}
-        onClick={() => void generate()}
-      >
-        <span className="btn__content">
-          <span className="btn__label">
-            {busy ? "Generating…" : "Generate license key"}
-          </span>
-        </span>
-      </button>
-      {message ? (
-        <p
-          role="status"
-          style={{ fontSize: "0.85rem", opacity: 0.85, marginTop: "0.5rem" }}
-        >
-          {message}
-        </p>
-      ) : null}
-    </div>
+    <Button
+      buttonStyle={prefix ? "secondary" : "primary"}
+      disabled={busy}
+      margin={false}
+      onClick={() => void run()}
+      size="medium"
+    >
+      {busy ? "Working…" : prefix ? "Report Now" : "Register"}
+    </Button>
   );
 }

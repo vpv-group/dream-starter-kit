@@ -9,6 +9,9 @@ import {
   isBusy,
   PENDING_TTL_MS,
 } from "~/lib/mod/install-state";
+/* ── helpers (pure) ──────────────────────────────────────────────────────── */
+
+import { isPaidEntry } from "./catalog-filter";
 
 /**
  * Shared client state for the Modules screen (/admin/collections/kit-modules):
@@ -128,11 +131,7 @@ export type ModuleOp =
   | { op: "check" }
   | { op: "merge" };
 
-/* ── helpers (pure) ──────────────────────────────────────────────────────── */
-
-/** Paid modules come from the Dream registry, free ones from a public repo. */
-export const isPaidEntry = (entry: CatalogEntry): boolean =>
-  entry.paid ?? (entry.access ? entry.access === "paid" : !entry.repo);
+export { isPaidEntry };
 
 /** Tiny semver-ish "is b newer than a" for update badges (no prereleases). */
 export const isNewer = (a: string, b: string): boolean => {

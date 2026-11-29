@@ -107,7 +107,7 @@ function renderInstalled(mods: LoadedModule[]): string {
   if (mods.length === 0) return "[]";
   const rows = mods.map(
     ({ manifest: m }) =>
-      `  { slug: ${quote(m.slug)}, name: ${quote(m.name)}, version: ${quote(m.version)}, system: ${sysMod(m)}${m.access.check ? `, accessCheck: ${quote(m.access.check)}` : ""} },`,
+      `  { slug: ${quote(m.slug)}, name: ${quote(m.name)}, version: ${quote(m.version)}, system: ${sysMod(m)}${m.access.check ? `, accessCheck: ${quote(m.access.check)}` : ""}${m.database.tables.length > 0 ? `, tables: [${m.database.tables.map(quote).join(", ")}]` : ""} },`,
   );
   return `[\n${rows.join("\n")}\n]`;
 }
@@ -120,6 +120,8 @@ const SHARED_TYPES = `export interface ModInstalled {
   system: boolean;
   /** SQL function deciding if the current user may use the module (manifest access.check). */
   accessCheck?: string;
+  /** Tables the module owns (manifest database.tables), e.g. for Uninstall's row counts. */
+  tables?: string[];
 }
 
 export interface ModNavDefault {

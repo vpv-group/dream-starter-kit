@@ -85,3 +85,35 @@
     margin: calc(var(--base) * 0.25) 0 0;
   }
 }
+
+/* Uninstall confirmation (PLAN §11.18). */
+@layer payload-default {
+  .kit-module-uninstall {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.5);
+    text-align: left;
+  }
+  .kit-module-uninstall p,
+  .kit-module-uninstall ul {
+    margin: 0;
+  }
+}
+
+/* Install Module drawer: search and filters (W20). */
+@layer payload-default {
+  .kit-modules-install__filters {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.5);
+    margin-bottom: var(--base);
+  }
+  .kit-modules-install__filters .field-type {
+    margin-bottom: 0;
+  }
+  .kit-modules-install__filter-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--base) * 0.25);
+  }
+}
