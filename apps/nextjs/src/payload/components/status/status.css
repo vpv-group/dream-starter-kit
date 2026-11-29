@@ -1,0 +1,7 @@
+/* The status pill in the document controls (W12, W17, W19). */
+@layer payload-default {
+  .kit-status-pill {
+    display: inline-flex;
+    align-items: center;
+  }
+}

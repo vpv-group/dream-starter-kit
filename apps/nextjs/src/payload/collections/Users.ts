@@ -91,6 +91,18 @@ export const Users: CollectionConfig = {
         // Admins: Change Password opens a modal (never stored in the CMS).
         // Below 768 px the same action is in the ⋯ menu.
         beforeDocumentControls: [
+          {
+            path: "~/payload/components/status/DocumentStatusPill#DocumentStatusPill",
+            clientProps: {
+              field: "memberStatus",
+              options: [
+                { value: "active", label: "Active", style: "success" },
+                { value: "invited", label: "Invited", style: "light-gray" },
+                { value: "suspended", label: "Suspended", style: "warning" },
+                { value: "banned", label: "Banned", style: "error" },
+              ],
+            },
+          },
           // Your own page (and /admin/account): the app profile.
           "~/payload/components/account/AccountProfileLink#AccountProfileLink",
           "~/payload/components/users/ChangePassword#ChangePasswordButton",

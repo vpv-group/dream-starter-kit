@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type {
   Field,
   SanitizedCollectionConfig,
@@ -121,6 +122,19 @@ const SECTION_LABELS = new Set<string>(
   Object.values(ADMIN_SECTIONS).map((s) => s.label),
 );
 
+/** Every kit component path (`~/…#Export`) named anywhere in the config. */
+function kitComponentPaths(
+  value: unknown,
+  seen = new Set<unknown>(),
+): string[] {
+  if (typeof value === "string") {
+    return /^~\/[^#\s]+#\w+$/.test(value) ? [value] : [];
+  }
+  if (!value || typeof value !== "object" || seen.has(value)) return [];
+  seen.add(value);
+  return Object.values(value).flatMap((v) => kitComponentPaths(v, seen));
+}
+
 let config: SanitizedConfig;
 let collections: SanitizedCollectionConfig[];
 
@@ -214,5 +228,21 @@ describe("admin consistency (PLAN §14.6)", () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it("has every kit admin component in the generated import map", () => {
+    // Payload renders admin components from this file; a missing entry
+    // renders nothing. Fix with: pnpm with-env payload generate:importmap
+    // (from apps/nextjs).
+    const importMap = readFileSync(
+      new URL("../app/(payload)/admin/importMap.js", import.meta.url),
+      "utf8",
+    );
+    const paths = [...new Set(kitComponentPaths(config))];
+    // The kit names well over a hundred; a walker that finds none checks nothing.
+    expect(paths.length).toBeGreaterThan(50);
+    expect(paths.filter((path) => !importMap.includes(`"${path}"`))).toEqual(
+      [],
+    );
   });
 });
