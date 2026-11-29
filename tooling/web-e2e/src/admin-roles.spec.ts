@@ -63,6 +63,23 @@ test("an editor's sidebar leaves out the admin sections", async ({
     expect(labels).not.toContain(hidden);
   }
 
+  // The raw API tab is for admins (PLAN §10.3).
+  const posts = (await (
+    await page.request.get("/cms-api/posts?limit=1&depth=0")
+  ).json()) as { docs: { id: number | string }[] };
+  if (posts.docs[0]) {
+    await page.goto(`/admin/collections/posts/${posts.docs[0].id}`, {
+      waitUntil: "networkidle",
+      timeout: 90_000,
+    });
+    await expect(page.getByRole("link", { name: "Versions" })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(
+      page.getByRole("link", { name: "API", exact: true }),
+    ).toHaveCount(0);
+  }
+
   // And the settings themselves refuse an editor's save.
   const res = await page.request.post("/cms-api/globals/site-settings", {
     data: { copyright: "edited by an editor" },
