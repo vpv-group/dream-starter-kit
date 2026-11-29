@@ -144,6 +144,11 @@ export function validateManifest(m: ModuleManifest): string[] {
   if (new Set(statIds).size !== statIds.length) {
     errors.push(`[${m.slug}] admin.home.stats ids must be unique`);
   }
+  if (m.admin.assistant && !m.admin.components) {
+    errors.push(
+      `[${m.slug}] admin.assistant names parts from ./admin, so it needs admin.components`,
+    );
+  }
   if (m.admin.ownsSection && !m.cms.hasSettings) {
     errors.push(
       `[${m.slug}] admin.ownsSection links the module's settings page, so it needs cms.hasSettings`,
@@ -301,6 +306,7 @@ export function validateManifestSet(manifests: ModuleManifest[]): string[] {
   const nativeMounts = new Map<string, string>();
   const edgeFns = new Map<string, string>();
   const webSlots = new Map<string, string>();
+  const assistants = new Map<string, string>();
 
   for (const m of manifests) {
     if (slugs.has(m.slug)) {
@@ -316,6 +322,8 @@ export function validateManifestSet(manifests: ModuleManifest[]): string[] {
       ...(m.cms.hasSettings ? [settingsGlobalSlug(m.slug)] : []),
     ])
       claim("cms slug", c, m.slug, cmsSlugs);
+    if (m.admin.assistant)
+      claim("admin assistant", "admin.assistant", m.slug, assistants);
     for (const r of m.routes.web)
       if (r.mount) claim("web mount", r.mount, m.slug, webMounts);
     for (const r of m.routes.native)

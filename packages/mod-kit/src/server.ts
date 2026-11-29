@@ -43,9 +43,55 @@ export interface ModHostGithub {
   searchIssues(query: string, perPage?: number): Promise<Response>;
 }
 
+/** One MCP tool, as the host's in-process session lists it. */
+export interface ModHostMcpTool {
+  name: string;
+  title?: string;
+  description?: string;
+  /** The tool's JSON Schema. */
+  inputSchema: Record<string, unknown>;
+  /** The tool says it only reads (`readOnlyHint`). Treat the rest as writes. */
+  readOnly: boolean;
+}
+
+/** A tool call's result: its text, plus structured content when it has one. */
+export interface ModHostMcpResult {
+  text: string;
+  structured?: unknown;
+  isError: boolean;
+}
+
+/**
+ * The kit's MCP tools (the ones `/mcp` serves, with every enabled module's),
+ * connected in-process as the route's staff user. Payload access applies
+ * exactly as in /admin, and each call is written to the audit log.
+ */
+export interface ModHostMcpSession {
+  instructions?: string;
+  tools: ModHostMcpTool[];
+  call(name: string, args: Record<string, unknown>): Promise<ModHostMcpResult>;
+  /** Close the session when the request is done. */
+  close(): Promise<void>;
+}
+
+export interface ModHostMcp {
+  /**
+   * Connect as the route's user. `null` when they aren't staff (no
+   * admin/editor/author role) or the MCP kill switch (`MCP_ENABLED=off`) is
+   * set. `auditAction` names each call's audit row (e.g.
+   * `chat.assistant.tool`). Kit ≥ 2.10 (absent before: check for it).
+   */
+  connect(opts: { auditAction: string }): Promise<ModHostMcpSession | null>;
+}
+
 /** Host capabilities modules may use (never secrets). */
 export interface ModHostServices {
   github: ModHostGithub;
+  /**
+   * The kit's MCP tools in-process (kit ≥ 2.10; routes only, for an
+   * authenticated user). Used by the AI Chat admin assistant.
+   */
+  mcp?: ModHostMcp;
 }
 
 export interface ModRouteContext {

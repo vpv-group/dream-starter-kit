@@ -46,6 +46,7 @@ export function registerChatGptTools(
     "search",
     {
       title: "Search",
+      annotations: { readOnlyHint: true },
       description:
         "Search published content across the site and return matching results " +
         "with ids and links. Use `fetch` to retrieve a full document by id.",
@@ -82,6 +83,7 @@ export function registerChatGptTools(
     "fetch",
     {
       title: "Fetch",
+      annotations: { readOnlyHint: true },
       description:
         "Fetch a full document by the id returned from `search` " +
         "(format: `collection:id`).",

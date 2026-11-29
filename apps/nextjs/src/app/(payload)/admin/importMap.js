@@ -94,12 +94,14 @@ import { LogoutButton as LogoutButton_6c9a924bbf94f383766dffe3be60632c } from '~
 import { SettingsMenu as SettingsMenu_c06b31af76929e9af5bfd327f8c8a95b } from '~/payload/components/nav/SettingsMenu'
 import { BrandIcon as BrandIcon_7f003298658d3b7c758be66cf37cc99a } from '~/payload/components/BrandIcon'
 import { BrandLogo as BrandLogo_11d3156590230f2611ead54e0eaf3582 } from '~/payload/components/BrandLogo'
+import { AssistantButton as AssistantButton_c277dedc3de228ee29aaab5ba5334154 } from '~/payload/components/assistant/AssistantButton'
 import { AlertsBell as AlertsBell_7ddb9861904a053a6204ccf82327dee3 } from '~/payload/components/alerts/AlertsBell'
 import { SeedGate as SeedGate_579c462e1297910adc75e16d2ce018f6 } from '~/payload/components/SeedGate'
 import { DreamSiteSync as DreamSiteSync_951a3f05120106343841bbe15f165aff } from '~/payload/components/DreamSiteSync'
 import { HomeHeader as HomeHeader_eccd23fd4292430cd7c8a82b13a7ca8f } from '~/payload/components/home/HomeHeader'
 import { ThemeStyleProvider as ThemeStyleProvider_1ee7cf46bd3ef3bd11106074673f2adc } from '~/payload/components/ThemeStyleProvider'
 import { ModAdminProviders as ModAdminProviders_bfad74fcff187972c1859f01cc8bd34b } from '~/payload/components/ModAdminProviders'
+import { AssistantDock as AssistantDock_663df86543b88dcf574044e2fe7b4955 } from '~/payload/components/assistant/AssistantDock'
 import { ModuleSettingsRedirect as ModuleSettingsRedirect_d8a20bc588dcf26827ccf79503f6bfcf } from '~/payload/components/ModuleSettingsRedirect'
 import { UpdatesView as UpdatesView_12eb572e6e090fae1d07aeebe9547c8d } from '~/payload/components/updates/UpdatesView'
 import { AllSettingsView as AllSettingsView_6c8f14418487eb15f5ca6a97403acb56 } from '~/payload/components/settings/AllSettingsView'
@@ -218,12 +220,14 @@ export const importMap = {
   "~/payload/components/nav/SettingsMenu#SettingsMenu": SettingsMenu_c06b31af76929e9af5bfd327f8c8a95b,
   "~/payload/components/BrandIcon#BrandIcon": BrandIcon_7f003298658d3b7c758be66cf37cc99a,
   "~/payload/components/BrandLogo#BrandLogo": BrandLogo_11d3156590230f2611ead54e0eaf3582,
+  "~/payload/components/assistant/AssistantButton#AssistantButton": AssistantButton_c277dedc3de228ee29aaab5ba5334154,
   "~/payload/components/alerts/AlertsBell#AlertsBell": AlertsBell_7ddb9861904a053a6204ccf82327dee3,
   "~/payload/components/SeedGate#SeedGate": SeedGate_579c462e1297910adc75e16d2ce018f6,
   "~/payload/components/DreamSiteSync#DreamSiteSync": DreamSiteSync_951a3f05120106343841bbe15f165aff,
   "~/payload/components/home/HomeHeader#HomeHeader": HomeHeader_eccd23fd4292430cd7c8a82b13a7ca8f,
   "~/payload/components/ThemeStyleProvider#ThemeStyleProvider": ThemeStyleProvider_1ee7cf46bd3ef3bd11106074673f2adc,
   "~/payload/components/ModAdminProviders#ModAdminProviders": ModAdminProviders_bfad74fcff187972c1859f01cc8bd34b,
+  "~/payload/components/assistant/AssistantDock#AssistantDock": AssistantDock_663df86543b88dcf574044e2fe7b4955,
   "~/payload/components/ModuleSettingsRedirect#ModuleSettingsRedirect": ModuleSettingsRedirect_d8a20bc588dcf26827ccf79503f6bfcf,
   "~/payload/components/updates/UpdatesView#UpdatesView": UpdatesView_12eb572e6e090fae1d07aeebe9547c8d,
   "~/payload/components/settings/AllSettingsView#AllSettingsView": AllSettingsView_6c8f14418487eb15f5ca6a97403acb56,

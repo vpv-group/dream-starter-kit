@@ -417,6 +417,12 @@ Rules that keep modules modular:
   exporting data providers from a server-only `./admin-server` entry
   (manifest `admin.attention` / `setupSteps` / `home`); the kit draws them
   with Payload's components. Never ship React or CSS into `/admin` for these.
+- **The admin assistant** (docs/MODULES.md → The admin assistant): one
+  module (AI Chat) provides the panel docked beside `/admin` and Home's
+  composer (manifest `admin.assistant`, its `./admin` parts); the kit draws
+  the dock. Its tools are the kit's MCP tools in-process, through the host
+  service `ctx.host.mcp` (staff only, audited, no `MCP_JWT_SECRET`); every
+  write waits for the person's Confirm.
 - **Host ↔ module UI seams** (docs/MODULES.md): the host renders module UI
   through **slots** (`<ModSlot name>`), a module embeds core UI through **host
   components** (`<HostComponent name="auth-flow">`), and module RSC pages reach
@@ -689,6 +695,10 @@ enters the Expo bundle). It's **gated by `MCP_JWT_SECRET`** (`isMcpConfigured`/`
   `dispatch-notifications` **Payload task** sends it (Payload's Jobs Queue, run every minute by
   Supabase Cron via `kit-payload-jobs`; `/api/cms/notifications/dispatch` stays for manual runs).
   See `docs/CMS.md` → `notifications`.
+* **In-process:** the same tools run without HTTP or a token through
+  `connectInMemory` + `buildStaffMcpContext` (shared with `/mcp`), which the
+  host service `ctx.host.mcp` hands to modules — the admin assistant uses it
+  (docs/MCP.md → In-process use).
 * **Don't hardcode the origin** — absolute URLs (issuer/resource/metadata) come from
   `getSiteUrl()`. Tests: pure logic (pkce/tokens/oauth flow), an in-memory MCP client↔server
   tool test against a fake Payload, and the dispatch worker all run under `pnpm test` (no

@@ -87,6 +87,7 @@ export function registerContentTools(
     "search_content",
     {
       title: "Search content",
+      annotations: { readOnlyHint: true },
       description:
         "Search a CMS collection. Optional free-text `query` matches the " +
         "collection's title/text fields; results are paginated. Use " +
@@ -132,6 +133,7 @@ export function registerContentTools(
     "read_content",
     {
       title: "Read content",
+      annotations: { readOnlyHint: true },
       description:
         "Fetch a single document by collection + id, with relationships " +
         "populated one level deep.",

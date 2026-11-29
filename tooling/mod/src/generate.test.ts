@@ -617,6 +617,25 @@ describe("adapters, services and slots", () => {
     );
   });
 
+  it("names the module that draws the admin assistant", () => {
+    const helper = loaded({
+      slug: "helper",
+      name: "Helper",
+      version: "1.0.0",
+      kitCompat: ">=2.10.0 <3",
+      admin: {
+        components: true,
+        assistant: { component: "Assistant", composer: "Composer" },
+      },
+    });
+    expect(buildNextPayloadRegistry([helper, chat])).toContain(
+      'modAdminAssistant: ModAdminAssistant | null = { module: "helper", component: "Assistant", composer: "Composer", label: "Assistant" };',
+    );
+    expect(buildNextPayloadRegistry([chat])).toContain(
+      "modAdminAssistant: ModAdminAssistant | null = null;",
+    );
+  });
+
   it("emits client adapters and slots in the client registry", () => {
     const client = buildNextClientRegistry([core, stripe]);
     expect(client).toContain(

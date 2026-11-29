@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import type { McpToolContext } from "../payload-context";
+import { connectInMemory } from "../in-memory";
 import { buildMcpServer } from "../server";
 
 /**
@@ -341,5 +342,52 @@ describe("host-supplied (module) tools and collections", () => {
       arguments: { collection: "demo-notes", query: "x" },
     });
     expect(isError(res)).toBe(false);
+  });
+});
+
+describe("connectInMemory (the admin assistant's session)", () => {
+  const ctx = (): McpToolContext => ({
+    payload: fake as unknown as Payload,
+    user: { id: "u1", collection: "users", roles: ["editor"] },
+    origin: "https://app.test",
+  });
+
+  it("lists tools with read-only flags only on read tools", async () => {
+    const session = await connectInMemory(ctx());
+    const readOnly = session.tools
+      .filter((t) => t.readOnly)
+      .map((t) => t.name)
+      .sort();
+    expect(readOnly).toEqual([
+      "fetch",
+      "list_collections",
+      "notify_list",
+      "read_content",
+      "search",
+      "search_content",
+    ]);
+    const create = session.tools.find((t) => t.name === "create_content");
+    expect(create?.readOnly).toBe(false);
+    expect(create?.inputSchema).toMatchObject({ type: "object" });
+    expect(session.instructions).toContain("list_collections");
+    await session.close();
+  });
+
+  it("runs a call as the context's user", async () => {
+    const session = await connectInMemory(ctx());
+    const res = await session.call("search_content", {
+      collection: "posts",
+      query: "hello",
+    });
+    expect(res.isError).toBe(false);
+    expect(res.text).toContain("Hello world");
+    const [args] = (
+      fake.find.mock.calls as unknown as [
+        { overrideAccess?: boolean; user?: { id?: string } },
+      ][]
+    ).at(-1) ?? [undefined];
+    expect(args?.overrideAccess).toBe(false);
+    expect(args?.user?.id).toBe("u1");
+    await session.close();
   });
 });

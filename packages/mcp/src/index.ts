@@ -47,6 +47,12 @@ export type { McpOAuthDatabase, McpStoreClient } from "./auth/store";
 
 // --- MCP server + tools -------------------------------------------------------
 export { buildMcpServer, handleMcpRequest } from "./server";
+export { connectInMemory } from "./in-memory";
+export type {
+  InMemoryMcpResult,
+  InMemoryMcpSession,
+  InMemoryMcpTool,
+} from "./in-memory";
 export { resolveStaffPayloadUser } from "./payload-context";
 export type { ExtraTool, McpToolContext } from "./payload-context";
 export { MCP_COLLECTIONS } from "./tools/registry";

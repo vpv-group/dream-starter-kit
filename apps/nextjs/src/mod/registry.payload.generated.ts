@@ -149,6 +149,22 @@ export const modHomeWidgets: ModHomeWidget[] = [
   { slug: "module-chat", module: "chat", kind: "card", id: "card", label: "AI Chat", audience: "admin" },
 ];
 
+/**
+ * The admin assistant (manifest `admin.assistant`): the module whose
+ * `./admin` parts draw the docked panel and the Home composer. The kit
+ * draws the dock (payload/components/assistant).
+ */
+export interface ModAdminAssistant {
+  module: string;
+  /** The panel's contents (an `adminComponents` name). */
+  component: string;
+  /** The Home composer, or null. */
+  composer: string | null;
+  label: string;
+}
+
+export const modAdminAssistant: ModAdminAssistant | null = null;
+
 // Adapters (manifest adapter.for), loaded lazily on first use so the
 // Payload CLI never evaluates server-only adapter code.
 registerModAdapters({

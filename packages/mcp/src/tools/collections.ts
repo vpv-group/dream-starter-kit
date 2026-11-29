@@ -17,6 +17,7 @@ export function registerCollectionTools(
     "list_collections",
     {
       title: "List collections",
+      annotations: { readOnlyHint: true },
       description:
         "List the CMS collections available to search/read/write, with their " +
         "admin group. Call this first to discover valid `collection` slugs.",
