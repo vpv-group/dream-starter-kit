@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 /**
  * Hand-written repair migration (no schema change).
@@ -17,10 +17,10 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   SELECT '20260609_224708_initial', 1, now(), now()
   WHERE NOT EXISTS (
     SELECT 1 FROM "cms"."payload_migrations" WHERE "name" = '20260609_224708_initial'
-  );`)
+  );`);
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
-  DELETE FROM "cms"."payload_migrations" WHERE "name" = '20260609_224708_initial';`)
+  DELETE FROM "cms"."payload_migrations" WHERE "name" = '20260609_224708_initial';`);
 }

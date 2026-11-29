@@ -11,6 +11,8 @@ export interface ReportTargetSummary {
   /** The comment's text or the post's title, shortened. */
   excerpt: string;
   authorName: string | null;
+  /** The author's Users id, for View Profile. */
+  authorId: string | null;
   inTrash: boolean;
   /** Every report filed on this content, this one included. */
   reportCount: number | null;
@@ -23,6 +25,18 @@ function shorten(text: string): string {
   return flat.length > EXCERPT_LENGTH
     ? `${flat.slice(0, EXCERPT_LENGTH - 1)}…`
     : flat;
+}
+
+function authorIdOf(doc: Record<string, unknown>): string | null {
+  const author = doc.author;
+  if (typeof author === "string" || typeof author === "number") {
+    return String(author);
+  }
+  if (author && typeof author === "object" && "id" in author) {
+    const id = author.id;
+    if (typeof id === "string" || typeof id === "number") return String(id);
+  }
+  return null;
 }
 
 function authorOf(doc: Record<string, unknown>): string | null {
@@ -95,6 +109,7 @@ export function useReportTarget(): ReportTargetSummary | null {
           noun: collection === "comments" ? "comment" : "post",
           excerpt: typeof text === "string" ? shorten(text) : "",
           authorName: doc ? authorOf(doc) : null,
+          authorId: doc ? authorIdOf(doc) : null,
           inTrash: Boolean(doc?.deletedAt),
           reportCount:
             typeof reports?.totalDocs === "number" ? reports.totalDocs : null,

@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -11,10 +11,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "cms"."ext_chat_settings" ADD COLUMN "adapter_chat_adapter_slack_enabled" boolean DEFAULT true;
   ALTER TABLE "cms"."_ext_chat_settings_v" ADD COLUMN "version_adapter_chat_adapter_sendblue_enabled" boolean DEFAULT true;
   ALTER TABLE "cms"."_ext_chat_settings_v" ADD COLUMN "version_adapter_chat_adapter_sendblue_daily_outbound_quota" numeric DEFAULT 200;
-  ALTER TABLE "cms"."_ext_chat_settings_v" ADD COLUMN "version_adapter_chat_adapter_slack_enabled" boolean DEFAULT true;`)
+  ALTER TABLE "cms"."_ext_chat_settings_v" ADD COLUMN "version_adapter_chat_adapter_slack_enabled" boolean DEFAULT true;`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    CREATE TABLE "cms"."ext_chat_adapter_sendblue_settings" (
   	"id" serial PRIMARY KEY NOT NULL,
@@ -59,5 +63,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "cms"."ext_chat_settings" DROP COLUMN "adapter_chat_adapter_slack_enabled";
   ALTER TABLE "cms"."_ext_chat_settings_v" DROP COLUMN "version_adapter_chat_adapter_sendblue_enabled";
   ALTER TABLE "cms"."_ext_chat_settings_v" DROP COLUMN "version_adapter_chat_adapter_sendblue_daily_outbound_quota";
-  ALTER TABLE "cms"."_ext_chat_settings_v" DROP COLUMN "version_adapter_chat_adapter_slack_enabled";`)
+  ALTER TABLE "cms"."_ext_chat_settings_v" DROP COLUMN "version_adapter_chat_adapter_slack_enabled";`);
 }

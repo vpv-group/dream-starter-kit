@@ -447,6 +447,14 @@ Push tokens are not a CMS collection: devices register in
 signed-in user by `mod_notifications_register_push_token`). The former
 `device-tokens` collection was never read and has been removed.
 
+**Actions in /admin (admins, PLAN §11.2):** the list's ⋯ has **Add Tag to
+Selected**, **Resend Invites to Selected** (skips anyone who already joined)
+and **Backfill Users** (`lib/cms/backfill-users.ts`, the same as
+`pnpm cms:backfill-users`), each behind a confirmation; a user's ⋯ has
+**Copy User ID**, **Change Password** and **View as User**. Account Status
+sits above Roles in the side panel; roles can't be bulk-edited and an admin
+can't trash their own account.
+
 ### `feed-tokens` — private podcast feed tokens
 
 Labelled **Private Feeds**; managed from a member's page (Users → Private

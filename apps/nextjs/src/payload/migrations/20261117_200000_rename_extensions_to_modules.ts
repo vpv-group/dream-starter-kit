@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 /**
  * Hand-written rename migration: modules used to be called "extensions".
@@ -102,7 +102,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   SET "key" = replace(
     regexp_replace("key", '(?<![a-z0-9])ext-', 'mod-', 'g'),
     'kit-extensions', 'kit-modules')
-  WHERE "key" ~ '(?<![a-z0-9])ext-' OR "key" LIKE '%kit-extensions%';`)
+  WHERE "key" ~ '(?<![a-z0-9])ext-' OR "key" LIKE '%kit-extensions%';`);
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
@@ -197,5 +197,5 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   SET "key" = replace(
     regexp_replace("key", '(?<![a-z0-9])mod-', 'ext-', 'g'),
     'kit-modules', 'kit-extensions')
-  WHERE "key" ~ '(?<![a-z0-9])mod-' OR "key" LIKE '%kit-modules%';`)
+  WHERE "key" ~ '(?<![a-z0-9])mod-' OR "key" LIKE '%kit-modules%';`);
 }

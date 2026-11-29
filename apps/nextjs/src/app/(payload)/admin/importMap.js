@@ -40,8 +40,10 @@ import { InviteEmailField as InviteEmailField_9acdb407d98ad0468923b0d19192efbb }
 import { CopyFieldValue as CopyFieldValue_a78e946d261ea5d0d0f40f541304c20c } from '~/payload/components/users/CopyFieldValue'
 import { UserTagsManager as UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce } from '~/payload/components/UserTagsManager'
 import { ModComponent as ModComponent_c57a070c3463fed80180124807797e9a } from '~/payload/components/ModComponent'
+import { UserListActions as UserListActions_53fc3497c52e73953d7fd72feb79ea79 } from '~/payload/components/users/UserListActions'
 import { ChangePasswordButton as ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
 import { ChangePasswordMenuItem as ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
+import { CopyUserIdMenuItem as CopyUserIdMenuItem_53fc3497c52e73953d7fd72feb79ea79 } from '~/payload/components/users/UserListActions'
 import { ViewAsUserMenuItem as ViewAsUserMenuItem_ba5bfc419d1ede6465df30210c4b609f } from '~/payload/components/view-as/ViewAsUserMenuItem'
 import { NotificationPreviewField as NotificationPreviewField_53478d0b9c0ec89a7e2496ab7f773944 } from '~/payload/components/notifications/NotificationPreviewField'
 import { SendTestButton as SendTestButton_c21a27353cdfd285963ac915c6a816db } from '~/payload/components/notifications/SendTest'
@@ -152,8 +154,10 @@ export const importMap = {
   "~/payload/components/users/CopyFieldValue#CopyFieldValue": CopyFieldValue_a78e946d261ea5d0d0f40f541304c20c,
   "~/payload/components/UserTagsManager#UserTagsManager": UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce,
   "~/payload/components/ModComponent#ModComponent": ModComponent_c57a070c3463fed80180124807797e9a,
+  "~/payload/components/users/UserListActions#UserListActions": UserListActions_53fc3497c52e73953d7fd72feb79ea79,
   "~/payload/components/users/ChangePassword#ChangePasswordButton": ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5,
   "~/payload/components/users/ChangePassword#ChangePasswordMenuItem": ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5,
+  "~/payload/components/users/UserListActions#CopyUserIdMenuItem": CopyUserIdMenuItem_53fc3497c52e73953d7fd72feb79ea79,
   "~/payload/components/view-as/ViewAsUserMenuItem#ViewAsUserMenuItem": ViewAsUserMenuItem_ba5bfc419d1ede6465df30210c4b609f,
   "~/payload/components/notifications/NotificationPreviewField#NotificationPreviewField": NotificationPreviewField_53478d0b9c0ec89a7e2496ab7f773944,
   "~/payload/components/notifications/SendTest#SendTestButton": SendTestButton_c21a27353cdfd285963ac915c6a816db,

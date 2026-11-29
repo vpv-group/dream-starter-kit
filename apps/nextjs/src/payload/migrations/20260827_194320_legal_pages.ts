@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -182,10 +182,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "_legal_v_version_version__status_idx" ON "cms"."_legal_v" USING btree ("version__status");
   CREATE INDEX "_legal_v_created_at_idx" ON "cms"."_legal_v" USING btree ("created_at");
   CREATE INDEX "_legal_v_updated_at_idx" ON "cms"."_legal_v" USING btree ("updated_at");
-  CREATE INDEX "_legal_v_latest_idx" ON "cms"."_legal_v" USING btree ("latest");`)
+  CREATE INDEX "_legal_v_latest_idx" ON "cms"."_legal_v" USING btree ("latest");`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "cms"."legal" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "cms"."_legal_v" DISABLE ROW LEVEL SECURITY;
@@ -316,5 +320,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "cms"."authentication_settings" ALTER COLUMN "terms_url" SET DEFAULT '/terms';
   ALTER TABLE "cms"."authentication_settings" ALTER COLUMN "privacy_url" SET DEFAULT '/privacy';
   DROP TYPE "cms"."enum_legal_status";
-  DROP TYPE "cms"."enum__legal_v_version_status";`)
+  DROP TYPE "cms"."enum__legal_v_version_status";`);
 }

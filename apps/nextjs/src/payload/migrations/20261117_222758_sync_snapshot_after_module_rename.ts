@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs } from "@payloadcms/db-postgres";
 
 // Intentionally empty: this migration only carries a fresh schema snapshot
 // (the .json beside it). The rename to modules (20261117_200000) and the Dream
@@ -8,4 +8,8 @@ import { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
 // changes already ships in those three migrations.
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {}
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {}
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {}

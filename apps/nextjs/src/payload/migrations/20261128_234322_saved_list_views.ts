@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -37,15 +37,19 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "payload_query_presets_rels_order_idx" ON "cms"."payload_query_presets_rels" USING btree ("order");
   CREATE INDEX "payload_query_presets_rels_parent_idx" ON "cms"."payload_query_presets_rels" USING btree ("parent_id");
   CREATE INDEX "payload_query_presets_rels_path_idx" ON "cms"."payload_query_presets_rels" USING btree ("path");
-  CREATE INDEX "payload_query_presets_rels_users_id_idx" ON "cms"."payload_query_presets_rels" USING btree ("users_id");`)
+  CREATE INDEX "payload_query_presets_rels_users_id_idx" ON "cms"."payload_query_presets_rels" USING btree ("users_id");`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    DROP TABLE "cms"."payload_query_presets" CASCADE;
   DROP TABLE "cms"."payload_query_presets_rels" CASCADE;
   DROP TYPE "cms"."enum_payload_query_presets_access_read_constraint";
   DROP TYPE "cms"."enum_payload_query_presets_access_update_constraint";
   DROP TYPE "cms"."enum_payload_query_presets_access_delete_constraint";
-  DROP TYPE "cms"."enum_payload_query_presets_related_collection";`)
+  DROP TYPE "cms"."enum_payload_query_presets_related_collection";`);
 }

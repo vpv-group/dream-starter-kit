@@ -7,7 +7,7 @@
  * If you built on the old schema with real content, export it before
  * upgrading; there is intentionally no data-preserving path.
  */
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   // Tear down the pre-restructure schema (the initial migration's
@@ -109,7 +109,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
       DROP TYPE "cms"."enum__theme_settings_v_version_font_mono";
       DROP TYPE "cms"."enum__theme_settings_v_version_status";
     END IF;
-  END $$;`)
+  END $$;`);
 
   await db.execute(sql`
    CREATE TYPE "cms"."enum_users_roles" AS ENUM('admin', 'editor', 'author', 'member');
@@ -3524,10 +3524,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "profile_fields_fields_options_order_idx" ON "cms"."profile_fields_fields_options" USING btree ("_order");
   CREATE INDEX "profile_fields_fields_options_parent_id_idx" ON "cms"."profile_fields_fields_options" USING btree ("_parent_id");
   CREATE INDEX "profile_fields_fields_order_idx" ON "cms"."profile_fields_fields" USING btree ("_order");
-  CREATE INDEX "profile_fields_fields_parent_id_idx" ON "cms"."profile_fields_fields" USING btree ("_parent_id");`)
+  CREATE INDEX "profile_fields_fields_parent_id_idx" ON "cms"."profile_fields_fields" USING btree ("_parent_id");`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    DROP TABLE "cms"."users_roles" CASCADE;
   DROP TABLE "cms"."users" CASCADE;
@@ -3798,5 +3802,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TYPE "cms"."enum__theme_settings_v_version_font_mono";
   DROP TYPE "cms"."enum__theme_settings_v_version_status";
   DROP TYPE "cms"."enum_profile_fields_fields_type";
-  DROP TYPE "cms"."enum_profile_fields_fields_visibility";`)
+  DROP TYPE "cms"."enum_profile_fields_fields_visibility";`);
 }

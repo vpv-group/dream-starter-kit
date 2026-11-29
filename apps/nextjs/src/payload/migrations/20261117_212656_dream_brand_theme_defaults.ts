@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   // The default for font_serif moves to 'instrument-serif' in the next
@@ -142,10 +142,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "cms"."_theme_settings_v" ALTER COLUMN "version_shadow_color" SET DEFAULT 'oklch(0.2 0.03 268)';
   ALTER TABLE "cms"."_theme_settings_v" ALTER COLUMN "version_shadow_opacity" SET DEFAULT 0.06;
   ALTER TABLE "cms"."_theme_settings_v" ALTER COLUMN "version_shadow_blur_radius" SET DEFAULT 16;
-  ALTER TABLE "cms"."_theme_settings_v" ALTER COLUMN "version_shadow_offset_y" SET DEFAULT 4;`)
+  ALTER TABLE "cms"."_theme_settings_v" ALTER COLUMN "version_shadow_offset_y" SET DEFAULT 4;`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "cms"."theme_settings" ALTER COLUMN "font_serif" SET DATA TYPE text;
   ALTER TABLE "cms"."theme_settings" ALTER COLUMN "font_serif" SET DEFAULT 'merriweather'::text;
@@ -294,5 +298,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "cms"."_theme_settings_v" ALTER COLUMN "version_shadow_color" SET DEFAULT 'oklch(0 0 0)';
   ALTER TABLE "cms"."_theme_settings_v" ALTER COLUMN "version_shadow_opacity" SET DEFAULT 0.1;
   ALTER TABLE "cms"."_theme_settings_v" ALTER COLUMN "version_shadow_blur_radius" SET DEFAULT 10;
-  ALTER TABLE "cms"."_theme_settings_v" ALTER COLUMN "version_shadow_offset_y" SET DEFAULT 2;`)
+  ALTER TABLE "cms"."_theme_settings_v" ALTER COLUMN "version_shadow_offset_y" SET DEFAULT 2;`);
 }

@@ -83,6 +83,10 @@ export const Users: CollectionConfig = {
       "sends them an invite. Roles decide staff access: Admin, Editor and " +
       "Author can sign in to /admin; Member is an app user only.",
     components: {
+      // Admins: Add Tag, Resend Invites, Backfill Users (PLAN §11.2).
+      listMenuItems: [
+        "~/payload/components/users/UserListActions#UserListActions",
+      ],
       edit: {
         // Admins: Change Password opens a modal (never stored in the CMS).
         // Below 768 px the same action is in the ⋯ menu.
@@ -91,6 +95,7 @@ export const Users: CollectionConfig = {
         ],
         editMenuItems: [
           "~/payload/components/users/ChangePassword#ChangePasswordMenuItem",
+          "~/payload/components/users/UserListActions#CopyUserIdMenuItem",
           // Admins: a read-only page of what this member sees.
           "~/payload/components/view-as/ViewAsUserMenuItem#ViewAsUserMenuItem",
         ],
@@ -129,6 +134,20 @@ export const Users: CollectionConfig = {
       admin: { position: "sidebar" },
     },
     {
+      name: "memberStatus",
+      label: "Account Status",
+      type: "select",
+      defaultValue: "active",
+      options: [
+        { label: "Active", value: "active" },
+        { label: "Invited", value: "invited" },
+        { label: "Suspended", value: "suspended" },
+        { label: "Banned", value: "banned" },
+      ],
+      access: { update: staffFieldAccess },
+      admin: { position: "sidebar" },
+    },
+    {
       // No `saveToJWT`: it is inert under the SSO strategy — Payload never
       // mints its own token; the bridge resolves the user (and roles) from the
       // Supabase session on every request.
@@ -153,20 +172,6 @@ export const Users: CollectionConfig = {
           "Admin, Editor and Author can sign in to /admin; Member is an app " +
           "user only. Saving updates their staff access.",
       },
-    },
-    {
-      name: "memberStatus",
-      label: "Account Status",
-      type: "select",
-      defaultValue: "active",
-      options: [
-        { label: "Active", value: "active" },
-        { label: "Invited", value: "invited" },
-        { label: "Suspended", value: "suspended" },
-        { label: "Banned", value: "banned" },
-      ],
-      access: { update: staffFieldAccess },
-      admin: { position: "sidebar" },
     },
     {
       name: "lastActiveAt",

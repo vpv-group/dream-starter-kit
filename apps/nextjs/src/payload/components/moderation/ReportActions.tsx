@@ -8,10 +8,12 @@ import {
   PopupList,
   toast,
   useAuth,
+  useConfig,
   useDocumentInfo,
   useFormFields,
   useModal,
 } from "@payloadcms/ui";
+import { formatAdminURL } from "payload/shared";
 
 import type { ModerationRequest } from "./api";
 import type { ReportTargetSummary } from "./use-report-target";
@@ -138,12 +140,49 @@ export function ReportActionButtons() {
   );
 }
 
-/** The report's ⋯ menu: Remove Content and Suspend User (`editMenuItems`). */
+/**
+ * The report's ⋯ menu (`editMenuItems`): View Target, Copy Report ID, then
+ * Remove Content and Suspend User.
+ */
 export function ReportMenuItems() {
   const reportId = useReportId();
   const target = useReportTarget();
+  const {
+    config: {
+      routes: { admin: adminRoute },
+    },
+  } = useConfig();
+  if (!reportId) return null;
+  return (
+    <>
+      {target && !target.inTrash ? (
+        <PopupList.Button
+          href={formatAdminURL({
+            adminRoute,
+            path: `/collections/${target.collection}/${target.id}`,
+          })}
+        >
+          View Target
+        </PopupList.Button>
+      ) : null}
+      <PopupList.Button
+        onClick={() => {
+          void navigator.clipboard
+            .writeText(reportId)
+            .then(() => toast.success("Report ID copied."))
+            .catch(() => toast.error("Couldn't copy."));
+        }}
+      >
+        Copy Report ID
+      </PopupList.Button>
+      {target ? <PopupList.Divider /> : null}
+      {!target ? null : <ReportTargetActions target={target} />}
+    </>
+  );
+}
+
+function ReportTargetActions({ target }: { target: ReportTargetSummary }) {
   const { openModal } = useModal();
-  if (!reportId || !target) return null;
   return (
     <>
       {target.inTrash ? null : (

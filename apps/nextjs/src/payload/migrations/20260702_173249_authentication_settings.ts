@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -96,10 +96,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "cms"."ext_billing_settings" ADD CONSTRAINT "ext_billing_settings_featured_review_id_reviews_id_fk" FOREIGN KEY ("featured_review_id") REFERENCES "cms"."reviews"("id") ON DELETE set null ON UPDATE no action;
   ALTER TABLE "cms"."_ext_billing_settings_v" ADD CONSTRAINT "_ext_billing_settings_v_version_featured_review_id_reviews_id_fk" FOREIGN KEY ("version_featured_review_id") REFERENCES "cms"."reviews"("id") ON DELETE set null ON UPDATE no action;
   CREATE INDEX "ext_billing_settings_featured_review_idx" ON "cms"."ext_billing_settings" USING btree ("featured_review_id");
-  CREATE INDEX "_ext_billing_settings_v_version_version_featured_review_idx" ON "cms"."_ext_billing_settings_v" USING btree ("version_featured_review_id");`)
+  CREATE INDEX "_ext_billing_settings_v_version_version_featured_review_idx" ON "cms"."_ext_billing_settings_v" USING btree ("version_featured_review_id");`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "cms"."authentication_settings_login_methods" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "cms"."authentication_settings_email_domains" DISABLE ROW LEVEL SECURITY;
@@ -135,5 +139,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "cms"."_ext_billing_settings_v" DROP COLUMN "version_enterprise_tier_link_new_tab";
   ALTER TABLE "cms"."_ext_billing_settings_v" DROP COLUMN "version_featured_review_id";
   DROP TYPE "cms"."enum_authentication_settings_login_methods_method";
-  DROP TYPE "cms"."enum_authentication_settings_email_domain_mode";`)
+  DROP TYPE "cms"."enum_authentication_settings_email_domain_mode";`);
 }

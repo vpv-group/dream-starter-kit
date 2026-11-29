@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -51,10 +51,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "cms"."payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_kit_extensions_fk" FOREIGN KEY ("kit_extensions_id") REFERENCES "cms"."kit_extensions"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "cms"."payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_nav_items_fk" FOREIGN KEY ("nav_items_id") REFERENCES "cms"."nav_items"("id") ON DELETE cascade ON UPDATE no action;
   CREATE INDEX "payload_locked_documents_rels_kit_extensions_id_idx" ON "cms"."payload_locked_documents_rels" USING btree ("kit_extensions_id");
-  CREATE INDEX "payload_locked_documents_rels_nav_items_id_idx" ON "cms"."payload_locked_documents_rels" USING btree ("nav_items_id");`)
+  CREATE INDEX "payload_locked_documents_rels_nav_items_id_idx" ON "cms"."payload_locked_documents_rels" USING btree ("nav_items_id");`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "cms"."kit_extensions" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "cms"."nav_items_platforms" DISABLE ROW LEVEL SECURITY;
@@ -70,5 +74,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP INDEX "cms"."payload_locked_documents_rels_nav_items_id_idx";
   ALTER TABLE "cms"."payload_locked_documents_rels" DROP COLUMN "kit_extensions_id";
   ALTER TABLE "cms"."payload_locked_documents_rels" DROP COLUMN "nav_items_id";
-  DROP TYPE "cms"."enum_nav_items_platforms";`)
+  DROP TYPE "cms"."enum_nav_items_platforms";`);
 }

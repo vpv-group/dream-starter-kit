@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -126,10 +126,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "cms"."_theme_settings_v" ALTER COLUMN "version_font_sans" SET DEFAULT 'geist';
   ALTER TABLE "cms"."media" ADD COLUMN "_objectkey" varchar;
   ALTER TABLE "cms"."audio" ADD COLUMN "_objectkey" varchar;
-  ALTER TABLE "cms"."photos" ADD COLUMN "_objectkey" varchar;`)
+  ALTER TABLE "cms"."photos" ADD COLUMN "_objectkey" varchar;`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "cms"."theme_settings" ALTER COLUMN "colors_light_background" SET DEFAULT 'oklch(1 0 0)';
   ALTER TABLE "cms"."theme_settings" ALTER COLUMN "colors_light_foreground" SET DEFAULT 'oklch(0.13 0.02 270)';
@@ -255,5 +259,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "cms"."_theme_settings_v" ALTER COLUMN "version_font_sans" SET DEFAULT 'inter';
   ALTER TABLE "cms"."media" DROP COLUMN "_objectkey";
   ALTER TABLE "cms"."audio" DROP COLUMN "_objectkey";
-  ALTER TABLE "cms"."photos" DROP COLUMN "_objectkey";`)
+  ALTER TABLE "cms"."photos" DROP COLUMN "_objectkey";`);
 }

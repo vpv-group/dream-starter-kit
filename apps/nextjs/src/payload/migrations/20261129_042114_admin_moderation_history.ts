@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -288,10 +288,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "cms"."authentication_settings" ADD CONSTRAINT "authentication_settings_last_modified_by_id_users_id_fk" FOREIGN KEY ("last_modified_by_id") REFERENCES "cms"."users"("id") ON DELETE set null ON UPDATE no action;
   CREATE INDEX "image_generation_settings_last_modified_by_idx" ON "cms"."image_generation_settings" USING btree ("last_modified_by_id");
   CREATE INDEX "profile_fields_last_modified_by_idx" ON "cms"."profile_fields" USING btree ("last_modified_by_id");
-  CREATE INDEX "authentication_settings_last_modified_by_idx" ON "cms"."authentication_settings" USING btree ("last_modified_by_id");`)
+  CREATE INDEX "authentication_settings_last_modified_by_idx" ON "cms"."authentication_settings" USING btree ("last_modified_by_id");`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "cms"."_site_settings_v_version_header_submenu" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "cms"."_site_settings_v_version_header" DISABLE ROW LEVEL SECURITY;
@@ -361,5 +365,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TYPE "cms"."enum__authentication_settings_v_version_login_methods_method";
   DROP TYPE "cms"."enum__authentication_settings_v_version_account_model";
   DROP TYPE "cms"."enum__authentication_settings_v_version_workspace_label";
-  DROP TYPE "cms"."enum__authentication_settings_v_version_email_domain_mode";`)
+  DROP TYPE "cms"."enum__authentication_settings_v_version_email_domain_mode";`);
 }

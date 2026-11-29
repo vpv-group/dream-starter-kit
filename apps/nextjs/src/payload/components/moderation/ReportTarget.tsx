@@ -53,11 +53,24 @@ export function ReportTarget() {
                 } on this content.`}
           </p>
         ) : null}
-        {target.inTrash ? null : (
-          <Link className="kit-report-target__link" href={href}>
-            Open {target.noun === "comment" ? "Comment" : "Post"}
-          </Link>
-        )}
+        <div className="kit-report-target__links">
+          {target.inTrash ? null : (
+            <Link className="kit-report-target__link" href={href}>
+              Open {target.noun === "comment" ? "Comment" : "Post"}
+            </Link>
+          )}
+          {target.authorId ? (
+            <Link
+              className="kit-report-target__link"
+              href={formatAdminURL({
+                adminRoute,
+                path: `/collections/users/${target.authorId}`,
+              })}
+            >
+              View Profile
+            </Link>
+          ) : null}
+        </div>
       </div>
     </div>
   );
