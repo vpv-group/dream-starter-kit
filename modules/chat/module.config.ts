@@ -10,8 +10,8 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "chat",
   name: "AI Chat",
-  version: "1.2.0",
-  kitCompat: ">=2.0.0 <3",
+  version: "1.3.0",
+  kitCompat: ">=2.9.0 <3",
   description: "AI assistant with persisted chat threads.",
   nav: {
     web: [
@@ -41,7 +41,13 @@ export default defineModule({
     attention: true,
     setupSteps: true,
     home: {
-      stats: [{ id: "conversations", label: "Chat Conversations" }],
+      stats: [
+        { id: "conversations", label: "Chat Conversations" },
+        // On AI Chat's own page (W21), and in Home's Add Widget list.
+        { id: "messages", label: "Messages This Week", home: false },
+        { id: "skills", label: "Skills", home: false },
+        { id: "channel-contacts", label: "Channel Contacts", home: false },
+      ],
       card: true,
     },
   },

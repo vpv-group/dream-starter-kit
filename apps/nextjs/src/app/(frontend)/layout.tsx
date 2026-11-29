@@ -96,13 +96,15 @@ export default function RootLayout(props: { children: React.ReactNode }) {
         )}
       >
         {/* No-flash theme detector: sets the light/dark/auto class on <html>
-            while the page is parsed, before anything paints. A plain inline
-            script as the first child of <body>, server-rendered and hydrated
-            in place. Not in <head>: with this app's two root layouts
-            ((frontend), (payload)), a <script> in the layout's <head> — inline
-            or next/script `beforeInteractive` — made hydration fail at random
-            ("Hydration failed…" + "Encountered a script tag…" in dev), and
-            `beforeInteractive` in <body> runs only after first paint. */}
+            before first paint. It is the first thing in <body>, not in <head>:
+            an inline script after the stylesheets makes the HTML parser wait
+            for the CSS, and Next starts hydrating as soon as its async chunks
+            load — so a head script let hydration begin before <body> was
+            parsed ("Hydration failed … <meta charset>" on /sign-in). Here the
+            parser can stop only after <body> exists, and the script still runs
+            before any content paints. Not next/script `beforeInteractive`: in
+            the App Router it re-inserts the script into <head> and has the same
+            race. */}
         <script
           id="theme-detector"
           dangerouslySetInnerHTML={{ __html: themeDetectorScript }}

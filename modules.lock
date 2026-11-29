@@ -2,8 +2,8 @@
   "lockVersion": 1,
   "modules": {
     "billing": {
-      "version": "2.5.1",
-      "kitCompat": ">=2.6.0 <3",
+      "version": "2.6.0",
+      "kitCompat": ">=2.9.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
       "stubs": [
@@ -22,7 +22,7 @@
       "edgeFunctions": []
     },
     "billing-adapter-stripe": {
-      "version": "1.3.1",
+      "version": "1.3.2",
       "kitCompat": ">=2.6.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
@@ -30,8 +30,8 @@
       "edgeFunctions": []
     },
     "chat": {
-      "version": "1.2.0",
-      "kitCompat": ">=2.0.0 <3",
+      "version": "1.3.0",
+      "kitCompat": ">=2.9.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
       "stubs": [
@@ -81,7 +81,7 @@
       "edgeFunctions": []
     },
     "docs": {
-      "version": "1.0.1",
+      "version": "1.0.2",
       "kitCompat": ">=2.0.0 <3",
       "source": "local",
       "installedVia": "preinstalled",

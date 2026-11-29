@@ -1,4 +1,4 @@
--- AI Chat 1.2 · knowledge index + paywall activity.
+-- AI Chat 1.3 · knowledge index + paywall activity.
 --
 -- 1. mod_chat_content_chunks — the semantic index of the CMS content the chat
 --    may answer from (staff choose the collections on Modules → AI Chat →

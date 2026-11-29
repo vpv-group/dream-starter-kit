@@ -578,7 +578,7 @@ export interface HostServices {
   /**
    * Whether the user behind `supabase` (an RLS session client, e.g. a route's
    * `ctx.supabase`) holds a paid plan — billing's entitlement when billing is
-   * installed, else never premium. Fails closed. Kit ≥ 2.9; optional so a
+   * installed, else never premium. Fails closed. Kit ≥ 2.10; optional so a
    * module checks for it.
    */
   getViewerEntitlement?(

@@ -272,6 +272,9 @@ export interface Config {
     "billing-subscriptions": BillingSubscriptionsWidget;
     "billing-revenue": BillingRevenueWidget;
     "chat-conversations": ChatConversationsWidget;
+    "chat-messages": ChatMessagesWidget;
+    "chat-skills": ChatSkillsWidget;
+    "chat-channel-contacts": ChatChannelContactsWidget;
     setup: SetupWidget;
     "recent-drafts": RecentDraftsWidget;
     "latest-comments": LatestCommentsWidget;
@@ -7268,6 +7271,36 @@ export interface BillingRevenueWidget {
  * via the `definition` "chat-conversations_widget".
  */
 export interface ChatConversationsWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "x-small" | "small" | "medium";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "chat-messages_widget".
+ */
+export interface ChatMessagesWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "x-small" | "small" | "medium";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "chat-skills_widget".
+ */
+export interface ChatSkillsWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "x-small" | "small" | "medium";
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "chat-channel-contacts_widget".
+ */
+export interface ChatChannelContactsWidget {
   data?: {
     [k: string]: unknown;
   };

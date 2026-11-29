@@ -102,4 +102,24 @@ describe("home dashboard", () => {
       ),
     ).toEqual(["attention", "members", "recent-drafts", "collections"]);
   });
+
+  it("keeps a module's page-only tiles off the default Home", () => {
+    expect(
+      slugs(
+        defaultHomeLayout(
+          [
+            { slug: "attention", audience: "staff", width: "full" },
+            {
+              slug: "chat-messages",
+              audience: "admin",
+              width: "x-small",
+              module: "chat",
+              notByDefault: true,
+            },
+          ],
+          { admin: true, showSetup: false },
+        ),
+      ),
+    ).toEqual(["attention", "collections"]);
+  });
 });

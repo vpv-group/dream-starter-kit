@@ -33,6 +33,20 @@ async function conversationsThisWeek(): Promise<number | null> {
   return error ? null : (count ?? 0);
 }
 
+/** A table's row count (optionally since a time), or null when unreadable. */
+async function countRows(
+  table: "mod_chat_messages" | "mod_chat_channel_contacts",
+  since?: string,
+): Promise<number | null> {
+  // `*` with head: a count only (channel contacts have no id column).
+  let query = getServiceClient()
+    .from(table)
+    .select("*", { count: "exact", head: true });
+  if (since) query = query.gte("created_at", since);
+  const { count, error } = await query;
+  return error ? null : (count ?? 0);
+}
+
 export const attention: AttentionProvider = () =>
   Promise.resolve(
     isAiGatewayConfigured()
@@ -62,13 +76,36 @@ export const setupSteps: SetupStepProvider = () =>
     },
   ]);
 
-export const homeStats: HomeStatsProvider = async () => {
-  const conversations = await conversationsThisWeek();
+export const homeStats: HomeStatsProvider = async ({ req }) => {
+  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const [conversations, messages, contacts, skills] = await Promise.all([
+    conversationsThisWeek(),
+    countRows("mod_chat_messages", weekAgo),
+    countRows("mod_chat_channel_contacts"),
+    // Skills are CMS records: counted as the signed-in staff member.
+    req.payload
+      .count({
+        collection: "mod-chat-skills",
+        where: { isEnabled: { equals: true } },
+        overrideAccess: false,
+        req,
+      })
+      .then((r) => r.totalDocs)
+      .catch(() => null),
+  ]);
   const stats: Record<string, HomeStat> = {};
+  const n = (v: number) => v.toLocaleString("en-US");
   if (conversations !== null) {
-    stats.conversations = {
-      value: conversations.toLocaleString("en-US"),
-      note: "This week",
+    stats.conversations = { value: n(conversations), note: "This week" };
+  }
+  if (messages !== null) {
+    stats.messages = { value: n(messages), note: "Sent and received" };
+  }
+  if (skills !== null) stats.skills = { value: n(skills), note: "Enabled" };
+  if (contacts !== null) {
+    stats["channel-contacts"] = {
+      value: n(contacts),
+      note: "People on Slack or SMS",
     };
   }
   return stats;

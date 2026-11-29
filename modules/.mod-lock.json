@@ -71,9 +71,9 @@
       "target": "20261125231717_mod_chat_007_scale_indexes.sql"
     },
     "chat/008_knowledge_and_paywall.sql": {
-      "version": "20261129180214",
-      "sha256": "7f45dc55f6b5e55d297c40cdbaad43127235f6d4e133eb0f4e1dcf7c8414557e",
-      "target": "20261129180214_mod_chat_008_knowledge_and_paywall.sql"
+      "version": "20261129190855",
+      "sha256": "0c32eb4ce77c007e56673a4a17a49df3320c83b712c02a59c9ffb2cf506216e8",
+      "target": "20261129190855_mod_chat_008_knowledge_and_paywall.sql"
     },
     "demo/001_initial.sql": {
       "version": "20260612100001",

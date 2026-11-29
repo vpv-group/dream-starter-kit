@@ -543,7 +543,7 @@ passes, and must handle a host that doesn't provide it.
 module's RSC pages (`./web-server`), which can't import host code.
 `getHostServices()` from `@acme/mod-kit/server` returns the viewer's RLS
 session client (`getSessionClient`), the auth settings and the branding, or
-`null` (tests, CLIs) — degrade. Kit ≥ 2.9 adds the optional
+`null` (tests, CLIs) — degrade. Kit ≥ 2.10 adds the optional
 `getViewerEntitlement(supabase)`: whether the user behind an RLS client (a
 route's `ctx.supabase`) has a paid plan, from billing when it's installed,
 failing closed — so a module can gate on plans without requiring billing
@@ -790,15 +790,15 @@ with Payload's components, so all modules look the same. Turn each on in the
 manifest and export it from the server-only `./admin-server` entry
 (`@acme/mod-kit/admin` has the types):
 
-| Manifest `admin.*`            | `./admin-server` export          | Shows as                                                                                     |
-| ----------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------- |
-| `navBadges: true`             | `navBadges: NavBadgeProvider`    | Count pills on sidebar links                                                                 |
-| `attention: true`             | `attention: AttentionProvider`   | Alerts: Home, the Alerts button, `/admin/alerts`, and the bar above the page when `critical` |
-| `setupSteps: true`            | `setupSteps: SetupStepProvider`  | Steps in Finish Setting Up                                                                   |
-| `home.stats: [{ id, label }]` | `homeStats: HomeStatsProvider`   | Number tiles (widget slug `<module>-<id>`)                                                   |
-| `home.card: true`             | `homeCard: HomeCardProvider`     | The module's card (widget slug `module-<module>`)                                            |
-| `connection: true`            | `connection: ConnectionProvider` | A connector's status on Connections and All Settings                                         |
-| `listStats: true`             | `listStats: ListStatsProvider`   | Up to four numbers above one of the module's lists, each a link that filters the list        |
+| Manifest `admin.*`            | `./admin-server` export          | Shows as                                                                                                                |
+| ----------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `navBadges: true`             | `navBadges: NavBadgeProvider`    | Count pills on sidebar links                                                                                            |
+| `attention: true`             | `attention: AttentionProvider`   | Alerts: Home, the Alerts button, `/admin/alerts`, and the bar above the page when `critical`                            |
+| `setupSteps: true`            | `setupSteps: SetupStepProvider`  | Steps in Finish Setting Up                                                                                              |
+| `home.stats: [{ id, label }]` | `homeStats: HomeStatsProvider`   | Number tiles (widget slug `<module>-<id>`), on Home and the module's page; `home: false` keeps one off the default Home |
+| `home.card: true`             | `homeCard: HomeCardProvider`     | The module's card (widget slug `module-<module>`)                                                                       |
+| `connection: true`            | `connection: ConnectionProvider` | A connector's status on Connections and All Settings                                                                    |
+| `listStats: true`             | `listStats: ListStatsProvider`   | Up to four numbers above one of the module's lists, each a link that filters the list                                   |
 
 ```ts
 // modules/billing/src/admin-server/index.ts

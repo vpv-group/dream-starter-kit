@@ -304,6 +304,11 @@ export const moduleManifestSchema = z.object({
                 label: z.string().min(1),
                 /** Who gets it by default: admins, or all staff. */
                 audience: z.enum(["admin", "staff"]).default("admin"),
+                /**
+                 * In the default Home layout. `false` keeps the tile to the
+                 * module's own page and Home's Add Widget list.
+                 */
+                home: z.boolean().default(true),
               }),
             )
             .default([]),

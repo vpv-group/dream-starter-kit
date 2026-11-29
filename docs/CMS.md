@@ -218,7 +218,9 @@ admin: { ...childOf("series"), useAsTitle: "title" }, // no link; Series stays a
   settings page has no description, a list has no page title, a label isn't
   Title Case or miscases an acronym ("Url", "Sso", "Github"), a list sits in
   an unknown sidebar section, or a short field a list searches isn't
-  indexed. Lists without a natural name get a title from a linked virtual
+  indexed, or a kit admin component (`~/…#Export`) has no entry in the
+  generated import map (regenerate it with `pnpm with-env payload
+generate:importmap` from `apps/nextjs`). Lists without a natural name get a title from a linked virtual
   field (Enrollments → the course, Subscriptions → the plan, Form
   Submissions → the form).
 

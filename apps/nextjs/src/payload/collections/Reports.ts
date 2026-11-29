@@ -26,6 +26,18 @@ export const Reports: CollectionConfig = {
     components: {
       edit: {
         beforeDocumentControls: [
+          {
+            path: "~/payload/components/status/DocumentStatusPill#DocumentStatusPill",
+            clientProps: {
+              field: "status",
+              options: [
+                { value: "open", label: "Open", style: "warning" },
+                { value: "reviewing", label: "Reviewing", style: "warning" },
+                { value: "actioned", label: "Actioned", style: "success" },
+                { value: "dismissed", label: "Dismissed", style: "light-gray" },
+              ],
+            },
+          },
           "~/payload/components/moderation/ReportActions#ReportActionButtons",
         ],
         editMenuItems: [

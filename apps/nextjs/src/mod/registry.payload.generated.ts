@@ -134,6 +134,8 @@ export interface ModHomeWidget {
   id: string;
   label: string;
   audience: "admin" | "staff";
+  /** `false`: on the module's page and in Add Widget, not on Home by default. */
+  home?: boolean;
 }
 
 export const modHomeWidgets: ModHomeWidget[] = [
@@ -141,6 +143,9 @@ export const modHomeWidgets: ModHomeWidget[] = [
   { slug: "billing-revenue", module: "billing", kind: "stat", id: "revenue", label: "Monthly Revenue", audience: "admin" },
   { slug: "module-billing", module: "billing", kind: "card", id: "card", label: "Billing", audience: "admin" },
   { slug: "chat-conversations", module: "chat", kind: "stat", id: "conversations", label: "Chat Conversations", audience: "admin" },
+  { slug: "chat-messages", module: "chat", kind: "stat", id: "messages", label: "Messages This Week", audience: "admin", home: false },
+  { slug: "chat-skills", module: "chat", kind: "stat", id: "skills", label: "Skills", audience: "admin", home: false },
+  { slug: "chat-channel-contacts", module: "chat", kind: "stat", id: "channel-contacts", label: "Channel Contacts", audience: "admin", home: false },
   { slug: "module-chat", module: "chat", kind: "card", id: "card", label: "AI Chat", audience: "admin" },
 ];
 
