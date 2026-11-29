@@ -124,3 +124,21 @@ export async function revokeConnection(
   if (error) throw new Error(`mcp revoke: ${error.message}`);
   return data.length;
 }
+
+/**
+ * The sidebar's AI Agents link (Channels): only once the MCP server has a
+ * signing secret (docs/MCP.md). Without one the page 404s, so there's no link.
+ */
+export function aiAgentsNavLinks(status: ReturnType<typeof mcpStatus>) {
+  return status === "not-configured"
+    ? []
+    : [
+        {
+          id: "nav-ai-agents",
+          label: "AI Agents",
+          path: "/ai-agents",
+          section: "channels",
+          order: 50,
+        } as const,
+      ];
+}
