@@ -88,9 +88,8 @@ test("Uninstall counts the module's rows first", async ({ page }) => {
   const body = (await res.json()) as {
     tables: { table: string; rows: number | null }[];
   };
-  expect(body.tables).toEqual([
-    { table: "mod_reminders", rows: expect.any(Number) as number },
-  ]);
+  expect(body.tables.map((t) => t.table)).toEqual(["mod_reminders"]);
+  expect(typeof body.tables[0]?.rows).toBe("number");
   const unknown = await page.request.get("/api/modules/row-counts?slug=nope");
   expect(unknown.status()).toBe(404);
 });
