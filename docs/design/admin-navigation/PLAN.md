@@ -1444,7 +1444,7 @@ below m. The kit's custom parts follow the same breakpoints.
 
 | Area              | Phone (< 768)                                                                                                           | Tablet (768–1024)                    |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Nav               | Payload hamburger menu, same zones and accordion                                                                        | Payload nav, collapsible             |
+| Nav               | The kit's bottom bar (§15.3): Search · Home, Content, People, ☰ · Assistant; ☰ opens Payload's menu as a sheet        | Payload nav, collapsible             |
 | In-page tabs      | Family tabs and document tabs scroll horizontally with an edge fade; the active tab scrolls into view                   | Same                                 |
 | List views        | ≤ 4 default columns; title first; table scrolls horizontally; presets replace complex filters                           | Same columns as desktop              |
 | Edit views        | Side panel moves below the main column (Payload); keep Status first in it                                               | Payload layout                       |
@@ -1468,6 +1468,25 @@ below m. The kit's custom parts follow the same breakpoints.
   2.2 AA; custom components must not regress it).
 
 ---
+
+### 15.3 Phone bottom bar (added after 2.9.0)
+
+Like Shopify's admin on phones (Vincent, Nov 29, 2026). Below 769px
+`payload/components/nav/AdminTabBar` (a provider) draws the web app's Liquid
+Glass bar (`components/glass-tab-bar.module.css`), tinted with Payload's
+colors:
+
+- **Left:** Search. The bar becomes a field over a sheet of every sidebar
+  link, filtered as you type.
+- **Middle pill:** Home, **Content** (Posts, or the section's first list the
+  person can read), **People** (Users) and **☰**. A section the person can't
+  read is left out. A tab lights up on any list in its section.
+- **☰** opens Payload's menu as a sheet. The bar then shows a **Settings**
+  pill (All Settings) and **close**. Payload's own header hamburger is hidden
+  on phones.
+- **Right:** the assistant (§18.4), when a module provides one. Its header
+  button is hidden on phones, and the bar hides while the assistant sheet is
+  open.
 
 ## 16. URL slugs that match names
 

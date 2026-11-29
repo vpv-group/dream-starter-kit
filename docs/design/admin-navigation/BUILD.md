@@ -515,6 +515,21 @@ slug renames (§16) and module extraction (§22). The wireframes for search,
 export and redirects (W26–W29, W31) wait with them; W30, W32 and W33 were
 built in phases 10, 11 and 9. The AI Assistant is built (below).
 
+## Phone bottom bar (PLAN §15.3, after 2.9.0)
+
+- **What:** Vincent asked for Shopify's mobile admin, using the kit's Liquid
+  Glass bar from `/a`. `AdminTabBar` (provider, below 769px):
+  - Search, with a sheet of the sidebar's links;
+  - Home, Content, People and ☰ (Payload's menu as a sheet, with a Settings
+    pill and close);
+  - the assistant.
+- **Replaces:** the assistant's round button from #251 and Payload's header
+  hamburger on phones.
+- **Tested:** `admin-tab-bar.spec.ts`, plus `admin-responsive`,
+  `admin-assistant` and `admin-nav` (17 passed).
+- **Deviation:** `admin-tab-bar.css` isn't in `@layer payload-default`. The
+  glass module CSS it adjusts isn't layered, and a layered rule would lose.
+
 ## AI Assistant (PLAN §18.4, after 2.9.0)
 
 Built as a Sidekick-style **docked panel** rather than the Home widget

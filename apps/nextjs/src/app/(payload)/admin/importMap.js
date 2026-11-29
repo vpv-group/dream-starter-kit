@@ -102,6 +102,7 @@ import { HomeHeader as HomeHeader_eccd23fd4292430cd7c8a82b13a7ca8f } from '~/pay
 import { ThemeStyleProvider as ThemeStyleProvider_1ee7cf46bd3ef3bd11106074673f2adc } from '~/payload/components/ThemeStyleProvider'
 import { ModAdminProviders as ModAdminProviders_bfad74fcff187972c1859f01cc8bd34b } from '~/payload/components/ModAdminProviders'
 import { AssistantDock as AssistantDock_663df86543b88dcf574044e2fe7b4955 } from '~/payload/components/assistant/AssistantDock'
+import { AdminTabBar as AdminTabBar_7bb3f0ff08b7f01ac21f1118543575d3 } from '~/payload/components/nav/AdminTabBar'
 import { ModuleSettingsRedirect as ModuleSettingsRedirect_d8a20bc588dcf26827ccf79503f6bfcf } from '~/payload/components/ModuleSettingsRedirect'
 import { UpdatesView as UpdatesView_12eb572e6e090fae1d07aeebe9547c8d } from '~/payload/components/updates/UpdatesView'
 import { AllSettingsView as AllSettingsView_6c8f14418487eb15f5ca6a97403acb56 } from '~/payload/components/settings/AllSettingsView'
@@ -228,6 +229,7 @@ export const importMap = {
   "~/payload/components/ThemeStyleProvider#ThemeStyleProvider": ThemeStyleProvider_1ee7cf46bd3ef3bd11106074673f2adc,
   "~/payload/components/ModAdminProviders#ModAdminProviders": ModAdminProviders_bfad74fcff187972c1859f01cc8bd34b,
   "~/payload/components/assistant/AssistantDock#AssistantDock": AssistantDock_663df86543b88dcf574044e2fe7b4955,
+  "~/payload/components/nav/AdminTabBar#AdminTabBar": AdminTabBar_7bb3f0ff08b7f01ac21f1118543575d3,
   "~/payload/components/ModuleSettingsRedirect#ModuleSettingsRedirect": ModuleSettingsRedirect_d8a20bc588dcf26827ccf79503f6bfcf,
   "~/payload/components/updates/UpdatesView#UpdatesView": UpdatesView_12eb572e6e090fae1d07aeebe9547c8d,
   "~/payload/components/settings/AllSettingsView#AllSettingsView": AllSettingsView_6c8f14418487eb15f5ca6a97403acb56,

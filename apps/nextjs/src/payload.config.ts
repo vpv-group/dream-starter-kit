@@ -333,6 +333,9 @@ export default buildConfig({
         // The admin assistant's dock (open from the header, ⌘/Ctrl + I or
         // Home's composer); it lives across page navigation.
         "~/payload/components/assistant/AssistantDock#AssistantDock",
+        // Phones: Search · Home, Content, People, ☰ · Assistant at the
+        // bottom, like the web app's tab bar (payload/components/nav).
+        "~/payload/components/nav/AdminTabBar#AdminTabBar",
       ],
       // CMS auth is SSO from the Supabase session (no payload-token), so the
       // default logout can't end the session. Replace it with one that signs out

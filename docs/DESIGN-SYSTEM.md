@@ -135,6 +135,12 @@ content column next to the expanded sidebar.
   search. `prefers-contrast: more` and `prefers-reduced-transparency` drop the blur
   for a solid fill; `prefers-reduced-motion` drops the animations.
 
+**In /admin (phones):** the same glass styles draw the admin's bottom bar
+(`payload/components/nav/AdminTabBar.tsx`): Search · Home, Content, People,
+☰ · Assistant, below 769px, with 56px rounds and icon-only tabs. Its
+adjustments (`admin-tab-bar.css`) stay outside a cascade layer, because the
+module's styles aren't layered (docs/design/admin-navigation/PLAN.md §15.3).
+
 ### Page header
 
 ```
