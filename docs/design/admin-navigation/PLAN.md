@@ -1245,7 +1245,7 @@ present; Esc and a backdrop click cancel (except during a request).
 | Add Tag (bulk)                                    | Drawer                                                      | Users list         |
 | Sign Out Everywhere                               | Confirmation modal                                          | Users              |
 | View as User (with a required reason)             | Modal                                                       | Users              |
-| AI Assistant write or delete                      | Confirmation card in the chat; modal for deletes and pushes | Home               |
+| AI Assistant write or delete                      | Confirmation card in the chat; modal for deletes and pushes | Assistant panel    |
 | Create / edit a child (lesson, enrollment, space) | Document drawer (join)                                      | Parents            |
 | Pick related records                              | List drawer (`appearance: 'drawer'`)                        | Content            |
 | Save / update a saved view                        | Payload's preset modal                                      | Lists              |
@@ -1774,7 +1774,6 @@ alerts (`defaultLayout({ req })` branches on permissions).
 | `recent-drafts`     | Recent Drafts                                                                  | core                                                  | medium         | all staff            |
 | `recent-comments`   | Latest Comments                                                                | core                                                  | medium         | A E                  |
 | `module-<slug>`     | module card                                                                    | each module                                           | small–medium   | per permission       |
-| `ai-assistant`      | AI Assistant                                                                   | chat                                                  | full           | all staff            |
 | `collections`       | All Collections                                                                | Payload built-in                                      | full           | all staff            |
 | future              | Analytics KPIs, report tiles, open tickets, today's bookings, overdue invoices | Analytics, Reports, Client Portal, Booking, Invoicing | x-small–medium | per permission       |
 
@@ -1828,41 +1827,59 @@ Alerts page. Dismissals are per user in Payload preferences
 `core:uninstalled-content` (warning, §22.4) · `dev-accounts:stuck` (info,
 meet-dream).
 
-### 18.4 AI Assistant widget (decision Q6)
+### 18.4 AI Assistant (decision Q6)
 
 Shopify's Sidekick, built from the kit's parts. Provided by the **AI Chat**
-module as the `ai-assistant` widget (full width, near the top of Home).
+module (manifest `admin.assistant`). Revised Nov 29, 2026 (Vincent): a
+**panel docked beside the admin**, matching Sidekick's UX in Payload's
+styling, rather than a Home widget.
 
-- **The kit's MCP tools, as the signed-in staff member** (revised Nov 29,
-  2026: in-process). The widget's server route builds the same MCP server
-  `/mcp` serves (`buildMcpServer` from `@acme/mcp`, with the context `/mcp`
-  builds for a staff user: `resolveStaffPayloadUser`, the enabled modules'
-  tools) and connects to it in memory (`InMemoryTransport`), as the kit's
-  tool tests do. No access token is minted and there's no HTTP hop, so the
-  assistant stays out of `/mcp`'s rate limit. Every tool runs through the
-  Payload Local API as that user with `overrideAccess: false`, so the
-  assistant can do exactly what the user can do in `/admin`, no more.
-- **Golden rules 5 and 6 hold:** model from `DEFAULT_AI_MODEL`; the route is
-  authed (staff only), rate-limited and token-capped like `/api/chat`.
-- **Writes need a click.** Read tools (search, read, list) run directly.
-  Any create, update, delete or notify tool shows a confirmation card in the
-  chat (what will change, on which record) with Confirm / Cancel; deletes
-  and pushes open a `ConfirmationModal`. The kit's built-in tools carry no
-  read-only hints, so the widget keeps its own list of read tools; every
-  other tool is a write. Every tool call is logged with the user (audit:
-  `audit_log_event`, action `chat.assistant.tool`, IDs only).
-- **Home seam:** a module can't ship its own Home widget yet (only number
-  tiles and a card, drawn by the kit). The widget needs a new manifest
-  field, `admin.home.widgets` (a component from the module's `./admin`
-  parts, rendered through `ModComponent`), placed under Needs Attention.
-- **UI:** a Payload `card` with a prompt box, suggestion chips ("Draft a post
-  about…", "Schedule a push to…", "Which subscriptions are past due?"),
-  the answer, and links to records it touched. **Expand** opens the same
-  conversation in a drawer; history is the user's own AI Chat threads.
-- **Shown only when** AI Chat is installed and enabled, a Gateway key is
-  set, and MCP is configured; otherwise the widget renders nothing and the
-  setup guide lists the missing step.
-- Mobile: full width; Expand opens a full-screen drawer.
+- **Where it opens.** An **Assistant** button in the header (next to
+  Alerts; ⌘/Ctrl + I) and a **composer under the greeting on Home**
+  (sending from Home opens the panel full width with that message; its
+  Recents opens the list of past conversations). The Home composer hides
+  while the panel is open.
+- **Docked and expanded.** Docked, the panel is a rounded card (~400px) to
+  the right and the page narrows; it stays open across page navigation.
+  **Expand** takes the whole content area (the sidebar stays when it's
+  open); **Collapse** brings the admin page back. Phones and tablets: a
+  full-screen sheet.
+- **Header.** Empty: **Recents** on the left; settings (model picker, link
+  to AI Chat Settings), expand and close on the right. In a conversation:
+  its **title** on the left (hover: highlight and ▾; click: the
+  conversation list), **New chat**, expand and close on the right; icon
+  buttons have tooltips.
+- **Conversations.** Back, "Conversations", New chat; threads grouped Today
+  / Yesterday / Previous 7 Days / Previous 30 Days / Older with a short
+  relative time. Hover shows ⋯ with **Rename** (inline, ✓/✕) and **Delete**
+  (confirmation modal). They are the person's AI Chat threads, so they also
+  show in `/a/chat`.
+- **Messages.** Mine as right-aligned bubbles; replies as light blocks with
+  markdown; under the latest reply copy, thumbs up and thumbs down (chat's
+  votes). The empty state: the assistant's mark, "Where should we begin?"
+  and three starter prompts. The composer: a growing text box, attach
+  (images), voice (when transcription is on), Send / Stop.
+- **The kit's MCP tools, as the signed-in staff member, in-process.** The
+  route (`POST /api/mod/chat/assistant`) gets a session from the host
+  service `ctx.host.mcp`: the server `/mcp` serves, with the enabled
+  modules' tools, connected in memory (`connectInMemory`). No token, no
+  HTTP hop, no `MCP_JWT_SECRET`; `MCP_ENABLED=off` turns it off. Every tool
+  runs through the Payload Local API as that user with
+  `overrideAccess: false`.
+- **Golden rules 5 and 6 hold:** the model comes from AI Chat's settings
+  (default `DEFAULT_AI_MODEL`); the route is staff only, rate-limited (20 a
+  minute) and token-capped (`AI_MAX_OUTPUT_TOKENS`, 8 steps a turn, tool
+  output cut at 8 KB). Staff aren't held by the chat paywall here.
+- **Writes need a click** (decision Q17). Read tools (`readOnlyHint`) run
+  directly; every other tool waits (AI SDK tool approval) with a card
+  ("Create in Posts: …", "Nothing changes until you confirm.") and Confirm
+  / Cancel; deletes and pushes ask again in a `ConfirmationModal`. After a
+  write the line links to the record. Every tool call is audited with the
+  user (`audit_log_event`, action `chat.assistant.tool`, IDs only).
+- **Shown only when** AI Chat is installed and enabled, for staff. Without
+  a Gateway key the panel shows chat's setup error; the setup guide already
+  lists the key.
+- Not built: Sidekick's Memory setting and voice mode.
 
 ### 18.5 Setup steps
 
@@ -2379,8 +2396,8 @@ modules (placements, `ideas` module, renames of its `modules` collections).
 **Status, Nov 29, 2026 (kit 2.9.0; BUILD.md has the detail):**
 
 - **Built:** phases 0, 1, 2, 2b and 3, with these exceptions:
-  - the AI Assistant widget (phase 2) is next, waiting for the vendored AI
-    Chat update;
+  - the AI Assistant (phase 2) became a docked panel with a Home composer
+    (§18.4), built after kit 2.9.0 (kit 2.10);
   - mobile polish and screenshot comparisons (phase 2b) are recorded;
   - the Workspaces mirror (phase 3) is not built.
 - **Phase 1b, partly:** History and GraphQL off are built. Publish flow,

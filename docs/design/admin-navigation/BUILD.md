@@ -156,7 +156,7 @@ module).
   existing Updates bar: never both.
 - **Updates** now has its count pill in the sidebar (deferred from phase 2).
 - `FinishSetupRow` is gone: Connect GitHub is a setup step and an alert.
-- Not built here: the AI Assistant widget (PLAN §18.4) and
+- Not built here (then): the AI Assistant widget (PLAN §18.4; since built as a docked panel, see AI Assistant below) and
   `billing:stripe-disconnected` / `billing:webhooks-failing` as critical
   alerts. A site that hasn't connected Stripe yet isn't broken, so that is a
   setup step; failing webhooks needs the adapter to record failures first.
@@ -511,11 +511,48 @@ so.
 
 Search (PLAN §23.7), Data Export and CSV import (§23.5, decision Q13),
 Redirects (§23.6), rich-text blocks (§23.8), the Workspaces mirror (§11.3),
-slug renames (§16) and module extraction (§22). The **AI Assistant widget**
-(§18.4) is the next feature: planned, waiting for the vendored AI Chat
-update; its tools will run in-process (§18.4, revised Nov 29, 2026). The
-wireframes for search, export and redirects (W26–W29, W31) wait with them;
-W30, W32 and W33 were built in phases 10, 11 and 9.
+slug renames (§16) and module extraction (§22). The wireframes for search,
+export and redirects (W26–W29, W31) wait with them; W30, W32 and W33 were
+built in phases 10, 11 and 9. The AI Assistant is built (below).
+
+## AI Assistant (PLAN §18.4, after 2.9.0)
+
+Built as a Sidekick-style **docked panel** rather than the Home widget
+(Vincent, Nov 29, 2026, with Shopify screenshots), in two PRs: the kit's
+seams, then AI Chat's panel.
+
+- **Kit:**
+  - read hints on the built-in MCP read tools;
+  - `connectInMemory` (`@acme/mcp`);
+  - `buildStaffMcpContext`, shared by `/mcp` and the host service
+    `ctx.host.mcp`, which audits each call;
+  - the manifest's `admin.assistant`;
+  - the header button, the dock (a provider, so it survives navigation)
+    and the Home composer slot.
+- **AI Chat:**
+  - `POST /assistant` (staff only, 20 a minute, AI SDK tool approval for
+    writes);
+  - `PATCH /thread` (rename);
+  - the panel, Conversations, Home composer and approval cards;
+  - a scripted mock assistant for E2E.
+- **Verified:**
+  - against the real AI Gateway: a read answered from `list_collections`;
+    a draft post created only after Confirm and linked; four audit rows
+    (IDs only); the thread in `/a/chat`;
+  - with the mock: `admin-assistant.spec.ts` (dock, persistence across
+    pages, expand/collapse, Home → full width, Cancel changes nothing,
+    Confirm creates the draft, rename/delete, members get 403);
+  - screenshots in light, dark and phone widths.
+- **Fixed along the way:**
+  - the dock missed the header button's first announcement (React runs a
+    child's effect first);
+  - `useChat` ids weren't UUIDs (chat's schema needs them);
+  - a new message in a thread with a cancelled change was sent as an
+    approval continuation, so the server dropped it (the vendored client
+    has the same check);
+  - React's development remount aborted the Home message.
+- **Not built:** Sidekick's Memory setting, voice mode, and attachments
+  from the Home composer (the panel's composer has them).
 
 ## PLAN.md items checked after 2.9.0 (Nov 29, 2026)
 

@@ -97,7 +97,8 @@ change comes in. Use any scratch directory (`$S` below):
   `defaultSettingsMiddleware`), titles use `ROUTING_AI_MODEL`, and under
   `isTestEnvironment` (`PLAYWRIGHT`, as the E2E server sets) upstream's mock
   models answer. `lib/ai/models.mock.ts` also echoes the sources and unlock
-  links the prompt gave it, for the E2E specs. `lib/ai/generate-title.ts` drops
+  links the prompt gave it, and plays a scripted admin assistant (tool
+  calls that wait for Confirm), for the E2E specs. `lib/ai/generate-title.ts` drops
   upstream's gateway order.
 - **Routes:** the upstream `app/(chat)/api/*` handlers are re-expressed as the
   dispatcher route table in `src/server/index.ts` (ids via query strings). The

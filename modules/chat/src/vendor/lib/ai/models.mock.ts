@@ -58,6 +58,85 @@ function baseResponse(prompt: unknown): string {
   return mockResponses.default;
 }
 
+/**
+ * KIT ADDITION: a scripted admin assistant (server/assistant.ts) for E2E
+ * tests. "collections" → a list_collections call; 'create a draft titled
+ * "X"' → a create_content call (which waits for Confirm); after a tool
+ * result it says what happened. Anything else: the default reply.
+ */
+type MockStep =
+  | { kind: "text"; text: string }
+  | { kind: "tool"; toolName: string; input: Record<string, unknown> };
+
+function assistantStep(prompt: unknown): MockStep | null {
+  const messages = prompt as { role?: string; content?: unknown }[];
+  const system = messages
+    .filter((m) => m.role === "system")
+    .map((m) => (typeof m.content === "string" ? m.content : ""))
+    .join("\n");
+  if (!system.includes("You are the assistant in the admin")) return null;
+  const last = messages.at(-1);
+  if (last?.role === "tool") {
+    const result = JSON.stringify(last.content);
+    if (result.includes("execution-denied")) {
+      return { kind: "text", text: "Okay, I didn't make that change." };
+    }
+    if (result.includes("create_content")) {
+      return { kind: "text", text: "Done: the draft is saved in Posts." };
+    }
+    return { kind: "text", text: "Here are the collections I can use." };
+  }
+  const said = JSON.stringify(last?.content ?? "");
+  const title = /create a draft titled \\?"([^"\\]+)\\?"/i.exec(said)?.[1];
+  if (title) {
+    return {
+      kind: "tool",
+      toolName: "create_content",
+      input: { collection: "posts", data: { title } },
+    };
+  }
+  if (/collections/i.test(said)) {
+    return { kind: "tool", toolName: "list_collections", input: {} };
+  }
+  return null;
+}
+
+function streamStep(step: MockStep) {
+  return {
+    stream: new ReadableStream({
+      start(controller) {
+        if (step.kind === "tool") {
+          controller.enqueue({
+            type: "tool-call",
+            toolCallId: `call-${Math.random().toString(36).slice(2)}`,
+            toolName: step.toolName,
+            input: JSON.stringify(step.input),
+          });
+          controller.enqueue({
+            finishReason: { raw: "tool_calls", unified: "tool-calls" },
+            type: "finish",
+            usage: mockUsage,
+          });
+        } else {
+          controller.enqueue({ id: "t1", type: "text-start" });
+          controller.enqueue({
+            delta: step.text,
+            id: "t1",
+            type: "text-delta",
+          });
+          controller.enqueue({ id: "t1", type: "text-end" });
+          controller.enqueue({
+            finishReason: "stop",
+            type: "finish",
+            usage: mockUsage,
+          });
+        }
+        controller.close();
+      },
+    }),
+  };
+}
+
 const createMockModel = (): LanguageModel =>
   ({
     defaultObjectGenerationMode: "tool",
@@ -68,6 +147,8 @@ const createMockModel = (): LanguageModel =>
       warnings: [],
     }),
     doStream: ({ prompt }: { prompt: unknown }) => {
+      const step = assistantStep(prompt);
+      if (step) return streamStep(step);
       const response = getResponseForPrompt(prompt);
       const words = response.split(" ");
 
