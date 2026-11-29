@@ -19,7 +19,7 @@ export const Lessons: CollectionConfig = {
   admin: {
     useAsTitle: "title",
     ...childOf("series"),
-    defaultColumns: ["title", "course", "module", "order", "_status"],
+    defaultColumns: ["order", "title", "course", "duration", "_status"],
     // A lesson's breadcrumb runs through its course.
     components: {
       edit: {
@@ -48,6 +48,7 @@ export const Lessons: CollectionConfig = {
       relationTo: "series",
       required: true,
       filterOptions: { kind: { equals: "course" } },
+      admin: { appearance: "drawer" },
     },
     {
       name: "module",

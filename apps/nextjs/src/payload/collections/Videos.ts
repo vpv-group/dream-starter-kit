@@ -165,7 +165,12 @@ export const Videos: CollectionConfig = {
         },
       ],
     },
-    { name: "series", type: "relationship", relationTo: "series" },
+    {
+      name: "series",
+      type: "relationship",
+      relationTo: "series",
+      admin: { appearance: "drawer" },
+    },
     {
       type: "row",
       fields: [

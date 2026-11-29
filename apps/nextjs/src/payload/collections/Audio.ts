@@ -134,6 +134,7 @@ export const Audio: CollectionConfig = {
       type: "relationship",
       relationTo: "series",
       admin: {
+        appearance: "drawer",
         description: "The show (kind: podcast) this episode belongs to.",
       },
     },

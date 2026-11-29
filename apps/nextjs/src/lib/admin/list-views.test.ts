@@ -25,9 +25,9 @@ describe("list views", () => {
     // The rest of its admin config is kept.
     expect(users.admin?.useAsTitle).toBe("title");
 
-    const posts = withListViews(collection("posts"));
-    expect(posts.enableQueryPresets).toBe(true);
-    expect(posts.admin?.groupBy).toBeUndefined();
+    const pages = withListViews(collection("pages"));
+    expect(pages.enableQueryPresets).toBe(true);
+    expect(pages.admin?.groupBy).toBeUndefined();
 
     const untouched = collection("kit-modules");
     expect(withListViews(untouched)).toBe(untouched);

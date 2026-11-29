@@ -16,7 +16,7 @@ export const Reviews: CollectionConfig = {
   trash: true,
   admin: {
     ...inSection("community", 50),
-    defaultColumns: ["author", "target", "rating", "status", "createdAt"],
+    defaultColumns: ["rating", "target", "author", "status", "createdAt"],
   },
   access: {
     read: approvedOrStaff,
@@ -27,39 +27,73 @@ export const Reviews: CollectionConfig = {
   hooks: { beforeChange: [assignOwner("author")] },
   fields: [
     {
-      name: "author",
-      type: "relationship",
-      relationTo: "users",
-      required: true,
-      index: true,
-    },
-    {
-      name: "target",
-      type: "relationship",
-      relationTo: ["locations", "events"],
-      // Optional: a review of a location/event sets a target, but a standalone
-      // marketing testimonial (e.g. featured on the checkout page) has none.
-      admin: {
-        description:
-          "The location or event this review is about. Leave empty for a standalone testimonial.",
-      },
-    },
-    { name: "rating", type: "number", required: true, min: 1, max: 5 },
-    { name: "title", type: "text" },
-    {
-      name: "authorTitle",
-      type: "text",
-      admin: {
-        description:
-          "Optional role/title shown under the author's name when this review is used as a testimonial (e.g. “CEO at Acme”).",
-      },
-    },
-    { name: "body", type: "textarea" },
-    {
-      name: "photos",
-      type: "upload",
-      relationTo: "media",
-      hasMany: true,
+      // Tabs (PLAN §11.11): the review, and the owner's reply. Unnamed: no
+      // column moves.
+      type: "tabs",
+      tabs: [
+        {
+          label: "Review",
+          fields: [
+            {
+              name: "author",
+              type: "relationship",
+              relationTo: "users",
+              required: true,
+              index: true,
+            },
+            {
+              name: "target",
+              type: "relationship",
+              relationTo: ["locations", "events"],
+              // Optional: a review of a location/event sets a target, but a standalone
+              // marketing testimonial (e.g. featured on the checkout page) has none.
+              admin: {
+                description:
+                  "The location or event this review is about. Leave empty for a standalone testimonial.",
+              },
+            },
+            { name: "rating", type: "number", required: true, min: 1, max: 5 },
+            { name: "title", type: "text" },
+            {
+              name: "authorTitle",
+              type: "text",
+              admin: {
+                description:
+                  "Optional role/title shown under the author's name when this review is used as a testimonial (e.g. “CEO at Acme”).",
+              },
+            },
+            { name: "body", type: "textarea" },
+            {
+              name: "photos",
+              type: "upload",
+              relationTo: "media",
+              hasMany: true,
+            },
+          ],
+        },
+        {
+          label: "Owner Response",
+          fields: [
+            {
+              name: "response",
+              type: "group",
+              access: { update: staffFieldAccess },
+              admin: {
+                description: "Owner/staff response shown under the review.",
+              },
+              fields: [
+                { name: "body", type: "textarea" },
+                {
+                  name: "respondedBy",
+                  type: "relationship",
+                  relationTo: "users",
+                },
+                { name: "respondedAt", type: "date" },
+              ],
+            },
+          ],
+        },
+      ],
     },
     {
       name: "status",
@@ -87,17 +121,6 @@ export const Reviews: CollectionConfig = {
       defaultValue: false,
       access: { update: staffFieldAccess },
       admin: { position: "sidebar" },
-    },
-    {
-      name: "response",
-      type: "group",
-      access: { update: staffFieldAccess },
-      admin: { description: "Owner/staff response shown under the review." },
-      fields: [
-        { name: "body", type: "textarea" },
-        { name: "respondedBy", type: "relationship", relationTo: "users" },
-        { name: "respondedAt", type: "date" },
-      ],
     },
   ],
 };

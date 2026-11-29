@@ -36,6 +36,12 @@ see the recipe in [`CLAUDE.md`](../CLAUDE.md#how-to-add-a-payload-content-type).
 - **Plugins:** SEO (posts/videos/audio/photos/pages/events/locations/series),
   Nested Docs (categories, pages, space-groups), Form Builder (forms +
   form-submissions), Stripe (signature-verified webhook only), S3 storage
+- **Edit page tabs** (no schema change, unnamed tabs): `contentTabs` in
+  `lib/admin/content-tabs.ts` (the last plugin) puts posts, videos, audio,
+  photos, pages, legal, events and locations in **Content** · **SEO** tabs,
+  keeping side-panel fields where they are; forms use **Fields** ·
+  **Confirmation** · **Emails** · **Submissions** (`lib/admin/form-tabs.ts`);
+  reviews use **Review** · **Owner Response**
 
 ## Auth & roles
 
@@ -628,6 +634,9 @@ receiving the previous account's pushes.
 
 Form Builder plugin: staff author forms (text/textarea/email/select/checkbox/
 number/message fields); submissions are publicly creatable, staff-read.
+A form's edit page has Fields · Confirmation · Emails · Submissions tabs (the
+last lists that form's submissions); Form Submissions sits under Forms in the
+sidebar (`childOf("forms")`).
 
 ---
 

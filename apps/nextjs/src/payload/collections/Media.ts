@@ -48,7 +48,13 @@ export const Media: CollectionConfig = {
     update: isStaff,
     delete: isStaff,
   },
-  admin: { ...inSection("content", 920) },
+  admin: {
+    ...inSection("content", 920),
+    defaultColumns: ["filename", "alt", "mimeType", "filesize", "updatedAt"],
+    description:
+      "Images, video and audio used across the site and app. Alt text is " +
+      "required: it's what screen readers say.",
+  },
   defaultPopulate: {
     url: true,
     alt: true,

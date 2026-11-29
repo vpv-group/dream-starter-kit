@@ -118,7 +118,7 @@ export const Events: CollectionConfig = {
       name: "location",
       type: "relationship",
       relationTo: "locations",
-      admin: { condition: (data) => !data.isVirtual },
+      admin: { appearance: "drawer", condition: (data) => !data.isVirtual },
     },
     {
       name: "virtualUrl",
