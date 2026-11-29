@@ -1,0 +1,66 @@
+/*
+ * Phones: a list's header is its title, one primary Create New and a ⋯ menu
+ * (MobileListHeader), like Shopify's admin. Payload's own Create New, Bulk
+ * Upload and view tabs stay in the page (the menu clicks them) but are
+ * hidden while the kit's container is there. Payload's variables and
+ * breakpoints. A recorded exception to "don't restyle Payload classes"
+ * (docs/design/admin-navigation/BUILD.md → Phone bottom bar).
+ */
+@layer payload-default {
+  @media (max-width: 768px) {
+    .list-header:has(.kit-list-actions) .list-header__content {
+      display: block;
+    }
+    .list-header:has(.kit-list-actions) .list-header__title-and-actions {
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+    .list-header:has(.kit-list-actions) .list-header__title {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .list-header:has(.kit-list-actions) .list-header__title-actions {
+      flex: none;
+      align-items: center;
+      margin-bottom: 0;
+    }
+    .list-header:has(.kit-list-actions)
+      .list-header__title-actions
+      > :not(.kit-list-actions),
+    .list-header:has(.kit-list-actions) .default-list-view-tabs {
+      display: none;
+    }
+
+    /* Payload's full-width section lines (Payload Settings on the account
+       page) reach past the gutter and let the page pan sideways. */
+    .template-default__wrap {
+      overflow-x: clip;
+    }
+
+    /* The primary button and ⋯ share one height. */
+    .kit-list-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(var(--base) * 0.3);
+    }
+    .kit-list-actions > .btn {
+      display: inline-flex;
+      align-items: center;
+      height: 32px;
+    }
+    .kit-list-actions__more {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--theme-elevation-150);
+      border-radius: var(--style-radius-s);
+      background: var(--theme-bg);
+      color: var(--theme-text);
+    }
+  }
+}

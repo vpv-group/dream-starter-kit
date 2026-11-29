@@ -28,6 +28,29 @@
   .kit-settings__actions .btn {
     margin: 0;
   }
+  /* Phones: the header buttons move into a ⋯ menu beside the title. */
+  .kit-settings__more {
+    display: none;
+    margin-left: auto;
+  }
+  .kit-settings__menu {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.3);
+    min-width: 180px;
+  }
+  .kit-settings__menu .btn {
+    width: 100%;
+    margin: 0;
+  }
+  @media (max-width: 768px) {
+    .kit-settings__actions {
+      display: none;
+    }
+    .kit-settings__more {
+      display: inline-flex;
+    }
+  }
   .kit-settings__header > p {
     grid-column: 1 / -1;
     margin: 0;

@@ -527,8 +527,21 @@ built in phases 10, 11 and 9. The AI Assistant is built (below).
   hamburger on phones.
 - **Tested:** `admin-tab-bar.spec.ts`, plus `admin-responsive`,
   `admin-assistant` and `admin-nav` (17 passed).
-- **Deviation:** `admin-tab-bar.css` isn't in `@layer payload-default`. The
-  glass module CSS it adjusts isn't layered, and a layered rule would lose.
+- **Phone clutter pass** (Vincent's follow-up): every admin screen was
+  checked at 393px.
+  - List headers became the title, one primary button and ⋯
+    (`MobileListHeader`).
+  - A module page's header buttons fold into ⋯ (`SettingsActionsMenu`).
+  - The bar and Home's composer line up with the widgets.
+  - The account page no longer pans sideways (it was 60px wider than the
+    screen).
+- **Deviations:**
+  - `admin-tab-bar.css` isn't in `@layer payload-default`. The glass module
+    CSS it adjusts isn't layered, and a layered rule would lose.
+  - On phones, `mobile-header.css` restyles Payload's list header layout,
+    hides its own list buttons and clips `.template-default__wrap`
+    sideways. Payload has no slot in the list header, so the kit's buttons
+    are portalled into it.
 
 ## AI Assistant (PLAN §18.4, after 2.9.0)
 

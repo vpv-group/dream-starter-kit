@@ -75,6 +75,38 @@ test("the phone bar has the main tabs, the menu, search and the assistant", asyn
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
+test("a list's header is its title, Create New and a ⋯ menu", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.goto("/admin/collections/media", { waitUntil: "networkidle" });
+  const header = page.locator(".list-header");
+  await expect(
+    header
+      .locator(".kit-list-actions")
+      .getByRole("link", { name: "Create New" }),
+  ).toBeVisible();
+  // Payload's own buttons and view tabs are in the menu instead.
+  await expect(header.locator(".default-list-view-tabs")).toBeHidden();
+  await header.locator(".kit-list-actions__more").click();
+  await expect(page.getByRole("button", { name: "Bulk Upload" })).toBeVisible();
+  await page.getByRole("button", { name: "Trash", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/collections\/media\/trash/);
+  // In Trash, emptying it is never the primary button.
+  await expect(
+    header.locator(".kit-list-actions .btn--style-primary"),
+  ).toHaveCount(0);
+});
+
+test("a module page's buttons fold into ⋯ on phones", async ({ page }) => {
+  await page.goto("/admin/modules/chat", { waitUntil: "networkidle" });
+  await expect(page.locator(".kit-settings__actions")).toBeHidden();
+  await page.locator(".kit-settings__more .kit-list-actions__more").click();
+  await expect(
+    page.getByRole("link", { name: "Settings" }).last(),
+  ).toBeVisible();
+});
+
 test("desktop keeps the header and sidebar, no bar", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/admin", { waitUntil: "networkidle" });
@@ -82,4 +114,8 @@ test("desktop keeps the header and sidebar, no bar", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Assistant", exact: true }),
   ).toBeVisible();
+  // Lists keep Payload's own header.
+  await page.goto("/admin/collections/media", { waitUntil: "networkidle" });
+  await expect(page.locator(".kit-list-actions")).toHaveCount(0);
+  await expect(page.locator(".default-list-view-tabs")).toBeVisible();
 });

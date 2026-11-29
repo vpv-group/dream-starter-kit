@@ -1487,6 +1487,18 @@ colors:
 - **Right:** the assistant (§18.4), when a module provides one. Its header
   button is hidden on phones, and the bar hides while the assistant sheet is
   open.
+- **Edges** line up with Home's widgets and composer: the gutter plus the
+  6px Payload gives each dashboard widget.
+- **List headers** (`MobileListHeader`): the title on the left; on the
+  right one primary button and a ⋯ menu, both 32px tall.
+  - The primary button is Create New, or the list's first non-destructive
+    action (Install Module).
+  - ⋯ holds Bulk Upload, Empty Trash and the other views (All, By Folder,
+    Trash). Each item clicks Payload's own button, which stays hidden.
+- **Kit page headers** (`SettingsShell` actions, such as a module's Pin to
+  Sidebar and Settings) fold into a ⋯ beside the title.
+- **No sideways scrolling:** the page wrapper clips horizontal overflow
+  (Payload's full-width section lines on the account page).
 
 ## 16. URL slugs that match names
 

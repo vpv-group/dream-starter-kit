@@ -28,20 +28,25 @@ html[data-kit-assistant] .kit-admin-tabbar {
     display: none;
   }
 
+  /* Edges line up with Home's widgets and composer: the gutter plus the
+     6px Payload's dashboard gives each widget. */
   .kit-admin-tabbar .kit-admin-tabbar__bar {
     z-index: 60;
-    justify-content: flex-start;
+    justify-content: space-between;
     gap: 8px;
-    padding-inline: 12px;
+    padding-inline: calc(var(--gutter-h) + 6px);
   }
   .kit-admin-tabbar .kit-admin-tabbar__tabs {
-    height: 56px;
-    margin-inline: auto;
+    flex: 0 1 232px;
+    min-width: 0;
+    height: 52px;
   }
   .kit-admin-tabbar .kit-admin-tabbar__tab {
+    flex: 1 1 0;
     justify-content: center;
-    width: 54px;
-    height: 48px;
+    width: auto;
+    min-width: 40px;
+    height: 44px;
     padding: 0;
     border: 0;
     background: transparent;
@@ -52,15 +57,9 @@ html[data-kit-assistant] .kit-admin-tabbar {
     height: 24px;
   }
   .kit-admin-tabbar .kit-admin-tabbar__round {
-    flex: 0 0 56px;
-    width: 56px;
-    height: 56px;
-  }
-  .kit-admin-tabbar .kit-admin-tabbar__round:last-child {
-    margin-left: auto;
-  }
-  .kit-admin-tabbar .kit-admin-tabbar__tabs + .kit-admin-tabbar__round {
-    margin-left: 0;
+    flex: 0 0 52px;
+    width: 52px;
+    height: 52px;
   }
 
   /* The sidebar is open: a Settings pill and a close button, centred. */
@@ -68,7 +67,7 @@ html[data-kit-assistant] .kit-admin-tabbar {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    height: 56px;
+    height: 52px;
     margin-left: auto;
     padding: 0 22px;
     color: var(--tb-primary);

@@ -93,9 +93,10 @@
   }
 
   /* Home: the module's composer under the greeting, hidden while open. */
+  /* Lined up with the widgets below (Payload insets each by 6px). */
   .kit-home-assistant {
     max-width: 680px;
-    margin-top: calc(var(--base) * 1);
+    margin: calc(var(--base) * 1) 6px 0;
   }
   html[data-kit-assistant] .kit-home-assistant {
     display: none;

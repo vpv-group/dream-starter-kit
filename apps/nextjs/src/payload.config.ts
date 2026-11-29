@@ -336,6 +336,8 @@ export default buildConfig({
         // Phones: Search · Home, Content, People, ☰ · Assistant at the
         // bottom, like the web app's tab bar (payload/components/nav).
         "~/payload/components/nav/AdminTabBar#AdminTabBar",
+        // Phones: a list header is its title, Create New and a ⋯ menu.
+        "~/payload/components/nav/MobileListHeader#MobileListHeader",
       ],
       // CMS auth is SSO from the Supabase session (no payload-token), so the
       // default logout can't end the session. Replace it with one that signs out
