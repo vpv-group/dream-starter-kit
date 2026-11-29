@@ -104,4 +104,9 @@
     margin: 0;
     flex: none;
   }
+  .kit-copy-field {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: calc(var(--base) * 0.25);
+  }
 }

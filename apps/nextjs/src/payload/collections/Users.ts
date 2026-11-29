@@ -5,6 +5,7 @@ import { inSection } from "@acme/mod-kit";
 
 import {
   adminFieldAccess,
+  adminsDeleteOthers,
   canAccessAdmin,
   isAdmin,
   isAdminOrSelf,
@@ -105,7 +106,8 @@ export const Users: CollectionConfig = {
     create: isAdmin,
     read: isAdminOrSelf,
     update: isAdminOrSelf,
-    delete: isAdmin,
+    // Admins, but never their own account (trashing checks this too).
+    delete: adminsDeleteOthers,
   },
   fields: [
     {
@@ -144,6 +146,9 @@ export const Users: CollectionConfig = {
       ],
       admin: {
         position: "sidebar",
+        // One person at a time: a bulk edit could take admin away from
+        // everyone selected at once.
+        disableBulkEdit: true,
         description:
           "Admin, Editor and Author can sign in to /admin; Member is an app " +
           "user only. Saving updates their staff access.",
@@ -190,6 +195,14 @@ export const Users: CollectionConfig = {
             readOnly: true,
             description:
               "Linked Supabase auth user ID (managed by the SSO bridge).",
+            components: {
+              afterInput: [
+                {
+                  path: "~/payload/components/users/CopyFieldValue#CopyFieldValue",
+                  clientProps: { field: "supabaseUserId" },
+                },
+              ],
+            },
           },
         },
         {

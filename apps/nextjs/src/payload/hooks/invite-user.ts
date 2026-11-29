@@ -51,8 +51,12 @@ export const inviteUserOnCreate: CollectionBeforeChangeHook<User> = async ({
       // is no PKCE state for an admin-generated link), so they're handled by
       // the client-side /accept-invite page, not /auth/callback.
       redirectTo: `${getSiteUrl()}/accept-invite`,
-      // Picked up by the handle_new_user trigger for the profile display name.
-      data: data.name ? { display_name: data.name } : undefined,
+      // Picked up by the handle_new_user trigger for the profile display
+      // name. The Display Name the admin typed wins: the profile name is
+      // mirrored back onto this row later, so sending anything else (or
+      // nothing, which falls back to the email's first part) would replace
+      // it.
+      data: inviteMetadata(data),
     },
   );
 
@@ -100,6 +104,18 @@ export const inviteUserOnCreate: CollectionBeforeChangeHook<User> = async ({
 
   return { ...data, supabaseUserId };
 };
+
+/** The invite's user metadata: the name the new profile starts with. */
+export function inviteMetadata(data: {
+  displayName?: string | null;
+  name?: string | null;
+}): { display_name: string } | undefined {
+  for (const value of [data.displayName, data.name]) {
+    const name = typeof value === "string" ? value.trim() : "";
+    if (name) return { display_name: name };
+  }
+  return undefined;
+}
 
 /**
  * Look up an auth user by email via the admin API. Paged scan — O(users), fine

@@ -114,6 +114,19 @@ export const approvedOwnOrStaff =
     };
   };
 
+/**
+ * Users: admins may trash or delete any account but their own (an admin
+ * removing themselves would lock the site out of /admin). Payload checks
+ * `delete` for trashing too. A bulk action gets a filter that leaves the
+ * signed-in admin out.
+ */
+export const adminsDeleteOthers: Access = ({ req: { user }, id }) => {
+  if (!hasRole(user, ["admin"])) return false;
+  if (!user) return false;
+  if (id !== undefined) return String(id) !== String(user.id);
+  return { id: { not_equals: user.id } };
+};
+
 /** Field-level lock: only staff may read/update the field. */
 export const staffFieldAccess: FieldAccess = ({ req: { user } }) =>
   hasRole(user, STAFF_ROLES);
