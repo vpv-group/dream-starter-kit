@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -63,10 +63,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "_native_navigation_v_version_version__status_idx" ON "cms"."_native_navigation_v" USING btree ("version__status");
   CREATE INDEX "_native_navigation_v_created_at_idx" ON "cms"."_native_navigation_v" USING btree ("created_at");
   CREATE INDEX "_native_navigation_v_updated_at_idx" ON "cms"."_native_navigation_v" USING btree ("updated_at");
-  CREATE INDEX "_native_navigation_v_latest_idx" ON "cms"."_native_navigation_v" USING btree ("latest");`)
+  CREATE INDEX "_native_navigation_v_latest_idx" ON "cms"."_native_navigation_v" USING btree ("latest");`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "cms"."native_navigation_items" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "cms"."native_navigation" DISABLE ROW LEVEL SECURITY;
@@ -82,5 +86,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TYPE "cms"."enum_native_navigation_tab_count";
   DROP TYPE "cms"."enum_native_navigation_status";
   DROP TYPE "cms"."enum__native_navigation_v_version_tab_count";
-  DROP TYPE "cms"."enum__native_navigation_v_version_status";`)
+  DROP TYPE "cms"."enum__native_navigation_v_version_status";`);
 }

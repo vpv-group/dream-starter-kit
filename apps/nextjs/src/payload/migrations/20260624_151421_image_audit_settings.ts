@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -8,10 +8,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "cms"."image_generation_settings" ADD COLUMN "audit_max_attempts" numeric DEFAULT 3;
   ALTER TABLE "cms"."image_generation_settings" ADD COLUMN "audit_failure_action" "cms"."enum_image_generation_settings_audit_failure_action" DEFAULT 'publish';
   ALTER TABLE "cms"."image_generation_settings" ADD COLUMN "audit_model" "cms"."enum_image_generation_settings_audit_model" DEFAULT 'anthropic/claude-sonnet-4.5';
-  ALTER TABLE "cms"."image_generation_settings" ADD COLUMN "audit_instructions" varchar;`)
+  ALTER TABLE "cms"."image_generation_settings" ADD COLUMN "audit_instructions" varchar;`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "cms"."image_generation_settings" DROP COLUMN "audit_enabled";
   ALTER TABLE "cms"."image_generation_settings" DROP COLUMN "audit_max_attempts";
@@ -19,5 +23,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "cms"."image_generation_settings" DROP COLUMN "audit_model";
   ALTER TABLE "cms"."image_generation_settings" DROP COLUMN "audit_instructions";
   DROP TYPE "cms"."enum_image_generation_settings_audit_failure_action";
-  DROP TYPE "cms"."enum_image_generation_settings_audit_model";`)
+  DROP TYPE "cms"."enum_image_generation_settings_audit_model";`);
 }

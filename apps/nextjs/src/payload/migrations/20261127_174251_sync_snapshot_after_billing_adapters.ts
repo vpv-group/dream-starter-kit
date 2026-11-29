@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs } from "@payloadcms/db-postgres";
 
 // Intentionally empty: this migration only carries a fresh schema snapshot
 // (the .json beside it). The billing provider adapters (20261126_193316,
@@ -10,4 +10,8 @@ import { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
 // 20261126_193316_billing_provider_adapters.
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {}
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {}
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {}

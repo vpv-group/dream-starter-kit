@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs } from "@payloadcms/db-postgres";
 
 // Intentionally empty: this migration only carries a fresh schema snapshot
 // (the .json beside it). The feedback module left the kit for the Dream
@@ -9,4 +9,8 @@ import { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
 // that install dream:feedback get its Payload migrations from the module.
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {}
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {}
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {}

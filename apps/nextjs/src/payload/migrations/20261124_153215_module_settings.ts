@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -103,10 +103,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "kit_modules_rels_path_idx" ON "cms"."kit_modules_rels" USING btree ("path");
   CREATE INDEX "kit_modules_rels_mod_billing_plans_id_idx" ON "cms"."kit_modules_rels" USING btree ("mod_billing_plans_id");
   ALTER TABLE "cms"."kit_modules" ADD CONSTRAINT "kit_modules_mod_billing_featured_review_id_reviews_id_fk" FOREIGN KEY ("mod_billing_featured_review_id") REFERENCES "cms"."reviews"("id") ON DELETE set null ON UPDATE no action;
-  CREATE INDEX "kit_modules_mod_billing_mod_billing_featured_review_idx" ON "cms"."kit_modules" USING btree ("mod_billing_featured_review_id");`)
+  CREATE INDEX "kit_modules_mod_billing_mod_billing_featured_review_idx" ON "cms"."kit_modules" USING btree ("mod_billing_featured_review_id");`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "cms"."kit_modules_mod_billing_free_tier_features" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "cms"."kit_modules_mod_billing_enterprise_tier_features" DISABLE ROW LEVEL SECURITY;
@@ -163,5 +167,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TYPE "cms"."enum_kit_modules_mod_chat_channel_prompts_channels";
   DROP TYPE "cms"."enum_kit_modules_mod_billing_billing_toggle_default";
   DROP TYPE "cms"."enum_kit_modules_mod_chat_llm_fallback_model";
-  DROP TYPE "cms"."enum_nav_items_audience";`)
+  DROP TYPE "cms"."enum_nav_items_audience";`);
 }

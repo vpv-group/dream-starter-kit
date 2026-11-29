@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -198,10 +198,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "pages_image_hero_idx" ON "cms"."pages" USING btree ("image_hero_id");
   CREATE INDEX "pages_image_og_idx" ON "cms"."pages" USING btree ("image_og_id");
   CREATE INDEX "_pages_v_version_version_image_hero_idx" ON "cms"."_pages_v" USING btree ("version_image_hero_id");
-  CREATE INDEX "_pages_v_version_version_image_og_idx" ON "cms"."_pages_v" USING btree ("version_image_og_id");`)
+  CREATE INDEX "_pages_v_version_version_image_og_idx" ON "cms"."_pages_v" USING btree ("version_image_og_id");`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "cms"."image_generation_settings" DISABLE ROW LEVEL SECURITY;
   DROP TABLE "cms"."image_generation_settings" CASCADE;
@@ -391,5 +395,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "cms"."_pages_v" DROP COLUMN "version_image_hero_url";
   ALTER TABLE "cms"."_pages_v" DROP COLUMN "version_image_og_id";
   ALTER TABLE "cms"."_pages_v" DROP COLUMN "version_image_og_url";
-  DROP TYPE "cms"."enum_image_generation_settings_model";`)
+  DROP TYPE "cms"."enum_image_generation_settings_model";`);
 }

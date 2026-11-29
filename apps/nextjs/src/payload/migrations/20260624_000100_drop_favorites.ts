@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 // The CMS `favorites` collection was replaced by the generic, anon-capable
 // public.content_favorites RLS table (supabase/migrations/..._anon_identity.sql).
@@ -10,7 +10,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "cms"."payload_locked_documents_rels" DROP COLUMN IF EXISTS "favorites_id";
    DROP TABLE IF EXISTS "cms"."favorites_rels" CASCADE;
-   DROP TABLE IF EXISTS "cms"."favorites" CASCADE;`)
+   DROP TABLE IF EXISTS "cms"."favorites" CASCADE;`);
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
@@ -60,5 +60,5 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
    CREATE INDEX "favorites_rels_photos_id_idx" ON "cms"."favorites_rels" USING btree ("photos_id");
    CREATE INDEX "favorites_rels_locations_id_idx" ON "cms"."favorites_rels" USING btree ("locations_id");
    CREATE INDEX "favorites_rels_events_id_idx" ON "cms"."favorites_rels" USING btree ("events_id");
-   CREATE INDEX "payload_locked_documents_rels_favorites_id_idx" ON "cms"."payload_locked_documents_rels" USING btree ("favorites_id");`)
+   CREATE INDEX "payload_locked_documents_rels_favorites_id_idx" ON "cms"."payload_locked_documents_rels" USING btree ("favorites_id");`);
 }

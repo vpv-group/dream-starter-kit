@@ -43,6 +43,11 @@
     margin: 0;
     color: var(--theme-elevation-650);
   }
+  .kit-report-target__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--base) * 0.75);
+  }
   .kit-report-target__link {
     align-self: flex-start;
     color: inherit;

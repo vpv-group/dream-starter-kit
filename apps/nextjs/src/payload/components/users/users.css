@@ -109,4 +109,12 @@
     justify-content: flex-end;
     margin-top: calc(var(--base) * 0.25);
   }
+  .kit-users-modal {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.75);
+  }
+  .kit-users-modal p {
+    margin: 0;
+  }
 }
