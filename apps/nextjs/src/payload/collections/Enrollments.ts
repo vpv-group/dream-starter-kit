@@ -14,8 +14,17 @@ import { isStaff, ownsOrStaff } from "../access";
 export const Enrollments: CollectionConfig = {
   slug: "enrollments",
   admin: {
+    description: "Who is taking which course, and how far they are.",
     ...childOf("users"),
-    defaultColumns: ["user", "course", "status", "enrolledAt"],
+    // The course's title (linked virtual field: no column).
+    useAsTitle: "courseTitle",
+    defaultColumns: [
+      "user",
+      "course",
+      "status",
+      "progressSummary",
+      "enrolledAt",
+    ],
     // Managed from the member's page (Users → Enrollments tab).
     components: {
       edit: {
@@ -36,6 +45,26 @@ export const Enrollments: CollectionConfig = {
     delete: isStaff,
   },
   fields: [
+    {
+      // List-only column (W16): lessons finished.
+      name: "progressSummary",
+      type: "ui",
+      label: "Progress",
+      admin: {
+        components: {
+          Cell: "~/payload/components/enrollments/ProgressCell#ProgressCell",
+        },
+      },
+    },
+    {
+      // The page title (admin.useAsTitle): a virtual field linked to a
+      // relationship, so no column.
+      name: "courseTitle",
+      label: "Course Title",
+      type: "text",
+      virtual: "course.title",
+      admin: { hidden: true },
+    },
     {
       name: "user",
       type: "relationship",

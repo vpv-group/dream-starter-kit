@@ -17,6 +17,7 @@ export const settings = defineModuleSettings({
       fields: [
         {
           name: "githubRepo",
+          label: "GitHub Repo",
           type: "text",
           admin: {
             width: "60%",
@@ -25,6 +26,7 @@ export const settings = defineModuleSettings({
         },
         {
           name: "githubBranch",
+          label: "GitHub Branch",
           type: "text",
           defaultValue: "main",
           admin: { width: "40%" },
@@ -33,6 +35,7 @@ export const settings = defineModuleSettings({
     },
     {
       name: "githubPath",
+      label: "GitHub Path",
       type: "text",
       defaultValue: "docs",
       admin: { description: "Folder within the repo to sync (*.md/*.mdx)." },

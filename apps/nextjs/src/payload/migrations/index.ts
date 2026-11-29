@@ -41,6 +41,7 @@ import * as migration_20261128_234322_saved_list_views from './20261128_234322_s
 import * as migration_20261129_042114_admin_moderation_history from './20261129_042114_admin_moderation_history';
 import * as migration_20261129_042126_mod_billing_plan_coupon_history from './20261129_042126_mod_billing_plan_coupon_history';
 import * as migration_20261129_064716_saved_views_more_lists from './20261129_064716_saved_views_more_lists';
+import * as migration_20261129_072330_admin_search_indexes from './20261129_072330_admin_search_indexes';
 
 export const migrations = [
   {
@@ -256,6 +257,11 @@ export const migrations = [
   {
     up: migration_20261129_064716_saved_views_more_lists.up,
     down: migration_20261129_064716_saved_views_more_lists.down,
-    name: '20261129_064716_saved_views_more_lists'
+    name: '20261129_064716_saved_views_more_lists',
+  },
+  {
+    up: migration_20261129_072330_admin_search_indexes.up,
+    down: migration_20261129_072330_admin_search_indexes.down,
+    name: '20261129_072330_admin_search_indexes',
   },
 ];

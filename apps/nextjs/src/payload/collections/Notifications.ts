@@ -40,6 +40,8 @@ export const Notifications: CollectionConfig = {
   trash: true,
   hooks: { beforeChange: [resetAttemptsOnReschedule] },
   admin: {
+    description:
+      "Push, email, SMS and in-app messages to members. Send now or schedule.",
     useAsTitle: "title",
     ...inSection("marketing", 10),
     defaultColumns: ["title", "audience", "status", "scheduledAt", "sentAt"],
@@ -144,6 +146,7 @@ export const Notifications: CollectionConfig = {
             },
             {
               name: "smsBody",
+              label: "SMS Body",
               type: "text",
               maxLength: 160,
               admin: {

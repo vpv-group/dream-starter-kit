@@ -232,6 +232,7 @@ export const Users: CollectionConfig = {
             {
               name: "displayName",
               type: "text",
+              index: true,
               admin: {
                 description:
                   "Public display name. Falls back to the account name.",

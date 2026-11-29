@@ -27,6 +27,7 @@ export const Photos: CollectionConfig = {
     focalPoint: true,
   },
   admin: {
+    description: "Photos people can browse in the app, each with a caption.",
     useAsTitle: "title",
     ...inSection("content", 40),
     defaultColumns: ["title", "album", "publishedAt"],
@@ -39,7 +40,8 @@ export const Photos: CollectionConfig = {
     delete: isStaff,
   },
   fields: [
-    { name: "title", type: "text", required: true },
+    // Searched from the list (listSearchableFields): indexed.
+    { name: "title", type: "text", required: true, index: true },
     slugField(),
     { name: "caption", type: "textarea" },
     {

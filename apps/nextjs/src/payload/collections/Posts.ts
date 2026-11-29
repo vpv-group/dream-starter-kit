@@ -40,6 +40,8 @@ export const Posts: CollectionConfig = {
   trash: true,
   folders: true,
   admin: {
+    description:
+      "Articles for your site and app. Save a draft, then publish or schedule it.",
     useAsTitle: "title",
     ...inSection("content", 10),
     defaultColumns: [
@@ -85,7 +87,8 @@ export const Posts: CollectionConfig = {
     ],
   },
   fields: [
-    { name: "title", type: "text", required: true },
+    // Searched from the list (listSearchableFields): indexed.
+    { name: "title", type: "text", required: true, index: true },
     slugField(),
     {
       name: "excerpt",

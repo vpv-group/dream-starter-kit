@@ -15,7 +15,11 @@ export const Reviews: CollectionConfig = {
   indexes: [{ fields: ["status", "createdAt"] }],
   trash: true,
   admin: {
+    description:
+      "Members' ratings of locations and events. New reviews wait for approval.",
     ...inSection("community", 50),
+    useAsTitle: "title",
+    listSearchableFields: ["title", "body"],
     defaultColumns: ["rating", "target", "author", "status", "createdAt"],
   },
   access: {
@@ -53,7 +57,7 @@ export const Reviews: CollectionConfig = {
               },
             },
             { name: "rating", type: "number", required: true, min: 1, max: 5 },
-            { name: "title", type: "text" },
+            { name: "title", type: "text", index: true },
             {
               name: "authorTitle",
               type: "text",

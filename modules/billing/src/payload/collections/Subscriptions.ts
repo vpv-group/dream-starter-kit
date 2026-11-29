@@ -21,6 +21,9 @@ export const Subscriptions: CollectionConfig = {
     // A read-only list under Commerce, for the overview and for counts (the
     // sidebar's past-due pill). The same rows show on each Plan and each user.
     ...inSection("commerce", 30),
+    // The plan's name (linked virtual field: no column).
+    useAsTitle: "planName",
+    listSearchableFields: ["providerSubscriptionId", "providerCustomerId"],
     defaultColumns: [
       "user",
       "plan",
@@ -52,6 +55,15 @@ export const Subscriptions: CollectionConfig = {
     delete: () => false,
   },
   fields: [
+    {
+      // The page title (admin.useAsTitle): a virtual field linked to a
+      // relationship, so no column.
+      name: "planName",
+      label: "Plan Name",
+      type: "text",
+      virtual: "plan.name",
+      admin: { hidden: true },
+    },
     {
       name: "user",
       type: "relationship",
@@ -118,12 +130,14 @@ export const Subscriptions: CollectionConfig = {
     },
     {
       name: "providerSubscriptionId",
+      label: "Provider Subscription ID",
       type: "text",
       index: true,
       admin: { readOnly: true },
     },
     {
       name: "providerCustomerId",
+      label: "Provider Customer ID",
       type: "text",
       index: true,
       admin: { readOnly: true },

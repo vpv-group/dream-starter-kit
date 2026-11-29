@@ -26,6 +26,8 @@ export const Locations: CollectionConfig = {
   trash: true,
   folders: true,
   admin: {
+    description:
+      "Places members can find and review, with an address and opening hours.",
     useAsTitle: "name",
     ...inSection("content", 70),
     defaultColumns: ["name", "locationType", "_status"],
@@ -60,7 +62,7 @@ export const Locations: CollectionConfig = {
     ],
   },
   fields: [
-    { name: "name", type: "text", required: true },
+    { name: "name", type: "text", required: true, index: true },
     slugField("name"),
     {
       name: "shortDescription",

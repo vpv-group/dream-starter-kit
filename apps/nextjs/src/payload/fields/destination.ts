@@ -52,6 +52,7 @@ export const destinationField = (name = "destination"): Field => ({
     },
     {
       name: "url",
+      label: "URL",
       type: "text",
       admin: { condition: (_, s) => s.type === "url" },
     },

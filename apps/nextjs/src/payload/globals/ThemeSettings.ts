@@ -89,7 +89,7 @@ export const ThemeSettings: GlobalConfig = {
               },
             },
             linkField("brandLink", {
-              label: "Brand link",
+              label: "Brand Link",
               description: "Where the header logo/wordmark links to.",
             }),
             {

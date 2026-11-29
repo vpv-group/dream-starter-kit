@@ -96,7 +96,8 @@ export const modulesLock = {
         "apps/nextjs/src/app/(frontend)/(public)/docs/[slug]/page.tsx",
         "apps/nextjs/src/app/(frontend)/(public)/docs/layout.tsx",
         "apps/nextjs/src/app/(frontend)/(public)/docs/page.tsx",
-        "apps/nextjs/src/payload/migrations/20260613_023123_ext_docs_initial.ts"
+        "apps/nextjs/src/payload/migrations/20260613_023123_ext_docs_initial.ts",
+        "apps/nextjs/src/payload/migrations/20261129_072335_mod_docs_title_index.ts"
       ],
       "edgeFunctions": []
     },

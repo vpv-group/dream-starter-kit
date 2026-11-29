@@ -15,6 +15,7 @@ export const Onboarding: CollectionConfig = {
   slug: "onboarding",
   labels: { singular: "Onboarding Screen", plural: "App Onboarding" },
   admin: {
+    description: "The welcome screens new app users see, in order.",
     useAsTitle: "title",
     ...inSection("channels", 40),
     defaultColumns: ["title", "order", "isFinalSlide", "active"],
@@ -38,6 +39,7 @@ export const Onboarding: CollectionConfig = {
     },
     {
       name: "cta",
+      label: "CTA",
       type: "group",
       fields: [
         { name: "label", type: "text", admin: { description: "Button text." } },

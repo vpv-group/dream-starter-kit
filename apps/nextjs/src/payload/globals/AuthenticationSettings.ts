@@ -468,11 +468,13 @@ export const AuthenticationSettings: GlobalConfig = {
           fields: [
             {
               name: "ssoButtonLabel",
+              label: "SSO Button Label",
               type: "text",
               defaultValue: "Continue with SAML SSO",
             },
             {
               name: "ssoDomains",
+              label: "SSO Domains",
               type: "array",
               labels: { singular: "SSO domain", plural: "SSO domains" },
               admin: {
