@@ -1,5 +1,6 @@
 import type { PayloadRequest, WidgetServerProps } from "payload";
-import { Link, Pill } from "@payloadcms/ui";
+import { Banner, Link, Pill } from "@payloadcms/ui";
+import { Forbidden } from "payload";
 
 import { timeAgo } from "~/lib/admin/relative-time";
 import { adminHref, WidgetEmpty, WidgetFrame } from "./Widget";
@@ -8,11 +9,10 @@ import { adminHref, WidgetEmpty, WidgetFrame } from "./Widget";
 const DRAFT_COLLECTIONS: { slug: string; label: string; title: string }[] = [
   { slug: "posts", label: "Posts", title: "title" },
   { slug: "videos", label: "Videos", title: "title" },
-  { slug: "audio", label: "Audio", title: "title" },
-  { slug: "photos", label: "Photos", title: "title" },
   { slug: "series", label: "Series", title: "title" },
   { slug: "lessons", label: "Lessons", title: "title" },
   { slug: "events", label: "Events", title: "title" },
+  { slug: "locations", label: "Locations", title: "name" },
   { slug: "pages", label: "Pages", title: "title" },
 ];
 const LIST_LENGTH = 5;
@@ -29,12 +29,25 @@ interface Row {
   label: string;
 }
 
-/** Find by slug: a collection that isn't installed or readable is skipped. */
+interface Found {
+  docs: Record<string, unknown>[];
+  /** The query failed (not "not installed" or "not allowed"). */
+  failed: boolean;
+}
+
+/**
+ * Find by slug. A collection that isn't installed, or that this person can't
+ * read, is skipped quietly; any other failure is logged and reported, so
+ * the widget can say so instead of looking empty (PLAN §18.2).
+ */
 async function findRecent(
   req: PayloadRequest,
   collection: string,
   args: Record<string, unknown>,
-): Promise<Record<string, unknown>[]> {
+): Promise<Found> {
+  if (!(collection in req.payload.collections)) {
+    return { docs: [], failed: false };
+  }
   try {
     const result = await req.payload.find({
       collection,
@@ -46,42 +59,64 @@ async function findRecent(
       sort: "-updatedAt",
       ...args,
     } as Parameters<typeof req.payload.find>[0]);
-    return result.docs as unknown as Record<string, unknown>[];
-  } catch {
-    return [];
+    return {
+      docs: result.docs as unknown as Record<string, unknown>[],
+      failed: false,
+    };
+  } catch (error) {
+    if (error instanceof Forbidden) return { docs: [], failed: false };
+    req.payload.logger.warn(`[admin-home] ${collection}: ${String(error)}`);
+    return { docs: [], failed: true };
   }
+}
+
+/** The small error a widget shows when some of its data didn't load. */
+function LoadError({ children }: { children: string }) {
+  return (
+    <Banner className="kit-widget__error" type="error">
+      {children}
+    </Banner>
+  );
 }
 
 /** Home → Recent Drafts: the unpublished work staff touched last. */
 export async function RecentDraftsWidget({ req }: WidgetServerProps) {
   const adminRoute = req.payload.config.routes.admin;
-  const perCollection = await Promise.all(
-    DRAFT_COLLECTIONS.map(async ({ slug, label, title }) =>
-      (
-        await findRecent(req, slug, {
-          draft: true,
-          where: { _status: { equals: "draft" } },
-        })
-      ).map((doc): Row => ({
-        id: doc.id as number | string,
-        title:
-          typeof doc[title] === "string" && doc[title]
-            ? doc[title]
-            : "Untitled",
-        updatedAt: text(doc.updatedAt),
-        collection: slug,
-        label,
-      })),
-    ),
+  const found = await Promise.all(
+    DRAFT_COLLECTIONS.map(async ({ slug, label, title }) => {
+      const result = await findRecent(req, slug, {
+        draft: true,
+        where: { _status: { equals: "draft" } },
+      });
+      return {
+        failed: result.failed,
+        rows: result.docs.map((doc): Row => ({
+          id: doc.id as number | string,
+          title:
+            typeof doc[title] === "string" && doc[title]
+              ? doc[title]
+              : "Untitled",
+          updatedAt: text(doc.updatedAt),
+          collection: slug,
+          label,
+        })),
+      };
+    }),
   );
-  const rows = perCollection
-    .flat()
+  const failed = found.some((f) => f.failed);
+  const rows = found
+    .flatMap((f) => f.rows)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, LIST_LENGTH);
 
   return (
     <WidgetFrame title="Recent Drafts">
-      {rows.length === 0 ? (
+      {failed ? (
+        <LoadError>
+          Some drafts couldn&apos;t be loaded. Try again soon.
+        </LoadError>
+      ) : null}
+      {rows.length === 0 && failed ? null : rows.length === 0 ? (
         <WidgetEmpty>No drafts. Everything is published.</WidgetEmpty>
       ) : (
         <ul className="kit-list">
@@ -115,7 +150,7 @@ export async function RecentDraftsWidget({ req }: WidgetServerProps) {
 /** Home → Latest Comments: what members said last, newest first. */
 export async function LatestCommentsWidget({ req }: WidgetServerProps) {
   const adminRoute = req.payload.config.routes.admin;
-  const docs = await findRecent(req, "comments", {
+  const { docs, failed } = await findRecent(req, "comments", {
     depth: 1,
     sort: "-createdAt",
     select: {
@@ -141,7 +176,9 @@ export async function LatestCommentsWidget({ req }: WidgetServerProps) {
       }
       title="Latest Comments"
     >
-      {docs.length === 0 ? (
+      {failed ? (
+        <LoadError>Comments couldn&apos;t be loaded. Try again soon.</LoadError>
+      ) : docs.length === 0 ? (
         <WidgetEmpty>No comments yet.</WidgetEmpty>
       ) : (
         <ul className="kit-list">

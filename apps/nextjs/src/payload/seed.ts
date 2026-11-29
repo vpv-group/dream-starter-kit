@@ -13,7 +13,11 @@
 import type { Payload } from "payload";
 import { getPayload } from "payload";
 
-import { SEEDED_VIEW_ACCESS, SEEDED_VIEWS } from "../lib/admin/list-views";
+import {
+  RETIRED_SEEDED_VIEWS,
+  SEEDED_VIEW_ACCESS,
+  SEEDED_VIEWS,
+} from "../lib/admin/list-views";
 import {
   SITE_FOOTER_COLUMNS,
   SITE_FOOTER_POLICIES,
@@ -65,6 +69,20 @@ function richText(paragraphs: string[]) {
  * what's missing.
  */
 export async function seedSavedViews(payload: Payload): Promise<void> {
+  // Shared views an earlier release seeded that can't work (see
+  // RETIRED_SEEDED_VIEWS). Only shared ones: a person's own view is theirs.
+  for (const view of RETIRED_SEEDED_VIEWS) {
+    await payload.delete({
+      collection: "payload-query-presets",
+      where: {
+        and: [
+          { relatedCollection: { equals: view.collection } },
+          { title: { equals: view.title } },
+          { isShared: { equals: true } },
+        ],
+      },
+    });
+  }
   for (const view of SEEDED_VIEWS) {
     const existing = await payload.find({
       collection: "payload-query-presets",

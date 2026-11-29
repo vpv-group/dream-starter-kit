@@ -75,16 +75,26 @@ export interface SeededView {
   groupBy?: string;
 }
 
-const DRAFT_TYPES = [
+/** The lists whose collection has drafts (`versions.drafts`), so `_status`. */
+export const DRAFT_TYPES = [
   "posts",
   "videos",
-  "audio",
-  "photos",
   "series",
   "lessons",
   "events",
+  "locations",
   "pages",
+  "legal",
 ] as const;
+
+/**
+ * Views an earlier release seeded that can't work: Audio and Photos have no
+ * drafts, so a "Drafts" view (`_status`) errors. The seed removes them.
+ */
+export const RETIRED_SEEDED_VIEWS: { collection: string; title: string }[] = [
+  { collection: "audio", title: "Drafts" },
+  { collection: "photos", title: "Drafts" },
+];
 
 /**
  * The views every site starts with. Staff can add their own from any list

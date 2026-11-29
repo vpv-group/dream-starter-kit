@@ -336,6 +336,21 @@ describe("collection tabs on the kit's own collections", () => {
     expect(users.fields[1]).toMatchObject({ tabs: [{ label: "Profile" }] });
   });
 
+  it("hides a module's tab while the module is turned off", () => {
+    let off = false;
+    const [composed] = composeCollectionTabs(
+      [users],
+      [usersTab],
+      (slug) => off && slug === "billing",
+    );
+    const tabs = composed?.fields.find((f) => f.type === "tabs");
+    const tab = tabs?.type === "tabs" ? tabs.tabs[1] : undefined;
+    const condition = tab?.admin?.condition as (() => boolean) | undefined;
+    expect(condition?.()).toBe(true);
+    off = true;
+    expect(condition?.()).toBe(false);
+  });
+
   it("fails loudly when the kit collection isn't there or has no tabs", () => {
     expect(() => composeCollectionTabs([], [usersTab])).toThrow(
       /targets "users", which isn't installed/,

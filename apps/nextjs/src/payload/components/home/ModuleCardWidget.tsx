@@ -1,5 +1,5 @@
 import type { WidgetServerProps } from "payload";
-import { Button, Pill } from "@payloadcms/ui";
+import { Banner, Button, Pill } from "@payloadcms/ui";
 
 import { isAdminUser, withTimeout } from "~/lib/admin/provider-utils";
 import { isModuleEnabled } from "~/lib/mod/enabled";
@@ -37,8 +37,17 @@ export async function ModuleCardWidget({ req, widgetSlug }: WidgetServerProps) {
     req.payload.logger.warn(
       `[admin-home] ${widget.module} card: ${String(error)}`,
     );
-    return null;
+    return "failed" as const;
   });
+  if (card === "failed") {
+    return (
+      <WidgetFrame className="kit-module-card" title={widget.label}>
+        <Banner className="kit-widget__error" type="error">
+          This couldn&apos;t be loaded right now. Try again soon.
+        </Banner>
+      </WidgetFrame>
+    );
+  }
   if (!card) return null;
 
   return (

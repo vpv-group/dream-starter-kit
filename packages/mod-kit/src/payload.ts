@@ -614,10 +614,14 @@ export function moduleCollectionTabs(
  * Append adapter tabs to the matching collections' first top-level `tabs`
  * field. Throws when a tab targets a collection that has none (or isn't
  * installed), so a misconfigured adapter fails `pnpm mod sync`/boot loudly.
+ *
+ * With `isDisabled`, a tab hides while its module is turned off on the
+ * Modules screen (PLAN §26), like the module's own collections.
  */
 export function composeCollectionTabs(
   collections: CollectionConfig[],
   tabs: AdapterCollectionTab[],
+  isDisabled?: (slug: string) => boolean,
 ): CollectionConfig[] {
   if (tabs.length === 0) return collections;
   const used = new Set<AdapterCollectionTab>();
@@ -641,6 +645,9 @@ export function composeCollectionTabs(
               ...mine.map((t) => ({
                 label: t.label,
                 ...(t.description ? { description: t.description } : {}),
+                ...(isDisabled
+                  ? { admin: { condition: () => !isDisabled(t.slug) } }
+                  : {}),
                 fields: t.fields,
               })),
             ],
