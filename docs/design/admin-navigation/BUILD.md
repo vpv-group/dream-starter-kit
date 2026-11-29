@@ -36,7 +36,7 @@ The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
 | 9   | Record actions                    | W18, W19, W33      | Done   |
 | 10  | Version history                   | W30                | Done   |
 | 11  | AI Agents                         | W32                | Done   |
-| 12  | View as User and Payload settings | —                  | To do  |
+| 12  | View as User and Payload settings | —                  | Partly |
 
 ### Phase 1 — One theme for `/admin`
 
@@ -379,12 +379,38 @@ Result: proven on real pages.
   checks the page and link don't exist; with one it lists a connection and
   revokes it. CI sets no MCP secret, so the second case runs locally.
 
+### Phase 12 — View as User and Payload settings
+
+- **Done:** GraphQL is off (`graphQL: { disable: true }`: the kit mounts no
+  GraphQL route, so this only skips building its schema at boot; generated
+  types and the database are unchanged). Live Preview offers Phone 390,
+  Tablet 810 and Desktop 1440 (`lib/preview.ts`).
+- **View as User: stopped at the spike, as planned.** The plan was a
+  separate impersonation cookie that only the app's server reads. The app's
+  shared hooks (`@acme/app`: profile, favorites, tags, workspaces, the menu)
+  read and write Supabase from the browser with the browser's own session,
+  and password and email changes call `auth.updateUser` from the browser.
+  So a server-only cookie gives a mixed view (server parts as the member,
+  browser parts as the admin), and handing the member's session to the
+  browser would let it change the member's password or email with nothing on
+  the server to stop it. Supabase has no auth hook that runs before a user
+  update to refuse it there. Nothing was built and Site Settings has no
+  "Allow View as User" switch.
+
+  Ways forward, for a decision: (1) a read-only support view in /admin that
+  renders what a member sees (profile, plan, tags, workspaces, recent
+  activity) from the server with the service-role client, never as the
+  member; (2) route the browser's Supabase calls through a server proxy
+  that can tell an impersonated session apart and refuse sensitive calls,
+  a large change to `@acme/app`; (3) leave it out. (1) answers most support
+  questions and keeps every rule.
+
 ## Not in this run
 
 W26–W33 (search, export, redirects,
 rich-text blocks), View as User, the AI Assistant
 widget, the Workspaces mirror, slug renames (PLAN §16) and module extraction
-(PLAN §22). Phase 12 above covers View as User.
+(PLAN §22). View as User is described under Phase 12.
 
 ## Deviation register
 

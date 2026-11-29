@@ -369,6 +369,9 @@ export default buildConfig({
     admin: "/admin",
     api: "/cms-api",
   },
+  // The kit uses the REST API (/cms-api) and the Local API only, and mounts
+  // no GraphQL route, so Payload needn't build a GraphQL schema at boot.
+  graphQL: { disable: true },
   collections: [
     // The kit's own collections, plus the tabs modules add to them (billing's
     // Subscriptions tab on Users: the collection-tabs seam, docs/MODULES.md).
