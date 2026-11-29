@@ -40,8 +40,8 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "chat": {
-      "version": "1.3.0",
-      "kitCompat": ">=2.9.0 <3",
+      "version": "1.4.0",
+      "kitCompat": ">=2.10.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
       "stubs": [
