@@ -39,13 +39,9 @@ export const Plans: CollectionConfig = {
   admin: {
     ...inSection("commerce", 10),
     useAsTitle: "name",
-    defaultColumns: [
-      "name",
-      "pricingType",
-      "unitAmount",
-      "active",
-      "syncStatus",
-    ],
+    defaultColumns: ["name", "unitAmount", "interval", "syncStatus", "active"],
+    // Group By in the list (by interval or billing type).
+    groupBy: true,
     description:
       "Plans sync to your payment providers automatically on save (Stripe " +
       "prices are immutable, so changing the amount creates a new price and " +
@@ -133,7 +129,7 @@ export const Plans: CollectionConfig = {
       type: "tabs",
       tabs: [
         {
-          label: "Plan",
+          label: "Details",
           fields: [
             {
               type: "row",
@@ -155,6 +151,47 @@ export const Plans: CollectionConfig = {
             slugField("name"),
             { name: "description", type: "textarea" },
             {
+              name: "features",
+              type: "array",
+              label: "Feature bullets",
+              admin: { description: "Shown on the public pricing card." },
+              fields: [
+                { name: "text", type: "text", required: true },
+                { name: "included", type: "checkbox", defaultValue: true },
+              ],
+            },
+            {
+              type: "row",
+              fields: [
+                {
+                  name: "badge",
+                  type: "text",
+                  admin: {
+                    width: "40%",
+                    description: 'e.g. "Save 17%" or "Best value".',
+                  },
+                },
+                {
+                  name: "highlighted",
+                  type: "checkbox",
+                  label: "Highlight this plan",
+                  defaultValue: false,
+                  admin: { width: "30%" },
+                },
+                {
+                  name: "displayOrder",
+                  type: "number",
+                  defaultValue: 0,
+                  admin: { width: "30%" },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: "Pricing",
+          fields: [
+            {
               type: "row",
               fields: [
                 {
@@ -166,7 +203,7 @@ export const Plans: CollectionConfig = {
                     { label: "Recurring (subscription)", value: "recurring" },
                     { label: "One-time (lifetime)", value: "one_time" },
                   ],
-                  admin: { width: "50%" },
+                  admin: { width: "50%", disableBulkEdit: true },
                 },
                 {
                   name: "interval",
@@ -179,6 +216,7 @@ export const Plans: CollectionConfig = {
                     { label: "Yearly", value: "year" },
                   ],
                   admin: {
+                    disableBulkEdit: true,
                     width: "25%",
                     // Only meaningful for recurring plans.
                     condition: (data) => data.pricingType === "recurring",
@@ -190,6 +228,7 @@ export const Plans: CollectionConfig = {
                   min: 1,
                   defaultValue: 1,
                   admin: {
+                    disableBulkEdit: true,
                     width: "25%",
                     description: "Bill every N intervals, e.g. every 3 months.",
                     condition: (data) => data.pricingType === "recurring",
@@ -207,6 +246,13 @@ export const Plans: CollectionConfig = {
                   min: 0,
                   label: "Price (in cents)",
                   admin: {
+                    // One plan at a time: each new price is a provider change.
+                    disableBulkEdit: true,
+                    components: {
+                      afterInput: [
+                        modAdminComponent("billing", "PlanPriceHint"),
+                      ],
+                    },
                     width: "50%",
                     description:
                       "Amount in the smallest currency unit, e.g. 999 = $9.99.",
@@ -217,7 +263,11 @@ export const Plans: CollectionConfig = {
                   type: "text",
                   required: true,
                   defaultValue: "usd",
-                  admin: { width: "25%", description: "ISO code, e.g. usd." },
+                  admin: {
+                    width: "25%",
+                    description: "ISO code, e.g. usd.",
+                    disableBulkEdit: true,
+                  },
                 },
                 {
                   name: "trialDays",
@@ -286,46 +336,10 @@ export const Plans: CollectionConfig = {
                 },
               ],
             },
-            {
-              name: "features",
-              type: "array",
-              label: "Feature bullets",
-              admin: { description: "Shown on the public pricing card." },
-              fields: [
-                { name: "text", type: "text", required: true },
-                { name: "included", type: "checkbox", defaultValue: true },
-              ],
-            },
-            {
-              type: "row",
-              fields: [
-                {
-                  name: "badge",
-                  type: "text",
-                  admin: {
-                    width: "40%",
-                    description: 'e.g. "Save 17%" or "Best value".',
-                  },
-                },
-                {
-                  name: "highlighted",
-                  type: "checkbox",
-                  label: "Highlight this plan",
-                  defaultValue: false,
-                  admin: { width: "30%" },
-                },
-                {
-                  name: "displayOrder",
-                  type: "number",
-                  defaultValue: 0,
-                  admin: { width: "30%" },
-                },
-              ],
-            },
           ],
         },
         {
-          label: "Subscribers",
+          label: "Subscriptions",
           fields: [
             {
               name: "subscriptions",

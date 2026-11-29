@@ -5,6 +5,7 @@ import {
   anyone,
   isAdmin,
   lastModifiedByField,
+  modAdminComponent,
   setLastModifiedBy,
 } from "@acme/mod-kit/payload";
 
@@ -38,7 +39,14 @@ export const Coupons: CollectionConfig = {
   admin: {
     ...inSection("commerce", 20),
     useAsTitle: "name",
-    defaultColumns: ["name", "discountType", "value", "duration", "syncStatus"],
+    defaultColumns: [
+      "name",
+      "code",
+      "value",
+      "duration",
+      "timesRedeemed",
+      "active",
+    ],
     description:
       "Discounts synced to your payment providers on save. Changing " +
       "amount/duration creates a new Stripe coupon (they're immutable) and " +
@@ -261,8 +269,12 @@ export const Coupons: CollectionConfig = {
             {
               name: "code",
               type: "text",
-              label: "Promotion code",
+              label: "Promotion Code",
               admin: {
+                // The list shows the code with a copy button.
+                components: {
+                  Cell: modAdminComponent("billing", "CouponCodeCell"),
+                },
                 description:
                   "Optional customer-facing code (e.g. LAUNCH20). Created as a Stripe " +
                   "promotion code on sync. Leave blank for a code-less coupon.",
@@ -277,6 +289,24 @@ export const Coupons: CollectionConfig = {
                 description:
                   "When set, new free signups get a unique, expiring promotion code " +
                   "for this coupon. Keep at most one active.",
+              },
+            },
+          ],
+        },
+        {
+          // Who used this coupon (decision Q5): the subscriptions it was
+          // applied to, from the providers' webhooks. A join: nothing stored.
+          label: "Redemptions",
+          fields: [
+            {
+              name: "redemptions",
+              type: "join",
+              collection: "mod-billing-subscriptions",
+              on: "coupon",
+              defaultSort: "-startedAt",
+              admin: {
+                allowCreate: false,
+                defaultColumns: ["user", "plan", "status", "startedAt"],
               },
             },
           ],

@@ -1,7 +1,7 @@
 import type { CollectionConfig } from "payload";
 
 import { inSection } from "@acme/mod-kit";
-import { ownsOrStaff } from "@acme/mod-kit/payload";
+import { modAdminComponent, ownsOrStaff } from "@acme/mod-kit/payload";
 
 /**
  * Read-only CMS copy of purchases from every payment provider, keyed by
@@ -21,12 +21,28 @@ export const Subscriptions: CollectionConfig = {
     // A read-only list under Commerce, for the overview and for counts (the
     // sidebar's past-due pill). The same rows show on each Plan and each user.
     ...inSection("commerce", 30),
-    defaultColumns: ["user", "plan", "status", "currentPeriodEnd"],
+    defaultColumns: [
+      "user",
+      "plan",
+      "status",
+      "lastPaymentAmount",
+      "currentPeriodEnd",
+    ],
     // Group By in the list (by plan or status).
     groupBy: true,
     description:
       "Members' subscriptions, written by your payment providers. Read-only: " +
       "change a subscription in the provider, and plans under Plans.",
+    components: {
+      edit: {
+        // Staff support view for no-charge plans (decision Q4) and the
+        // provider's own page for paid changes.
+        beforeDocumentControls: [
+          modAdminComponent("billing", "ManageInBillingButton"),
+        ],
+        editMenuItems: [modAdminComponent("billing", "OpenInStripeMenuItem")],
+      },
+    },
   },
   disableDuplicate: true,
   access: {
@@ -64,7 +80,7 @@ export const Subscriptions: CollectionConfig = {
       options: [
         { label: "Trialing", value: "trialing" },
         { label: "Active", value: "active" },
-        { label: "Past due", value: "past_due" },
+        { label: "Past Due", value: "past_due" },
         { label: "Canceled", value: "canceled" },
         { label: "Churned", value: "churned" },
         { label: "Paused", value: "paused" },
@@ -85,8 +101,13 @@ export const Subscriptions: CollectionConfig = {
     { name: "lastPaymentAt", type: "date", admin: { readOnly: true } },
     {
       name: "lastPaymentAmount",
+      label: "Amount",
       type: "number",
-      admin: { readOnly: true, description: "Cents." },
+      admin: {
+        readOnly: true,
+        description: "The last payment, in cents.",
+        components: { Cell: modAdminComponent("billing", "MoneyCell") },
+      },
     },
     {
       name: "provider",
