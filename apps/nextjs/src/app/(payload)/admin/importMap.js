@@ -66,6 +66,7 @@ import { ModulesStatusBanner as ModulesStatusBanner_6258eb62fe74ca5100b8f1831032
 import { ModulesListDescription as ModulesListDescription_16b4d481212f2700435b4ec764108e7d } from '~/payload/components/modules/InstallModuleAction'
 import { UninstallModuleMenuItem as UninstallModuleMenuItem_e45f3c51844d1d1d2064cc8ddaea07fd } from '~/payload/components/modules/ModuleInfoPanel'
 import { ModuleListStats as ModuleListStats_a80862a4819bcfc2838f032cacfd003f } from '~/payload/components/lists/ModuleListStats'
+import { JobErrorCell as JobErrorCell_988f27d5bb05649040c53e5e096c7e3b } from '~/payload/components/jobs/JobErrorCell'
 import { RetrySelectedJobs as RetrySelectedJobs_295d6f254ec7a319f7c5da4e8c88d8f5 } from '~/payload/components/jobs/RetryJobs'
 import { RetryJobButton as RetryJobButton_295d6f254ec7a319f7c5da4e8c88d8f5 } from '~/payload/components/jobs/RetryJobs'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
@@ -188,6 +189,7 @@ export const importMap = {
   "~/payload/components/modules/InstallModuleAction#ModulesListDescription": ModulesListDescription_16b4d481212f2700435b4ec764108e7d,
   "~/payload/components/modules/ModuleInfoPanel#UninstallModuleMenuItem": UninstallModuleMenuItem_e45f3c51844d1d1d2064cc8ddaea07fd,
   "~/payload/components/lists/ModuleListStats#ModuleListStats": ModuleListStats_a80862a4819bcfc2838f032cacfd003f,
+  "~/payload/components/jobs/JobErrorCell#JobErrorCell": JobErrorCell_988f27d5bb05649040c53e5e096c7e3b,
   "~/payload/components/jobs/RetryJobs#RetrySelectedJobs": RetrySelectedJobs_295d6f254ec7a319f7c5da4e8c88d8f5,
   "~/payload/components/jobs/RetryJobs#RetryJobButton": RetryJobButton_295d6f254ec7a319f7c5da4e8c88d8f5,
   "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
