@@ -6,7 +6,7 @@ import {
   setGlobalLastModifiedBy,
 } from "@acme/mod-kit/payload";
 
-import { anyone, isAdmin, isStaff } from "../access";
+import { anyone, isAdmin } from "../access";
 
 /**
  * Settings → Community: how member comments are moderated
@@ -22,7 +22,7 @@ export const CommunitySettings: GlobalConfig = {
     ...inSection("settings", 50),
     description: "How member comments are moderated.",
   },
-  access: { read: anyone, update: isStaff, readVersions: isAdmin },
+  access: { read: anyone, update: isAdmin, readVersions: isAdmin },
   // History (PLAN §23.3): the last 20 saves, each with who made it.
   versions: { max: 20 },
   hooks: { beforeChange: [setGlobalLastModifiedBy] },

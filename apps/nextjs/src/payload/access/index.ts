@@ -127,6 +127,46 @@ export const adminsDeleteOthers: Access = ({ req: { user }, id }) => {
   return { id: { not_equals: user.id } };
 };
 
+/** Admins, editors and authors: everyone who writes content. */
+const WRITER_ROLES = ["admin", "editor", "author"];
+
+/** Staff, plus authors (who write their own items, PLAN §25). */
+export const isWriter: Access = ({ req: { user } }) =>
+  hasRole(user, WRITER_ROLES);
+
+/**
+ * Staff edit every item; an author only the items they wrote (`field`
+ * points at them). Everyone else, nothing.
+ */
+export const staffOrOwnAuthor =
+  (field = "author"): Access =>
+  ({ req: { user } }): AccessResult => {
+    if (hasRole(user, STAFF_ROLES)) return true;
+    if (user && hasRole(user, ["author"])) {
+      return { [field]: { equals: user.id } };
+    }
+    return false;
+  };
+
+/**
+ * Published items for everyone; an author also sees their own drafts;
+ * staff see all.
+ */
+export const publishedOwnOrStaff =
+  (field = "author"): Access =>
+  ({ req: { user } }): AccessResult => {
+    if (hasRole(user, STAFF_ROLES)) return true;
+    if (user && hasRole(user, ["author"])) {
+      return {
+        or: [
+          { _status: { equals: "published" } },
+          { [field]: { equals: user.id } },
+        ],
+      };
+    }
+    return { _status: { equals: "published" } };
+  };
+
 /** Field-level lock: only staff may read/update the field. */
 export const staffFieldAccess: FieldAccess = ({ req: { user } }) =>
   hasRole(user, STAFF_ROLES);

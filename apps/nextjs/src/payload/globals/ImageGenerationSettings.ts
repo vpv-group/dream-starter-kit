@@ -41,7 +41,7 @@ export const ImageGenerationSettings: GlobalConfig = {
       "field on image-enabled collections and the generate_media MCP tool). " +
       "Renders via the Vercel AI Gateway and stores results in the Media library.",
   },
-  access: { read: isStaff, update: isStaff, readVersions: isAdmin },
+  access: { read: isStaff, update: isAdmin, readVersions: isAdmin },
   // History (PLAN §23.3): the last 20 saves, each with who made it.
   versions: { max: 20 },
   hooks: { beforeChange: [setGlobalLastModifiedBy] },

@@ -96,6 +96,33 @@ const input = (over: Partial<NavModelInput> = {}): NavModelInput => ({
 const shape = (model: ReturnType<typeof buildNavModel>) =>
   model.map((g) => `${g.label}: ${g.items.map((i) => i.label).join(", ")}`);
 
+describe("buildNavModel by role (PLAN §25)", () => {
+  const groupsFor = (role: "admin" | "editor" | "author") =>
+    buildNavModel(input({ role, isAdmin: role === "admin" })).map(
+      (g) => g.label,
+    );
+
+  it("gives admins every section", () => {
+    expect(groupsFor("admin")).toEqual(
+      expect.arrayContaining(["People", "Commerce", "Settings", "System"]),
+    );
+  });
+
+  it("keeps editors to the work they do", () => {
+    const groups = groupsFor("editor");
+    expect(groups).toEqual(
+      expect.arrayContaining(["Content", "Community", "AI Chat"]),
+    );
+    for (const hidden of ["People", "Commerce", "Settings", "System"]) {
+      expect(groups).not.toContain(hidden);
+    }
+  });
+
+  it("shows authors Content only", () => {
+    expect(groupsFor("author")).toEqual(["Content"]);
+  });
+});
+
 describe("buildNavModel", () => {
   it("orders sections, then module groups, then Settings and System", () => {
     expect(shape(buildNavModel(input()))).toEqual([

@@ -17,6 +17,7 @@ import { NAV_EXTRA_PATHS } from "~/lib/admin/families";
 import { getNavBadges } from "~/lib/admin/nav-badges";
 import { buildNavModel, NAV_PINS_PREFERENCE_KEY } from "~/lib/admin/nav-model";
 import { getAdminPreference } from "~/lib/admin/provider-utils";
+import { staffRole } from "~/lib/admin/role-visibility";
 import { disabledModuleSlugs } from "~/lib/mod/enabled";
 import { modAdminNav } from "~/mod/registry.payload.generated";
 import { AdminNavGroups, SettingsMenuButton } from "./AdminNavClient";
@@ -181,6 +182,7 @@ export async function AdminNav(props: ServerProps & { req?: PayloadRequest }) {
     disabledModules,
     badges: req ? await getNavBadges(req, disabledModules) : [],
     isAdmin,
+    role: staffRole(roles) ?? "author",
     extraPaths: NAV_EXTRA_PATHS,
     pinned: req
       ? ((
