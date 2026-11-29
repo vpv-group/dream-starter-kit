@@ -171,6 +171,10 @@ admin: { ...childOf("series"), useAsTitle: "title" }, // no link; Series stays a
   Selected** on the list): a fresh copy with the same task, input and queue
   is queued and the failed one removed (`/api/cms/jobs/retry`,
   `lib/admin/jobs.ts`), so it gets Payload's full retry count again.
+- **View as User** (Users → ⋯; admins, member accounts only) opens
+  `/admin/view-as/:id`: a read-only page of what that member sees in the
+  app (account, profile, tags, workspaces, saved items, activity, a link to
+  billing's support view). It never signs in as them; each view is audited.
 - **AI Agents** (`/admin/ai-agents`, Channels; admins) appears once the MCP
   server has a signing secret: its address and the connected clients, with
   Revoke (docs/MCP.md → Connecting a client).

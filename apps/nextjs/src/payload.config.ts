@@ -342,6 +342,13 @@ export default buildConfig({
             "~/payload/components/settings/ModuleOverviewView#ModuleOverviewView",
           path: "/modules/:slug/settings",
         },
+        // /admin/view-as/:id — Users → ⋯ → View as User: a read-only page of
+        // what one member sees (payload/components/view-as/).
+        viewAsUser: {
+          Component:
+            "~/payload/components/view-as/ViewAsUserView#ViewAsUserView",
+          path: "/view-as/:id",
+        },
         // /admin/ai-agents — Channels → AI Agents: the MCP server's address
         // and the clients staff connected (payload/components/ai-agents/).
         aiAgents: {

@@ -40,6 +40,7 @@ import { InviteEmailField as InviteEmailField_9acdb407d98ad0468923b0d19192efbb }
 import { UserTagsManager as UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce } from '~/payload/components/UserTagsManager'
 import { ChangePasswordButton as ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
 import { ChangePasswordMenuItem as ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
+import { ViewAsUserMenuItem as ViewAsUserMenuItem_ba5bfc419d1ede6465df30210c4b609f } from '~/payload/components/view-as/ViewAsUserMenuItem'
 import { NotificationPreviewField as NotificationPreviewField_53478d0b9c0ec89a7e2496ab7f773944 } from '~/payload/components/notifications/NotificationPreviewField'
 import { SendTestButton as SendTestButton_c21a27353cdfd285963ac915c6a816db } from '~/payload/components/notifications/SendTest'
 import { SendTestMenuItem as SendTestMenuItem_c21a27353cdfd285963ac915c6a816db } from '~/payload/components/notifications/SendTest'
@@ -90,6 +91,7 @@ import { UpdatesView as UpdatesView_12eb572e6e090fae1d07aeebe9547c8d } from '~/p
 import { AllSettingsView as AllSettingsView_6c8f14418487eb15f5ca6a97403acb56 } from '~/payload/components/settings/AllSettingsView'
 import { ConnectionsView as ConnectionsView_c364be65154b2b2271e6b8e939519aca } from '~/payload/components/settings/ConnectionsView'
 import { ModuleOverviewView as ModuleOverviewView_3dce931c055143507a655cf1abcda581 } from '~/payload/components/settings/ModuleOverviewView'
+import { ViewAsUserView as ViewAsUserView_964cb5d5c422c1d06f2edad3da989a24 } from '~/payload/components/view-as/ViewAsUserView'
 import { AiAgentsView as AiAgentsView_d5fb5399a0e7b7eafd226c2bd2f764cd } from '~/payload/components/ai-agents/AiAgentsView'
 import { AlertsView as AlertsView_a16350c91d2e76b331fa2d9ad88301de } from '~/payload/components/alerts/AlertsView'
 import { AppNavigationView as AppNavigationView_3ce01953e44c55176b3b1e0e8627c354 } from '~/payload/components/navigation/AppNavigationView'
@@ -149,6 +151,7 @@ export const importMap = {
   "~/payload/components/UserTagsManager#UserTagsManager": UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce,
   "~/payload/components/users/ChangePassword#ChangePasswordButton": ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5,
   "~/payload/components/users/ChangePassword#ChangePasswordMenuItem": ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5,
+  "~/payload/components/view-as/ViewAsUserMenuItem#ViewAsUserMenuItem": ViewAsUserMenuItem_ba5bfc419d1ede6465df30210c4b609f,
   "~/payload/components/notifications/NotificationPreviewField#NotificationPreviewField": NotificationPreviewField_53478d0b9c0ec89a7e2496ab7f773944,
   "~/payload/components/notifications/SendTest#SendTestButton": SendTestButton_c21a27353cdfd285963ac915c6a816db,
   "~/payload/components/notifications/SendTest#SendTestMenuItem": SendTestMenuItem_c21a27353cdfd285963ac915c6a816db,
@@ -199,6 +202,7 @@ export const importMap = {
   "~/payload/components/settings/AllSettingsView#AllSettingsView": AllSettingsView_6c8f14418487eb15f5ca6a97403acb56,
   "~/payload/components/settings/ConnectionsView#ConnectionsView": ConnectionsView_c364be65154b2b2271e6b8e939519aca,
   "~/payload/components/settings/ModuleOverviewView#ModuleOverviewView": ModuleOverviewView_3dce931c055143507a655cf1abcda581,
+  "~/payload/components/view-as/ViewAsUserView#ViewAsUserView": ViewAsUserView_964cb5d5c422c1d06f2edad3da989a24,
   "~/payload/components/ai-agents/AiAgentsView#AiAgentsView": AiAgentsView_d5fb5399a0e7b7eafd226c2bd2f764cd,
   "~/payload/components/alerts/AlertsView#AlertsView": AlertsView_a16350c91d2e76b331fa2d9ad88301de,
   "~/payload/components/navigation/AppNavigationView#AppNavigationView": AppNavigationView_3ce01953e44c55176b3b1e0e8627c354,

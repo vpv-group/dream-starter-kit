@@ -36,7 +36,7 @@ The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
 | 9   | Record actions                    | W18, W19, W33      | Done   |
 | 10  | Version history                   | W30                | Done   |
 | 11  | AI Agents                         | W32                | Done   |
-| 12  | View as User and Payload settings | —                  | Partly |
+| 12  | View as User and Payload settings | —                  | Done   |
 
 ### Phase 1 — One theme for `/admin`
 
@@ -388,25 +388,29 @@ Result: proven on real pages.
   GraphQL route, so this only skips building its schema at boot; generated
   types and the database are unchanged). Live Preview offers Phone 390,
   Tablet 810 and Desktop 1440 (`lib/preview.ts`).
-- **View as User: stopped at the spike, as planned.** The plan was a
-  separate impersonation cookie that only the app's server reads. The app's
-  shared hooks (`@acme/app`: profile, favorites, tags, workspaces, the menu)
-  read and write Supabase from the browser with the browser's own session,
-  and password and email changes call `auth.updateUser` from the browser.
-  So a server-only cookie gives a mixed view (server parts as the member,
-  browser parts as the admin), and handing the member's session to the
-  browser would let it change the member's password or email with nothing on
-  the server to stop it. Supabase has no auth hook that runs before a user
-  update to refuse it there. Nothing was built and Site Settings has no
-  "Allow View as User" switch.
+- **View as User, read-only** (decided after the spike, see below): Users
+  → ⋯ **View as User** (admins, member accounts only) opens
+  `/admin/view-as/:id`, a page in /admin of what that member sees: account
+  (email, phone, status, sign-up and last sign-in), profile, tags,
+  workspaces, saved items, community posts, enrollments and their latest
+  comments, with a link to billing's own support view for their plan. It
+  never signs in as the member and changes nothing: data is read on the
+  server (`lib/admin/view-as.ts`, service-role client, admins only) and each
+  view is written to the audit log (`admin.view_as_user`). Staff accounts
+  are refused.
 
-  Ways forward, for a decision: (1) a read-only support view in /admin that
-  renders what a member sees (profile, plan, tags, workspaces, recent
-  activity) from the server with the service-role client, never as the
-  member; (2) route the browser's Supabase calls through a server proxy
-  that can tell an impersonated session apart and refuse sensitive calls,
-  a large change to `@acme/app`; (3) leave it out. (1) answers most support
-  questions and keeps every rule.
+  The spike: the plan's separate impersonation cookie, read by the app's
+  server, doesn't work here. The app's shared hooks (`@acme/app`) read and
+  write Supabase from the browser with the browser's own session, and
+  password and email changes call `auth.updateUser` from the browser, so a
+  server-only cookie gives a mixed view, and handing the member's session
+  to the browser would let it change their password or email with nothing
+  on the server to stop it. Vincent chose the read-only view in /admin.
+
+- No "Allow View as User" switch: the page shows nothing an admin can't
+  already open on the Users page and billing's support view, and Site
+  Settings can't take new columns (see "Final check").
+- Spec: `tooling/web-e2e/src/admin-view-as.spec.ts`.
 
 ### Final check (phases 0–12)
 
@@ -430,45 +434,47 @@ edited, so instead:
 ## Not in this run
 
 W26–W33 (search, export, redirects,
-rich-text blocks), View as User, the AI Assistant
+rich-text blocks), the AI Assistant
 widget, the Workspaces mirror, slug renames (PLAN §16) and module extraction
-(PLAN §22). View as User is described under Phase 12.
+(PLAN §22).
 
 ## Deviation register
 
 Where the build knowingly differs from the wireframes.
 
-| Wireframe                                                                | Build                                                             | Why                                                                |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Sidebar 260 px, header 56 px, 40 px buttons, pill-shaped document tabs   | Payload's own sizes and document tabs                             | Payload styling only                                               |
-| Blue info banners (W21, W25)                                             | Payload's default banner unless Payload 3.94 ships an info style  | No info style in Payload's CSS                                     |
-| Workspaces, Redirects, Exports, Search Index links; header Search button | Appear when those features are built                              | Out of this run                                                    |
-| New slugs in URLs                                                        | Old slugs with new labels                                         | Slug renames are a later release                                   |
-| Videos, Audio, Photos, Events, Locations shown as optional               | Still core in this run                                            | Extraction is a later release                                      |
-| Dark pills, cards and modals not drawn                                   | Generated from the theme's dark tokens                            | Only W1 was drawn in dark                                          |
-| Module tabs differ between W21 and W22                                   | One style (family tabs) on both                                   | Consistency                                                        |
-| Counts in tab labels ("Lessons (12)", "Enrollments (3)")                 | Plain tab labels; the count shows in the table heading in the tab | Payload tab labels are static                                      |
-| Count pills unchanged for editors and on a fresh install (W05, W07)      | Pills show real counts for what that user can see                 | The drawings reuse sample data                                     |
-| Subscriptions before Enrollments in the Users tabs (W12)                 | Module tabs come after the page's own tabs                        | One rule for every module tab                                      |
-| Lessons drag to reorder (W15)                                            | Sorted by each lesson's Order number                              | A join's `orderable` adds a column: a data change, not this run    |
-| Workspaces tab, Activity tab, Resend Invite on Users (W12)               | Appear when those features are built                              | Out of this run                                                    |
-| Series side panel: Status, Publish Date, Author (W15)                    | Payload's own status bar; no Author field exists                  | No new fields in this run                                          |
-| Number tiles two per row on phones (M2)                                  | One per row                                                       | Payload's dashboard stacks every widget below its small breakpoint |
-| Time on each alert ("2 hours ago", W10)                                  | No time                                                           | An alert is a current state, not an event with a start time        |
-| "Dismissed" filter on Alerts (W10)                                       | "Snoozed"                                                         | Alerts can only be snoozed; a fixed problem leaves by itself       |
-| Search button in the header (W6)                                         | Appears with the Search feature                                   | Out of this run                                                    |
-| Install Module as a confirmation after the drawer (W20)                  | The drawer's Install starts it, as today                          | The existing flow already shows each install's stage               |
-| Update column on Modules (W20)                                           | The update shows next to the version                              | One fewer column; the button is where the number is                |
-| Roles & Permissions, Exports, Search Index cards (W23)                   | Appear when those modules exist                                   | Out of this run                                                    |
-| GitHub Connector card on Connections (W24)                               | GitHub is under System → Updates                                  | It is the kit's own connection, not an installed connector         |
-| Field tabs General · Pricing Page · … on module settings (W22)           | The module's own settings tabs                                    | Each module defines its tabs                                       |
-| Pin from a popup on the group's label (PLAN §8.9)                        | Pin from the module's page                                        | One clear place; the sidebar stays free of extra controls          |
-| Presets on Subscriptions (W27)                                           | Numbers above the list that filter it, and Group By               | A module's list joins saved views with its own migration           |
-| "Presets" menu with the views listed inline (W11)                        | Payload's Select Preset control, which opens a list               | Payload's own control                                              |
-| All Enrollments / All Private Feeds views (W11)                          | Not seeded                                                        | Those lists open unfiltered already                                |
-| Checkboxes and links in the draft accent (W25)                           | Payload's style                                                   | Only buttons and the nav marker take the brand color (PLAN §13.2)  |
-| Report tabs Details · Target · History (W17)                             | One page with a Reported Content card in the side panel           | The target fits one card; Resolved By / At record who acted        |
-| Approve / Hide in the selection bar (W17)                                | Approve Selected / Hide Selected in the list's ⋯ menu             | Payload's selection bar takes no custom buttons                    |
-| Device preview for iOS and Android (W19)                                 | One lock-screen preview                                           | Both show title and body the same way at this size                 |
-| Background Jobs Status column (W33)                                      | Has Error and Total Tried                                         | Payload's jobs have no status field                                |
-| Restore confirmation that names the effect (PLAN §23.3)                  | The page's description says it                                    | Payload's restore dialog has fixed text                            |
+| Wireframe                                                                      | Build                                                             | Why                                                                |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Sidebar 260 px, header 56 px, 40 px buttons, pill-shaped document tabs         | Payload's own sizes and document tabs                             | Payload styling only                                               |
+| Blue info banners (W21, W25)                                                   | Payload's default banner unless Payload 3.94 ships an info style  | No info style in Payload's CSS                                     |
+| Workspaces, Redirects, Exports, Search Index links; header Search button       | Appear when those features are built                              | Out of this run                                                    |
+| New slugs in URLs                                                              | Old slugs with new labels                                         | Slug renames are a later release                                   |
+| Videos, Audio, Photos, Events, Locations shown as optional                     | Still core in this run                                            | Extraction is a later release                                      |
+| Dark pills, cards and modals not drawn                                         | Generated from the theme's dark tokens                            | Only W1 was drawn in dark                                          |
+| Module tabs differ between W21 and W22                                         | One style (family tabs) on both                                   | Consistency                                                        |
+| Counts in tab labels ("Lessons (12)", "Enrollments (3)")                       | Plain tab labels; the count shows in the table heading in the tab | Payload tab labels are static                                      |
+| Count pills unchanged for editors and on a fresh install (W05, W07)            | Pills show real counts for what that user can see                 | The drawings reuse sample data                                     |
+| Subscriptions before Enrollments in the Users tabs (W12)                       | Module tabs come after the page's own tabs                        | One rule for every module tab                                      |
+| Lessons drag to reorder (W15)                                                  | Sorted by each lesson's Order number                              | A join's `orderable` adds a column: a data change, not this run    |
+| Workspaces tab, Activity tab, Resend Invite on Users (W12)                     | Appear when those features are built                              | Out of this run                                                    |
+| Series side panel: Status, Publish Date, Author (W15)                          | Payload's own status bar; no Author field exists                  | No new fields in this run                                          |
+| Number tiles two per row on phones (M2)                                        | One per row                                                       | Payload's dashboard stacks every widget below its small breakpoint |
+| Time on each alert ("2 hours ago", W10)                                        | No time                                                           | An alert is a current state, not an event with a start time        |
+| "Dismissed" filter on Alerts (W10)                                             | "Snoozed"                                                         | Alerts can only be snoozed; a fixed problem leaves by itself       |
+| Search button in the header (W6)                                               | Appears with the Search feature                                   | Out of this run                                                    |
+| Install Module as a confirmation after the drawer (W20)                        | The drawer's Install starts it, as today                          | The existing flow already shows each install's stage               |
+| Update column on Modules (W20)                                                 | The update shows next to the version                              | One fewer column; the button is where the number is                |
+| Roles & Permissions, Exports, Search Index cards (W23)                         | Appear when those modules exist                                   | Out of this run                                                    |
+| GitHub Connector card on Connections (W24)                                     | GitHub is under System → Updates                                  | It is the kit's own connection, not an installed connector         |
+| Field tabs General · Pricing Page · … on module settings (W22)                 | The module's own settings tabs                                    | Each module defines its tabs                                       |
+| Pin from a popup on the group's label (PLAN §8.9)                              | Pin from the module's page                                        | One clear place; the sidebar stays free of extra controls          |
+| Presets on Subscriptions (W27)                                                 | Numbers above the list that filter it, and Group By               | A module's list joins saved views with its own migration           |
+| "Presets" menu with the views listed inline (W11)                              | Payload's Select Preset control, which opens a list               | Payload's own control                                              |
+| All Enrollments / All Private Feeds views (W11)                                | Not seeded                                                        | Those lists open unfiltered already                                |
+| Checkboxes and links in the draft accent (W25)                                 | Payload's style                                                   | Only buttons and the nav marker take the brand color (PLAN §13.2)  |
+| Report tabs Details · Target · History (W17)                                   | One page with a Reported Content card in the side panel           | The target fits one card; Resolved By / At record who acted        |
+| Approve / Hide in the selection bar (W17)                                      | Approve Selected / Hide Selected in the list's ⋯ menu             | Payload's selection bar takes no custom buttons                    |
+| Device preview for iOS and Android (W19)                                       | One lock-screen preview                                           | Both show title and body the same way at this size                 |
+| Background Jobs Status column (W33)                                            | Has Error and Total Tried                                         | Payload's jobs have no status field                                |
+| Restore confirmation that names the effect (PLAN §23.3)                        | The page's description says it                                    | Payload's restore dialog has fixed text                            |
+| View as User opens the app as the member, with a banner and Exit (PLAN §11.27) | A read-only page in /admin of what the member sees                | The app uses the browser's own Supabase session (see Phase 12)     |
+| Required Reason before View as User (PLAN §11.27)                              | No reason asked; each view is audited                             | Read-only, and shows only what admins can already open             |

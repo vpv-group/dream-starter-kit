@@ -90,6 +90,8 @@ export const Users: CollectionConfig = {
         ],
         editMenuItems: [
           "~/payload/components/users/ChangePassword#ChangePasswordMenuItem",
+          // Admins: a read-only page of what this member sees.
+          "~/payload/components/view-as/ViewAsUserMenuItem#ViewAsUserMenuItem",
         ],
       },
     },
