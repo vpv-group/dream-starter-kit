@@ -25,10 +25,10 @@
   .kit-settings__header > p {
     grid-column: 1 / -1;
     margin: 0;
-    color: var(--theme-elevation-500);
+    color: var(--theme-elevation-650);
   }
   .kit-settings__empty {
-    color: var(--theme-elevation-500);
+    color: var(--theme-elevation-650);
   }
 
   .kit-settings__group {
@@ -64,7 +64,7 @@
     font-weight: 600;
   }
   .kit-settings-card__line {
-    color: var(--theme-elevation-500);
+    color: var(--theme-elevation-650);
   }
   .kit-settings-card__pills {
     display: flex;
@@ -104,7 +104,7 @@
     margin: calc(var(--base) * 0.15) 0 0;
   }
   .kit-connection__detail {
-    color: var(--theme-elevation-500);
+    color: var(--theme-elevation-650);
   }
   .kit-connection .btn {
     margin: 0;

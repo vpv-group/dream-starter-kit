@@ -30,7 +30,7 @@ The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
 | 4   | Home and alerts                   | W6–W10, M2, T2     | Done   |
 | 5   | Settings hub and module pages     | W20–W24            | Done   |
 | 6   | Saved views and Group By          | W11, W27           | Done   |
-| 7   | Responsive and accessibility pass | M1–M5, T1–T2       | To do  |
+| 7   | Responsive and accessibility pass | M1–M5, T1–T2       | Done   |
 
 ### Phase 1 — One theme for `/admin`
 
@@ -227,6 +227,23 @@ only; nothing existing is altered).
 ### Phase 7 — Responsive and accessibility pass
 
 - Playwright projects for phone, tablet and desktop; accessibility checks.
+
+Result: `tooling/web-e2e/src/admin-responsive.spec.ts` visits every screen
+built in this run at 390, 810 and 1440 px, in light and dark: each shows its
+heading, fits the width with no sideways scrolling, and logs no page error.
+At desktop width the kit's own regions pass axe's WCAG A/AA checks.
+
+- **Found and fixed:** muted text (`--theme-elevation-500` on a card) and
+  inactive family and module tabs (Payload's half-opacity tab style, used
+  here on links) were under 4.5:1 in light mode. Muted text in the kit's
+  admin styles is now `--theme-elevation-650`, and inactive link tabs use
+  that color at full opacity.
+- **One spec, a width matrix**, in the Chromium project, instead of separate
+  iPhone and iPad projects: those devices default to WebKit, and the kit's
+  setup installs Chromium only.
+- **Left as Payload has it:** the sidebar's group labels and our "Modules" /
+  "Pinned" labels use Payload's own label color (`--theme-elevation-400`),
+  so they match; axe is scoped to the kit's regions, not Payload's chrome.
 
 ## Not in this run
 

@@ -27,7 +27,7 @@
     border-color: var(--theme-elevation-250);
   }
   .kit-list-stat__label {
-    color: var(--theme-elevation-500);
+    color: var(--theme-elevation-650);
   }
   .kit-list-stat__value {
     font-size: calc(var(--base) * 1.1);

@@ -45,7 +45,7 @@
   }
   .kit-panel__description {
     margin: 0;
-    color: var(--theme-elevation-500);
+    color: var(--theme-elevation-650);
   }
   .kit-panel__body {
     display: flex;
@@ -64,7 +64,7 @@
     margin: 0;
   }
   .kit-panel__muted {
-    color: var(--theme-elevation-500);
+    color: var(--theme-elevation-650);
   }
   .kit-panel__small {
     font-size: 0.9em;

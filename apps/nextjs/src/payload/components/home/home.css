@@ -11,7 +11,7 @@
   }
   .kit-home__greeting {
     margin: 0;
-    color: var(--theme-elevation-500);
+    color: var(--theme-elevation-650);
   }
 
   /* A widget is Payload's card, laid out as a column instead of a row. */
@@ -43,7 +43,7 @@
     display: flex;
     align-items: baseline;
     gap: calc(var(--base) * 0.75);
-    color: var(--theme-elevation-500);
+    color: var(--theme-elevation-650);
     white-space: nowrap;
   }
   .kit-widget__link {
@@ -57,7 +57,7 @@
   }
   .kit-widget__empty {
     margin: 0;
-    color: var(--theme-elevation-500);
+    color: var(--theme-elevation-650);
   }
   .kit-widget .btn {
     margin: 0;
@@ -73,7 +73,7 @@
     border-color: var(--theme-elevation-250);
   }
   .kit-stat__label {
-    color: var(--theme-elevation-500);
+    color: var(--theme-elevation-650);
     font-weight: 500;
   }
   .kit-stat__value {
@@ -83,7 +83,7 @@
     font-variant-numeric: tabular-nums;
   }
   .kit-stat__note {
-    color: var(--theme-elevation-500);
+    color: var(--theme-elevation-650);
     font-size: 0.9em;
   }
 
@@ -165,7 +165,7 @@
     flex: 1;
   }
   .kit-setup__step--done .kit-setup__title {
-    color: var(--theme-elevation-500);
+    color: var(--theme-elevation-650);
   }
   .kit-setup__step .btn {
     align-self: center;
@@ -195,7 +195,7 @@
     white-space: nowrap;
   }
   .kit-list__meta {
-    color: var(--theme-elevation-500);
+    color: var(--theme-elevation-650);
     font-size: 0.9em;
   }
 

@@ -18,6 +18,20 @@
   .kit-family-tabs .tabs-field__tab-button {
     text-decoration: none;
   }
+  /*
+   * Payload dims an inactive tab to half opacity, which is fine for a
+   * button but too faint for a link's text (under 4.5:1). Keep the same
+   * quieter look with a color that passes instead.
+   */
+  .kit-family-tabs
+    .tabs-field__tab-button:not(.tabs-field__tab-button--active) {
+    opacity: 1;
+    color: var(--theme-elevation-650);
+  }
+  .kit-family-tabs
+    .tabs-field__tab-button:not(.tabs-field__tab-button--active):hover {
+    color: var(--theme-text);
+  }
 
   .kit-family-page__header {
     margin-bottom: calc(var(--base) * 1.5);
