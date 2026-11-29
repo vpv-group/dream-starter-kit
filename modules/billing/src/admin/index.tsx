@@ -3,6 +3,14 @@
 import { useEffect, useState } from "react";
 import { Banner } from "@payloadcms/ui";
 
+import {
+  CouponCodeCell,
+  ManageInBillingButton,
+  MoneyCell,
+  OpenInStripeMenuItem,
+  PlanPriceHint,
+  UserManageInBilling,
+} from "./commerce-actions";
 import { PlanResyncMenuItem, PlanSaveButton } from "./plan-actions";
 
 /**
@@ -91,4 +99,10 @@ export function AdminSettings() {
 export const adminComponents = {
   PlanSaveButton,
   PlanResyncMenuItem,
+  PlanPriceHint,
+  ManageInBillingButton,
+  UserManageInBilling,
+  OpenInStripeMenuItem,
+  CouponCodeCell,
+  MoneyCell,
 };

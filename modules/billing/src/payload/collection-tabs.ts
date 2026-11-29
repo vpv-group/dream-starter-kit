@@ -1,4 +1,7 @@
-import { defineAdapterCollectionTab } from "@acme/mod-kit/payload";
+import {
+  defineAdapterCollectionTab,
+  modAdminComponent,
+} from "@acme/mod-kit/payload";
 
 /**
  * Billing's tab on the kit's Users page: the member's subscriptions, as a
@@ -16,6 +19,17 @@ export const collectionTabs = [
       "dashboard or the member's /billing page.",
     fields: [
       {
+        // Manage in Billing (decision Q4): this person's account in
+        // billing's staff support view.
+        name: "manageInBilling",
+        type: "ui",
+        admin: {
+          components: {
+            Field: modAdminComponent("billing", "UserManageInBilling"),
+          },
+        },
+      },
+      {
         name: "subscriptions",
         type: "join",
         collection: "mod-billing-subscriptions",
@@ -23,7 +37,13 @@ export const collectionTabs = [
         defaultSort: "-startedAt",
         admin: {
           allowCreate: false,
-          defaultColumns: ["plan", "status", "currentPeriodEnd", "provider"],
+          defaultColumns: [
+            "plan",
+            "status",
+            "lastPaymentAmount",
+            "currentPeriodEnd",
+            "provider",
+          ],
         },
       },
     ],

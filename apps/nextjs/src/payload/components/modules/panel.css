@@ -75,4 +75,13 @@
   .kit-panel__break {
     overflow-wrap: anywhere;
   }
+  /* Billing: a code with its copy button in a list cell; the price hint. */
+  .kit-copy-cell {
+    display: inline-flex;
+    gap: calc(var(--base) * 0.35);
+    align-items: center;
+  }
+  .kit-price-hint {
+    margin: calc(var(--base) * 0.25) 0 0;
+  }
 }

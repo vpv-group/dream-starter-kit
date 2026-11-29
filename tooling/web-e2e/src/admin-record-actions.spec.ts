@@ -57,6 +57,8 @@ test("a synced plan's price change asks first; ⋯ resyncs it", async ({
   );
 
   await open(page, `mod-billing-plans/${plan.doc.id}`);
+  // The price is on the plan's Pricing tab.
+  await page.locator(".tabs-field__tab-button", { hasText: "Pricing" }).click();
   const price = page.locator("#field-unitAmount");
   await expect(price).toBeVisible({ timeout: 30_000 });
   await price.fill("2900");

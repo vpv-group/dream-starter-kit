@@ -80,6 +80,14 @@ type or interval changed ("Create a new price?": providers can't edit a price, s
 a new one is created and existing subscribers keep theirs), and its ⋯ menu has
 **Resync with Payment Providers**, which saves it again and says how the sync went
 (`src/admin/plan-actions.tsx`, placed with `modAdminComponent`; docs/MODULES.md).
+A plan's page has **Details · Pricing · Subscriptions** tabs (then each
+provider's, e.g. Stripe), with a "Was …" hint under a changed price; price
+fields can't be bulk-edited. Coupons list their **Code** with a copy button,
+**Used** and **Active**, and have a **Redemptions** tab (the subscriptions the
+coupon was applied to; a join, nothing stored). A subscription has **Manage in
+Billing** (billing's staff support view, `/billing?account=user:<id>`, also on
+a user's Subscriptions tab) and ⋯ **Open in Stripe** for Stripe-sold ones
+(`src/admin/commerce-actions.tsx`).
 
 A coupon's **Active** checkbox controls its promotion code: unticking it deactivates
 the code at the provider (it can no longer be typed in at checkout, including

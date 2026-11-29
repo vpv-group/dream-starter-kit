@@ -148,6 +148,9 @@ export interface Config {
       subscriptions: "mod-billing-subscriptions";
       coupons: "mod-billing-coupons";
     };
+    "mod-billing-coupons": {
+      redemptions: "mod-billing-subscriptions";
+    };
     forms: {
       submissions: "form-submissions";
     };
@@ -1413,6 +1416,22 @@ export interface ModBillingPlan {
   active?: boolean | null;
   slug: string;
   description?: string | null;
+  /**
+   * Shown on the public pricing card.
+   */
+  features?:
+    | {
+        text: string;
+        included?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * e.g. "Save 17%" or "Best value".
+   */
+  badge?: string | null;
+  highlighted?: boolean | null;
+  displayOrder?: number | null;
   pricingType: "recurring" | "one_time";
   interval?: ("day" | "week" | "month" | "year") | null;
   /**
@@ -1446,22 +1465,6 @@ export interface ModBillingPlan {
      */
     introPeriods?: number | null;
   };
-  /**
-   * Shown on the public pricing card.
-   */
-  features?:
-    | {
-        text: string;
-        included?: boolean | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * e.g. "Save 17%" or "Best value".
-   */
-  badge?: string | null;
-  highlighted?: boolean | null;
-  displayOrder?: number | null;
   subscriptions?: {
     docs?: (number | ModBillingSubscription)[];
     hasNextPage?: boolean;
@@ -1502,7 +1505,7 @@ export interface ModBillingSubscription {
   canceledAt?: string | null;
   lastPaymentAt?: string | null;
   /**
-   * Cents.
+   * The last payment, in cents.
    */
   lastPaymentAmount?: number | null;
   /**
@@ -1580,6 +1583,11 @@ export interface ModBillingCoupon {
    * When set, new free signups get a unique, expiring promotion code for this coupon. Keep at most one active.
    */
   isWelcomeOffer?: boolean | null;
+  redemptions?: {
+    docs?: (number | ModBillingSubscription)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   stripeCouponId?: string | null;
   stripePromotionCodeId?: string | null;
   updatedAt: string;
@@ -5022,6 +5030,16 @@ export interface ModBillingPlansSelect<T extends boolean = true> {
   active?: T;
   slug?: T;
   description?: T;
+  features?:
+    | T
+    | {
+        text?: T;
+        included?: T;
+        id?: T;
+      };
+  badge?: T;
+  highlighted?: T;
+  displayOrder?: T;
   pricingType?: T;
   interval?: T;
   intervalCount?: T;
@@ -5036,16 +5054,6 @@ export interface ModBillingPlansSelect<T extends boolean = true> {
         introInterval?: T;
         introPeriods?: T;
       };
-  features?:
-    | T
-    | {
-        text?: T;
-        included?: T;
-        id?: T;
-      };
-  badge?: T;
-  highlighted?: T;
-  displayOrder?: T;
   subscriptions?: T;
   coupons?: T;
   stripeProductId?: T;
@@ -5079,6 +5087,7 @@ export interface ModBillingCouponsSelect<T extends boolean = true> {
   appliesTo?: T;
   code?: T;
   isWelcomeOffer?: T;
+  redemptions?: T;
   stripeCouponId?: T;
   stripePromotionCodeId?: T;
   updatedAt?: T;

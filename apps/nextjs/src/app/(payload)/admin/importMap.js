@@ -39,6 +39,7 @@ import { ReportMenuItems as ReportMenuItems_89d8bcff8e21fd293ed63afc170a7e6a } f
 import { InviteEmailField as InviteEmailField_9acdb407d98ad0468923b0d19192efbb } from '~/payload/components/users/InviteEmailField'
 import { CopyFieldValue as CopyFieldValue_a78e946d261ea5d0d0f40f541304c20c } from '~/payload/components/users/CopyFieldValue'
 import { UserTagsManager as UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce } from '~/payload/components/UserTagsManager'
+import { ModComponent as ModComponent_c57a070c3463fed80180124807797e9a } from '~/payload/components/ModComponent'
 import { ChangePasswordButton as ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
 import { ChangePasswordMenuItem as ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
 import { ViewAsUserMenuItem as ViewAsUserMenuItem_ba5bfc419d1ede6465df30210c4b609f } from '~/payload/components/view-as/ViewAsUserMenuItem'
@@ -59,7 +60,6 @@ import { NoModuleSettings as NoModuleSettings_e45f3c51844d1d1d2064cc8ddaea07fd }
 import { ModulesStatusBanner as ModulesStatusBanner_6258eb62fe74ca5100b8f18310328f15 } from '~/payload/components/modules/ModulesStatusBanner'
 import { ModulesListDescription as ModulesListDescription_16b4d481212f2700435b4ec764108e7d } from '~/payload/components/modules/InstallModuleAction'
 import { ModuleListStats as ModuleListStats_a80862a4819bcfc2838f032cacfd003f } from '~/payload/components/lists/ModuleListStats'
-import { ModComponent as ModComponent_c57a070c3463fed80180124807797e9a } from '~/payload/components/ModComponent'
 import { RetrySelectedJobs as RetrySelectedJobs_295d6f254ec7a319f7c5da4e8c88d8f5 } from '~/payload/components/jobs/RetryJobs'
 import { RetryJobButton as RetryJobButton_295d6f254ec7a319f7c5da4e8c88d8f5 } from '~/payload/components/jobs/RetryJobs'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
@@ -151,6 +151,7 @@ export const importMap = {
   "~/payload/components/users/InviteEmailField#InviteEmailField": InviteEmailField_9acdb407d98ad0468923b0d19192efbb,
   "~/payload/components/users/CopyFieldValue#CopyFieldValue": CopyFieldValue_a78e946d261ea5d0d0f40f541304c20c,
   "~/payload/components/UserTagsManager#UserTagsManager": UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce,
+  "~/payload/components/ModComponent#ModComponent": ModComponent_c57a070c3463fed80180124807797e9a,
   "~/payload/components/users/ChangePassword#ChangePasswordButton": ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5,
   "~/payload/components/users/ChangePassword#ChangePasswordMenuItem": ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5,
   "~/payload/components/view-as/ViewAsUserMenuItem#ViewAsUserMenuItem": ViewAsUserMenuItem_ba5bfc419d1ede6465df30210c4b609f,
@@ -171,7 +172,6 @@ export const importMap = {
   "~/payload/components/modules/ModulesStatusBanner#ModulesStatusBanner": ModulesStatusBanner_6258eb62fe74ca5100b8f18310328f15,
   "~/payload/components/modules/InstallModuleAction#ModulesListDescription": ModulesListDescription_16b4d481212f2700435b4ec764108e7d,
   "~/payload/components/lists/ModuleListStats#ModuleListStats": ModuleListStats_a80862a4819bcfc2838f032cacfd003f,
-  "~/payload/components/ModComponent#ModComponent": ModComponent_c57a070c3463fed80180124807797e9a,
   "~/payload/components/jobs/RetryJobs#RetrySelectedJobs": RetrySelectedJobs_295d6f254ec7a319f7c5da4e8c88d8f5,
   "~/payload/components/jobs/RetryJobs#RetryJobButton": RetryJobButton_295d6f254ec7a319f7c5da4e8c88d8f5,
   "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
