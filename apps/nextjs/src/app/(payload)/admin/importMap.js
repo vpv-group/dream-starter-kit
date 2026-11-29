@@ -34,6 +34,7 @@ import { FamilyListDescription as FamilyListDescription_8bcec561a2d359b31c7b7794
 import { CommentBulkActions as CommentBulkActions_6babdabe9ce3238b677238c95b9699e7 } from '~/payload/components/moderation/CommentActions'
 import { CommentActionButtons as CommentActionButtons_6babdabe9ce3238b677238c95b9699e7 } from '~/payload/components/moderation/CommentActions'
 import { ReportTarget as ReportTarget_ef5191402cf780b821abda82093c3775 } from '~/payload/components/moderation/ReportTarget'
+import { DocumentStatusPill as DocumentStatusPill_f1d9e9b848b487b362e439faf4177325 } from '~/payload/components/status/DocumentStatusPill'
 import { ReportActionButtons as ReportActionButtons_89d8bcff8e21fd293ed63afc170a7e6a } from '~/payload/components/moderation/ReportActions'
 import { ReportMenuItems as ReportMenuItems_89d8bcff8e21fd293ed63afc170a7e6a } from '~/payload/components/moderation/ReportActions'
 import { InviteEmailField as InviteEmailField_9acdb407d98ad0468923b0d19192efbb } from '~/payload/components/users/InviteEmailField'
@@ -157,6 +158,7 @@ export const importMap = {
   "~/payload/components/moderation/CommentActions#CommentBulkActions": CommentBulkActions_6babdabe9ce3238b677238c95b9699e7,
   "~/payload/components/moderation/CommentActions#CommentActionButtons": CommentActionButtons_6babdabe9ce3238b677238c95b9699e7,
   "~/payload/components/moderation/ReportTarget#ReportTarget": ReportTarget_ef5191402cf780b821abda82093c3775,
+  "~/payload/components/status/DocumentStatusPill#DocumentStatusPill": DocumentStatusPill_f1d9e9b848b487b362e439faf4177325,
   "~/payload/components/moderation/ReportActions#ReportActionButtons": ReportActionButtons_89d8bcff8e21fd293ed63afc170a7e6a,
   "~/payload/components/moderation/ReportActions#ReportMenuItems": ReportMenuItems_89d8bcff8e21fd293ed63afc170a7e6a,
   "~/payload/components/users/InviteEmailField#InviteEmailField": InviteEmailField_9acdb407d98ad0468923b0d19192efbb,

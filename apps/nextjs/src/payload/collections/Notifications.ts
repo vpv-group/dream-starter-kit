@@ -49,6 +49,19 @@ export const Notifications: CollectionConfig = {
       edit: {
         // Sends what is in the form to the editor's own devices only.
         beforeDocumentControls: [
+          {
+            path: "~/payload/components/status/DocumentStatusPill#DocumentStatusPill",
+            clientProps: {
+              field: "status",
+              options: [
+                { value: "draft", label: "Draft", style: "light-gray" },
+                { value: "scheduled", label: "Scheduled", style: "warning" },
+                { value: "sending", label: "Sending", style: "warning" },
+                { value: "sent", label: "Sent", style: "success" },
+                { value: "failed", label: "Failed", style: "error" },
+              ],
+            },
+          },
           "~/payload/components/notifications/SendTest#SendTestButton",
         ],
         editMenuItems: [

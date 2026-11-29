@@ -485,6 +485,11 @@ it stays out (schema or larger work not picked for this run).
   key) and "MCP not set up" (E2E now runs with MCP on; that case is a unit
   test). The first run's one failure (the Background Jobs Error column on an
   empty list) is fixed.
+- **Import map:** the Error and Progress cells were missing from the
+  generated admin import map, so they rendered nothing in production (the
+  jobs override also missed Payload's `error` field inside its tabs). Fixed,
+  and the consistency test now fails when any `~/…#Export` component in the
+  config has no import map entry.
 - **Console and hydration errors:** none on the production build across
   `/check-email`, `/sign-in`, `/` and seven admin pages (the `/check-email`
   hydration error seen on a cold dev compile doesn't occur there).
@@ -571,3 +576,5 @@ Where the build knowingly differs from the wireframes.
 | Virtual titles for Enrollments, Private Feeds, Reviews, Reports, Subscriptions (PLAN §24 #6) | Enrollments: the course; Subscriptions: the plan; Form Submissions: the form; Reviews: their Title; Reports: none | Payload allows a virtual title only when it is linked to one relationship field; nothing a report links to names it                   |
 | Title Case on every label (PLAN §14.6)                                                       | Checkbox labels stay sentences ("Offer Apple Pay / Google Pay buttons")                                           | A checkbox label reads as a statement next to the box, as in Payload's own fields                                                     |
 | Index every searchable field (PLAN §24 #5)                                                   | Short fields only (titles, names, email); long text isn't indexed                                                 | A b-tree index on long text gains little for `contains` search and can outgrow its size limit                                         |
+| Status pill beside the document title (W12, W17, W19)                                        | A pill in the document controls (Users, Reports, Push Notifications)                                              | Payload has no slot by the title; the controls bar is where it shows a draft's status                                                 |
+| Saved By column on Versions (W30)                                                            | Not built: each version's page shows Last Changed By                                                              | Payload's Versions list has fixed columns; adding one means replacing the whole view                                                  |
