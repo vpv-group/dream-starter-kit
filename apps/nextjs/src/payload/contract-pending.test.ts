@@ -6,7 +6,10 @@ import {
 } from "@payloadcms/db-postgres/drizzle/pg-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { keepContractPendingTables } from "./contract-pending";
+import {
+  keepContractPendingColumns,
+  keepContractPendingTables,
+} from "./contract-pending";
 
 type HookArgs = Parameters<typeof keepContractPendingTables>[0];
 
@@ -51,5 +54,41 @@ describe("keepContractPendingTables", () => {
     vi.stubEnv("PAYLOAD_MIGRATING", "");
     vi.stubEnv("NODE_ENV", "production");
     expect(await keepContractPendingTables(input)).toBe(input.schema);
+  });
+});
+
+describe("keepContractPendingColumns", () => {
+  type ColumnArgs = Parameters<typeof keepContractPendingColumns>[0];
+  const comments = pgTable("comments", { id: serial("id").primaryKey() });
+  const posts = pgTable("community_posts", { id: serial("id").primaryKey() });
+  const run = () => {
+    const extendTable = vi.fn();
+    void keepContractPendingColumns({
+      schema: {
+        enums: {},
+        relations: {},
+        tables: { comments, community_posts: posts },
+      },
+      extendTable,
+    } as unknown as ColumnArgs);
+    return extendTable;
+  };
+
+  it("keeps the removed counters in the pushed schema (dev push)", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("PAYLOAD_MIGRATING", "");
+    const calls = run().mock.calls.map((call) =>
+      Object.keys((call[0] as { columns: Record<string, unknown> }).columns),
+    );
+    expect(calls).toEqual([["like_count"], ["like_count", "comment_count"]]);
+  });
+
+  it("leaves migrations and production alone", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("PAYLOAD_MIGRATING", "true");
+    expect(run()).not.toHaveBeenCalled();
+    vi.stubEnv("PAYLOAD_MIGRATING", "");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(run()).not.toHaveBeenCalled();
   });
 });

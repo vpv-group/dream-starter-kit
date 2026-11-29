@@ -69,7 +69,10 @@ import { SpaceGroups } from "./payload/collections/SpaceGroups";
 import { TagGroups, Tags } from "./payload/collections/Tags";
 import { Users } from "./payload/collections/Users";
 import { Videos } from "./payload/collections/Videos";
-import { keepContractPendingTables } from "./payload/contract-pending";
+import {
+  keepContractPendingColumns,
+  keepContractPendingTables,
+} from "./payload/contract-pending";
 import { AuthenticationSettings } from "./payload/globals/AuthenticationSettings";
 import { CommunitySettings } from "./payload/globals/CommunitySettings";
 import { DreamSite } from "./payload/globals/DreamSite";
@@ -634,6 +637,9 @@ export default buildConfig({
     // schema, so dev push doesn't try (and fail) to drop them — see
     // payload/contract-pending.ts.
     beforeSchemaInit: [keepContractPendingTables],
+    // …and removed fields' columns, so dev push never stops on a "data
+    // loss" prompt for them (payload/contract-pending.ts).
+    afterSchemaInit: [keepContractPendingColumns],
     // Core + module migrations merged by timestamp prefix, each name once;
     // Payload's cms.payload_migrations ledger keys by name, so boot runs stay
     // idempotent.

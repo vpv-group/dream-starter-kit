@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { TokenRow } from "./ai-agents";
-import { mcpStatus, summarizeConnections } from "./ai-agents";
+import { aiAgentsNavLinks, mcpStatus, summarizeConnections } from "./ai-agents";
 
 const now = new Date("2026-11-29T12:00:00Z");
 const future = "2026-12-29T00:00:00Z";
@@ -23,6 +23,17 @@ describe("mcpStatus", () => {
     expect(mcpStatus({ MCP_JWT_SECRET: "s", MCP_ENABLED: "off" })).toBe(
       "disabled",
     );
+  });
+});
+
+describe("aiAgentsNavLinks", () => {
+  it("links AI Agents only once MCP has a signing secret", () => {
+    expect(aiAgentsNavLinks("not-configured")).toEqual([]);
+    expect(aiAgentsNavLinks("enabled").map((l) => l.path)).toEqual([
+      "/ai-agents",
+    ]);
+    // Switched off with MCP_ENABLED=off: the page explains it.
+    expect(aiAgentsNavLinks("disabled")).toHaveLength(1);
   });
 });
 
