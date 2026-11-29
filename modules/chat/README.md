@@ -8,18 +8,21 @@ lives on **Modules → AI Chat → Settings** in `/admin`
 
 ## Settings tabs
 
-| Tab            | What it does                                                                                                                                                                                                                     |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| General        | How many earlier messages go to the model.                                                                                                                                                                                       |
-| Models         | The models members can pick, by AI Gateway slug (checked against the gateway's public model list on save), and the default. Links to the [model list](https://vercel.com/ai-gateway/models). Empty falls back to `@acme/config`. |
-| System Prompts | The universal prompt and per-channel sub-prompts.                                                                                                                                                                                |
-| Skills         | Skill routing on/off; the personas are the **Chat Skills** list.                                                                                                                                                                 |
-| Routing        | How a message is matched to a skill.                                                                                                                                                                                             |
-| Knowledge      | Answer from CMS content: which collections, their page URLs, passages per answer, minimum match. Shows the index and **Index Changes Now** / **Rebuild Index**.                                                                  |
-| Paywall        | Hard, soft and metered paywalls (any combination), the blocked message and the upgrade button.                                                                                                                                   |
-| Privacy        | AI Gateway routing: never let providers train on chats (on by default), zero data retention (paid Vercel plans).                                                                                                                 |
-| Transcription  | Voice input.                                                                                                                                                                                                                     |
-| Activity       | The paywall's last 30 days: members reached, blocks, locked-content answers, upgrade clicks, conversions.                                                                                                                        |
+| Tab            | What it does                                                                                                                                                                                                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Models         | The models members can pick, by AI Gateway slug (checked against the gateway's public model list on save), the default, and how many earlier messages go with each one. Links to the [model list](https://vercel.com/ai-gateway/models). Empty falls back to `@acme/config`. |
+| System Prompts | The universal prompt and per-channel sub-prompts.                                                                                                                                                                                                                            |
+| Skills         | Skill routing on/off and how messages are matched (Routing). The personas are the **Skills** tab at the top of the page.                                                                                                                                                     |
+| Knowledge      | Answer from CMS content: which collections, their page URLs, passages per answer, minimum match. Shows the index and **Index Changes Now** / **Rebuild Index**.                                                                                                              |
+| Paywall        | Hard, soft and metered paywalls (any combination), and the message and button a blocked member sees.                                                                                                                                                                         |
+| Privacy        | AI Gateway routing: never let providers train on chats (on by default), zero data retention (paid Vercel plans).                                                                                                                                                             |
+| Transcription  | Voice input.                                                                                                                                                                                                                                                                 |
+| Activity       | The paywall's last 30 days: members reached, blocks, locked-content answers, upgrade clicks, conversions.                                                                                                                                                                    |
+
+Tabs, rows and collapsibles only arrange the page: moving a field between
+them changes no stored data. Help with links uses Payload's field
+`Description` slot, and the two live panels (Knowledge, Activity) are `ui`
+fields with Payload's `field-type` spacing (`src/admin`).
 
 ## Knowledge (answering from your content)
 

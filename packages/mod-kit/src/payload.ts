@@ -476,7 +476,9 @@ export function defineAdapterSettings(
         {
           name: groupName,
           type: "group",
-          label: opts.name,
+          // The tab already names the adapter: no second heading or gutter.
+          label: false,
+          admin: { hideGutter: true },
           // Field-level access applies inside the target's group, so a
           // public target (e.g. billing's pricing page) never leaks this tab.
           ...(opts.publicRead ? {} : { access: { read: staffFieldAccess } }),

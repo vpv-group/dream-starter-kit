@@ -381,8 +381,15 @@ fields })` from `./payload` and set `cms.hasSettings: true`. The fields
   | `kit-panel__body`                                                 | its content                               |
   | `kit-panel__actions`                                              | a row of buttons                          |
   | `kit-panel__muted`, `kit-panel__small`, `kit-panel__error`        | quieter text, smaller text, an error line |
+  | `kit-panel__stats` (`dl`) with `kit-panel__stat` rows (`dt`/`dd`) | label and value rows (numbers)            |
 
-  `modules/billing-adapter-stripe/src/admin/index.tsx` is the reference.
+  `modules/billing-adapter-stripe/src/admin/index.tsx` is the reference. A
+  panel placed among the settings fields (a `ui` field with
+  `modAdminComponent`) adds Payload's `field-type` class so it gets the same
+  spacing as the fields around it (make its root a `div`: Payload's
+  `:last-of-type` rule drops the margin of a lone `section`); help text with links goes in a field's
+  `admin.components.Description` slot using Payload's `field-description`
+  class (`modules/chat/src/admin` does both).
 
 - **Components on your own collections' pages** (kit ≥ 2.9): a custom Save
   button, ⋯ menu items, a side-panel field. Modules can't add Payload

@@ -1,19 +1,24 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Banner, Button, Pill } from "@payloadcms/ui";
 
 /**
- * AI Chat's pieces of its page in /admin (Modules → AI Chat), placed in the
- * settings tabs with `modAdminComponent("chat", <name>)` (manifest
- * `admin.components`). Built with Payload's components and the kit's panel
- * classes, like the rest of /admin (docs/MODULES.md → Settings panels).
+ * AI Chat's pieces of its settings page in /admin (Modules → AI Chat →
+ * Settings), placed with `modAdminComponent("chat", <name>)` (manifest
+ * `admin.components`). Payload's own components, classes and slots only
+ * (docs/DESIGN-SYSTEM.md → The admin panel):
  *
- * - ModelsHelp (Models tab): where to find model slugs.
- * - SkillsLink (Skills tab): the Chat Skills list.
- * - KnowledgeStatus (Knowledge tab): what's indexed, Index now / Rebuild.
- * - PrivacyHelp (Privacy tab): the Vercel docs for the two options.
- * - PaywallActivity (Activity tab): the last 30 days of paywall numbers.
+ * - Field descriptions with links, in Payload's `Description` slot and its
+ *   `field-description` class: ModelsDescription (Models), and
+ *   NoTrainingDescription / ZdrDescription (Privacy).
+ * - Panels for live data, as `ui` fields with Payload's `field-type` spacing
+ *   (a `div`, like every field: Payload drops the margin of the last element
+ *   of each type, so a lone `section` would lose it) and the kit's panel
+ *   classes: KnowledgeStatus (Knowledge: what's indexed,
+ *   Index Changes Now / Rebuild Index) and PaywallActivity (Activity: the
+ *   last 30 days of paywall numbers).
  *
  * Data comes from the module's staff-only routes (src/server/index.ts).
  */
@@ -23,8 +28,6 @@ const API = "/api/mod/chat";
 const GATEWAY_MODELS = "https://vercel.com/ai-gateway/models";
 const GATEWAY_MODELS_DOCS =
   "https://vercel.com/docs/ai-gateway/models-and-providers";
-const GATEWAY_PRIVACY_DOCS =
-  "https://vercel.com/docs/ai-gateway/security-and-compliance";
 const GATEWAY_ZDR_DOCS =
   "https://vercel.com/docs/ai-gateway/security-and-compliance/zdr";
 const GATEWAY_NO_TRAINING_DOCS =
@@ -33,70 +36,72 @@ const GATEWAY_NO_TRAINING_DOCS =
 function ExternalLink({ href, children }: { href: string; children: string }) {
   return (
     <a href={href} rel="noreferrer" target="_blank">
-      {children} ↗
+      {children}
     </a>
   );
 }
 
-function ModelsHelp() {
+/** Payload's field description, with room for links. */
+function Description({
+  marginPlacement,
+  children,
+}: {
+  marginPlacement?: "bottom" | "top";
+  children: ReactNode;
+}) {
   return (
-    <section className="card kit-panel">
-      <header className="kit-panel__header">
-        <h3 className="kit-panel__title">Choosing models</h3>
-        <p className="kit-panel__description">
-          The chat runs on the Vercel AI Gateway, so any language model it
-          serves works. Find a model in the{" "}
-          <ExternalLink href={GATEWAY_MODELS}>
-            AI Gateway model list
-          </ExternalLink>{" "}
-          and copy its slug (like <code>anthropic/claude-sonnet-5.5</code>) into
-          a row below. Saving checks the slug against the gateway.
-        </p>
-      </header>
-      <div className="kit-panel__body">
-        <p className="kit-panel__muted kit-panel__small">
-          How slugs and providers work:{" "}
-          <ExternalLink href={GATEWAY_MODELS_DOCS}>
-            Models and providers
-          </ExternalLink>
-          . Each model is billed by the gateway at its own price; the model's
-          page shows it.
-        </p>
-      </div>
-    </section>
+    <div
+      className={[
+        "field-description",
+        marginPlacement === "bottom" ? "field-description--margin-bottom" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      <span>{children}</span>
+    </div>
   );
 }
 
-function SkillsLink() {
+interface DescriptionProps {
+  marginPlacement?: "bottom" | "top";
+}
+
+function ModelsDescription({ marginPlacement }: DescriptionProps) {
   return (
-    <section className="card kit-panel">
-      <header className="kit-panel__header">
-        <h3 className="kit-panel__title">Chat skills</h3>
-        <p className="kit-panel__description">
-          Skills are personas the chat switches to when a message matches their
-          keywords (or the routing model picks them). Write each one's prompt in
-          the Chat Skills list, then turn routing on below.
-        </p>
-      </header>
-      <div className="kit-panel__actions">
-        <Button
-          buttonStyle="secondary"
-          el="link"
-          size="small"
-          url="/admin/collections/mod-chat-skills"
-        >
-          Open Chat Skills
-        </Button>
-        <Button
-          buttonStyle="secondary"
-          el="link"
-          size="small"
-          url="/admin/collections/mod-chat-skills/create"
-        >
-          New Skill
-        </Button>
-      </div>
-    </section>
+    <Description marginPlacement={marginPlacement}>
+      Shown in this order in the chat's model picker. Any language model the
+      Vercel AI Gateway serves works: copy its slug from the{" "}
+      <ExternalLink href={GATEWAY_MODELS}>AI Gateway model list</ExternalLink>{" "}
+      (how slugs work:{" "}
+      <ExternalLink href={GATEWAY_MODELS_DOCS}>
+        Models and Providers
+      </ExternalLink>
+      ). Saving checks each slug with the gateway.
+    </Description>
+  );
+}
+
+function NoTrainingDescription({ marginPlacement }: DescriptionProps) {
+  return (
+    <Description marginPlacement={marginPlacement}>
+      Routes only to providers that don't train on prompts. Free on every plan;
+      a model with no such provider fails instead.{" "}
+      <ExternalLink href={GATEWAY_NO_TRAINING_DOCS}>
+        Disallow prompt training
+      </ExternalLink>
+    </Description>
+  );
+}
+
+function ZdrDescription({ marginPlacement }: DescriptionProps) {
+  return (
+    <Description marginPlacement={marginPlacement}>
+      Routes only to providers that keep nothing. Needs a Vercel Pro or
+      Enterprise plan or purchased AI Gateway credits; otherwise chats fail with
+      a permission error.{" "}
+      <ExternalLink href={GATEWAY_ZDR_DOCS}>Zero data retention</ExternalLink>
+    </Description>
   );
 }
 
@@ -192,10 +197,10 @@ function KnowledgeStatus() {
   };
 
   return (
-    <section className="card kit-panel">
+    <div className="card kit-panel field-type">
       <header className="kit-panel__header">
         <h3 className="kit-panel__title">
-          Site content index{" "}
+          Site Content Index{" "}
           {state &&
             (state.enabled ? (
               <Pill pillStyle="success" size="small">
@@ -208,9 +213,8 @@ function KnowledgeStatus() {
             ))}
         </h3>
         <p className="kit-panel__description">
-          New and changed items are indexed every 5 minutes. Each passage keeps
-          its item's Access Level, so members only get full answers from content
-          they can open.
+          New and changed items are indexed every 5 minutes. Save your changes
+          before indexing by hand.
         </p>
       </header>
       <div className="kit-panel__body">
@@ -260,42 +264,7 @@ function KnowledgeStatus() {
           {busy === "full" ? "Rebuilding…" : "Rebuild Index"}
         </Button>
       </div>
-    </section>
-  );
-}
-
-function PrivacyHelp() {
-  return (
-    <section className="card kit-panel">
-      <header className="kit-panel__header">
-        <h3 className="kit-panel__title">Your content and the AI providers</h3>
-        <p className="kit-panel__description">
-          The AI Gateway keeps no prompts or responses itself. The options below
-          decide which model providers it may route to. They apply to every chat
-          request, title, document the chat writes and the content index.
-        </p>
-      </header>
-      <div className="kit-panel__body">
-        <p className="kit-panel__muted kit-panel__small">
-          <ExternalLink href={GATEWAY_NO_TRAINING_DOCS}>
-            Disallow prompt training
-          </ExternalLink>{" "}
-          ·{" "}
-          <ExternalLink href={GATEWAY_ZDR_DOCS}>
-            Zero data retention
-          </ExternalLink>{" "}
-          ·{" "}
-          <ExternalLink href={GATEWAY_PRIVACY_DOCS}>
-            Security and compliance
-          </ExternalLink>
-        </p>
-        <p className="kit-panel__muted kit-panel__small">
-          Retrieval stays inside your database: premium passages are only sent
-          to the model for members who can open them, or as a short excerpt to
-          summarize under the soft paywall.
-        </p>
-      </div>
-    </section>
+    </div>
   );
 }
 
@@ -329,27 +298,27 @@ function PaywallActivity() {
   const rows: [string, string, string][] = data
     ? [
         [
-          "Members who hit the paywall",
+          "Members Who Hit the Paywall",
           String(data.membersReached),
           "Distinct members blocked or shown locked content.",
         ],
         [
-          "Stopped by the hard paywall",
+          "Stopped by the Hard Paywall",
           String(data.blockedHard),
           "Messages turned away for lack of a plan.",
         ],
         [
-          "Stopped by the meter",
+          "Stopped by the Meter",
           String(data.blockedMetered),
           "Messages after the free ones ran out.",
         ],
         [
-          "Answers from locked content",
+          "Answers From Locked Content",
           String(data.gatedAnswers),
           "Soft paywall: summarized with an unlock link.",
         ],
         [
-          "Upgrade clicks",
+          "Upgrade Clicks",
           String(data.ctaClicks),
           "Clicks on the chat's upgrade button.",
         ],
@@ -358,14 +327,14 @@ function PaywallActivity() {
           String(data.conversions),
           "Members who hit the paywall and now have a paid plan.",
         ],
-        ["Conversion rate", rate, "Conversions ÷ members who hit the paywall."],
+        ["Conversion Rate", rate, "Conversions ÷ members who hit the paywall."],
       ]
     : [];
 
   return (
-    <section className="card kit-panel">
+    <div className="card kit-panel field-type">
       <header className="kit-panel__header">
-        <h3 className="kit-panel__title">Paywall, last 30 days</h3>
+        <h3 className="kit-panel__title">Paywall, Last 30 Days</h3>
         <p className="kit-panel__description">
           Use these to tune the free allowance and the summary style: many
           blocks with few clicks suggests a stingy meter or unclear message;
@@ -376,31 +345,29 @@ function PaywallActivity() {
       <div className="kit-panel__body">
         {error && <Banner type="error">Couldn't load the numbers.</Banner>}
         {data && (
-          <table className="kit-panel__small" style={{ width: "100%" }}>
-            <tbody>
-              {rows.map(([label, value, hint]) => (
-                <tr key={label}>
-                  <td>
-                    {label}
-                    <div className="kit-panel__muted">{hint}</div>
-                  </td>
-                  <td style={{ textAlign: "right", fontWeight: 600 }}>
-                    {value}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <dl className="kit-panel__stats">
+            {rows.map(([label, value, hint]) => (
+              <div className="kit-panel__stat" key={label}>
+                <dt>
+                  {label}
+                  <span className="kit-panel__muted kit-panel__small">
+                    {hint}
+                  </span>
+                </dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
         )}
       </div>
-    </section>
+    </div>
   );
 }
 
 export const adminComponents = {
-  ModelsHelp,
-  SkillsLink,
+  ModelsDescription,
+  NoTrainingDescription,
+  ZdrDescription,
   KnowledgeStatus,
-  PrivacyHelp,
   PaywallActivity,
 };
