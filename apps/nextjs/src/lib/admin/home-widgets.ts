@@ -35,6 +35,8 @@ interface HomeWidget extends Widget {
   staffOnlyDefault?: boolean;
   /** The module it belongs to: left out while that module is disabled. */
   module?: string;
+  /** Left out of the default layout (still in Add Widget). */
+  notByDefault?: boolean;
 }
 
 const CORE_WIDGETS: HomeWidget[] = [
@@ -107,6 +109,7 @@ function moduleWidget(widget: ModHomeWidget, index: number): HomeWidget {
         maxWidth: "medium",
         audience: widget.audience,
         module: widget.module,
+        notByDefault: widget.home === false,
         width: "x-small",
         // After the kit's own tiles, in manifest order.
         order: 22 + index / 100,
@@ -143,6 +146,7 @@ export function buildHomeDashboard(modWidgets: ModHomeWidget[]): {
         order: _o,
         staffOnlyDefault: _s,
         module: _m,
+        notByDefault: _n,
         ...widget
       }) => widget,
     ),
@@ -184,7 +188,7 @@ export async function setupIsOpen(req: PayloadRequest): Promise<boolean> {
 
 type LayoutWidget = Pick<
   HomeWidget,
-  "slug" | "audience" | "width" | "staffOnlyDefault" | "module"
+  "slug" | "audience" | "width" | "staffOnlyDefault" | "module" | "notByDefault"
 >;
 
 /** The starting layout for an admin, or for other staff. */
@@ -198,6 +202,7 @@ export function defaultHomeLayout(
 ): WidgetInstance[] {
   const included = (w: LayoutWidget) => {
     if (w.module && opts.isModuleDisabled?.(w.module)) return false;
+    if (w.notByDefault) return false;
     if (w.slug === "setup") return opts.admin && opts.showSetup !== false;
     return opts.admin ? !w.staffOnlyDefault : w.audience === "staff";
   };

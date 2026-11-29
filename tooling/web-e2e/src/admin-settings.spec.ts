@@ -135,3 +135,15 @@ test("a module group can be pinned to the top of the sidebar", async ({
   await page.getByRole("button", { name: "Unpin" }).click();
   await expect(zoneLabels).toHaveText(["Modules"], { timeout: 30_000 });
 });
+
+test("AI Chat's page shows its numbers", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto("/admin/modules/chat", {
+    waitUntil: "networkidle",
+    timeout: 90_000,
+  });
+  const tiles = page.locator(".kit-module__tiles");
+  for (const label of ["Messages This Week", "Skills", "Channel Contacts"]) {
+    await expect(tiles).toContainText(label, { timeout: 30_000 });
+  }
+});

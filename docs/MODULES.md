@@ -779,15 +779,15 @@ with Payload's components, so all modules look the same. Turn each on in the
 manifest and export it from the server-only `./admin-server` entry
 (`@acme/mod-kit/admin` has the types):
 
-| Manifest `admin.*`            | `./admin-server` export          | Shows as                                                                                     |
-| ----------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------- |
-| `navBadges: true`             | `navBadges: NavBadgeProvider`    | Count pills on sidebar links                                                                 |
-| `attention: true`             | `attention: AttentionProvider`   | Alerts: Home, the Alerts button, `/admin/alerts`, and the bar above the page when `critical` |
-| `setupSteps: true`            | `setupSteps: SetupStepProvider`  | Steps in Finish Setting Up                                                                   |
-| `home.stats: [{ id, label }]` | `homeStats: HomeStatsProvider`   | Number tiles (widget slug `<module>-<id>`)                                                   |
-| `home.card: true`             | `homeCard: HomeCardProvider`     | The module's card (widget slug `module-<module>`)                                            |
-| `connection: true`            | `connection: ConnectionProvider` | A connector's status on Connections and All Settings                                         |
-| `listStats: true`             | `listStats: ListStatsProvider`   | Up to four numbers above one of the module's lists, each a link that filters the list        |
+| Manifest `admin.*`            | `./admin-server` export          | Shows as                                                                                                                |
+| ----------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `navBadges: true`             | `navBadges: NavBadgeProvider`    | Count pills on sidebar links                                                                                            |
+| `attention: true`             | `attention: AttentionProvider`   | Alerts: Home, the Alerts button, `/admin/alerts`, and the bar above the page when `critical`                            |
+| `setupSteps: true`            | `setupSteps: SetupStepProvider`  | Steps in Finish Setting Up                                                                                              |
+| `home.stats: [{ id, label }]` | `homeStats: HomeStatsProvider`   | Number tiles (widget slug `<module>-<id>`), on Home and the module's page; `home: false` keeps one off the default Home |
+| `home.card: true`             | `homeCard: HomeCardProvider`     | The module's card (widget slug `module-<module>`)                                                                       |
+| `connection: true`            | `connection: ConnectionProvider` | A connector's status on Connections and All Settings                                                                    |
+| `listStats: true`             | `listStats: ListStatsProvider`   | Up to four numbers above one of the module's lists, each a link that filters the list                                   |
 
 ```ts
 // modules/billing/src/admin-server/index.ts

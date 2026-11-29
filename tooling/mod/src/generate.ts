@@ -476,7 +476,7 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
     return [
       ...m.admin.home.stats.map(
         (stat) =>
-          `  { slug: ${quote(`${m.slug}-${stat.id}`)}, module: ${quote(m.slug)}, kind: "stat", id: ${quote(stat.id)}, label: ${quote(stat.label)}, audience: ${quote(stat.audience)} },`,
+          `  { slug: ${quote(`${m.slug}-${stat.id}`)}, module: ${quote(m.slug)}, kind: "stat", id: ${quote(stat.id)}, label: ${quote(stat.label)}, audience: ${quote(stat.audience)}${stat.home ? "" : ", home: false"} },`,
       ),
       ...(m.admin.home.card
         ? [
@@ -584,6 +584,8 @@ export interface ModHomeWidget {
   id: string;
   label: string;
   audience: "admin" | "staff";
+  /** \`false\`: on the module's page and in Add Widget, not on Home by default. */
+  home?: boolean;
 }
 
 export const modHomeWidgets: ModHomeWidget[] = ${arr(homeWidgets)};
