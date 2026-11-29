@@ -164,8 +164,12 @@ function isAdmin(req: PayloadRequest): boolean {
   ).includes("admin");
 }
 
-/** Loaded on demand: the Payload CLI reads this file and can't load server-only code. */
-async function setupIsOpen(req: PayloadRequest): Promise<boolean> {
+/**
+ * Whether this admin's Finish Setting Up guide still has steps (and wasn't
+ * dismissed). Loaded on demand: the Payload CLI reads this file and can't
+ * load server-only code.
+ */
+export async function setupIsOpen(req: PayloadRequest): Promise<boolean> {
   try {
     const [{ getSetupSteps }, { setupProgress }] = await Promise.all([
       import("./setup-server"),
@@ -197,9 +201,14 @@ export function defaultHomeLayout(
     if (w.slug === "setup") return opts.admin && opts.showSetup !== false;
     return opts.admin ? !w.staffOnlyDefault : w.audience === "staff";
   };
+  // A site still being set up (W7) starts with the guide, full width:
+  // it's the work that matters first.
+  const shown = widgets.filter(included);
+  const setup = shown.filter((w) => w.slug === "setup");
   return [
-    ...widgets
-      .filter(included)
+    ...setup.map((w) => ({ widgetSlug: w.slug, width: "full" })),
+    ...shown
+      .filter((w) => w.slug !== "setup")
       .map((w) => ({ widgetSlug: w.slug, width: w.width })),
     { widgetSlug: COLLECTIONS_WIDGET, width: "full" },
   ] as WidgetInstance[];

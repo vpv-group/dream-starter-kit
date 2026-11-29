@@ -70,3 +70,24 @@ export async function retryJobs(
   }
   return { retried, skipped: ids.length - retried };
 }
+
+/**
+ * Background Jobs → **Error** column (W33): the failed job's message on one
+ * line, shortened. Payload stores the error as JSON (`{ message, ... }` or a
+ * string). Empty for a job that hasn't failed.
+ */
+export function jobErrorSummary(error: unknown, max = 120): string {
+  let text = "";
+  if (typeof error === "string") text = error;
+  else if (error && typeof error === "object") {
+    const message = (error as { message?: unknown }).message;
+    text =
+      typeof message === "string"
+        ? message
+        : JSON.stringify(error) === "{}"
+          ? ""
+          : JSON.stringify(error);
+  }
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+}

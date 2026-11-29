@@ -36,6 +36,12 @@ export const SAVED_VIEW_COLLECTIONS = [
   "pages",
   "legal",
   "payload-jobs",
+  "categories",
+  "tags",
+  "space-groups",
+  "feed-tokens",
+  "forms",
+  "kit-modules",
 ] as const;
 
 /** The kit's lists that can be grouped (Payload's Group By control). */
@@ -160,6 +166,26 @@ export const SEEDED_VIEWS: SeededView[] = [
     collection: "payload-jobs",
     title: "Waiting",
     where: { hasError: { not_equals: true } },
+  },
+  {
+    collection: "feed-tokens",
+    title: "Active",
+    where: { revoked: { not_equals: true } },
+  },
+  {
+    collection: "feed-tokens",
+    title: "Revoked",
+    where: { revoked: { equals: true } },
+  },
+  {
+    collection: "kit-modules",
+    title: "Enabled",
+    where: { enabled: { equals: true } },
+  },
+  {
+    collection: "kit-modules",
+    title: "Disabled",
+    where: { enabled: { equals: false } },
   },
   ...(
     [

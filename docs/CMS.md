@@ -179,7 +179,7 @@ admin: { ...childOf("series"), useAsTitle: "title" }, // no link; Series stays a
   their own, and can upload media.
 - **Background Jobs** (Payload's `payload-jobs` collection) is listed
   read-only under System for admins, with saved views **Failed** and
-  **Waiting**. A failed job has **Retry** (its page, and ⋯ **Retry
+  **Waiting** and an **Error** column (why it stopped). A failed job has **Retry** (its page, and ⋯ **Retry
   Selected** on the list): a fresh copy with the same task, input and queue
   is queued and the failed one removed (`/api/cms/jobs/retry`,
   `lib/admin/jobs.ts`), so it gets Payload's full retry count again.
@@ -206,7 +206,9 @@ admin: { ...childOf("series"), useAsTitle: "title" }, // no link; Series stays a
   helps have **Group By**. The seed adds shared views every site starts with
   (Users: Members, Staff, Invited, Suspended; Reports: Open; Push
   Notifications: Scheduled, Failed; Series by kind; Drafts on each content
-  type). All staff see them; admins can change or remove them; anyone can
+  type; Private Feeds: Active, Revoked; Modules: Enabled, Disabled).
+  Categories, Tags, Space Groups and Forms have the control with no seeded
+  views. All staff see them; admins can change or remove them; anyone can
   save their own. `pnpm cms:seed` on an existing site adds only the ones
   that are missing. The set of lists with saved views is a stored enum
   (`SAVED_VIEW_COLLECTIONS`): changing it needs a Payload migration.

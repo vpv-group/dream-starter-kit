@@ -22,12 +22,21 @@ export type SnoozeState = Record<string, string>;
 /** The preference key the snoozes are stored under (per user). */
 export const ALERTS_PREFERENCE_KEY = "admin-alerts";
 
-export const SEVERITIES: AttentionSeverity[] = ["critical", "warning", "info"];
+export const SEVERITIES: AttentionSeverity[] = [
+  "critical",
+  "warning",
+  "info",
+  "success",
+];
+
+/** How long a `success` alert stays up after its `since` time. */
+export const SUCCESS_SHOWN_MS = 24 * 60 * 60 * 1000;
 
 export const SEVERITY_LABEL: Record<AttentionSeverity, string> = {
   critical: "Critical",
   warning: "Warning",
   info: "Info",
+  success: "Done",
 };
 
 /** Payload `Pill` style per severity (Pill has no "info" style: gray). */
@@ -35,6 +44,7 @@ export const SEVERITY_PILL_STYLE = {
   critical: "error",
   warning: "warning",
   info: "light-gray",
+  success: "success",
 } as const;
 
 /** How long an alert can be put away for. */
@@ -61,6 +71,19 @@ export function tagAlerts(
     source,
     sourceLabel,
   }));
+}
+
+/**
+ * Drop `success` alerts more than a day old (or with no time): they report
+ * something that finished, not something to do.
+ */
+export function dropStaleSuccess(alerts: Alert[], now: Date = new Date()) {
+  return alerts.filter(
+    (a) =>
+      a.severity !== "success" ||
+      (a.since !== undefined &&
+        now.getTime() - new Date(a.since).getTime() < SUCCESS_SHOWN_MS),
+  );
 }
 
 /** Who may see an alert: admins see all; other staff only `audience: "staff"`. */
@@ -123,6 +146,7 @@ export function countBySeverity(
     critical: alerts.filter((a) => a.severity === "critical").length,
     warning: alerts.filter((a) => a.severity === "warning").length,
     info: alerts.filter((a) => a.severity === "info").length,
+    success: alerts.filter((a) => a.severity === "success").length,
   };
 }
 
@@ -146,6 +170,7 @@ export function homeAttention(active: Alert[]): {
   const sorted = sortAlerts(active);
   const isBanner = (a: Alert) =>
     a.severity === "critical" ||
+    a.severity === "success" ||
     (a.severity === "warning" && a.count === undefined);
   return {
     banners: sorted.filter(isBanner).slice(0, HOME_MAX_BANNERS),

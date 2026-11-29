@@ -539,3 +539,6 @@ Where the build knowingly differs from the wireframes.
 | Uninstall's confirm button disabled until the slug is typed (PLAN §11.18)      | A wrong slug cancels with a toast; nothing changes                | Payload's confirmation modal has no disabled state                                                                                    |
 | Update All merges every pending update (PLAN §11.19)                           | Merges the ones that don't need a review                          | Removals, major versions and conflicts always wait for a person                                                                       |
 | Theme Last Published names who published (W25)                                 | Date only                                                         | Theme Settings has no Last Changed By field; adding one is a schema change                                                            |
+| Seeded views on Categories, Tags, Space Groups and Forms (§23.1) | Saved views on, none seeded | Nothing on those lists is worth a shared filter; staff save their own |
+| Scheduled view on every content type (§23.1) | Not seeded | A saved filter can't hold "after now"; see the Posts row above |
+| `core:seed` opens the setup screen | Opens Home, which sends an unseeded site to setup | An alert links inside /admin |

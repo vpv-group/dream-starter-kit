@@ -4,6 +4,8 @@ import { DefaultTemplate } from "@payloadcms/next/templates";
 import { Button, Gutter, Link, Pill, SetStepNav } from "@payloadcms/ui";
 import { formatAdminURL } from "payload/shared";
 
+import type { AttentionSeverity } from "@acme/mod-kit/admin";
+
 import type { Alert } from "~/lib/admin/attention";
 import {
   countBySeverity,
@@ -17,7 +19,7 @@ import { SnoozeMenu } from "./SnoozeMenu";
 
 import "./alerts.css";
 
-type Show = "all" | "critical" | "warning" | "info" | "snoozed";
+type Show = "all" | AttentionSeverity | "snoozed";
 const SHOWS: Show[] = ["all", ...SEVERITIES, "snoozed"];
 
 /**
@@ -53,11 +55,14 @@ export async function AlertsView({
 
   const filters: { show: Show; label: string; count: number }[] = [
     { show: "all", label: "All", count: active.length },
-    ...SEVERITIES.map((severity) => ({
-      show: severity,
-      label: SEVERITY_LABEL[severity],
-      count: counts[severity],
-    })),
+    ...SEVERITIES
+      // "Done" only while something just finished.
+      .filter((severity) => severity !== "success" || counts.success > 0)
+      .map((severity) => ({
+        show: severity,
+        label: SEVERITY_LABEL[severity],
+        count: counts[severity],
+      })),
     { show: "snoozed", label: "Snoozed", count: snoozed.length },
   ];
 

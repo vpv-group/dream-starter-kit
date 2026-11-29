@@ -465,6 +465,7 @@ export default buildConfig({
             "taskSlug",
             "queue",
             "hasError",
+            "jobError",
             "totalTried",
             "waitUntil",
             "createdAt",
@@ -484,6 +485,20 @@ export default buildConfig({
             ],
           },
         },
+        fields: [
+          ...defaultJobsCollection.fields,
+          {
+            // List-only column (W33): why a failed job stopped.
+            name: "jobError",
+            type: "ui",
+            label: "Error",
+            admin: {
+              components: {
+                Cell: "~/payload/components/jobs/JobErrorCell#JobErrorCell",
+              },
+            },
+          },
+        ],
         access: {
           ...defaultJobsCollection.access,
           read: isAdmin,
@@ -707,6 +722,8 @@ export default buildConfig({
       redirectRelationships: ["pages"],
       formOverrides: {
         admin: { ...inSection("marketing", 30) },
+        // Saved views (lib/admin/list-views.ts lists "forms").
+        enableQueryPresets: true,
         // Surface a form's submissions inline (inverse of form-submissions.form)
         // so the form is the single page for both — submissions are hidden from
         // the nav below.

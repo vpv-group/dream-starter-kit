@@ -1,7 +1,7 @@
 import type { Payload } from "payload";
 import { describe, expect, it, vi } from "vitest";
 
-import { requeueArgs, retryJobs } from "./jobs";
+import { jobErrorSummary, requeueArgs, retryJobs } from "./jobs";
 
 describe("requeueArgs", () => {
   it("re-queues a failed task with its input and queue", () => {
@@ -66,5 +66,17 @@ describe("retryJobs", () => {
     expect(del).toHaveBeenCalledWith(
       expect.objectContaining({ collection: "payload-jobs", id: 1 }),
     );
+  });
+});
+
+describe("jobErrorSummary", () => {
+  it("shows the message on one line, shortened", () => {
+    expect(jobErrorSummary({ message: "push failed:\n  timeout" })).toBe(
+      "push failed: timeout",
+    );
+    expect(jobErrorSummary("x".repeat(200), 10)).toBe(`${"x".repeat(9)}…`);
+    expect(jobErrorSummary(null)).toBe("");
+    expect(jobErrorSummary({})).toBe("");
+    expect(jobErrorSummary({ code: 1 })).toBe('{"code":1}');
   });
 });

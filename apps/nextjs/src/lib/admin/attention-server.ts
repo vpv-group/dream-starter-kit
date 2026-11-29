@@ -5,17 +5,22 @@ import type { PayloadRequest, Where } from "payload";
 import type { AttentionItem, AttentionProvider } from "@acme/mod-kit/admin";
 
 import type { Alert, SnoozeState } from "./attention";
+import { isCmsSeeded } from "~/lib/cms/seed-status";
+import { siteTelemetryEnabled } from "~/lib/dream/site";
+import { publicDomain } from "~/lib/dream/site-core";
 import { disabledModuleSlugs } from "~/lib/mod/enabled";
 import { loadOutdated } from "~/lib/mod/outdated";
 import { outdatedCount, outdatedSummary } from "~/lib/mod/outdated-core";
 import { getUpdates } from "~/lib/mod/updates";
 import { getThemeSettings } from "~/lib/payload";
+import { getSiteUrl } from "~/lib/site-url";
 import { resolveAdminFonts } from "~/lib/theme/fonts";
 import { buildAdminTheme } from "~/lib/theme/payload-theme";
 import { modAttention } from "~/mod/registry.admin-server.generated";
 import { modAdminNav } from "~/mod/registry.payload.generated";
 import {
   ALERTS_PREFERENCE_KEY,
+  dropStaleSuccess,
   sortAlerts,
   splitSnoozed,
   tagAlerts,
@@ -189,12 +194,73 @@ async function themeAlerts(): Promise<AttentionItem[]> {
   ];
 }
 
+/**
+ * The free site license (admins): critical while a public site isn't
+ * registered (no kit updates or modules), and a success banner for a day
+ * after it registers. Nothing on localhost or with DREAM_TELEMETRY=off.
+ */
+async function licenseAlerts(req: PayloadRequest): Promise<AttentionItem[]> {
+  if (!siteTelemetryEnabled()) return [];
+  const site = (await req.payload.findGlobal({
+    slug: "dream-site",
+    depth: 0,
+    overrideAccess: false,
+    req,
+  })) as { licenseKeyPrefix?: string | null; registeredAt?: string | null };
+  if (site.licenseKeyPrefix) {
+    return site.registeredAt
+      ? [
+          {
+            id: "license",
+            severity: "success",
+            title: "This site is registered",
+            description: "Kit updates and free modules are on.",
+            href: "/globals/dream-site",
+            actionLabel: "View",
+            since: site.registeredAt,
+          },
+        ]
+      : [];
+  }
+  if (!publicDomain(getSiteUrl())) return [];
+  return [
+    {
+      id: "license",
+      severity: "critical",
+      title: "This site isn't registered",
+      description:
+        "Without a site license it gets no kit updates and can't install modules.",
+      href: "/globals/dream-site",
+      actionLabel: "Register",
+    },
+  ];
+}
+
+/** The CMS has none of the kit's starter content yet (admins). */
+async function seedAlerts(req: PayloadRequest): Promise<AttentionItem[]> {
+  if (await isCmsSeeded(req.payload)) return [];
+  return [
+    {
+      id: "seed",
+      severity: "critical",
+      title: "Your site has no content yet",
+      description:
+        "Pages, navigation and settings start from the starter content. Set it up first.",
+      // Home sends an unseeded site to the setup screen.
+      href: "/",
+      actionLabel: "Set Up",
+    },
+  ];
+}
+
 const coreAttention: AttentionProvider = async ({ req }) => {
   const admin = isAdminUser(req.user);
   const settled = await Promise.allSettled([
     queueAlerts(req),
     admin ? updateAlerts() : Promise.resolve([]),
     admin ? themeAlerts() : Promise.resolve([]),
+    admin ? licenseAlerts(req) : Promise.resolve([]),
+    admin ? seedAlerts(req) : Promise.resolve([]),
   ]);
   return settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
 };
@@ -226,18 +292,20 @@ export async function loadAlerts(req: PayloadRequest): Promise<Alert[]> {
     ),
   );
   const alerts = sortAlerts(
-    visibleAlerts(
-      settled.flatMap((result, index) => {
-        const [slug, label] = providers[index] ?? ["", ""];
-        if (result.status === "fulfilled") {
-          return tagAlerts(slug, label, result.value);
-        }
-        req.payload.logger.warn(
-          `[admin-alerts] ${slug}: ${String(result.reason)}`,
-        );
-        return [];
-      }),
-      isAdminUser(req.user),
+    dropStaleSuccess(
+      visibleAlerts(
+        settled.flatMap((result, index) => {
+          const [slug, label] = providers[index] ?? ["", ""];
+          if (result.status === "fulfilled") {
+            return tagAlerts(slug, label, result.value);
+          }
+          req.payload.logger.warn(
+            `[admin-alerts] ${slug}: ${String(result.reason)}`,
+          );
+          return [];
+        }),
+        isAdminUser(req.user),
+      ),
     ),
   );
 

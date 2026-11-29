@@ -72,17 +72,17 @@ describe("home dashboard", () => {
     { slug: "recent-drafts", audience: "staff", width: "medium" },
   ] as const;
 
-  it("starts admins with the numbers and the setup guide", () => {
-    expect(slugs(defaultHomeLayout([...layoutInput], { admin: true }))).toEqual(
-      [
-        "attention",
-        "members",
-        "billing-subscriptions",
-        "setup",
-        "recent-drafts",
-        "collections",
-      ],
-    );
+  it("starts a new site's admin with the setup guide, then the numbers", () => {
+    const layout = defaultHomeLayout([...layoutInput], { admin: true });
+    expect(slugs(layout)).toEqual([
+      "setup",
+      "attention",
+      "members",
+      "billing-subscriptions",
+      "recent-drafts",
+      "collections",
+    ]);
+    expect(layout[0]?.width).toBe("full");
   });
 
   it("starts other staff without members, commerce or setup", () => {

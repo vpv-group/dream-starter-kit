@@ -130,7 +130,13 @@ export async function ModuleOverviewView(view: AdminViewServerProps) {
           <Banner
             className="kit-module__alert"
             key={alert.key}
-            type={alert.severity === "critical" ? "error" : "default"}
+            type={
+              alert.severity === "critical"
+                ? "error"
+                : alert.severity === "success"
+                  ? "success"
+                  : "default"
+            }
           >
             <span>
               <strong>{alert.title}</strong>

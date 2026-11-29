@@ -37,7 +37,13 @@ export async function AttentionWidget({ req }: WidgetServerProps) {
             <Banner
               className="kit-attention__banner"
               key={alert.key}
-              type={alert.severity === "critical" ? "error" : "default"}
+              type={
+                alert.severity === "critical"
+                  ? "error"
+                  : alert.severity === "success"
+                    ? "success"
+                    : "default"
+              }
             >
               <span className="kit-attention__text">
                 <strong>{alert.title}</strong>
