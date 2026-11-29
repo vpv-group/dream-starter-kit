@@ -20,6 +20,10 @@ import type { VisibilityType } from "../components/chat/visibility-selector";
 import type { Vote } from "../lib/db/schema";
 import type { ChatMessage } from "../lib/types";
 import { useDataStream } from "../components/chat/data-stream-provider";
+import {
+  CHAT_CONFIG_KEY,
+  parsePaywallError,
+} from "../components/chat/paywall-notice";
 import { getChatHistoryPaginationKey } from "../components/chat/sidebar-history";
 import { toast } from "../components/chat/toast";
 import { DEFAULT_CHAT_MODEL } from "../lib/ai/models";
@@ -115,6 +119,22 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
       setDataStream((ds) => (ds ? [...ds, dataPart] : []));
     },
     onError: (error) => {
+      // KIT ADDITION: the paywall turned the message away (402). Nothing was
+      // saved, so take the message back into the composer and let the
+      // composer show the paywall card instead of a toast.
+      if (parsePaywallError(error)) {
+        setMessages((current) => {
+          const last = current.at(-1);
+          if (last?.role !== "user") return current;
+          const text = last.parts
+            .map((p) => (p.type === "text" ? p.text : ""))
+            .join("");
+          if (text) setInput(text);
+          return current.slice(0, -1);
+        });
+        void mutate(CHAT_CONFIG_KEY);
+        return;
+      }
       // KIT ADAPTATION: a turn that fails before the model writes anything
       // leaves an empty assistant message (with copy/vote actions) behind;
       // drop it so only the error toast remains.
@@ -142,6 +162,8 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
     },
     onFinish: () => {
       mutate(unstable_serialize(getChatHistoryPaginationKey));
+      // Free messages left (paywall-notice.tsx).
+      void mutate(CHAT_CONFIG_KEY);
     },
     sendAutomaticallyWhen: ({ messages: currentMessages }) => {
       const lastMessage = currentMessages.at(-1);

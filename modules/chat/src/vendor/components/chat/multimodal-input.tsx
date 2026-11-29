@@ -48,6 +48,7 @@ import {
 import { Button } from "../ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { PaperclipIcon, StopIcon } from "./icons";
+import { FreeMessagesNote, PaywallCard, useChatConfig } from "./paywall-notice";
 import { PreviewAttachment } from "./preview-attachment";
 import { SlashCommandMenu, slashCommands } from "./slash-commands";
 import { SuggestedActions } from "./suggested-actions";
@@ -428,6 +429,18 @@ function PureMultimodalInput({
     ],
   );
 
+  // KIT ADDITION: the chat paywall (paywall-notice.tsx).
+  const { data: chatConfig } = useChatConfig();
+  const paywall = chatConfig?.paywall ?? null;
+
+  if (paywall?.blocked && !editingMessage) {
+    return (
+      <div className={cn("relative flex w-full flex-col gap-4", className)}>
+        <PaywallCard status={paywall} />
+      </div>
+    );
+  }
+
   return (
     <div className={cn("relative flex w-full flex-col gap-4", className)}>
       {editingMessage && onCancelEdit ? (
@@ -551,6 +564,7 @@ function PureMultimodalInput({
           )}
         </PromptInputFooter>
       </PromptInput>
+      {paywall ? <FreeMessagesNote status={paywall} /> : null}
     </div>
   );
 }
@@ -666,11 +680,7 @@ function PureVoiceButton({
   status: UseChatHelpers<ChatMessage>["status"];
   setInput: Dispatch<SetStateAction<string>>;
 }) {
-  const { data: config } = useSWR<{ transcriptionEnabled?: boolean }>(
-    `${API_BASE}/config`,
-    (url: string) => fetch(url).then((r) => r.json()),
-    { revalidateOnFocus: false, dedupingInterval: 3_600_000 },
-  );
+  const { data: config } = useChatConfig();
   const [recording, setRecording] = useState(false);
   const [busy, setBusy] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -866,12 +876,15 @@ function PureModelSelectorCompact({
 
   const capabilities: Record<string, ModelCapabilities> | undefined =
     modelsData?.capabilities ?? modelsData;
+  // KIT ADAPTATION: the server's list is the admin-curated catalog
+  // (Modules → AI Chat → Models); the bundled list only shows until it loads.
   const dynamicModels: ChatModel[] | undefined = modelsData?.models;
   const activeModels = dynamicModels ?? chatModels;
+  const defaultModelId: string = modelsData?.defaultModel ?? DEFAULT_CHAT_MODEL;
 
   const selectedModel: ChatModel =
     activeModels.find((m: ChatModel) => m.id === selectedModelId) ??
-    activeModels.find((m: ChatModel) => m.id === DEFAULT_CHAT_MODEL) ??
+    activeModels.find((m: ChatModel) => m.id === defaultModelId) ??
     (activeModels[0] as ChatModel);
   const [provider] = selectedModel.id.split("/");
 
@@ -891,13 +904,8 @@ function PureModelSelectorCompact({
         <ModelSelectorInput placeholder="Search models..." />
         <ModelSelectorList>
           {(() => {
-            const curatedIds = new Set(chatModels.map((m) => m.id));
-            const allModels = dynamicModels
-              ? [
-                  ...chatModels,
-                  ...dynamicModels.filter((m) => !curatedIds.has(m.id)),
-                ]
-              : chatModels;
+            const curatedIds = new Set(activeModels.map((m) => m.id));
+            const allModels = activeModels;
 
             const grouped: Record<
               string,

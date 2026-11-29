@@ -85,15 +85,20 @@ change comes in. Use any scratch directory (`$S` below):
   `{ user: { id }, db }`. Tool and document-handler DB calls take `session.db`.
   `artifacts/actions.ts` fetches the authed `/suggestions` route instead of being
   a server action.
-- **Models:** `lib/ai/models.ts` reads the catalog from `@acme/config`
-  (`CHAT_MODELS`/`DEFAULT_AI_MODEL`); gateway slugs live only there (golden
-  rule #5). Upstream's per-model `gatewayOrder`, live capability probes and demo
-  model list are dropped; `getModelAvailability` (the slow-model health check)
-  is kept. `lib/ai/providers.ts` resolves ids through the AI Gateway (unknown ids
-  fall back to the default), uses `ROUTING_AI_MODEL` for titles, and switches to
-  upstream's mock models (`lib/ai/models.mock.ts`) when `isTestEnvironment`
-  (`PLAYWRIGHT` is set, as the E2E server does). `lib/ai/generate-title.ts`
-  drops upstream's gateway order.
+- **Models:** staff curate the catalog on Modules → AI Chat → Models (served
+  by `GET /models`); `lib/ai/models.ts` keeps `@acme/config`'s `CHAT_MODELS` as
+  the default and what the picker shows until that loads (golden rule #5).
+  Upstream's per-model `gatewayOrder` and demo model list are dropped;
+  `getModelAvailability` (the slow-model health check) is kept and takes any
+  slug. `multimodal-input.tsx`'s picker lists only the server's models.
+  `lib/ai/providers.ts`: `resolveModelId(id, allowed, fallback)` checks a
+  request against the catalog, every model it hands out carries the Privacy
+  tab's gateway options (`setGatewayPrivacy`, applied through
+  `defaultSettingsMiddleware`), titles use `ROUTING_AI_MODEL`, and under
+  `isTestEnvironment` (`PLAYWRIGHT`, as the E2E server sets) upstream's mock
+  models answer. `lib/ai/models.mock.ts` also echoes the sources and unlock
+  links the prompt gave it, for the E2E specs. `lib/ai/generate-title.ts` drops
+  upstream's gateway order.
 - **Routes:** the upstream `app/(chat)/api/*` handlers are re-expressed as the
   dispatcher route table in `src/server/index.ts` (ids via query strings). The
   stream route adds the kit's skill routing and channel-aware system prompt, the
@@ -110,6 +115,14 @@ change comes in. Use any scratch directory (`$S` below):
   `sheet-editor.tsx` uses react-data-grid 7's `renderTextEditor` and
   `setActivePosition`. `hooks/use-active-chat.tsx` drops an empty assistant
   message when a turn fails before the model writes anything.
+- **Paywall (kit addition):** `components/chat/paywall-notice.tsx` shows the
+  free messages left under the composer and, once blocked, the paywall card
+  in its place (`multimodal-input.tsx`); `use-active-chat.tsx` turns the stream
+  route's 402 back into the composer text and refreshes `/config` after each
+  turn.
+- **Links:** `ai-elements/message.tsx` passes Streamdown a `linkSafety` check
+  that opens links to this site (sources, unlock links) without the "open
+  external link?" dialog.
 - **CSS:** upstream `app/globals.css` editor/animation extras live in
   `src/vendor/styles.css`, imported by the chat screen.
 

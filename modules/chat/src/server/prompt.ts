@@ -17,7 +17,7 @@ import { selectSkill } from "./routing";
  *   universal prompt
  *   + channel sub-prompts matching `channel` (empty channels = all)
  *   + selected skill persona (when skill routing is on)
- *   + retrievalBlock  ← empty this phase; the Phase-2 RAG seam
+ *   + retrievalBlock  ← matched site content (knowledge/), gated per viewer
  *   + artifactsPrompt  ← keeps the vendored artifact tools working
  *
  * Also returns the skill selection so the caller can persist stickiness state
@@ -26,15 +26,6 @@ import { selectSkill } from "./routing";
 export interface ComposedPrompt {
   instructions: string;
   skillSlug: string | null;
-}
-
-/**
- * Phase-2 RAG seam: returns extra grounding context (retrieved docs) to inject
- * before the artifacts prompt. Empty this phase; the RAG work-stream fills it
- * by querying the embeddings index.
- */
-async function loadRetrievalBlock(): Promise<string> {
-  return Promise.resolve("");
 }
 
 function channelBlock(settings: ChatSettings, channel: ChatChannel): string {
@@ -52,8 +43,11 @@ export async function composeSystemPrompt(params: {
   channel: ChatChannel;
   userText: string;
   thread: ThreadSkillState | null;
+  /** Matched site content (knowledge/retrieveKnowledge); empty for none. */
+  retrievalBlock?: string;
 }): Promise<ComposedPrompt> {
-  const { payload, settings, channel, userText, thread } = params;
+  const { payload, settings, channel, userText, thread, retrievalBlock } =
+    params;
 
   const parts: string[] = [settings.universalPrompt];
 
@@ -63,8 +57,6 @@ export async function composeSystemPrompt(params: {
   const selection = await selectSkill({ payload, settings, userText, thread });
   if (selection.persona) parts.push(selection.persona);
 
-  // Phase-2 RAG retrieval block slots in here (empty until embeddings land).
-  const retrievalBlock = await loadRetrievalBlock();
   if (retrievalBlock) parts.push(retrievalBlock);
 
   parts.push(artifactsPrompt);

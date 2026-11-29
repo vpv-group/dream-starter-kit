@@ -953,6 +953,103 @@ describe("RLS: content_favorites are owner-scoped (across collections)", () => {
   });
 });
 
+describe("RLS: the chat knowledge index is server-only (deny-all)", () => {
+  it.skipIf(!has.chat)(
+    "clients read nothing, can't write, and the search returns nothing",
+    async () => {
+      const zero = JSON.stringify(new Array(1536).fill(0.01));
+      const { error: seedError } = await admin
+        .from("mod_chat_content_chunks")
+        .insert({
+          collection: "posts",
+          doc_id: `rls-${stamp}`,
+          chunk_index: 0,
+          title: "Premium secret",
+          access_level: "premium",
+          content: "premium text",
+          embedding: zero,
+        });
+      expect(seedError).toBeNull();
+
+      const anon = createClient<Database>(SUPABASE_URL, ANON_KEY, noPersist);
+      for (const client of [anon, clientA]) {
+        const { data } = await client
+          .from("mod_chat_content_chunks")
+          .select("*");
+        expect(data ?? []).toHaveLength(0);
+        const { data: matches } = await client.rpc("mod_chat_match_content", {
+          query_embedding: zero,
+          match_count: 5,
+          min_similarity: 0,
+        });
+        expect(matches ?? []).toHaveLength(0);
+      }
+      const { error } = await clientA.from("mod_chat_content_chunks").insert({
+        collection: "posts",
+        doc_id: "x",
+        chunk_index: 0,
+        content: "x",
+        embedding: zero,
+      });
+      expect(error).not.toBeNull();
+
+      // The server (service role) does find it.
+      const { data: serverMatches } = await admin.rpc(
+        "mod_chat_match_content",
+        {
+          query_embedding: zero,
+          match_count: 5,
+          min_similarity: 0,
+        },
+      );
+      expect(
+        (serverMatches ?? []).some((m) => m.doc_id === `rls-${stamp}`),
+      ).toBe(true);
+
+      await admin
+        .from("mod_chat_content_chunks")
+        .delete()
+        .eq("doc_id", `rls-${stamp}`);
+    },
+  );
+});
+
+describe("RLS: chat paywall events are insert/read-own", () => {
+  it.skipIf(!has.chat)(
+    "a member records and reads only their own events",
+    async () => {
+      const { error } = await clientA
+        .from("mod_chat_paywall_events")
+        .insert({ user_id: aId, kind: "cta_click" });
+      expect(error).toBeNull();
+
+      // Not as someone else.
+      const { error: forged } = await clientA
+        .from("mod_chat_paywall_events")
+        .insert({ user_id: bId, kind: "converted" });
+      expect(forged).not.toBeNull();
+
+      const { data: own } = await clientA
+        .from("mod_chat_paywall_events")
+        .select("user_id");
+      expect((own ?? []).every((r) => r.user_id === aId)).toBe(true);
+      const { data: others } = await clientB
+        .from("mod_chat_paywall_events")
+        .select("user_id")
+        .eq("user_id", aId);
+      expect(others ?? []).toHaveLength(0);
+
+      // Members can't edit or delete the record.
+      await clientA.from("mod_chat_paywall_events").delete().eq("user_id", aId);
+      const { count } = await admin
+        .from("mod_chat_paywall_events")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", aId);
+      expect(count ?? 0).toBeGreaterThan(0);
+    },
+  );
+});
+
 describe("RLS: anonymous users — favorites yes, AI chat no", () => {
   let anon: SupabaseClient<Database>;
   let anonId = "";
@@ -988,6 +1085,16 @@ describe("RLS: anonymous users — favorites yes, AI chat no", () => {
     });
     expect(error).toBeNull();
   });
+
+  it.skipIf(!has.chat)(
+    "an anonymous user CANNOT record chat paywall events",
+    async () => {
+      const { error } = await anon
+        .from("mod_chat_paywall_events")
+        .insert({ user_id: anonId, kind: "cta_click" });
+      expect(error).not.toBeNull();
+    },
+  );
 
   it.skipIf(!has.chat)(
     "an anonymous user CANNOT create an AI chat thread (restrictive policy)",

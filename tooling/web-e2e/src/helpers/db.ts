@@ -297,3 +297,15 @@ export async function deleteMcpClient(clientId: string): Promise<void> {
     { method: "DELETE", headers: serviceHeaders() },
   );
 }
+
+/** The kinds of chat paywall events recorded for a user (service role). */
+export async function fetchChatPaywallEvents(
+  userId: string,
+): Promise<string[]> {
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/mod_chat_paywall_events?user_id=eq.${userId}&select=kind&order=created_at`,
+    { headers: serviceHeaders() },
+  );
+  if (!res.ok) throw new Error(`fetchChatPaywallEvents failed: ${res.status}`);
+  return ((await res.json()) as { kind: string }[]).map((r) => r.kind);
+}

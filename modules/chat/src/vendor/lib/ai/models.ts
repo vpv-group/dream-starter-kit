@@ -1,8 +1,8 @@
-// KIT ADAPTATION (see VENDOR.md): the model catalog comes from @acme/config
-// (CHAT_MODELS / DEFAULT_AI_MODEL — golden rule #5: gateway slugs live only
-// there). Upstream's per-model gatewayOrder/reasoningEffort and the live
-// capability probes are dropped — the curated Anthropic set all supports
-// tools + vision via the gateway.
+// KIT ADAPTATION (see VENDOR.md): staff curate the model catalog on Modules →
+// AI Chat → Models (served by GET /models); this bundled list from
+// @acme/config (CHAT_MODELS / DEFAULT_AI_MODEL, golden rule #5) is its default
+// and what the picker shows until the server's list loads. Upstream's
+// per-model gatewayOrder/reasoningEffort are dropped.
 
 import { CHAT_MODELS, DEFAULT_AI_MODEL } from "@acme/config";
 
@@ -22,8 +22,6 @@ export type ChatModel = {
 };
 
 export const chatModels: ChatModel[] = CHAT_MODELS.map((m) => ({ ...m }));
-
-export const allowedModelIds = new Set(chatModels.map((m) => m.id));
 
 export const modelsByProvider = chatModels.reduce(
   (acc, model) => {
@@ -67,15 +65,9 @@ function isEndpointImpacted(endpoint: GatewayEndpoint) {
 export async function getModelAvailability(
   modelId: string,
 ): Promise<ModelAvailability> {
-  const model = chatModels.find((item) => item.id === modelId);
-
-  if (!model) {
-    return "unknown";
-  }
-
   try {
     const res = await fetch(
-      `https://ai-gateway.vercel.sh/v1/models/${model.id}/endpoints`,
+      `https://ai-gateway.vercel.sh/v1/models/${modelId}/endpoints`,
       { next: { revalidate: 60 } },
     );
     if (!res.ok) {

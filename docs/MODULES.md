@@ -536,7 +536,11 @@ passes, and must handle a host that doesn't provide it.
 module's RSC pages (`./web-server`), which can't import host code.
 `getHostServices()` from `@acme/mod-kit/server` returns the viewer's RLS
 session client (`getSessionClient`), the auth settings and the branding, or
-`null` (tests, CLIs) — degrade. The host registers them in
+`null` (tests, CLIs) — degrade. Kit ≥ 2.9 adds the optional
+`getViewerEntitlement(supabase)`: whether the user behind an RLS client (a
+route's `ctx.supabase`) has a paid plan, from billing when it's installed,
+failing closed — so a module can gate on plans without requiring billing
+(the chat paywall does). The host registers them in
 `apps/nextjs/src/lib/mod/host-services.ts`. Billing's `/checkout` uses them.
 An rsc route can also set `metadata: "<export>"` so its stub re-exports a
 `Metadata` from `./web-server` (title, robots).

@@ -771,6 +771,48 @@ export type Database = {
           },
         ];
       };
+      mod_chat_content_chunks: {
+        Row: {
+          access_level: string;
+          chunk_index: number;
+          collection: string;
+          content: string;
+          doc_id: string;
+          embedding: string;
+          id: string;
+          indexed_at: string;
+          source_updated_at: string | null;
+          title: string;
+          url: string | null;
+        };
+        Insert: {
+          access_level?: string;
+          chunk_index: number;
+          collection: string;
+          content: string;
+          doc_id: string;
+          embedding: string;
+          id?: string;
+          indexed_at?: string;
+          source_updated_at?: string | null;
+          title?: string;
+          url?: string | null;
+        };
+        Update: {
+          access_level?: string;
+          chunk_index?: number;
+          collection?: string;
+          content?: string;
+          doc_id?: string;
+          embedding?: string;
+          id?: string;
+          indexed_at?: string;
+          source_updated_at?: string | null;
+          title?: string;
+          url?: string | null;
+        };
+        Relationships: [];
+      };
       mod_chat_documents: {
         Row: {
           content: string | null;
@@ -864,6 +906,38 @@ export type Database = {
           sender?: string;
         };
         Relationships: [];
+      };
+      mod_chat_paywall_events: {
+        Row: {
+          created_at: string;
+          detail: string | null;
+          id: string;
+          kind: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          detail?: string | null;
+          id?: string;
+          kind: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          detail?: string | null;
+          id?: string;
+          kind?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_chat_paywall_events_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       mod_chat_processed_inbound: {
         Row: {
@@ -1705,6 +1779,23 @@ export type Database = {
         Returns: string;
       };
       mod_billing_webhook_secret: { Args: never; Returns: string };
+      mod_chat_match_content: {
+        Args: {
+          match_count?: number;
+          min_similarity?: number;
+          query_embedding: string;
+        };
+        Returns: {
+          access_level: string;
+          collection: string;
+          content: string;
+          doc_id: string;
+          id: string;
+          similarity: number;
+          title: string;
+          url: string;
+        }[];
+      };
       mod_notifications_audience: {
         Args: {
           _audience: string;

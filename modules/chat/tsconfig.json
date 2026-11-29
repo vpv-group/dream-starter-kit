@@ -8,9 +8,11 @@
   },
   "include": [
     "src",
+    "tests",
     "module.config.ts",
     "nativewind-env.d.ts",
-    "payload-config.d.ts"
+    "payload-config.d.ts",
+    "vitest.config.ts"
   ],
   "exclude": ["node_modules", "supabase"]
 }

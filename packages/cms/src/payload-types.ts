@@ -2975,6 +2975,21 @@ export interface KitModule {
      */
     maxHistoryMessages?: number | null;
     /**
+     * Shown in this order in the chat's model picker. Removing a model here hides it from members right away.
+     */
+    models?:
+      | {
+          model: string;
+          name: string;
+          description?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Slug of the model new chats start with (and the mobile app uses). Must be one of the models above.
+     */
+    defaultModel?: string | null;
+    /**
      * Applied to every conversation across every channel.
      */
     universalPrompt?: string | null;
@@ -3007,7 +3022,7 @@ export interface KitModule {
         }[]
       | null;
     /**
-     * When on, each message is routed to a matching skill persona (manage them under Modules → Chat Skills).
+     * When on, each message is routed to a matching skill persona from the Chat Skills list.
      */
     skillsFeatureEnabled?: boolean | null;
     /**
@@ -3032,6 +3047,64 @@ export interface KitModule {
      * Turns an active skill stays selected before re-routing.
      */
     stickinessTurns?: number | null;
+    /**
+     * Indexes the collections below every 5 minutes and adds the best-matching passages to each answer, with links. Embeddings go through the AI Gateway (a small cost per indexed passage and per message).
+     */
+    knowledgeEnabled?: boolean | null;
+    /**
+     * Which collections the chat may answer from. Each item's Access Level (Public, Members, Premium) decides who gets a full answer; see the Paywall tab for everyone else.
+     */
+    knowledgeSources?:
+      | {
+          collection: string;
+          label?: string | null;
+          /**
+           * Where an item is read. {slug} and {id} are filled in.
+           */
+          urlPattern?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    knowledgeMaxPassages?: number | null;
+    /**
+     * Raise it if answers cite loosely related content.
+     */
+    knowledgeMinSimilarity?: number | null;
+    paywall?: {
+      /**
+       * The chat only works for people who meet the requirement below (combine with Metered to allow a free trial first).
+       */
+      hardEnabled?: boolean | null;
+      /**
+       * The chat is already for signed-in members only, so “registered account” only changes something once guests can chat.
+       */
+      hardRequires?: ("premium" | "members") | null;
+      /**
+       * Free content is answered in full. Content above the member's access level is answered as set below, with a link to unlock it. Off: that content is never used.
+       */
+      softEnabled?: boolean | null;
+      gatedAnswer?: ("summary" | "title") | null;
+      /**
+       * Members without a paid plan get a number of free messages per period.
+       */
+      meteredEnabled?: boolean | null;
+      meteredLimit?: number | null;
+      meteredPeriod?: ("day" | "week" | "month" | "year" | "lifetime") | null;
+      blockedMessage?: string | null;
+      ctaLabel?: string | null;
+      /**
+       * Where the button goes. Locked content links to its own page, which shows the paywall.
+       */
+      ctaUrl?: string | null;
+    };
+    /**
+     * Routes only to providers that don't train on prompts (AI Gateway disallowPromptTraining; free on every plan). A model with no such provider fails instead.
+     */
+    disallowPromptTraining?: boolean | null;
+    /**
+     * Routes only to providers that keep nothing (AI Gateway zeroDataRetention). Needs a Vercel Pro or Enterprise plan or purchased AI Gateway credits; otherwise chats fail with a permission error.
+     */
+    zeroDataRetention?: boolean | null;
     transcriptionEnabled?: boolean | null;
     /**
      * A "provider/model" id. Only openai/* is wired up (needs OPENAI_API_KEY).
@@ -5033,6 +5106,15 @@ export interface KitModulesSelect<T extends boolean = true> {
     | T
     | {
         maxHistoryMessages?: T;
+        models?:
+          | T
+          | {
+              model?: T;
+              name?: T;
+              description?: T;
+              id?: T;
+            };
+        defaultModel?: T;
         universalPrompt?: T;
         channelPrompts?:
           | T
@@ -5047,6 +5129,33 @@ export interface KitModulesSelect<T extends boolean = true> {
         useLlmFallback?: T;
         llmFallbackModel?: T;
         stickinessTurns?: T;
+        knowledgeEnabled?: T;
+        knowledgeSources?:
+          | T
+          | {
+              collection?: T;
+              label?: T;
+              urlPattern?: T;
+              id?: T;
+            };
+        knowledgeMaxPassages?: T;
+        knowledgeMinSimilarity?: T;
+        paywall?:
+          | T
+          | {
+              hardEnabled?: T;
+              hardRequires?: T;
+              softEnabled?: T;
+              gatedAnswer?: T;
+              meteredEnabled?: T;
+              meteredLimit?: T;
+              meteredPeriod?: T;
+              blockedMessage?: T;
+              ctaLabel?: T;
+              ctaUrl?: T;
+            };
+        disallowPromptTraining?: T;
+        zeroDataRetention?: T;
         transcriptionEnabled?: T;
         transcriptionModel?: T;
         maxAudioMB?: T;
@@ -6389,6 +6498,21 @@ export interface ModChatSetting {
    */
   maxHistoryMessages?: number | null;
   /**
+   * Shown in this order in the chat's model picker. Removing a model here hides it from members right away.
+   */
+  models?:
+    | {
+        model: string;
+        name: string;
+        description?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Slug of the model new chats start with (and the mobile app uses). Must be one of the models above.
+   */
+  defaultModel?: string | null;
+  /**
    * Applied to every conversation across every channel.
    */
   universalPrompt?: string | null;
@@ -6421,7 +6545,7 @@ export interface ModChatSetting {
       }[]
     | null;
   /**
-   * When on, each message is routed to a matching skill persona (manage them under Modules → Chat Skills).
+   * When on, each message is routed to a matching skill persona from the Chat Skills list.
    */
   skillsFeatureEnabled?: boolean | null;
   /**
@@ -6446,6 +6570,64 @@ export interface ModChatSetting {
    * Turns an active skill stays selected before re-routing.
    */
   stickinessTurns?: number | null;
+  /**
+   * Indexes the collections below every 5 minutes and adds the best-matching passages to each answer, with links. Embeddings go through the AI Gateway (a small cost per indexed passage and per message).
+   */
+  knowledgeEnabled?: boolean | null;
+  /**
+   * Which collections the chat may answer from. Each item's Access Level (Public, Members, Premium) decides who gets a full answer; see the Paywall tab for everyone else.
+   */
+  knowledgeSources?:
+    | {
+        collection: string;
+        label?: string | null;
+        /**
+         * Where an item is read. {slug} and {id} are filled in.
+         */
+        urlPattern?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  knowledgeMaxPassages?: number | null;
+  /**
+   * Raise it if answers cite loosely related content.
+   */
+  knowledgeMinSimilarity?: number | null;
+  paywall?: {
+    /**
+     * The chat only works for people who meet the requirement below (combine with Metered to allow a free trial first).
+     */
+    hardEnabled?: boolean | null;
+    /**
+     * The chat is already for signed-in members only, so “registered account” only changes something once guests can chat.
+     */
+    hardRequires?: ("premium" | "members") | null;
+    /**
+     * Free content is answered in full. Content above the member's access level is answered as set below, with a link to unlock it. Off: that content is never used.
+     */
+    softEnabled?: boolean | null;
+    gatedAnswer?: ("summary" | "title") | null;
+    /**
+     * Members without a paid plan get a number of free messages per period.
+     */
+    meteredEnabled?: boolean | null;
+    meteredLimit?: number | null;
+    meteredPeriod?: ("day" | "week" | "month" | "year" | "lifetime") | null;
+    blockedMessage?: string | null;
+    ctaLabel?: string | null;
+    /**
+     * Where the button goes. Locked content links to its own page, which shows the paywall.
+     */
+    ctaUrl?: string | null;
+  };
+  /**
+   * Routes only to providers that don't train on prompts (AI Gateway disallowPromptTraining; free on every plan). A model with no such provider fails instead.
+   */
+  disallowPromptTraining?: boolean | null;
+  /**
+   * Routes only to providers that keep nothing (AI Gateway zeroDataRetention). Needs a Vercel Pro or Enterprise plan or purchased AI Gateway credits; otherwise chats fail with a permission error.
+   */
+  zeroDataRetention?: boolean | null;
   transcriptionEnabled?: boolean | null;
   /**
    * A "provider/model" id. Only openai/* is wired up (needs OPENAI_API_KEY).
@@ -6962,6 +7144,15 @@ export interface ModBillingSettingsSelect<T extends boolean = true> {
  */
 export interface ModChatSettingsSelect<T extends boolean = true> {
   maxHistoryMessages?: T;
+  models?:
+    | T
+    | {
+        model?: T;
+        name?: T;
+        description?: T;
+        id?: T;
+      };
+  defaultModel?: T;
   universalPrompt?: T;
   channelPrompts?:
     | T
@@ -6976,6 +7167,33 @@ export interface ModChatSettingsSelect<T extends boolean = true> {
   useLlmFallback?: T;
   llmFallbackModel?: T;
   stickinessTurns?: T;
+  knowledgeEnabled?: T;
+  knowledgeSources?:
+    | T
+    | {
+        collection?: T;
+        label?: T;
+        urlPattern?: T;
+        id?: T;
+      };
+  knowledgeMaxPassages?: T;
+  knowledgeMinSimilarity?: T;
+  paywall?:
+    | T
+    | {
+        hardEnabled?: T;
+        hardRequires?: T;
+        softEnabled?: T;
+        gatedAnswer?: T;
+        meteredEnabled?: T;
+        meteredLimit?: T;
+        meteredPeriod?: T;
+        blockedMessage?: T;
+        ctaLabel?: T;
+        ctaUrl?: T;
+      };
+  disallowPromptTraining?: T;
+  zeroDataRetention?: T;
   transcriptionEnabled?: T;
   transcriptionModel?: T;
   maxAudioMB?: T;

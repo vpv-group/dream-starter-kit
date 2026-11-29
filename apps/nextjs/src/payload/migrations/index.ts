@@ -47,6 +47,7 @@ import * as migration_20261129_165513_ai_models_5_5 from './20261129_165513_ai_m
 import * as migration_20261129_165514_ai_models_5_5_defaults from './20261129_165514_ai_models_5_5_defaults';
 import * as migration_20261129_165536_mod_chat_ai_models_5_5 from './20261129_165536_mod_chat_ai_models_5_5';
 import * as migration_20261129_165537_mod_chat_ai_models_5_5_defaults from './20261129_165537_mod_chat_ai_models_5_5_defaults';
+import * as migration_20261129_174610_mod_chat_knowledge_paywall from './20261129_174610_mod_chat_knowledge_paywall';
 
 export const migrations = [
   {
@@ -293,5 +294,10 @@ export const migrations = [
     up: migration_20261129_165537_mod_chat_ai_models_5_5_defaults.up,
     down: migration_20261129_165537_mod_chat_ai_models_5_5_defaults.down,
     name: '20261129_165537_mod_chat_ai_models_5_5_defaults',
+  },
+  {
+    up: migration_20261129_174610_mod_chat_knowledge_paywall.up,
+    down: migration_20261129_174610_mod_chat_knowledge_paywall.down,
+    name: '20261129_174610_mod_chat_knowledge_paywall',
   },
 ];

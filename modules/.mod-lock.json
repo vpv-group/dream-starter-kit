@@ -70,6 +70,11 @@
       "sha256": "69415f05a69f20729753ce3d030062f2fd9b31aa2ca7148c22ad7bbb731fb38c",
       "target": "20261125231717_mod_chat_007_scale_indexes.sql"
     },
+    "chat/008_knowledge_and_paywall.sql": {
+      "version": "20261129180214",
+      "sha256": "7f45dc55f6b5e55d297c40cdbaad43127235f6d4e133eb0f4e1dcf7c8414557e",
+      "target": "20261129180214_mod_chat_008_knowledge_and_paywall.sql"
+    },
     "demo/001_initial.sql": {
       "version": "20260612100001",
       "sha256": "3d92502cfbf0b105901f6b6beb517f30f6ace3c7f2d3a304d923a0bd2e2bed7e",

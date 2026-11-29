@@ -8,7 +8,7 @@ import { type ModMcpExtension, type ModPublicRouteTable, type ModRouteTable, typ
 
 import { routes as routes_billing, publicRoutes as publicRoutes_billing, mcp as mcp_billing, services as services_billing } from "@acme/mod-billing/server";
 import { routes as routes_billing_adapter_stripe, publicRoutes as publicRoutes_billing_adapter_stripe } from "@acme/mod-billing-adapter-stripe/server";
-import { routes as routes_chat } from "@acme/mod-chat/server";
+import { routes as routes_chat, publicRoutes as publicRoutes_chat } from "@acme/mod-chat/server";
 import { publicRoutes as publicRoutes_chat_adapter_sendblue } from "@acme/mod-chat-adapter-sendblue/server";
 import { publicRoutes as publicRoutes_chat_adapter_slack } from "@acme/mod-chat-adapter-slack/server";
 import { routes as routes_docs, publicRoutes as publicRoutes_docs } from "@acme/mod-docs/server";
@@ -28,6 +28,7 @@ export const modServerRoutes: Record<string, ModRouteTable> = {
 export const modPublicRoutes: Record<string, ModPublicRouteTable> = {
   "billing": publicRoutes_billing,
   "billing-adapter-stripe": publicRoutes_billing_adapter_stripe,
+  "chat": publicRoutes_chat,
   "chat-adapter-sendblue": publicRoutes_chat_adapter_sendblue,
   "chat-adapter-slack": publicRoutes_chat_adapter_slack,
   "docs": publicRoutes_docs,
