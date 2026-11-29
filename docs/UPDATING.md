@@ -23,8 +23,9 @@ Once GitHub is connected in **/admin → Updates** (see
 no license key or stored secret. The `kit-update` job:
 
 1. Finds the kit's newest **published release**: the highest `vX.Y.Z` tag
-   (`pnpm mod ops kit-plan`). Never `main`, never a pre-release such as
-   `v2.4.0-rc.1`. If that release is already merged, or the kit hasn't
+   whose GitHub Release is out (`pnpm mod ops kit-plan`). Never `main`, never
+   a pre-release such as `v2.4.0-rc.1`, and never a tag whose release run is
+   still going. If that release is already merged, or the kit hasn't
    published one yet, it exits with a notice.
 2. Verifies the release's **build attestation**: it rebuilds the release's
    source archive from the tag and checks it with `gh attestation verify`
@@ -62,6 +63,19 @@ squash**.
 - Run it now with **Check now** there, or with **Update** / **Update all** on
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
+
+**New in 2.8.0 — manage billing from MCP; coupons switch off in Stripe.**
+Billing 2.5.0 adds `billing_*` tools to `/mcp` to read, create, edit, delete
+and re-sync plans and coupons (docs/MCP.md → Billing tools). A coupon's
+**Active** switch now turns its Stripe promotion code off and on, and deleting
+a plan or coupon retires it in Stripe (billing-adapter-stripe 1.3.0); a plan
+whose product is missing from the Stripe account is recreated on save.
+Updates now wait until a kit release is published, so a just-tagged release
+is never offered before its attestation exists. `pnpm mod:align` also lines
+modules up with each other: two modules on different versions of a package
+the app doesn't declare move to the higher one within a major version
+(MODULES.md → One version of each shared package). No migrations or workflow
+changes.
 
 **New in 2.7.2 — custom paywalls reuse billing's modal.** Billing 2.3.0
 exports its paywall building blocks (`PaywallModal`, `PaywallOffer`,
@@ -226,7 +240,9 @@ Kit releases are made by `.github/workflows/release.yml` in the kit repository:
    publish a release candidate (a GitHub pre-release; apps never receive it).
 3. The workflow checks the tag matches the version, runs the full CI suite with
    the E2E against a production build (`next build && next start`), then
-   attests the source archive and publishes the GitHub Release.
+   attests the source archive and publishes the GitHub Release. Apps only
+   see the release from then on, so a tag whose run is still going (or
+   failed) is never offered.
 
 Until the first `vX.Y.Z` release exists, the daily check reports "No kit release
 yet" and opens nothing.

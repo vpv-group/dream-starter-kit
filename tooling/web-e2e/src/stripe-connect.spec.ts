@@ -49,6 +49,7 @@ interface Plan {
   name: string;
   unitAmount: number;
   stripePriceId?: string | null;
+  stripeProductId?: string | null;
   syncStatus?: string;
   syncError?: string | null;
 }
@@ -69,6 +70,18 @@ let memberId = "";
 let billingModuleUrl = "";
 /** The member's signed-in session, reused across tests. */
 const MEMBER_STATE = `test-results/.auth/stripe-member-${STAMP}.json`;
+/**
+ * Members with no plan yet. Once the first member subscribes, the adapter
+ * refuses them a second purchase (409 already_subscribed), so the tests that
+ * buy again start from a fresh account each.
+ */
+const FRESH = {
+  lifetime: { email: `stripe-lifetime-${STAMP}@example.com`, id: "" },
+  outage: { email: `stripe-outage-${STAMP}@example.com`, id: "" },
+  checkout: { email: `stripe-checkout-${STAMP}@example.com`, id: "" },
+};
+const freshState = (key: keyof typeof FRESH) =>
+  `test-results/.auth/stripe-${key}-${STAMP}.json`;
 
 async function stub<T = unknown>(path: string, body?: object): Promise<T> {
   const res = await fetch(`${STUB}${path}`, {
@@ -97,6 +110,27 @@ async function memberPage(browser: Browser): Promise<Page> {
   return context.newPage();
 }
 
+async function freshMemberPage(
+  browser: Browser,
+  key: keyof typeof FRESH,
+): Promise<Page> {
+  const context = await browser.newContext({ storageState: freshState(key) });
+  return context.newPage();
+}
+
+/** Signs `email` in from an empty session and saves it to `path`. */
+async function saveSession(browser: Browser, email: string, path: string) {
+  const page = await (
+    await browser.newContext({ storageState: { cookies: [], origins: [] } })
+  ).newPage();
+  await signInWithPasswordUI(page, email, PASSWORD);
+  await page.waitForURL((u) => !u.pathname.startsWith("/sign-in"), {
+    timeout: 60_000,
+  });
+  await page.context().storageState({ path });
+  await page.context().close();
+}
+
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async ({ browser }) => {
@@ -111,22 +145,24 @@ test.beforeAll(async ({ browser }) => {
   setSiteKey(SITE_KEY);
   await stub("/__stripe/reset", {});
   memberId = await createConfirmedUser(MEMBER, PASSWORD, "Stripe Member");
-  // An empty session: the first test's `use` would hand this the founder's.
-  const page = await (
-    await browser.newContext({ storageState: { cookies: [], origins: [] } })
-  ).newPage();
-  await signInWithPasswordUI(page, MEMBER, PASSWORD);
-  await page.waitForURL((u) => !u.pathname.startsWith("/sign-in"), {
-    timeout: 60_000,
-  });
-  await page.context().storageState({ path: MEMBER_STATE });
-  await page.context().close();
+  // Empty sessions: the first test's `use` would hand these the founder's.
+  await saveSession(browser, MEMBER, MEMBER_STATE);
+  for (const key of Object.keys(FRESH) as (keyof typeof FRESH)[]) {
+    FRESH[key].id = await createConfirmedUser(
+      FRESH[key].email,
+      PASSWORD,
+      "Stripe Member",
+    );
+    await saveSession(browser, FRESH[key].email, freshState(key));
+  }
 });
 
 test.afterAll(async () => {
   await stub("/__stripe/reset", {});
   setSiteKey(null);
-  if (memberId) await deleteAuthUser(memberId);
+  for (const id of [memberId, ...Object.values(FRESH).map((m) => m.id)]) {
+    if (id) await deleteAuthUser(id);
+  }
 });
 
 test.describe("as staff", () => {
@@ -231,6 +267,129 @@ test.describe("as staff", () => {
     expect(deliveries.length).toBeGreaterThan(0);
     for (const d of deliveries) expect(d.status, d.eventType).toBe(200);
   });
+
+  test("a coupon switched off, recoded or deleted retires its promotion code", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    interface StubObject {
+      id: string;
+      object: string;
+      active?: boolean;
+      code?: string;
+    }
+    const objects = async () =>
+      (await stub<{ objects: StubObject[] }>("/__stripe/state")).objects;
+    const object = async (id: string) =>
+      (await objects()).find((o) => o.id === id);
+    interface CouponDoc {
+      id: number;
+      syncStatus?: string;
+      stripeCouponId?: string | null;
+      stripePromotionCodeId?: string | null;
+    }
+    const coupon = async (id: number) =>
+      (await (
+        await page.request.get(`/cms-api/mod-billing-coupons/${id}?depth=0`)
+      ).json()) as CouponDoc;
+    const patch = async (id: number, data: object) =>
+      expect(
+        (
+          await page.request.patch(`/cms-api/mod-billing-coupons/${id}`, {
+            data,
+          })
+        ).ok(),
+      ).toBe(true);
+
+    const code = `RETIRE${STAMP}`;
+    const created = await page.request.post("/cms-api/mod-billing-coupons", {
+      data: {
+        name: "E2E retire",
+        discountType: "percent_off",
+        value: 15,
+        duration: "once",
+        code,
+      },
+    });
+    expect(created.ok()).toBe(true);
+    const { doc } = (await created.json()) as { doc: { id: number } };
+    await expect
+      .poll(async () => (await coupon(doc.id)).stripePromotionCodeId ?? null)
+      .toMatch(/^promo_stub_/);
+    const first = await coupon(doc.id);
+    const promoId = first.stripePromotionCodeId ?? "";
+    expect((await object(promoId))?.active).toBe(true);
+
+    // Off turns the code off; on turns it back on.
+    await patch(doc.id, { active: false });
+    await expect.poll(async () => (await object(promoId))?.active).toBe(false);
+    await patch(doc.id, { active: true });
+    await expect.poll(async () => (await object(promoId))?.active).toBe(true);
+
+    // A changed code retires the old one (Stripe can't edit a code).
+    await patch(doc.id, { code: `${code}B` });
+    await expect
+      .poll(async () => (await coupon(doc.id)).stripePromotionCodeId)
+      .not.toBe(promoId);
+    expect((await object(promoId))?.active).toBe(false);
+    const recoded = await coupon(doc.id);
+    const newPromoId = recoded.stripePromotionCodeId ?? "";
+    expect(await object(newPromoId)).toMatchObject({
+      active: true,
+      code: `${code}B`,
+    });
+
+    // Deleting turns the code off and deletes the Stripe coupon.
+    const stripeCouponId = recoded.stripeCouponId ?? "";
+    expect(await object(stripeCouponId)).toBeTruthy();
+    expect(
+      (
+        await page.request.delete(`/cms-api/mod-billing-coupons/${doc.id}`)
+      ).ok(),
+    ).toBe(true);
+    await expect
+      .poll(async () => (await object(newPromoId))?.active)
+      .toBe(false);
+    expect(await object(stripeCouponId)).toBeUndefined();
+  });
+
+  test("deleting a plan archives its Stripe product and price", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const created = await page.request.post("/cms-api/mod-billing-plans", {
+      data: {
+        name: "E2E retire plan",
+        slug: `e2e-retire-${STAMP}`,
+        pricingType: "recurring",
+        interval: "month",
+        unitAmount: 700,
+        currency: "usd",
+      },
+    });
+    expect(created.ok()).toBe(true);
+    const { doc } = (await created.json()) as { doc: { id: number } };
+    await expect
+      .poll(
+        async () =>
+          (await plan(page.request, `e2e-retire-${STAMP}`)).stripePriceId ??
+          null,
+      )
+      .toMatch(/^price_stub_/);
+    const synced = await plan(page.request, `e2e-retire-${STAMP}`);
+    expect(
+      (await page.request.delete(`/cms-api/mod-billing-plans/${doc.id}`)).ok(),
+    ).toBe(true);
+    const { objects } = await stub<{
+      objects: { id: string; active?: boolean }[];
+    }>("/__stripe/state");
+    expect(objects.find((o) => o.id === synced.stripeProductId)?.active).toBe(
+      false,
+    );
+    expect(objects.find((o) => o.id === synced.stripePriceId)?.active).toBe(
+      false,
+    );
+  });
 });
 
 test.describe("as a member", () => {
@@ -303,8 +462,21 @@ test.describe("as a member", () => {
     });
   });
 
-  test("buys a one-time (lifetime) plan on-site", async ({ browser }) => {
+  test("a member with a plan can't open a second purchase", async ({
+    browser,
+  }) => {
     const page = await memberPage(browser);
+    const lifetime = await plan(page.request, "dream-lifetime");
+    const again = await page.request.post(
+      "/api/mod/billing-adapter-stripe/express-intent",
+      { data: { planId: lifetime.id } },
+    );
+    expect(again.status()).toBe(409);
+    expect(await again.json()).toMatchObject({ code: "already_subscribed" });
+  });
+
+  test("buys a one-time (lifetime) plan on-site", async ({ browser }) => {
+    const page = await freshMemberPage(browser, "lifetime");
     const lifetime = await plan(page.request, "dream-lifetime");
     const intent = await page.request.post(
       "/api/mod/billing-adapter-stripe/express-intent",
@@ -324,7 +496,7 @@ test.describe("as a member", () => {
     expect(paid.results[0]?.status).toBe(200);
     await expect
       .poll(async () =>
-        (await fetchBillingRows(memberId)).find(
+        (await fetchBillingRows(FRESH.lifetime.id)).find(
           (r) => r.id === paymentIntentId,
         ),
       )
@@ -338,7 +510,7 @@ test.describe("as a member", () => {
   test("hosted Checkout gets its session URL from the provider", async ({
     browser,
   }) => {
-    const page = await memberPage(browser);
+    const page = await freshMemberPage(browser, "checkout");
     const annual = await plan(page.request, "dream-annual");
     const res = await page.request.post("/api/mod/billing/checkout", {
       data: { planId: annual.id, provider: "stripe" },
@@ -352,7 +524,7 @@ test.describe("as a member", () => {
   test("a meetdream.com outage fails cleanly, then recovers", async ({
     browser,
   }) => {
-    const page = await memberPage(browser);
+    const page = await freshMemberPage(browser, "outage");
     const monthly = await plan(page.request, "dream-monthly");
     const buy = () =>
       page.request.post("/api/mod/billing-adapter-stripe/express-intent", {

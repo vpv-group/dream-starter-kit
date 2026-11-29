@@ -312,6 +312,20 @@ export async function upsertPrice(
   admin: AdminClient,
   p: CatalogPrice,
 ): Promise<void> {
+  // Providers don't promise event order: a price can arrive before its
+  // product's event has been applied, and the price's foreign key would then
+  // fail the webhook until the provider retries it. Insert a bare product row
+  // first (ignored when the product already exists); the product's own event
+  // fills in its details when it lands.
+  if (p.productId) {
+    const { error: productError } = await admin
+      .from("mod_billing_products")
+      .upsert(
+        { id: p.productId, provider: p.provider },
+        { onConflict: "id", ignoreDuplicates: true },
+      );
+    if (productError) throw new Error(productError.message);
+  }
   const { error } = await admin.from("mod_billing_prices").upsert({
     id: p.id,
     provider: p.provider,

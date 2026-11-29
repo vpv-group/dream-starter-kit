@@ -230,9 +230,9 @@ pnpm lint               # eslint across the workspace <- run before commit
 pnpm format:fix         # prettier write
 
 # Local stack (one bootstrap for laptops, cloud sessions and CI — tooling/setup)
-npx create-dream-app my-app  # new app from the newest kit release, history
+npx dream-starter-kit my-app  # new app from the newest kit release, history
                         #   kept + `upstream` remote, then dev:setup
-                        #   (tooling/create-dream-app, published to npm)
+                        #   (tooling/dream-starter-kit, published to npm)
 pnpm dev:setup          # Supabase + .env + db reset (first run) + dev admin
                         #   (admin@dream.test, password in .dream/dev-admin.json)
                         #   (first /admin visit seeds the CMS). --reset,
@@ -391,8 +391,10 @@ Rules that keep modules modular:
   module's own `dependencies` (app's SDK version) and ship an `app.plugin.js`
   (`native: { plugin: true }`) for permissions; installing one needs a new
   native build (docs/NATIVE.md). Shared packages follow the app: `mod`
-  rewrites a module's spec for any package the app declares to the app's
-  (`pnpm mod:align`, run before `pnpm install` after a kit update).
+  rewrites a module's spec for any package the app declares to the app's,
+  and modules that disagree on a package only they use move to the highest
+  spec within one major (`pnpm mod:align`, run before `pnpm install` after a
+  kit update).
 - **Migrations:** local sequence numbers (`001_initial.sql`) inside the
   module; `mod sync` pins versions and materializes copies — never edit a
   synced migration, add a new one. Ship a `drop.sql` for clean removal.
@@ -563,7 +565,14 @@ ships preinstalled. Full reference: **docs/BILLING.md**; Stripe setup: docs/STRI
   ids show on the plan's **Stripe** tab (an adapter collection tab). `skipSync`
   opts out; failures land on `syncStatus`/`syncError`; a provider that isn't
   configured skips the sync, so seeded plans stay `unsynced` until Stripe is
-  connected.
+  connected. A coupon's `active` drives its Stripe promotion code (off = turned
+  off; a changed/cleared code retires the old one). **Deletes** reach providers
+  through billing's `afterDelete` hook (`deletePlan`/`deleteCoupon`): Stripe
+  archives the product + price, or turns the code off and deletes the coupon.
+  The doc is gone, so failures are logged (never fail the delete) and the
+  connector panel's resync retires this site's leftovers
+  (`metadata.payloadSite`). Applied discounts and live subscriptions are never
+  touched.
 - **The ledger is provider-neutral**: `public.mod_billing_*` rows carry `provider`
   (+ `store`, `kind`, `plan_id`, `entitlement`); entitlements are read from the
   `mod_billing_entitlements` view (security_invoker, read-own) by `usePremium` (web +

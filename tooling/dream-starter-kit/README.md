@@ -1,12 +1,14 @@
-# create-dream-app
+# dream-starter-kit
 
 Start a new app from the [Dream Starter Kit](https://github.com/vpv-group/dream-starter-kit):
 a Next.js web app and an Expo mobile app on one Supabase backend.
 
 ```bash
-npx create-dream-app my-app
+npx dream-starter-kit my-app
 cd my-app && pnpm dev:next
 ```
+
+Leave out `my-app` and it asks what to call the app (press Enter for `my-app`).
 
 It clones the kit's newest release **with its git history** and keeps the kit as
 the `upstream` remote, so kit updates are ordinary merges from day one. Then it

@@ -155,7 +155,13 @@ jobs:
           # `prod` (release.yml) runs the suite against `next build && next
           # start`, covering the production boot path (runtime DB bootstrap,
           # Payload prodMigrations) that `next dev` never takes.
-          E2E_SERVER: ${{ inputs.e2e_server || 'dev' }}
+          #
+          # Private repos also use `prod`: GitHub gives their ubuntu-latest
+          # runners about half the memory public repos get, and `next dev`
+          # grows past 7 GB compiling a full app's routes. With Supabase and
+          # Chromium on top, the runner runs out of memory and GitHub shuts it
+          # down mid-run. `next start` serves prebuilt pages and stays small.
+          E2E_SERVER: ${{ inputs.e2e_server || (github.event.repository.private && 'prod') || 'dev' }}
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
