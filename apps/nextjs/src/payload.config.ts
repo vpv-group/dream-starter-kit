@@ -341,6 +341,12 @@ export default buildConfig({
             "~/payload/components/settings/ModuleOverviewView#ModuleOverviewView",
           path: "/modules/:slug/settings",
         },
+        // /admin/ai-agents — Channels → AI Agents: the MCP server's address
+        // and the clients staff connected (payload/components/ai-agents/).
+        aiAgents: {
+          Component: "~/payload/components/ai-agents/AiAgentsView#AiAgentsView",
+          path: "/ai-agents",
+        },
         // /admin/alerts — everything that needs someone, from the kit and
         // the installed modules (payload/components/alerts/AlertsView.tsx).
         alerts: {

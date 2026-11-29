@@ -11,6 +11,8 @@ import { RenderServerComponent } from "@payloadcms/ui/elements/RenderServerCompo
 import { PREFERENCE_KEYS } from "payload/shared";
 
 import type { NavEntity, NavLink } from "~/lib/admin/nav-model";
+import { env } from "~/env";
+import { mcpStatus } from "~/lib/admin/ai-agents";
 import { NAV_EXTRA_PATHS } from "~/lib/admin/families";
 import { getNavBadges } from "~/lib/admin/nav-badges";
 import { buildNavModel, NAV_PINS_PREFERENCE_KEY } from "~/lib/admin/nav-model";
@@ -156,6 +158,18 @@ export async function AdminNav(props: ServerProps & { req?: PayloadRequest }) {
           section: "system",
           order: 20,
         },
+        // Only once the MCP server has a signing secret (docs/MCP.md).
+        ...(mcpStatus(env) === "not-configured"
+          ? []
+          : [
+              {
+                id: "nav-ai-agents",
+                label: "AI Agents",
+                path: "/ai-agents",
+                section: "channels",
+                order: 50,
+              } satisfies NavLink,
+            ]),
       ]
     : [];
 

@@ -171,6 +171,9 @@ admin: { ...childOf("series"), useAsTitle: "title" }, // no link; Series stays a
   Selected** on the list): a fresh copy with the same task, input and queue
   is queued and the failed one removed (`/api/cms/jobs/retry`,
   `lib/admin/jobs.ts`), so it gets Payload's full retry count again.
+- **AI Agents** (`/admin/ai-agents`, Channels; admins) appears once the MCP
+  server has a signing secret: its address and the connected clients, with
+  Revoke (docs/MCP.md → Connecting a client).
 - The gear at the foot of the sidebar (`nav/SettingsMenu.tsx`) links All
   Settings, Modules, Updates and Your Account. **All Settings**
   (`/admin/settings`) and **Connections** (`/admin/connections`) are custom

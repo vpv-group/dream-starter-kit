@@ -35,7 +35,7 @@ The build of [PLAN.md](PLAN.md), following the wireframes on page 2 of
 | 8   | Moderation                        | W17                | Done   |
 | 9   | Record actions                    | W18, W19, W33      | Done   |
 | 10  | Version history                   | W30                | Done   |
-| 11  | AI Agents                         | W32                | To do  |
+| 11  | AI Agents                         | W32                | Done   |
 | 12  | View as User and Payload settings | —                  | To do  |
 
 ### Phase 1 — One theme for `/admin`
@@ -355,48 +355,72 @@ Result: proven on real pages.
   writing back its ids), so 20 versions cover about ten edits.
 - Spec: `tooling/web-e2e/src/admin-history.spec.ts`.
 
+### Phase 11 — AI Agents
+
+- `/admin/ai-agents` under Channels (admins), only once `MCP_JWT_SECRET` is
+  set: status pill, the `/mcp` address with Payload's copy button, the
+  connected clients, Revoke behind a confirmation.
+
+Prove first: there is enough stored to list connections without a schema
+change. There is: a live refresh token (not revoked, not rotated, not
+expired) is a connection, keyed by client and person, and the newest one's
+creation is when it last refreshed its access. No migration.
+
+Result: proven on real pages.
+
+- **Last Used** is the last refresh, not the last tool call: access tokens
+  are stateless JWTs checked without a database read, so a call isn't
+  recorded. A client refreshes about hourly while in use.
+- **Revoke ends refresh tokens only.** An access token already issued stays
+  valid until it expires (one hour); the confirmation says so. Checking
+  every call against a revocation list would add a database read per tool
+  call.
+- Spec: `tooling/web-e2e/src/admin-ai-agents.spec.ts`. Without a secret it
+  checks the page and link don't exist; with one it lists a connection and
+  revokes it. CI sets no MCP secret, so the second case runs locally.
+
 ## Not in this run
 
 W26–W33 (search, export, redirects,
-rich-text blocks, AI Agents), View as User, the AI Assistant
+rich-text blocks), View as User, the AI Assistant
 widget, the Workspaces mirror, slug renames (PLAN §16) and module extraction
-(PLAN §22). Phases 11–12 above cover AI Agents and View as User.
+(PLAN §22). Phase 12 above covers View as User.
 
 ## Deviation register
 
 Where the build knowingly differs from the wireframes.
 
-| Wireframe                                                                           | Build                                                             | Why                                                                |
-| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Sidebar 260 px, header 56 px, 40 px buttons, pill-shaped document tabs              | Payload's own sizes and document tabs                             | Payload styling only                                               |
-| Blue info banners (W21, W25)                                                        | Payload's default banner unless Payload 3.94 ships an info style  | No info style in Payload's CSS                                     |
-| Workspaces, Redirects, AI Agents, Exports, Search Index links; header Search button | Appear when those features are built                              | Out of this run                                                    |
-| New slugs in URLs                                                                   | Old slugs with new labels                                         | Slug renames are a later release                                   |
-| Videos, Audio, Photos, Events, Locations shown as optional                          | Still core in this run                                            | Extraction is a later release                                      |
-| Dark pills, cards and modals not drawn                                              | Generated from the theme's dark tokens                            | Only W1 was drawn in dark                                          |
-| Module tabs differ between W21 and W22                                              | One style (family tabs) on both                                   | Consistency                                                        |
-| Counts in tab labels ("Lessons (12)", "Enrollments (3)")                            | Plain tab labels; the count shows in the table heading in the tab | Payload tab labels are static                                      |
-| Count pills unchanged for editors and on a fresh install (W05, W07)                 | Pills show real counts for what that user can see                 | The drawings reuse sample data                                     |
-| Subscriptions before Enrollments in the Users tabs (W12)                            | Module tabs come after the page's own tabs                        | One rule for every module tab                                      |
-| Lessons drag to reorder (W15)                                                       | Sorted by each lesson's Order number                              | A join's `orderable` adds a column: a data change, not this run    |
-| Workspaces tab, Activity tab, Resend Invite on Users (W12)                          | Appear when those features are built                              | Out of this run                                                    |
-| Series side panel: Status, Publish Date, Author (W15)                               | Payload's own status bar; no Author field exists                  | No new fields in this run                                          |
-| Number tiles two per row on phones (M2)                                             | One per row                                                       | Payload's dashboard stacks every widget below its small breakpoint |
-| Time on each alert ("2 hours ago", W10)                                             | No time                                                           | An alert is a current state, not an event with a start time        |
-| "Dismissed" filter on Alerts (W10)                                                  | "Snoozed"                                                         | Alerts can only be snoozed; a fixed problem leaves by itself       |
-| Search button in the header (W6)                                                    | Appears with the Search feature                                   | Out of this run                                                    |
-| Install Module as a confirmation after the drawer (W20)                             | The drawer's Install starts it, as today                          | The existing flow already shows each install's stage               |
-| Update column on Modules (W20)                                                      | The update shows next to the version                              | One fewer column; the button is where the number is                |
-| Roles & Permissions, Exports, Search Index cards (W23)                              | Appear when those modules exist                                   | Out of this run                                                    |
-| GitHub Connector card on Connections (W24)                                          | GitHub is under System → Updates                                  | It is the kit's own connection, not an installed connector         |
-| Field tabs General · Pricing Page · … on module settings (W22)                      | The module's own settings tabs                                    | Each module defines its tabs                                       |
-| Pin from a popup on the group's label (PLAN §8.9)                                   | Pin from the module's page                                        | One clear place; the sidebar stays free of extra controls          |
-| Presets on Subscriptions (W27)                                                      | Numbers above the list that filter it, and Group By               | A module's list joins saved views with its own migration           |
-| "Presets" menu with the views listed inline (W11)                                   | Payload's Select Preset control, which opens a list               | Payload's own control                                              |
-| All Enrollments / All Private Feeds views (W11)                                     | Not seeded                                                        | Those lists open unfiltered already                                |
-| Checkboxes and links in the draft accent (W25)                                      | Payload's style                                                   | Only buttons and the nav marker take the brand color (PLAN §13.2)  |
-| Report tabs Details · Target · History (W17)                                        | One page with a Reported Content card in the side panel           | The target fits one card; Resolved By / At record who acted        |
-| Approve / Hide in the selection bar (W17)                                           | Approve Selected / Hide Selected in the list's ⋯ menu             | Payload's selection bar takes no custom buttons                    |
-| Device preview for iOS and Android (W19)                                            | One lock-screen preview                                           | Both show title and body the same way at this size                 |
-| Background Jobs Status column (W33)                                                 | Has Error and Total Tried                                         | Payload's jobs have no status field                                |
-| Restore confirmation that names the effect (PLAN §23.3)                             | The page's description says it                                    | Payload's restore dialog has fixed text                            |
+| Wireframe                                                                | Build                                                             | Why                                                                |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Sidebar 260 px, header 56 px, 40 px buttons, pill-shaped document tabs   | Payload's own sizes and document tabs                             | Payload styling only                                               |
+| Blue info banners (W21, W25)                                             | Payload's default banner unless Payload 3.94 ships an info style  | No info style in Payload's CSS                                     |
+| Workspaces, Redirects, Exports, Search Index links; header Search button | Appear when those features are built                              | Out of this run                                                    |
+| New slugs in URLs                                                        | Old slugs with new labels                                         | Slug renames are a later release                                   |
+| Videos, Audio, Photos, Events, Locations shown as optional               | Still core in this run                                            | Extraction is a later release                                      |
+| Dark pills, cards and modals not drawn                                   | Generated from the theme's dark tokens                            | Only W1 was drawn in dark                                          |
+| Module tabs differ between W21 and W22                                   | One style (family tabs) on both                                   | Consistency                                                        |
+| Counts in tab labels ("Lessons (12)", "Enrollments (3)")                 | Plain tab labels; the count shows in the table heading in the tab | Payload tab labels are static                                      |
+| Count pills unchanged for editors and on a fresh install (W05, W07)      | Pills show real counts for what that user can see                 | The drawings reuse sample data                                     |
+| Subscriptions before Enrollments in the Users tabs (W12)                 | Module tabs come after the page's own tabs                        | One rule for every module tab                                      |
+| Lessons drag to reorder (W15)                                            | Sorted by each lesson's Order number                              | A join's `orderable` adds a column: a data change, not this run    |
+| Workspaces tab, Activity tab, Resend Invite on Users (W12)               | Appear when those features are built                              | Out of this run                                                    |
+| Series side panel: Status, Publish Date, Author (W15)                    | Payload's own status bar; no Author field exists                  | No new fields in this run                                          |
+| Number tiles two per row on phones (M2)                                  | One per row                                                       | Payload's dashboard stacks every widget below its small breakpoint |
+| Time on each alert ("2 hours ago", W10)                                  | No time                                                           | An alert is a current state, not an event with a start time        |
+| "Dismissed" filter on Alerts (W10)                                       | "Snoozed"                                                         | Alerts can only be snoozed; a fixed problem leaves by itself       |
+| Search button in the header (W6)                                         | Appears with the Search feature                                   | Out of this run                                                    |
+| Install Module as a confirmation after the drawer (W20)                  | The drawer's Install starts it, as today                          | The existing flow already shows each install's stage               |
+| Update column on Modules (W20)                                           | The update shows next to the version                              | One fewer column; the button is where the number is                |
+| Roles & Permissions, Exports, Search Index cards (W23)                   | Appear when those modules exist                                   | Out of this run                                                    |
+| GitHub Connector card on Connections (W24)                               | GitHub is under System → Updates                                  | It is the kit's own connection, not an installed connector         |
+| Field tabs General · Pricing Page · … on module settings (W22)           | The module's own settings tabs                                    | Each module defines its tabs                                       |
+| Pin from a popup on the group's label (PLAN §8.9)                        | Pin from the module's page                                        | One clear place; the sidebar stays free of extra controls          |
+| Presets on Subscriptions (W27)                                           | Numbers above the list that filter it, and Group By               | A module's list joins saved views with its own migration           |
+| "Presets" menu with the views listed inline (W11)                        | Payload's Select Preset control, which opens a list               | Payload's own control                                              |
+| All Enrollments / All Private Feeds views (W11)                          | Not seeded                                                        | Those lists open unfiltered already                                |
+| Checkboxes and links in the draft accent (W25)                           | Payload's style                                                   | Only buttons and the nav marker take the brand color (PLAN §13.2)  |
+| Report tabs Details · Target · History (W17)                             | One page with a Reported Content card in the side panel           | The target fits one card; Resolved By / At record who acted        |
+| Approve / Hide in the selection bar (W17)                                | Approve Selected / Hide Selected in the list's ⋯ menu             | Payload's selection bar takes no custom buttons                    |
+| Device preview for iOS and Android (W19)                                 | One lock-screen preview                                           | Both show title and body the same way at this size                 |
+| Background Jobs Status column (W33)                                      | Has Error and Total Tried                                         | Payload's jobs have no status field                                |
+| Restore confirmation that names the effect (PLAN §23.3)                  | The page's description says it                                    | Payload's restore dialog has fixed text                            |

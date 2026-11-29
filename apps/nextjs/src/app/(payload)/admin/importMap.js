@@ -90,6 +90,7 @@ import { UpdatesView as UpdatesView_12eb572e6e090fae1d07aeebe9547c8d } from '~/p
 import { AllSettingsView as AllSettingsView_6c8f14418487eb15f5ca6a97403acb56 } from '~/payload/components/settings/AllSettingsView'
 import { ConnectionsView as ConnectionsView_c364be65154b2b2271e6b8e939519aca } from '~/payload/components/settings/ConnectionsView'
 import { ModuleOverviewView as ModuleOverviewView_3dce931c055143507a655cf1abcda581 } from '~/payload/components/settings/ModuleOverviewView'
+import { AiAgentsView as AiAgentsView_d5fb5399a0e7b7eafd226c2bd2f764cd } from '~/payload/components/ai-agents/AiAgentsView'
 import { AlertsView as AlertsView_a16350c91d2e76b331fa2d9ad88301de } from '~/payload/components/alerts/AlertsView'
 import { AppNavigationView as AppNavigationView_3ce01953e44c55176b3b1e0e8627c354 } from '~/payload/components/navigation/AppNavigationView'
 import { AttentionWidget as AttentionWidget_9032bace96fcd4c1227c22402d687994 } from '~/payload/components/home/AttentionWidget'
@@ -198,6 +199,7 @@ export const importMap = {
   "~/payload/components/settings/AllSettingsView#AllSettingsView": AllSettingsView_6c8f14418487eb15f5ca6a97403acb56,
   "~/payload/components/settings/ConnectionsView#ConnectionsView": ConnectionsView_c364be65154b2b2271e6b8e939519aca,
   "~/payload/components/settings/ModuleOverviewView#ModuleOverviewView": ModuleOverviewView_3dce931c055143507a655cf1abcda581,
+  "~/payload/components/ai-agents/AiAgentsView#AiAgentsView": AiAgentsView_d5fb5399a0e7b7eafd226c2bd2f764cd,
   "~/payload/components/alerts/AlertsView#AlertsView": AlertsView_a16350c91d2e76b331fa2d9ad88301de,
   "~/payload/components/navigation/AppNavigationView#AppNavigationView": AppNavigationView_3ce01953e44c55176b3b1e0e8627c354,
   "~/payload/components/home/AttentionWidget#AttentionWidget": AttentionWidget_9032bace96fcd4c1227c22402d687994,

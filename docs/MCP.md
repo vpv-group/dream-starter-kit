@@ -54,6 +54,14 @@ The connection URL is your deployed origin + `/mcp`, e.g. `https://your-app.com/
 `/admin`). Signing in **is** the consent — there is no second approval screen. A
 non-staff user who authenticates is denied with an OAuth `access_denied`.
 
+**In /admin:** **Channels → AI Agents** (`/admin/ai-agents`, admins; the page and its
+sidebar link exist only once `MCP_JWT_SECRET` is set) shows whether the server is on
+(Enabled, or Disabled by `MCP_ENABLED=off`), the `/mcp` address with a copy button, and
+every connected client: its name, who signed it in, and when it last refreshed its
+access (Last Used). **Revoke** (after a confirmation) ends that client's refresh tokens
+for that person (`/api/cms/mcp/revoke`, `lib/admin/ai-agents.ts`); the access token it
+already holds is stateless and runs out within an hour.
+
 ---
 
 ## How auth works (OAuth 2.1)
