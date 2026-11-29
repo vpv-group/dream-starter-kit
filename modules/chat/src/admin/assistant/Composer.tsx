@@ -165,7 +165,7 @@ export function Composer({
         onKeyDown={onKeyDown}
         placeholder={placeholder}
         ref={area}
-        rows={2}
+        rows={1}
         value={text}
       />
       {error ? (

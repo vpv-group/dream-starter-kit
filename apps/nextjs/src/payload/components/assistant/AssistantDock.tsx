@@ -11,6 +11,7 @@ import { ADMIN_ASSISTANT_EVENT } from "@acme/mod-kit/admin";
 
 import type { AssistantReady } from "./events";
 import { ModComponent } from "../ModComponent";
+import { AssistantMark } from "./AssistantToggle";
 import {
   announcedReady,
   ASSISTANT_READY_EVENT,
@@ -130,6 +131,18 @@ export function AssistantDock({ children }: { children?: ReactNode }) {
   return (
     <>
       {children}
+      {ready && !shown ? (
+        // Phones: the header has no room, so a round button opens it.
+        <button
+          aria-label={ready.label}
+          className="kit-assistant-fab"
+          onClick={() => setOpen(true)}
+          title={ready.label}
+          type="button"
+        >
+          <AssistantMark size={22} />
+        </button>
+      ) : null}
       {shown && ready ? (
         <aside aria-label={ready.label} className="kit-assistant-dock">
           <ModComponent

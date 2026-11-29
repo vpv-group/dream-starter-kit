@@ -575,6 +575,53 @@
       transform: rotate(360deg);
     }
   }
+  /* Phones and tablets: the dock is a full-screen sheet, so no expand
+     button, and the panel's composer is one compact row (Home's keeps two). */
+  @media (max-width: 1024px) {
+    .mod-chat-assistant__expand {
+      display: none;
+    }
+  }
+  @media (max-width: 768px) {
+    .mod-chat-assistant:not(.mod-chat-assistant--home)
+      .mod-chat-assistant__composer {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px 6px 12px;
+    }
+    .mod-chat-assistant:not(.mod-chat-assistant--home)
+      .mod-chat-assistant__composer-row {
+      display: contents;
+    }
+    .mod-chat-assistant:not(.mod-chat-assistant--home)
+      .mod-chat-assistant__composer-mark {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .mod-chat-assistant:not(.mod-chat-assistant--home)
+      .mod-chat-assistant__input {
+      grid-column: 2;
+      grid-row: 1;
+      min-height: 24px;
+    }
+    .mod-chat-assistant:not(.mod-chat-assistant--home)
+      .mod-chat-assistant__composer-actions {
+      grid-column: 3;
+      grid-row: 1;
+    }
+    .mod-chat-assistant:not(.mod-chat-assistant--home)
+      .mod-chat-assistant__files,
+    .mod-chat-assistant:not(.mod-chat-assistant--home)
+      .mod-chat-assistant__composer-error {
+      grid-column: 1 / -1;
+    }
+    .mod-chat-assistant__header {
+      padding: calc(var(--base) * 0.5);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .mod-chat-assistant__spinner {
       animation: none;

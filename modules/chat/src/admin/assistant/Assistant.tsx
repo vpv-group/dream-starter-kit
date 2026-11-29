@@ -83,10 +83,12 @@ function textOf(message: UIMessage): string {
 }
 
 function HeaderButton({
+  className,
   label,
   onClick,
   children,
 }: {
+  className?: string;
   label: string;
   onClick: () => void;
   children: React.ReactNode;
@@ -94,7 +96,7 @@ function HeaderButton({
   return (
     <button
       aria-label={label}
-      className="mod-chat-assistant__icon-btn mod-chat-assistant__icon-btn--round"
+      className={`mod-chat-assistant__icon-btn mod-chat-assistant__icon-btn--round${className ? ` ${className}` : ""}`}
       data-tooltip={label}
       onClick={onClick}
       type="button"
@@ -291,6 +293,7 @@ export function Assistant(props: Record<string, unknown>) {
 
   const expandButton = (
     <HeaderButton
+      className="mod-chat-assistant__expand"
       label={expanded ? "Collapse" : "Expand"}
       onClick={onToggleExpand}
     >
