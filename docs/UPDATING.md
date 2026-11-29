@@ -64,6 +64,34 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.10.0 — the admin assistant and the phone admin.** AI Chat 1.4.0
+(it needs kit 2.10.0) adds an **assistant** docked beside `/admin`, like
+Shopify's Sidekick:
+
+- **Where:** the header button (⌘/Ctrl + I) or the composer on Home opens
+  it. It can expand across the page.
+- **What it can do:** it uses the kit's MCP tools as the signed-in staff
+  member. Reads run straight away; every change waits for Confirm. Each
+  tool call is audited.
+- **Conversations** are the person's chat threads, so they also show in
+  `/a/chat`.
+- **Setup:** it needs an AI Gateway key, but no `MCP_JWT_SECRET`.
+  `MCP_ENABLED=off` turns it off (PLAN §18.4).
+
+On phones `/admin` gets a Liquid Glass bottom bar (Search · Home, Content,
+People, ☰ · Assistant) and tidier headers: a list's title with one primary
+button and a ⋯ menu (PLAN §15.3).
+
+For module authors:
+
+- **Host service `ctx.host.mcp`:** the kit's MCP tools in-process, for
+  staff, audited.
+- **Manifest `admin.assistant`:** one module per site draws the assistant
+  panel and Home composer.
+
+See docs/MODULES.md and docs/MCP.md → In-process use. No migrations, no env
+changes and no workflow changes.
+
 **New in 2.9.0 — the redesigned `/admin`.** The admin is organised into
 sidebar sections with family tabs, a Home of alerts, numbers and a setup
 guide, an Alerts page, All Settings and module pages, moderation, record
