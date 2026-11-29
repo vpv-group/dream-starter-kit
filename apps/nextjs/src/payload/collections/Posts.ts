@@ -42,7 +42,13 @@ export const Posts: CollectionConfig = {
   admin: {
     useAsTitle: "title",
     ...inSection("content", 10),
-    defaultColumns: ["title", "authorName", "publishedAt", "_status"],
+    defaultColumns: [
+      "title",
+      "_status",
+      "authorName",
+      "categories",
+      "publishedAt",
+    ],
     listSearchableFields: ["title", "excerpt"],
     // Live Preview: the admin iframe loads /next/preview, which enables draft
     // mode and renders the post's draft (see lib/preview + /next/preview route).
@@ -119,6 +125,8 @@ export const Posts: CollectionConfig = {
       type: "relationship",
       relationTo: "users",
       filterOptions: { roles: { in: ["author", "editor", "admin"] } },
+      // A searchable drawer, not a long dropdown (PLAN §24 #9).
+      admin: { appearance: "drawer" },
       // An author can't hand their post to someone else.
       access: { update: staffFieldAccess },
     },

@@ -18,6 +18,8 @@ import { composeCollectionTabs } from "@acme/mod-kit/payload";
 import type { SmtpEnv } from "./lib/email/smtp";
 import type { S3ConfigSource } from "./lib/s3-config";
 import { adminOnlyApiTab } from "./lib/admin/api-tab";
+import { contentTabs } from "./lib/admin/content-tabs";
+import { formTabs } from "./lib/admin/form-tabs";
 import { buildHomeDashboard } from "./lib/admin/home-widgets";
 import { withListViews } from "./lib/admin/list-views";
 import { resolveCmsCredentials } from "./lib/cms/derived-credentials";
@@ -708,22 +710,14 @@ export default buildConfig({
         // Surface a form's submissions inline (inverse of form-submissions.form)
         // so the form is the single page for both — submissions are hidden from
         // the nav below.
-        fields: ({ defaultFields }) => [
-          ...defaultFields,
-          {
-            name: "submissions",
-            type: "join",
-            collection: "form-submissions",
-            on: "form",
-            admin: {
-              defaultColumns: ["createdAt"],
-              description: "Submissions received for this form.",
-            },
-          },
-        ],
+        // Tabs (PLAN §11.15): Fields · Confirmation · Emails · Submissions.
+        // Unnamed, so the plugin's columns stay where they are.
+        fields: ({ defaultFields }) => formTabs(defaultFields),
       },
+      // A child of Forms: reached from a form's Submissions tab, not the
+      // sidebar, but its pages still open (`group: false`, not hidden).
       formSubmissionOverrides: {
-        admin: { ...childOf("forms"), hidden: true },
+        admin: { ...childOf("forms") },
         access: { read: isStaff, delete: isStaff },
       },
     }),
@@ -731,5 +725,17 @@ export default buildConfig({
     // plugin can mutate the whole Payload config — the widest module
     // power; install PRs flag it prominently (MODULES-PLAN.md §3.2).
     ...modPlugins,
+    // Content · SEO tabs on published content (after the SEO and nested-docs
+    // plugins, so their fields are in place). Unnamed tabs: no schema change.
+    contentTabs([
+      "posts",
+      "videos",
+      "audio",
+      "photos",
+      "pages",
+      "legal",
+      "events",
+      "locations",
+    ]),
   ],
 });

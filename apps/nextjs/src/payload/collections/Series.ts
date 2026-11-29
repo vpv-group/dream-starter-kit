@@ -217,7 +217,7 @@ export const Series: CollectionConfig = {
               on: "course",
               defaultSort: "order",
               admin: {
-                defaultColumns: ["title", "module", "order", "_status"],
+                defaultColumns: ["order", "title", "duration", "_status"],
               },
             },
           ],
@@ -249,6 +249,21 @@ export const Series: CollectionConfig = {
               type: "join",
               collection: "videos",
               on: "series",
+            },
+          ],
+        },
+        {
+          // A podcast's private RSS feeds (PLAN §11.6): who has one and
+          // whether it's revoked.
+          label: "Private Feeds",
+          admin: { condition: (data) => data.kind === "podcast" },
+          fields: [
+            {
+              name: "privateFeeds",
+              type: "join",
+              collection: "feed-tokens",
+              on: "show",
+              admin: { allowCreate: false },
             },
           ],
         },

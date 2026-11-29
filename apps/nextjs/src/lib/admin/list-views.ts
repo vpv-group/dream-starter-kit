@@ -40,6 +40,11 @@ export const SAVED_VIEW_COLLECTIONS = [
 
 /** The kit's lists that can be grouped (Payload's Group By control). */
 export const GROUP_BY_COLLECTIONS = [
+  "posts",
+  "videos",
+  "audio",
+  "photos",
+  "series",
   "lessons",
   "events",
   "community-posts",

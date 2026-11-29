@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Button, ConfirmationModal, useModal } from "@payloadcms/ui";
+
+const CONFIRM_MODAL = "regenerate-all-images";
 
 /**
  * "Regenerate all images" control on the Image Generation settings global (a
@@ -19,16 +22,9 @@ export function RegenerateAllImages() {
   const [label, setLabel] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const { openModal } = useModal();
+
   async function run() {
-    if (
-      !window.confirm(
-        "Regenerate images for every doc that has an image prompt? This " +
-          "re-renders their images using the current settings, and can take a " +
-          "few minutes. Save the settings first.",
-      )
-    ) {
-      return;
-    }
     setBusy(true);
     setError(null);
     setPercent(0);
@@ -114,25 +110,22 @@ export function RegenerateAllImages() {
 
   return (
     <div className="field-type" style={{ marginTop: "1rem" }}>
-      <label className="field-label">Regenerate all images</label>
+      <label className="field-label">Regenerate All Images</label>
       <p style={{ fontSize: "0.8rem", opacity: 0.7, marginBottom: "0.4rem" }}>
         Re-render the images for every image-enabled doc from its image prompt
         using the settings above. Save your changes first — this replaces the
         existing images and can take a few minutes.
       </p>
       <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-        <button
-          type="button"
-          className="btn btn--style-secondary btn--size-small"
+        <Button
+          buttonStyle="secondary"
           disabled={busy}
-          onClick={() => void run()}
+          margin={false}
+          onClick={() => openModal(CONFIRM_MODAL)}
+          size="small"
         >
-          <span className="btn__content">
-            <span className="btn__label">
-              {busy ? "Regenerating…" : "Regenerate all images"}
-            </span>
-          </span>
-        </button>
+          {busy ? "Regenerating…" : "Regenerate All Images"}
+        </Button>
         {(busy || label) && !error && (
           <span style={{ fontSize: "0.8rem", opacity: 0.8 }}>
             {label}
@@ -168,6 +161,22 @@ export function RegenerateAllImages() {
           />
         </div>
       )}
+      <ConfirmationModal
+        body={
+          <p>
+            This re-renders the images of every item that has an image prompt,
+            using the settings above, and replaces the current images. It can
+            take a few minutes. Save your changes first.
+          </p>
+        }
+        confirmLabel="Regenerate"
+        confirmingLabel="Starting…"
+        heading="Regenerate all images?"
+        modalSlug={CONFIRM_MODAL}
+        onConfirm={() => {
+          void run();
+        }}
+      />
     </div>
   );
 }
