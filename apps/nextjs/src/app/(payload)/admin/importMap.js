@@ -37,6 +37,7 @@ import { ReportTarget as ReportTarget_ef5191402cf780b821abda82093c3775 } from '~
 import { ReportActionButtons as ReportActionButtons_89d8bcff8e21fd293ed63afc170a7e6a } from '~/payload/components/moderation/ReportActions'
 import { ReportMenuItems as ReportMenuItems_89d8bcff8e21fd293ed63afc170a7e6a } from '~/payload/components/moderation/ReportActions'
 import { InviteEmailField as InviteEmailField_9acdb407d98ad0468923b0d19192efbb } from '~/payload/components/users/InviteEmailField'
+import { CopyFieldValue as CopyFieldValue_a78e946d261ea5d0d0f40f541304c20c } from '~/payload/components/users/CopyFieldValue'
 import { UserTagsManager as UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce } from '~/payload/components/UserTagsManager'
 import { ChangePasswordButton as ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
 import { ChangePasswordMenuItem as ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5 } from '~/payload/components/users/ChangePassword'
@@ -148,6 +149,7 @@ export const importMap = {
   "~/payload/components/moderation/ReportActions#ReportActionButtons": ReportActionButtons_89d8bcff8e21fd293ed63afc170a7e6a,
   "~/payload/components/moderation/ReportActions#ReportMenuItems": ReportMenuItems_89d8bcff8e21fd293ed63afc170a7e6a,
   "~/payload/components/users/InviteEmailField#InviteEmailField": InviteEmailField_9acdb407d98ad0468923b0d19192efbb,
+  "~/payload/components/users/CopyFieldValue#CopyFieldValue": CopyFieldValue_a78e946d261ea5d0d0f40f541304c20c,
   "~/payload/components/UserTagsManager#UserTagsManager": UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce,
   "~/payload/components/users/ChangePassword#ChangePasswordButton": ChangePasswordButton_f868da1a44d150031c3d35c6c75323e5,
   "~/payload/components/users/ChangePassword#ChangePasswordMenuItem": ChangePasswordMenuItem_f868da1a44d150031c3d35c6c75323e5,

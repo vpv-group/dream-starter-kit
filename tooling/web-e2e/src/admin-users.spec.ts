@@ -163,3 +163,41 @@ test("admin sends a reset email instead → member chooses a new password", asyn
   await signInPage.waitForURL(/\/a(\/|$)/, { timeout: 60_000 });
   await signInCtx.close();
 });
+
+test("an invited member keeps the Display Name the admin typed", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const stamp = Date.now();
+  const email = `e2e-named-${stamp}@test.local`;
+  const displayName = `Riley Named ${stamp}`;
+  const created = await page.request.post("/cms-api/users", {
+    data: { email, displayName, roles: ["member"] },
+  });
+  expect(created.ok()).toBeTruthy();
+  const { doc } = (await created.json()) as {
+    doc: { id: number | string; supabaseUserId?: string | null };
+  };
+
+  // The invite starts the profile with that name…
+  const authUser = await fetchAuthUserByEmail(email);
+  if (!authUser) throw new Error(`no auth user for ${email}`);
+  const profile = await fetchProfile(authUser.id);
+  expect(profile?.display_name).toBe(displayName);
+
+  // …so the profile → CMS mirror never replaces it with the email's first
+  // part.
+  await expect(async () => {
+    const res = await page.request.get(`/cms-api/users/${doc.id}?depth=0`);
+    const user = (await res.json()) as { displayName?: string | null };
+    expect(user.displayName).toBe(displayName);
+  }).toPass({ timeout: 20_000 });
+});
+
+test("an admin can't trash their own account", async ({ page }) => {
+  const me = (await (await page.request.get("/cms-api/users/me")).json()) as {
+    user: { id: number | string };
+  };
+  const res = await page.request.delete(`/cms-api/users/${me.user.id}`);
+  expect(res.status()).toBe(403);
+});
