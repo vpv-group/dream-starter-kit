@@ -32,9 +32,10 @@ test("signing in as the admin lands in /admin", async ({ page }) => {
   await page.waitForURL(/\/admin/, { timeout: 60_000 });
   expect(visited.filter((url) => url.includes("/cms-setup"))).toEqual([]);
   // Assert the Payload admin actually rendered for this user (not just the
-  // URL). Generous timeout: the admin shell's data fetches crawl when the dev
-  // server is busy compiling for parallel workers.
+  // URL): Home's heading is always shown, while sidebar links sit in groups
+  // that start closed. Generous timeout: the admin shell's data fetches crawl
+  // when the dev server is busy compiling for parallel workers.
   await expect(
-    page.getByRole("link", { name: "Users", exact: true }),
+    page.getByRole("heading", { name: "Home", level: 1 }),
   ).toBeVisible({ timeout: 60_000 });
 });
