@@ -1,6 +1,6 @@
 # Admin navigation, pages and theme: a Shopify-style, module-driven `/admin`
 
-Status: **adopted Nov 28, 2026** (plan v2.2); build log in [BUILD.md](BUILD.md) · Kit 2.7.2 · Payload 3.94 · Owner: kit core (Vincent)
+Status: **adopted Nov 28, 2026** (plan v2.2) · **built in kit 2.9.0** (Nov 29, 2026; PRs #232–#246), except what [BUILD.md](BUILD.md) lists as not built or recorded · Payload 3.94 · Owner: kit core (Vincent)
 
 This is the adopted spec for the Payload `/admin` panel. It was the handoff to
 **Claude Design** for the wireframes (page 2 of
@@ -1833,21 +1833,28 @@ meet-dream).
 Shopify's Sidekick, built from the kit's parts. Provided by the **AI Chat**
 module as the `ai-assistant` widget (full width, near the top of Home).
 
-- **Connected to `/mcp` automatically, as the signed-in staff member.** The
-  widget's server route mints a short-lived MCP access token for the current
-  user (the same HS256 tokens the OAuth flow issues, signed with
-  `MCP_JWT_SECRET`, 10-minute lifetime, never sent to the browser) and
-  calls the kit's MCP tools through the AI SDK's MCP client. Every tool
-  runs through the Payload Local API as that user with
-  `overrideAccess: false`, so the assistant can do exactly what the user
-  can do in `/admin`, no more.
+- **The kit's MCP tools, as the signed-in staff member** (revised Nov 29,
+  2026: in-process). The widget's server route builds the same MCP server
+  `/mcp` serves (`buildMcpServer` from `@acme/mcp`, with the context `/mcp`
+  builds for a staff user: `resolveStaffPayloadUser`, the enabled modules'
+  tools) and connects to it in memory (`InMemoryTransport`), as the kit's
+  tool tests do. No access token is minted and there's no HTTP hop, so the
+  assistant stays out of `/mcp`'s rate limit. Every tool runs through the
+  Payload Local API as that user with `overrideAccess: false`, so the
+  assistant can do exactly what the user can do in `/admin`, no more.
 - **Golden rules 5 and 6 hold:** model from `DEFAULT_AI_MODEL`; the route is
   authed (staff only), rate-limited and token-capped like `/api/chat`.
 - **Writes need a click.** Read tools (search, read, list) run directly.
   Any create, update, delete or notify tool shows a confirmation card in the
   chat (what will change, on which record) with Confirm / Cancel; deletes
-  and pushes open a `ConfirmationModal`. Every tool call is logged with the
-  user (audit).
+  and pushes open a `ConfirmationModal`. The kit's built-in tools carry no
+  read-only hints, so the widget keeps its own list of read tools; every
+  other tool is a write. Every tool call is logged with the user (audit:
+  `audit_log_event`, action `chat.assistant.tool`, IDs only).
+- **Home seam:** a module can't ship its own Home widget yet (only number
+  tiles and a card, drawn by the kit). The widget needs a new manifest
+  field, `admin.home.widgets` (a component from the module's `./admin`
+  parts, rendered through `ModComponent`), placed under Needs Attention.
 - **UI:** a Payload `card` with a prompt box, suggestion chips ("Draft a post
   about…", "Schedule a push to…", "Which subscriptions are past due?"),
   the answer, and links to records it touched. **Expand** opens the same
