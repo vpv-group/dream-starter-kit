@@ -2,7 +2,7 @@ import type { GlobalConfig } from "payload";
 
 import { childOf } from "@acme/mod-kit";
 
-import { isStaff, publishedOrStaff } from "../access";
+import { isAdmin, publishedOrStaff } from "../access";
 
 /**
  * The iOS + Android app menu: which native menu rows (`nav-items` with the
@@ -28,7 +28,7 @@ export const NativeNavigation: GlobalConfig = {
       "The iOS and Android app tab bar. Edit it from Navigation → iOS & Android App.",
   },
   versions: { drafts: true, max: 20 },
-  access: { read: publishedOrStaff, update: isStaff, readVersions: isStaff },
+  access: { read: publishedOrStaff, update: isAdmin, readVersions: isAdmin },
   fields: [
     {
       name: "tabCount",

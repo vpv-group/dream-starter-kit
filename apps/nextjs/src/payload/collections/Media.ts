@@ -3,7 +3,7 @@ import sharp from "sharp";
 
 import { inSection } from "@acme/mod-kit";
 
-import { anyone, isStaff } from "../access";
+import { anyone, isStaff, isWriter } from "../access";
 
 /**
  * Generate a tiny LQIP placeholder (data URL) for image uploads, stored on
@@ -43,7 +43,8 @@ export const Media: CollectionConfig = {
   folders: true,
   access: {
     read: anyone,
-    create: isStaff,
+    // Authors upload images for their posts; changing media stays staff.
+    create: isWriter,
     update: isStaff,
     delete: isStaff,
   },

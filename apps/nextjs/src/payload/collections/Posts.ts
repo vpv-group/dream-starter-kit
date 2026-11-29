@@ -3,11 +3,18 @@ import type { CollectionConfig } from "payload";
 import { inSection } from "@acme/mod-kit";
 
 import { generatePreviewPath, previewBreakpoints } from "../../lib/preview";
-import { isStaff, premiumFieldAccess, publishedOrStaff } from "../access";
+import {
+  isWriter,
+  premiumFieldAccess,
+  publishedOwnOrStaff,
+  staffFieldAccess,
+  staffOrOwnAuthor,
+} from "../access";
 import { accessLevelField } from "../fields/access-level";
 import { commentsEnabledField } from "../fields/comments-enabled";
 import { generatedImageFields } from "../fields/generated-images";
 import { slugField } from "../fields/slug";
+import { assignOwner } from "../hooks/assign-owner";
 import { generateImagesHook, syncImageUrls } from "../hooks/generate-images";
 import { postImages } from "../image-collections";
 
@@ -54,15 +61,22 @@ export const Posts: CollectionConfig = {
       }),
   },
   versions: { drafts: { schedulePublish: true }, maxPerDoc: 25 },
+  // Authors write their own posts (PLAN §25): they see published posts and
+  // their own drafts, and edit only their own; staff edit all.
   access: {
-    read: publishedOrStaff,
-    create: isStaff,
-    update: isStaff,
-    delete: isStaff,
+    read: publishedOwnOrStaff("author"),
+    create: isWriter,
+    update: staffOrOwnAuthor("author"),
+    delete: staffOrOwnAuthor("author"),
   },
   // Generation runs BEFORE the URL-sync hook so the cache picks up new media.
+  // An author's new post is theirs (staff may pick any author).
   hooks: {
-    beforeChange: [generateImagesHook(postImages), syncImageUrls(postImages)],
+    beforeChange: [
+      assignOwner("author"),
+      generateImagesHook(postImages),
+      syncImageUrls(postImages),
+    ],
   },
   fields: [
     { name: "title", type: "text", required: true },
@@ -105,6 +119,8 @@ export const Posts: CollectionConfig = {
       type: "relationship",
       relationTo: "users",
       filterOptions: { roles: { in: ["author", "editor", "admin"] } },
+      // An author can't hand their post to someone else.
+      access: { update: staffFieldAccess },
     },
     {
       name: "coAuthors",

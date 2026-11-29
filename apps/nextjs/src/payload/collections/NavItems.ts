@@ -7,7 +7,7 @@ import type {
 
 import { inSection } from "@acme/mod-kit";
 
-import { anyone, isStaff } from "../access";
+import { anyone, isAdmin } from "../access";
 
 const COMPONENTS = "~/payload/components/navigation";
 
@@ -107,14 +107,15 @@ export const NavItems: CollectionConfig = {
   },
   access: {
     read: anyone,
-    update: isStaff,
-    // Staff create menu groups only (the hook below forces kind "group");
+    // The menus are admin settings (PLAN §25, Channels › Navigation).
+    update: isAdmin,
+    // Admins create menu groups only (the hook below forces kind "group");
     // link rows come from the boot reconcile, which bypasses access.
-    create: isStaff,
+    create: isAdmin,
     // Only staff-made groups (no module) can be deleted. Module and core
     // rows would come back on the next boot anyway; turn those off instead.
     delete: (args): boolean | Where =>
-      isStaff(args)
+      isAdmin(args)
         ? {
             and: [{ kind: { equals: "group" } }, { module: { exists: false } }],
           }

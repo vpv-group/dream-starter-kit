@@ -6,7 +6,7 @@ import {
   setGlobalLastModifiedBy,
 } from "@acme/mod-kit/payload";
 
-import { anyone, isAdmin, isStaff } from "../access";
+import { anyone, isAdmin } from "../access";
 
 /**
  * Admin-defined custom member fields (Circle/Kajabi-style). Definitions here
@@ -20,7 +20,7 @@ export const ProfileFields: GlobalConfig = {
     ...inSection("settings", 40),
     description: "Custom member profile fields stored in users.customFields.",
   },
-  access: { read: anyone, update: isStaff, readVersions: isAdmin },
+  access: { read: anyone, update: isAdmin, readVersions: isAdmin },
   // History (PLAN §23.3): the last 20 saves, each with who made it.
   versions: { max: 20 },
   hooks: { beforeChange: [setGlobalLastModifiedBy] },

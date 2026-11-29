@@ -6,7 +6,7 @@ import {
   setGlobalLastModifiedBy,
 } from "@acme/mod-kit/payload";
 
-import { anyone, isAdmin, isStaff } from "../access";
+import { anyone, isAdmin } from "../access";
 
 /**
  * Front-end authentication configuration (System → Authentication). Staff pick a
@@ -43,7 +43,7 @@ export const AuthenticationSettings: GlobalConfig = {
       `Setup guide: ${DOCS_AUTH}. Restoring an earlier version applies to ` +
       "sign-in at once.",
   },
-  access: { read: anyone, update: isStaff, readVersions: isAdmin },
+  access: { read: anyone, update: isAdmin, readVersions: isAdmin },
   // History (PLAN §23.3): the last 20 saves, each with who made it.
   versions: { max: 20 },
   hooks: {
