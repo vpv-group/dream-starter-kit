@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 
 import { cn } from "@acme/ui";
 import { themeDetectorScript, ThemeProvider } from "@acme/ui/theme";
@@ -89,16 +88,6 @@ export default function RootLayout(props: { children: React.ReactNode }) {
   return (
     <html lang="en" className={fontVariables} suppressHydrationWarning>
       <head>
-        {/* No-flash theme detector: sets the light/dark/auto class on <html>
-            before first paint. Injected via next/script `beforeInteractive` so it
-            lands in the initial HTML and runs before hydration — and because Next
-            injects it outside React's element tree, it avoids React 19's dev
-            warning about <script> elements rendered by a component. */}
-        <Script
-          id="theme-detector"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{ __html: themeDetectorScript }}
-        />
         <ThemeStyle />
       </head>
       <body
@@ -106,6 +95,18 @@ export default function RootLayout(props: { children: React.ReactNode }) {
           "bg-background text-foreground min-h-screen font-sans antialiased",
         )}
       >
+        {/* No-flash theme detector: sets the light/dark/auto class on <html>
+            while the page is parsed, before anything paints. A plain inline
+            script as the first child of <body>, server-rendered and hydrated
+            in place. Not in <head>: with this app's two root layouts
+            ((frontend), (payload)), a <script> in the layout's <head> — inline
+            or next/script `beforeInteractive` — made hydration fail at random
+            ("Hydration failed…" + "Encountered a script tag…" in dev), and
+            `beforeInteractive` in <body> runs only after first paint. */}
+        <script
+          id="theme-detector"
+          dangerouslySetInnerHTML={{ __html: themeDetectorScript }}
+        />
         <ThemeProvider>
           <Providers>{props.children}</Providers>
           <Toaster />
