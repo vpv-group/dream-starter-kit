@@ -1,5 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -71,13 +77,15 @@ describe("generated-file conflicts", () => {
   it("merges the Payload migrations index: both sides' migrations, in order", () => {
     const index = (...names: string[]) =>
       mergeMigrationIndex(
+        "",
         names.map((n) => `name: '${n}',`).join("\n"),
         "",
         () => true,
       );
+    const base = index("20260101_a");
     const ours = index("20260101_a", "20260301_app_only");
     const theirs = index("20260101_a", "20260201_kit_new");
-    const merged = mergeMigrationIndex(ours, theirs, (n) => n !== "gone");
+    const merged = mergeMigrationIndex(base, ours, theirs, () => true);
     expect([...merged.matchAll(/name: '([^']+)'/g)].map((m) => m[1])).toEqual([
       "20260101_a",
       "20260201_kit_new",
@@ -88,8 +96,36 @@ describe("generated-file conflicts", () => {
     );
     // A migration whose file is gone from the merged tree is left out.
     expect(
-      mergeMigrationIndex(index("gone", "kept"), "", (n) => n !== "gone"),
+      mergeMigrationIndex("", index("gone", "kept"), "", (n) => n !== "gone"),
     ).not.toContain("'gone'");
+  });
+
+  // meet-dream had removed kit migrations from its index; the release then
+  // changed one of their files, which git leaves in the tree (modify/delete).
+  it("keeps out a migration either side removed, even if its file is back", () => {
+    const index = (...names: string[]) =>
+      names.map((n) => `name: '${n}',`).join("\n");
+    const base = index(
+      "20260101_kept",
+      "20260201_app_removed",
+      "20260301_kit_removed",
+    );
+    const ours = index(
+      "20260101_kept",
+      "20260301_kit_removed",
+      "20260401_app_new",
+    );
+    const theirs = index(
+      "20260101_kept",
+      "20260201_app_removed",
+      "20260501_kit_new",
+    );
+    const merged = mergeMigrationIndex(base, ours, theirs, () => true);
+    expect([...merged.matchAll(/name: '([^']+)'/g)].map((m) => m[1])).toEqual([
+      "20260101_kept",
+      "20260401_app_new",
+      "20260501_kit_new",
+    ]);
   });
 
   it("merges migration pins: the app's stay, the release's win on a tie", () => {
@@ -120,6 +156,7 @@ describe("generated-file conflicts", () => {
     const dir = path.dirname(PAYLOAD_MIGRATIONS_INDEX);
     const index = (...names: string[]) =>
       mergeMigrationIndex(
+        "",
         names.map((n) => `name: '${n}',`).join("\n"),
         "",
         () => true,
@@ -127,22 +164,31 @@ describe("generated-file conflicts", () => {
     const pins = (...keys: string[]) =>
       `${JSON.stringify({ pins: Object.fromEntries(keys.map((k) => [k, { version: k, sha256: k, target: k }])) }, null, 2)}\n`;
     write(root, `${dir}/20260101_base.ts`, "base\n");
-    write(root, PAYLOAD_MIGRATIONS_INDEX, index("20260101_base"));
+    write(root, `${dir}/20260115_removed.ts`, "removed\n");
+    write(
+      root,
+      PAYLOAD_MIGRATIONS_INDEX,
+      index("20260101_base", "20260115_removed"),
+    );
     write(root, "modules/.mod-lock.json", pins("base/001.sql"));
     git(root, ["add", "-A"]);
     git(root, ["commit", "-qm", "base"]);
     git(root, ["checkout", "-qb", "release"]);
     write(root, `${dir}/20260201_kit.ts`, "kit\n");
+    // The release changes a migration the app has removed.
+    write(root, `${dir}/20260115_removed.ts`, "removed, reformatted\n");
     write(
       root,
       PAYLOAD_MIGRATIONS_INDEX,
-      index("20260101_base", "20260201_kit"),
+      index("20260101_base", "20260115_removed", "20260201_kit"),
     );
     write(root, "modules/.mod-lock.json", pins("base/001.sql", "chat/008.sql"));
     git(root, ["add", "-A"]);
     git(root, ["commit", "-qm", "release"]);
     git(root, ["checkout", "-q", "main"]);
     write(root, `${dir}/20260301_app.ts`, "app\n");
+    // The app removed a kit migration: its file and its index entry.
+    rmSync(path.join(root, dir, "20260115_removed.ts"));
     write(
       root,
       PAYLOAD_MIGRATIONS_INDEX,
@@ -154,7 +200,9 @@ describe("generated-file conflicts", () => {
     expect(() => git(root, ["merge", "-q", "release"])).toThrow();
 
     const result = resolveGeneratedConflicts(root);
-    expect(result.remaining).toEqual([]);
+    // The removed migration's file is a modify/delete conflict, for a person;
+    // the index must not list it either way.
+    expect(result.remaining).toEqual([`${dir}/20260115_removed.ts`]);
     expect(result.resolved.sort()).toEqual(
       [PAYLOAD_MIGRATIONS_INDEX, "modules/.mod-lock.json"].sort(),
     );

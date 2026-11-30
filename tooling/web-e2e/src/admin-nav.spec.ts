@@ -55,13 +55,18 @@ test("the sidebar lists the kit's sections in order", async ({ page }) => {
   ]);
 
   // A module that asks for a section lands there, with its settings link.
+  // Only billing's links are checked (in order): a site's own modules may
+  // add lists to the same section (Dream's modules registry does).
   await group(page, "Commerce").getByRole("button").click();
-  expect(await linksIn(page, "Commerce")).toEqual([
+  const billingLinks = [
     "Plans",
     "Coupons",
     "Subscriptions",
     "Billing Settings",
-  ]);
+  ];
+  expect(
+    (await linksIn(page, "Commerce")).filter((l) => billingLinks.includes(l)),
+  ).toEqual(billingLinks);
 
   // Opening a group closes the one that was open.
   await group(page, "Content").getByRole("button").click();

@@ -52,19 +52,26 @@ function migrationNames(index: string): string[] {
 }
 
 /**
- * The Payload migrations index both sides would have: every migration
- * either side lists whose file is in the merged tree, in name order, written
- * the way `payload migrate:create` writes it. The app's own migrations and
- * the release's both run; Payload applies whichever the database lacks.
+ * The Payload migrations index both sides would have, as a three-way merge
+ * of its entries: a migration both sides list stays, one either side added
+ * comes in, and one either side REMOVED stays out, even when the other side
+ * changed its file (git then leaves that file in the tree as a
+ * modify/delete conflict, and a plain union would bring it back). Only
+ * entries whose file is in the merged tree are kept. Written the way
+ * `payload migrate:create` writes it. `base` is "" when there's no common
+ * ancestor (a first, unrelated-history merge): then it's a union.
  */
 export function mergeMigrationIndex(
+  base: string,
   ours: string,
   theirs: string,
   exists: (name: string) => boolean,
 ): string {
-  const names = [
-    ...new Set([...migrationNames(ours), ...migrationNames(theirs)]),
-  ]
+  const inBase = new Set(migrationNames(base));
+  const inOurs = new Set(migrationNames(ours));
+  const inTheirs = new Set(migrationNames(theirs));
+  const names = [...new Set([...inOurs, ...inTheirs])]
+    .filter((n) => (inOurs.has(n) && inTheirs.has(n)) || !inBase.has(n))
     .filter(exists)
     .sort();
   const imports = names
@@ -111,16 +118,24 @@ export function resolveGeneratedConflicts(repoRoot: string): {
   const { generated, manual: unresolved } = splitConflicts(conflicted);
   const manual: string[] = [];
   const merged: string[] = [];
-  // ":2:" is ours (the app), ":3:" theirs (the release).
-  const side = (file: string, stage: 2 | 3) =>
+  // ":1:" is the common ancestor, ":2:" ours (the app), ":3:" theirs (the
+  // release).
+  const side = (file: string, stage: 1 | 2 | 3) =>
     git(repoRoot, ["show", `:${stage}:${file}`]);
+  const base = (file: string) => {
+    try {
+      return side(file, 1);
+    } catch {
+      return ""; // no common ancestor for this file
+    }
+  };
   for (const file of unresolved) {
     try {
       if (file === PAYLOAD_MIGRATIONS_INDEX) {
         const dir = path.join(repoRoot, PAYLOAD_MIGRATIONS_DIR);
         writeFileSync(
           path.join(repoRoot, file),
-          mergeMigrationIndex(side(file, 2), side(file, 3), (n) =>
+          mergeMigrationIndex(base(file), side(file, 2), side(file, 3), (n) =>
             existsSync(path.join(dir, `${n}.ts`)),
           ),
         );
