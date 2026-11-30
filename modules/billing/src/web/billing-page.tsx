@@ -7,9 +7,9 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useSession, useSupabase } from "@acme/api";
 import {
+  useCurrentWorkspace,
   useMyWorkspaces,
   useSetWorkspaceView,
-  useCurrentWorkspace,
 } from "@acme/app";
 import { Badge } from "@acme/ui/badge";
 import { Button } from "@acme/ui/button";
