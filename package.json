@@ -1,6 +1,6 @@
 {
   "name": "dream-starter-kit",
-  "version": "2.10.0",
+  "version": "2.10.1",
   "private": true,
   "license": "Apache-2.0",
   "engines": {
@@ -19,6 +19,7 @@
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "cms:gen-types": "pnpm -F @acme/nextjs payload generate:types && prettier --write --log-level warn packages/cms/src/payload-types.ts",
+    "cms:gen-importmap": "pnpm -F @acme/nextjs payload generate:importmap",
     "cms:migrate": "pnpm -F @acme/nextjs payload migrate",
     "cms:migrate:create": "pnpm -F @acme/nextjs payload migrate:create",
     "cms:seed": "pnpm -F @acme/nextjs seed",

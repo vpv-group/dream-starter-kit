@@ -66,6 +66,43 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.10.1 — kit updates that conflict now open their PR.** Fixes
+from the first app update to 2.10.0:
+
+- **The update job no longer fails on a conflicted `package.json`.** It
+  ran its conflict resolver through `pnpm mod`, and pnpm won't start while
+  any `package.json` has conflict markers, so the job exited before opening
+  a PR, with the error hidden. It now runs the resolver with `tsx`.
+- **Fewer conflicts left for a person.** The update merges the Payload
+  migrations index and `modules/.mod-lock.json` from both sides instead of
+  leaving them as conflicts, and treats Payload's `importMap.js` as
+  generated. Kit updates and module installs now regenerate the import map
+  (`pnpm cms:gen-importmap`, new).
+- **The conflicted PR's text is right.** It no longer says the PR "can merge
+  as is". It says which generated files took the release's side (lockfile,
+  registries, types, import map) and lists the full sequence: `pnpm
+mod:align`, `pnpm install`, `pnpm mod sync`, `pnpm db:gen-migrations`,
+  `pnpm db:reset`, both gen-types, `pnpm cms:gen-importmap`.
+- **A module that sets `admin.group` by hand no longer stops the app at
+  boot.** 2.10.0 threw while loading Payload's config. For 2.10.x a group
+  that names a section ("Marketing") or the module itself ("Feedback") is
+  placed there, with a warning naming the fix (`inSection()` / `childOf()`,
+  or leave it out); any other label still throws. 2.11 will throw for all.
+- **Kit tests no longer fail on an app's own lists.** The admin consistency
+  test fails only for what the kit ships; your own collections, globals and
+  modules get a printed warning (its index rule would otherwise need your
+  own schema migration). The admin-theme tests read your own defaults
+  instead of the kit's colors and radius, and the admin-settings test shows
+  every module on one page.
+
+**If Update fails right after "Automatic merge failed"**, your app is still
+running the old job: an app updates with its own `module-ops.yml`, so the
+fix reaches it only after an update lands. Make the one-line change once by
+hand (in the "Merge the release" step, replace
+`pnpm --silent mod ops resolve-generated` with
+`tooling/mod/node_modules/.bin/tsx tooling/mod/src/cli.ts ops resolve-generated`),
+merge it, then click Update again.
+
 **New in 2.10.0 — the admin assistant and the phone admin.** AI Chat 1.4.0
 (it needs kit 2.10.0) adds an **assistant** docked beside `/admin`, like
 Shopify's Sidekick:

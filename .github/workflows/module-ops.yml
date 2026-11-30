@@ -223,6 +223,8 @@ jobs:
           # the `>` redirect empties the file before the CLI runs.
           pnpm db:gen-types
           pnpm cms:gen-types
+          # A module can bring admin components: Payload's import map lists them.
+          pnpm cms:gen-importmap
           # The PR's own CI typechecks the whole workspace; this only catches
           # a module that doesn't compile against this kit, quickly.
           if [ "$OP" != "remove" ] && [ -n "$SLUG" ]; then
@@ -238,7 +240,7 @@ jobs:
           # lockfiles: a module can't smuggle a modified proxy.ts or workflow
           # into the PR (MODULES-PLAN.md §7).
           git add -A
-          BAD=$(git diff --cached --name-only | grep -vE '^(modules/|modules\.lock|pnpm-lock\.yaml|\.env\.example|supabase/(migrations|functions)/|apps/nextjs/(mod-packages\.generated\.json|src/(lib/db/supabase-migrations\.generated\.json|mod/|payload/migrations/|app/\(frontend\)/.*x/|app/\(frontend\)/\(app\)/(a|billing)/|app/\(frontend\)/\(public\)/pricing/))|apps/expo/(package\.json|src/(mod/|app/\(app\)/))|apps/nextjs/package\.json|packages/(api|cms)/src/)' || true)
+          BAD=$(git diff --cached --name-only | grep -vE '^(modules/|modules\.lock|pnpm-lock\.yaml|\.env\.example|supabase/(migrations|functions)/|apps/nextjs/(mod-packages\.generated\.json|src/(lib/db/supabase-migrations\.generated\.json|mod/|payload/migrations/|app/\(payload\)/admin/importMap\.js|app/\(frontend\)/.*x/|app/\(frontend\)/\(app\)/(a|billing)/|app/\(frontend\)/\(public\)/pricing/))|apps/expo/(package\.json|src/(mod/|app/\(app\)/))|apps/nextjs/package\.json|packages/(api|cms)/src/)' || true)
           # Route pages and layouts a module mounts (/feedback, /embed/<slug>,
           # /a/<slug>, …) live anywhere in the web app's route groups, so
           # they're checked by content instead: each must be exactly what the
@@ -492,6 +494,8 @@ jobs:
           supabase start -x studio,logflare,vector,edge-runtime
           pnpm db:gen-types
           pnpm cms:gen-types
+          # Payload's admin import map lists the app's own admin components too.
+          pnpm cms:gen-importmap
           git add -A
           git diff --cached --quiet || git commit -m "chore(kit): regenerate after the kit update"
 
@@ -512,7 +516,14 @@ jobs:
           git push --force-with-lease -u origin "$BRANCH"
           MARKER=$(jq -cn --arg from "$CURRENT" --arg to "$LATEST" --arg at "$PUBLISHED_AT" \
             '{kind:"kit",op:"kit-update",slug:"kit",from:$from,to:$to,verified:true,publishedAt:$at}')
-          BODY="Dream Starter Kit **$CURRENT → $LATEST** (release \`$TAG\`; its build attestation was verified). Types, lockfile and generated files are regenerated, so it can merge as is.
+          # Only a clean merge got the Regenerate step: a conflicted one still
+          # needs a person, so don't tell them it can merge as is.
+          if [ "$RESULT" = "conflicts" ]; then
+            STATE="Conflicts need a person first (below); nothing was regenerated yet."
+          else
+            STATE="Types, lockfile and generated files are regenerated, so it can merge as is."
+          fi
+          BODY="Dream Starter Kit **$CURRENT → $LATEST** (release \`$TAG\`; its build attestation was verified). $STATE
 
           It lands as a **merge commit, never a squash**: squashing drops the record that the release is an ancestor (docs/UPDATING.md).
 
@@ -521,7 +532,7 @@ jobs:
             BODY="$BODY
 
           ⚠️ **Conflicts to resolve** (markers committed): $(echo "$CONFLICTS" | tr ' ' '\n' | head -40 | sed 's/.*/\x60&\x60/' | tr '\n' ' ')
-          Then run \`pnpm mod:align\`, \`pnpm install\`, \`pnpm db:gen-types\` and \`pnpm cms:gen-types\`. It never merges itself."
+          Generated files (lockfile, module registries, migrations bundle, types, import map) took the release's side, so until you regenerate them your app's own packages, modules and admin components are missing from them. The CMS migration list and the migration pins were merged from both sides. After resolving, run in order: \`pnpm mod:align\`, \`pnpm install\`, \`pnpm mod sync\`, \`pnpm db:gen-migrations\`, \`pnpm db:reset\`, \`pnpm db:gen-types\`, \`pnpm cms:gen-types\`, \`pnpm cms:gen-importmap\`. Commit the results, then remove the \`dream-update-conflicts\` label. It never merges itself."
           fi
           gh label create dream-update --color 5319e7 --description "Automated Dream update" 2>/dev/null || true
           gh label create dream-update-conflicts --color d93f0b --description "Dream update with conflicts to resolve" 2>/dev/null || true

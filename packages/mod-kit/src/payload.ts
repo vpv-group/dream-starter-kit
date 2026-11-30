@@ -10,7 +10,7 @@ import type {
 } from "payload";
 
 import type { AdminNavPlacement, AdminSection } from "./admin-sections";
-import { inSection } from "./admin-sections";
+import { ADMIN_SECTIONS, inSection } from "./admin-sections";
 import { settingsGlobalSlug } from "./validate";
 
 /**
@@ -689,7 +689,10 @@ export interface ModulePlacement {
  *   routes) while that module is disabled.
  *
  * A collection that sets `admin.group` to a string by hand fails loudly:
- * groups come from the kit's sections, not from free text.
+ * groups come from the kit's sections, not from free text. For one release
+ * (2.10.x) a hand-set group that names a section, or the module itself, is
+ * placed there with a warning instead (`legacyGroupPlacement`): 2.10.0 threw
+ * at boot, so a module built for 2.9 took the whole site down.
  */
 export function placeModuleCollections(
   module: ModulePlacement,
@@ -700,25 +703,25 @@ export function placeModuleCollections(
     const admin = collection.admin ?? {};
     const custom = (admin.custom ?? {}) as AdminNavPlacement;
     const placed = custom.navSection !== undefined || admin.group === false;
-    if (!placed && typeof admin.group === "string") {
-      throw new Error(
-        `[${module.slug}] collection "${collection.slug}" sets admin.group to "${admin.group}" — use inSection() / childOf() from @acme/mod-kit, or leave it out to use the module's admin.section`,
-      );
-    }
+    const legacy =
+      !placed && typeof admin.group === "string"
+        ? legacyGroupPlacement(module, collection.slug, admin.group, custom)
+        : null;
     const placement = placed
       ? { group: admin.group, custom }
-      : module.section === "module"
-        ? {
-            group: module.name,
-            custom: { ...custom, navModule: module.slug },
-          }
-        : (() => {
-            const section = inSection(module.section, custom.navOrder);
-            return {
-              group: section.group,
-              custom: { ...custom, ...section.custom },
-            };
-          })();
+      : (legacy ??
+        (module.section === "module"
+          ? {
+              group: module.name,
+              custom: { ...custom, navModule: module.slug },
+            }
+          : (() => {
+              const section = inSection(module.section, custom.navOrder);
+              return {
+                group: section.group,
+                custom: { ...custom, ...section.custom },
+              };
+            })()));
     const alreadyHidden = admin.hidden;
     return {
       ...collection,
@@ -738,6 +741,52 @@ export function placeModuleCollections(
       },
     };
   });
+}
+
+/**
+ * Kit 2.10.x only: a hand-set `admin.group` that names one of the kit's
+ * sections ("Content") or the module itself ("Feedback") is placed there,
+ * with a warning that names the fix. Any other label still throws. Kit 2.11
+ * throws for all of them.
+ */
+function legacyGroupPlacement(
+  module: ModulePlacement,
+  collectionSlug: string,
+  group: string,
+  custom: AdminNavPlacement,
+): { group: string; custom: AdminNavPlacement } {
+  const fix = `use inSection() / childOf() from @acme/mod-kit, or leave it out to use the module's admin.section`;
+  const wanted = group.trim().toLowerCase();
+  const section = (
+    Object.entries(ADMIN_SECTIONS) as [
+      AdminSection,
+      (typeof ADMIN_SECTIONS)[AdminSection],
+    ][]
+  ).find(([, s]) => s.label.toLowerCase() === wanted)?.[0];
+  let placement: { group: string; custom: AdminNavPlacement };
+  let where: string;
+  if (section) {
+    const placed = inSection(section, custom.navOrder);
+    placement = {
+      group: placed.group,
+      custom: { ...custom, ...placed.custom },
+    };
+    where = `the ${placed.group} section (inSection("${section}"))`;
+  } else if (wanted === module.name.trim().toLowerCase()) {
+    placement = {
+      group: module.name,
+      custom: { ...custom, navModule: module.slug },
+    };
+    where = `the module's own group (leave admin.group out, with admin.section "module")`;
+  } else {
+    throw new Error(
+      `[${module.slug}] collection "${collectionSlug}" sets admin.group to "${group}" — ${fix}`,
+    );
+  }
+  console.warn(
+    `[${module.slug}] collection "${collectionSlug}" sets admin.group to "${group}" by hand; placed in ${where}. Kit 2.11 will refuse this: ${fix}.`,
+  );
+  return placement;
 }
 
 type HiddenFn = Extract<

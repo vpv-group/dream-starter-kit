@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { AdminFontFamilies } from "./payload-theme";
 import { contrast, parseOklch } from "./color";
-import { darkDefaults, lightDefaults } from "./defaults";
+import { darkDefaults, DEFAULT_RADIUS, lightDefaults } from "./defaults";
 import {
   buildAdminTheme,
   ELEVATION_STEPS,
@@ -107,18 +107,43 @@ describe("statusScale", () => {
 });
 
 describe("buildAdminTheme", () => {
+  // The built-in theme is the site's own (theme.css + defaults.ts), and a
+  // site's brand may keep Payload's button colors (the contrast guard), so
+  // this follows the defaults; the rule itself is tested on fixed colors below.
   it("themes both modes from the built-in theme", () => {
     const theme = buildAdminTheme(null, fonts);
-    expect(theme.modes.light).toEqual({
-      themed: true,
+    for (const [mode, defaults] of [
+      ["light", lightDefaults],
+      ["dark", darkDefaults],
+    ] as const) {
+      const report = theme.modes[mode];
+      expect(report.themed).toBe(true);
+      const primary = parseThemeColor(defaults.primary ?? "");
+      const onPrimary = parseThemeColor(defaults.primaryForeground ?? "");
+      if (!primary || !onPrimary) throw new Error(`unreadable ${mode} primary`);
+      const brandButton = contrast(onPrimary, primary) >= MIN_TEXT_CONTRAST;
+      expect(report.brandButton).toBe(brandButton);
+      expect(report.issues.map((issue) => issue.check)).toEqual(
+        brandButton ? [] : ["button-contrast"],
+      );
+    }
+  });
+
+  it("brands the primary button only when its words stay readable", () => {
+    const withPrimary = (primary: string) =>
+      buildAdminTheme(
+        { colorsLight: { primary, primaryForeground: "oklch(1 0 0)" } },
+        fonts,
+      ).modes.light;
+    expect(withPrimary("oklch(0.45 0.2 264)")).toMatchObject({
       brandButton: true,
       issues: [],
     });
-    expect(theme.modes.dark).toEqual({
-      themed: true,
-      brandButton: true,
-      issues: [],
-    });
+    const pale = withPrimary("oklch(0.8 0.12 155)");
+    expect(pale.brandButton).toBe(false);
+    expect(pale.issues.map((issue) => issue.check)).toEqual([
+      "button-contrast",
+    ]);
   });
 
   it("emits every Payload variable for each mode under Payload's own selectors", () => {
@@ -252,6 +277,8 @@ describe("buildAdminTheme", () => {
     expect(css).not.toMatch(/(body|html|\*) \{ display/);
     expect(css).not.toContain("display: none }");
     // An invalid radius falls back to the default.
-    expect(rule(css, ":root")).toContain("--style-radius-l: 0.625rem;");
+    expect(rule(css, ":root")).toContain(
+      `--style-radius-l: ${DEFAULT_RADIUS};`,
+    );
   });
 });
