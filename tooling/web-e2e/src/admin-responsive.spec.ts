@@ -64,6 +64,19 @@ for (const size of WIDTHS) {
           url: baseURL ?? "http://localhost:3000",
         },
       ]);
+      // Show the "Update available" banner on every screen, as an app that is
+      // behind the kit's newest release sees it (the kit's own CI never is).
+      await page.route("**/api/modules/outdated", (route) =>
+        route.fulfill({
+          json: {
+            kit: { from: "2.0.0", to: "2.0.1", pr: null },
+            modules: [],
+            running: false,
+            githubConnected: false,
+            ops: [],
+          },
+        }),
+      );
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
 
@@ -77,6 +90,7 @@ for (const size of WIDTHS) {
           `${screen.path} shows its heading`,
         ).toBeVisible({ timeout: 30_000 });
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        await expect(page.locator(".kit-updates-alert")).toBeVisible();
 
         // Nothing makes the page scroll sideways.
         // (Evaluated as a string: this package compiles without DOM types.)
