@@ -326,4 +326,3 @@ describe("staff_rename_workspace", () => {
     expect(bad.error?.message).toBe("invalid_name");
   });
 });
-
