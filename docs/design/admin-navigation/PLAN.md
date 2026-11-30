@@ -1773,8 +1773,10 @@ saved per user; Reset Layout restores the default.
 
 ```
 [header: one critical banner, only when one exists]
-Home                                                   [Search] [Alerts 3]
-Good morning, Jane.
+                                                       [Search] [Alerts 3]
+                          Good morning, Jane!
+                      Let's keep growing Acme.
+              ┌ Ask anything…  (assistant composer, centered) ┐
 ┌ Needs Attention (full) ────────────────────────────────────────────────┐
 │ [Banner error] Stripe events are failing · 12 in the last hour  [Fix]  │
 │ [Reports 4 ›] [Past-Due Subscriptions 2 ›] [Failed Jobs 1 ›] [Updates 2 ›] │
@@ -1787,6 +1789,14 @@ Good morning, Jane.
 ┌ Latest Comments (medium)   ┐ ┌ Module cards (small/medium) ┐
 ┌ All Collections (Payload's built-in `collections` widget, full) ┐
 ```
+
+The headline is two large centered lines by the reader's own clock and first
+name (`lib/admin/home-headline.ts`): good morning / afternoon / evening,
+"Working late?" and late-night variants, plus Monday-morning, Friday and
+weekend ones; the second line rotates daily. While an admin's site is still
+being set up it reads "Welcome to Acme, Jane! / A few steps below and your
+site is ready." The page's `Home` h1 stays, visually hidden, for screen
+readers.
 
 Editors and authors get a layout without commerce KPIs, setup and admin-only
 alerts (`defaultLayout({ req })` branches on permissions).

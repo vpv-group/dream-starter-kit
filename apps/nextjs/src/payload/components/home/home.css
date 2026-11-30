@@ -4,13 +4,39 @@
  */
 @layer payload-default {
   .kit-home__header {
-    margin-bottom: calc(var(--base) * 1.5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: calc(var(--base) * 1.5);
+    margin-bottom: calc(var(--base) * 2);
+    text-align: center;
   }
-  .kit-home__header h1 {
-    margin: 0 0 calc(var(--base) * 0.25);
+  /* The page's title, for screen readers and the tab's heading outline. */
+  .kit-home__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
   }
-  .kit-home__greeting {
+  /* "Good evening, Jane!" / "Let's keep growing Acme." */
+  .kit-home__headline {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.15);
+    max-width: 680px;
     margin: 0;
+    font-size: clamp(1.375rem, 1rem + 1.2vw, 2rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .kit-home__headline-subtitle {
     color: var(--theme-elevation-650);
   }
 
@@ -210,6 +236,9 @@
   }
 
   @media (max-width: 768px) {
+    .kit-home__header {
+      padding-top: calc(var(--base) * 0.5);
+    }
     .kit-attention__banner.banner {
       align-items: flex-start;
       flex-direction: column;
