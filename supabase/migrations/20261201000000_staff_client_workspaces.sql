@@ -615,3 +615,34 @@ $$;
 
 revoke execute on function public.transfer_workspace_ownership(uuid, uuid) from public, anon;
 grant execute on function public.transfer_workspace_ownership(uuid, uuid) to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- staff_rename_workspace: staff rename any workspace (owners/admins too, for
+-- their own). Modules that mirror workspaces (the CRM's Account rename) call
+-- it as the acting user instead of writing organizations themselves.
+-- ----------------------------------------------------------------------------
+create or replace function public.staff_rename_workspace(_org uuid, _name text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  _clean text := btrim(coalesce(_name, ''));
+begin
+  if (select auth.uid()) is null or public.is_anonymous_session() then
+    raise exception 'not_allowed' using errcode = 'P0001';
+  end if;
+  if not (private.is_staff_caller() or public.is_org_admin(_org)) then
+    raise exception 'not_allowed' using errcode = 'P0001';
+  end if;
+  if char_length(_clean) < 1 or char_length(_clean) > 64 then
+    raise exception 'invalid_name' using errcode = 'P0001';
+  end if;
+  update public.organizations set name = _clean
+  where id = _org and name is distinct from _clean;
+end;
+$$;
+
+revoke execute on function public.staff_rename_workspace(uuid, text) from public, anon;
+grant execute on function public.staff_rename_workspace(uuid, text) to authenticated;

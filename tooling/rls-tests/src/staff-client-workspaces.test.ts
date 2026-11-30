@@ -296,3 +296,34 @@ describe("staff manage roles after people join", () => {
     expect(res.error?.message).toBe("last_owner");
   });
 });
+
+describe("staff_rename_workspace", () => {
+  it("staff and the workspace's admins rename it; outsiders can't", async () => {
+    const staff = await signIn(email.staff);
+    const byStaff = await staff.rpc("staff_rename_workspace", {
+      _org: orgId,
+      _name: `Renamed ${stamp}`,
+    });
+    expect(byStaff.error).toBeNull();
+    const { data } = await admin
+      .from("organizations")
+      .select("name")
+      .eq("id", orgId)
+      .single();
+    expect(data?.name).toBe(`Renamed ${stamp}`);
+
+    const outsider = await signIn(email.outsider);
+    const refused = await outsider.rpc("staff_rename_workspace", {
+      _org: orgId,
+      _name: "Hijacked",
+    });
+    expect(refused.error?.message).toBe("not_allowed");
+
+    const bad = await staff.rpc("staff_rename_workspace", {
+      _org: orgId,
+      _name: " ",
+    });
+    expect(bad.error?.message).toBe("invalid_name");
+  });
+});
+

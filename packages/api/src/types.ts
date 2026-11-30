@@ -1989,6 +1989,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      staff_rename_workspace: {
+        Args: { _name: string; _org: string };
+        Returns: undefined;
+      };
       staff_workspaces: {
         Args: { _ids?: string[]; _limit?: number; _q?: string };
         Returns: {
