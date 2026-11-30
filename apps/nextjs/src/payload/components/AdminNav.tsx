@@ -21,6 +21,7 @@ import { staffRole } from "~/lib/admin/role-visibility";
 import { disabledModuleSlugs } from "~/lib/mod/enabled";
 import { modAdminNav } from "~/mod/registry.payload.generated";
 import { AdminNavGroups, SettingsMenuButton } from "./AdminNavClient";
+import { NavViewportFit } from "./nav/NavViewportFit";
 
 type NavPreferences = {
   groups?: Partial<Record<string, { open?: boolean }>>;
@@ -205,6 +206,7 @@ export async function AdminNav(props: ServerProps & { req?: PayloadRequest }) {
 
   return (
     <NavWrapper baseClass="nav">
+      <NavViewportFit />
       {render(beforeNav)}
       <nav className="nav__wrap">
         {render(beforeNavLinks)}
