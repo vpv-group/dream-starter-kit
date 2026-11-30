@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { CollectionConfig, Payload } from "payload";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { childOf, inSection } from "./admin-sections";
 import {
@@ -287,6 +287,41 @@ describe("placeModuleCollections", () => {
         [{ slug: "mod-billing-x", fields: [], admin: { group: "Money" } }],
       ),
     ).toThrow(/admin\.group/);
+  });
+
+  // Kit 2.10.x only (2.11 throws for these too): modules built for 2.9 set
+  // their group by hand, and 2.10.0 took the site down at boot.
+  it("places a hand-set section or module-name group, with a warning", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const [section, own] = placeModuleCollections(
+      { slug: "feedback", name: "Feedback", section: "module" },
+      [
+        {
+          slug: "mod-feedback-changelog",
+          fields: [],
+          admin: { group: "Marketing", custom: { navOrder: 30 } },
+        },
+        {
+          slug: "mod-feedback-boards",
+          fields: [],
+          admin: { group: "Feedback" },
+        },
+      ],
+    );
+    expect(section?.admin?.group).toBe("Marketing");
+    expect(section?.admin?.custom).toMatchObject({
+      navSection: "marketing",
+      navOrder: 30,
+      modSlug: "feedback",
+    });
+    expect(own?.admin?.group).toBe("Feedback");
+    expect(own?.admin?.custom).toMatchObject({
+      navModule: "feedback",
+      modSlug: "feedback",
+    });
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls[0]?.[0]).toMatch(/inSection\("marketing"\)/);
+    warn.mockRestore();
   });
 });
 

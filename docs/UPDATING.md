@@ -73,12 +73,27 @@ from the first app update to 2.10.0:
   ran its conflict resolver through `pnpm mod`, and pnpm won't start while
   any `package.json` has conflict markers, so the job exited before opening
   a PR, with the error hidden. It now runs the resolver with `tsx`.
+- **Fewer conflicts left for a person.** The update merges the Payload
+  migrations index and `modules/.mod-lock.json` from both sides instead of
+  leaving them as conflicts, and treats Payload's `importMap.js` as
+  generated. Kit updates and module installs now regenerate the import map
+  (`pnpm cms:gen-importmap`, new).
 - **The conflicted PR's text is right.** It no longer says the PR "can merge
-  as is", and it lists every command a clean update runs (`pnpm mod sync`
-  and `pnpm db:gen-migrations` were missing).
-- **Kit tests pass on a rebranded app.** The admin-theme tests read the
-  app's own defaults instead of the kit's colors and radius, and the
-  admin-settings test shows every module on one page.
+  as is". It says which generated files took the release's side (lockfile,
+  registries, types, import map) and lists the full sequence: `pnpm
+mod:align`, `pnpm install`, `pnpm mod sync`, `pnpm db:gen-migrations`,
+  `pnpm db:reset`, both gen-types, `pnpm cms:gen-importmap`.
+- **A module that sets `admin.group` by hand no longer stops the app at
+  boot.** 2.10.0 threw while loading Payload's config. For 2.10.x a group
+  that names a section ("Marketing") or the module itself ("Feedback") is
+  placed there, with a warning naming the fix (`inSection()` / `childOf()`,
+  or leave it out); any other label still throws. 2.11 will throw for all.
+- **Kit tests no longer fail on an app's own lists.** The admin consistency
+  test fails only for what the kit ships; your own collections, globals and
+  modules get a printed warning (its index rule would otherwise need your
+  own schema migration). The admin-theme tests read your own defaults
+  instead of the kit's colors and radius, and the admin-settings test shows
+  every module on one page.
 
 **If Update fails right after "Automatic merge failed"**, your app is still
 running the old job: an app updates with its own `module-ops.yml`, so the

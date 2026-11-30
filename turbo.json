@@ -107,6 +107,7 @@
   "globalPassThroughEnv": [
     "NODE_ENV",
     "CI",
+    "GITHUB_REPOSITORY",
     "VERCEL",
     "VERCEL_ENV",
     "VERCEL_URL",

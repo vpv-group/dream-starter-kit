@@ -7,6 +7,9 @@ import { describe, expect, it } from "vitest";
 import { findRepoRoot } from "../paths";
 import {
   isGeneratedFile,
+  mergeMigrationIndex,
+  mergePins,
+  PAYLOAD_MIGRATIONS_INDEX,
   resolveGeneratedConflicts,
   splitConflicts,
 } from "./resolve-generated";
@@ -25,6 +28,9 @@ describe("generated-file conflicts", () => {
     expect(isGeneratedFile("packages/cms/src/payload-types.ts")).toBe(true);
     expect(isGeneratedFile("apps/nextjs/src/mod/lock.generated.ts")).toBe(true);
     expect(isGeneratedFile("apps/nextjs/src/app/page.tsx")).toBe(false);
+    expect(
+      isGeneratedFile("apps/nextjs/src/app/(payload)/admin/importMap.js"),
+    ).toBe(true);
     expect(splitConflicts(["pnpm-lock.yaml", "README.md"])).toEqual({
       generated: ["pnpm-lock.yaml"],
       manual: ["README.md"],
@@ -60,6 +66,116 @@ describe("generated-file conflicts", () => {
     expect(readFileSync(path.join(root, "README.md"), "utf8")).toContain(
       "<<<<<<<",
     );
+  });
+
+  it("merges the Payload migrations index: both sides' migrations, in order", () => {
+    const index = (...names: string[]) =>
+      mergeMigrationIndex(
+        names.map((n) => `name: '${n}',`).join("\n"),
+        "",
+        () => true,
+      );
+    const ours = index("20260101_a", "20260301_app_only");
+    const theirs = index("20260101_a", "20260201_kit_new");
+    const merged = mergeMigrationIndex(ours, theirs, (n) => n !== "gone");
+    expect([...merged.matchAll(/name: '([^']+)'/g)].map((m) => m[1])).toEqual([
+      "20260101_a",
+      "20260201_kit_new",
+      "20260301_app_only",
+    ]);
+    expect(merged).toContain(
+      "import * as migration_20260201_kit_new from './20260201_kit_new';",
+    );
+    // A migration whose file is gone from the merged tree is left out.
+    expect(
+      mergeMigrationIndex(index("gone", "kept"), "", (n) => n !== "gone"),
+    ).not.toContain("'gone'");
+  });
+
+  it("merges migration pins: the app's stay, the release's win on a tie", () => {
+    const pin = (version: string) => ({
+      version,
+      sha256: version,
+      target: `${version}.sql`,
+    });
+    expect(
+      mergePins(
+        { pins: { "app/001.sql": pin("1"), "chat/001.sql": pin("2") } },
+        { pins: { "chat/001.sql": pin("3"), "chat/008.sql": pin("4") } },
+      ),
+    ).toEqual({
+      pins: {
+        "app/001.sql": pin("1"),
+        "chat/001.sql": pin("3"),
+        "chat/008.sql": pin("4"),
+      },
+    });
+  });
+
+  it("resolves a conflicted migrations index and pins file in a real merge", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "resolve-lists-"));
+    git(root, ["init", "-q", "-b", "main"]);
+    git(root, ["config", "user.email", "t@t"]);
+    git(root, ["config", "user.name", "t"]);
+    const dir = path.dirname(PAYLOAD_MIGRATIONS_INDEX);
+    const index = (...names: string[]) =>
+      mergeMigrationIndex(
+        names.map((n) => `name: '${n}',`).join("\n"),
+        "",
+        () => true,
+      );
+    const pins = (...keys: string[]) =>
+      `${JSON.stringify({ pins: Object.fromEntries(keys.map((k) => [k, { version: k, sha256: k, target: k }])) }, null, 2)}\n`;
+    write(root, `${dir}/20260101_base.ts`, "base\n");
+    write(root, PAYLOAD_MIGRATIONS_INDEX, index("20260101_base"));
+    write(root, "modules/.mod-lock.json", pins("base/001.sql"));
+    git(root, ["add", "-A"]);
+    git(root, ["commit", "-qm", "base"]);
+    git(root, ["checkout", "-qb", "release"]);
+    write(root, `${dir}/20260201_kit.ts`, "kit\n");
+    write(
+      root,
+      PAYLOAD_MIGRATIONS_INDEX,
+      index("20260101_base", "20260201_kit"),
+    );
+    write(root, "modules/.mod-lock.json", pins("base/001.sql", "chat/008.sql"));
+    git(root, ["add", "-A"]);
+    git(root, ["commit", "-qm", "release"]);
+    git(root, ["checkout", "-q", "main"]);
+    write(root, `${dir}/20260301_app.ts`, "app\n");
+    write(
+      root,
+      PAYLOAD_MIGRATIONS_INDEX,
+      index("20260101_base", "20260301_app"),
+    );
+    write(root, "modules/.mod-lock.json", pins("base/001.sql", "crm/001.sql"));
+    git(root, ["add", "-A"]);
+    git(root, ["commit", "-qm", "mine"]);
+    expect(() => git(root, ["merge", "-q", "release"])).toThrow();
+
+    const result = resolveGeneratedConflicts(root);
+    expect(result.remaining).toEqual([]);
+    expect(result.resolved.sort()).toEqual(
+      [PAYLOAD_MIGRATIONS_INDEX, "modules/.mod-lock.json"].sort(),
+    );
+    const merged = readFileSync(
+      path.join(root, PAYLOAD_MIGRATIONS_INDEX),
+      "utf8",
+    );
+    expect([...merged.matchAll(/name: '([^']+)'/g)].map((m) => m[1])).toEqual([
+      "20260101_base",
+      "20260201_kit",
+      "20260301_app",
+    ]);
+    expect(
+      Object.keys(
+        (
+          JSON.parse(
+            readFileSync(path.join(root, "modules/.mod-lock.json"), "utf8"),
+          ) as { pins: object }
+        ).pins,
+      ),
+    ).toEqual(["base/001.sql", "chat/008.sql", "crm/001.sql"]);
   });
 
   // A conflicted package.json is common in an app's kit update, and any
