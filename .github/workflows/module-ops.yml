@@ -512,7 +512,14 @@ jobs:
           git push --force-with-lease -u origin "$BRANCH"
           MARKER=$(jq -cn --arg from "$CURRENT" --arg to "$LATEST" --arg at "$PUBLISHED_AT" \
             '{kind:"kit",op:"kit-update",slug:"kit",from:$from,to:$to,verified:true,publishedAt:$at}')
-          BODY="Dream Starter Kit **$CURRENT → $LATEST** (release \`$TAG\`; its build attestation was verified). Types, lockfile and generated files are regenerated, so it can merge as is.
+          # Only a clean merge got the Regenerate step: a conflicted one still
+          # needs a person, so don't tell them it can merge as is.
+          if [ "$RESULT" = "conflicts" ]; then
+            STATE="Conflicts need a person first (below); nothing was regenerated yet."
+          else
+            STATE="Types, lockfile and generated files are regenerated, so it can merge as is."
+          fi
+          BODY="Dream Starter Kit **$CURRENT → $LATEST** (release \`$TAG\`; its build attestation was verified). $STATE
 
           It lands as a **merge commit, never a squash**: squashing drops the record that the release is an ancestor (docs/UPDATING.md).
 
@@ -521,7 +528,7 @@ jobs:
             BODY="$BODY
 
           ⚠️ **Conflicts to resolve** (markers committed): $(echo "$CONFLICTS" | tr ' ' '\n' | head -40 | sed 's/.*/\x60&\x60/' | tr '\n' ' ')
-          Then run \`pnpm mod:align\`, \`pnpm install\`, \`pnpm db:gen-types\` and \`pnpm cms:gen-types\`. It never merges itself."
+          Generated files took the release's side, so the app's own modules are missing from the registries until \`pnpm mod sync\` runs. After resolving, run what a clean update runs, in order: \`pnpm mod:align\`, \`pnpm install\`, \`pnpm mod sync\`, \`pnpm db:gen-migrations\`, then with Supabase running \`pnpm db:gen-types\` and \`pnpm cms:gen-types\`. Commit the results, then remove the \`dream-update-conflicts\` label. It never merges itself."
           fi
           gh label create dream-update --color 5319e7 --description "Automated Dream update" 2>/dev/null || true
           gh label create dream-update-conflicts --color d93f0b --description "Dream update with conflicts to resolve" 2>/dev/null || true

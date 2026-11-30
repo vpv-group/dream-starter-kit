@@ -52,7 +52,9 @@ test("a module's page leads to its lists and its settings", async ({
   page,
 }) => {
   test.setTimeout(120_000);
-  await page.goto("/admin/collections/kit-modules", {
+  // One page holds every module: an app with more than 10 (the list's
+  // default page size) would push the Stripe row to page 2.
+  await page.goto("/admin/collections/kit-modules?limit=100", {
     waitUntil: "networkidle",
     timeout: 90_000,
   });

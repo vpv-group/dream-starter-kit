@@ -66,6 +66,28 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.10.1 — kit updates that conflict now open their PR.** Fixes
+from the first app update to 2.10.0:
+
+- **The update job no longer fails on a conflicted `package.json`.** It
+  ran its conflict resolver through `pnpm mod`, and pnpm won't start while
+  any `package.json` has conflict markers, so the job exited before opening
+  a PR, with the error hidden. It now runs the resolver with `tsx`.
+- **The conflicted PR's text is right.** It no longer says the PR "can merge
+  as is", and it lists every command a clean update runs (`pnpm mod sync`
+  and `pnpm db:gen-migrations` were missing).
+- **Kit tests pass on a rebranded app.** The admin-theme tests read the
+  app's own defaults instead of the kit's colors and radius, and the
+  admin-settings test shows every module on one page.
+
+**If Update fails right after "Automatic merge failed"**, your app is still
+running the old job: an app updates with its own `module-ops.yml`, so the
+fix reaches it only after an update lands. Make the one-line change once by
+hand (in the "Merge the release" step, replace
+`pnpm --silent mod ops resolve-generated` with
+`tooling/mod/node_modules/.bin/tsx tooling/mod/src/cli.ts ops resolve-generated`),
+merge it, then click Update again.
+
 **New in 2.10.0 — the admin assistant and the phone admin.** AI Chat 1.4.0
 (it needs kit 2.10.0) adds an **assistant** docked beside `/admin`, like
 Shopify's Sidekick:
