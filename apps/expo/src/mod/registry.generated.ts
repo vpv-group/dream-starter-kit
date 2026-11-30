@@ -85,6 +85,9 @@ export const modWidgets: { slug: string; Widget: React.ComponentType }[] = [
 /** Native adapters (manifest adapter.native) — for ModAdaptersProvider. */
 export const modClientAdapters: { slug: string; target: string; adapter: unknown }[] = [];
 
+/** Module UI other surfaces render (manifest slots.native) — see <ModSlot />. */
+export const modNativeSlots: { slug: string; name: string; Component: React.ComponentType<Record<string, unknown>> }[] = [];
+
 export function hasModule(slug: string): boolean {
   return modInstalled.some((e) => e.slug === slug);
 }

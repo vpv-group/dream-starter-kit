@@ -688,3 +688,32 @@ describe("native packages and config plugins", () => {
     expect(paths).toContain("apps/expo/src/mod/native.generated.json");
   });
 });
+
+describe("native slots", () => {
+  it("emits modNativeSlots from ./native, with dotted slot names", () => {
+    const projects = loaded({
+      slug: "projects",
+      name: "Projects",
+      version: "0.2.0",
+      kitCompat: ">=2.11.0 <3",
+      platforms: { web: true, native: true },
+      routes: { native: [{ path: "/", component: "ProjectsScreen" }] },
+      slots: {
+        web: { "client-portal.projects": "PortalProjects" },
+        native: { "client-portal.projects": "PortalProjectsNative" },
+      },
+    });
+    const expo = buildExpoRegistry([projects]);
+    expect(expo).toContain(
+      'import { PortalProjectsNative as slot_projects_client_portal_projects } from "@acme/mod-projects/native";',
+    );
+    expect(expo).toContain('name: "client-portal.projects"');
+    expect(buildExpoRegistry([chat])).toContain(
+      "modNativeSlots: { slug: string; name: string; Component: React.ComponentType<Record<string, unknown>> }[] = [];",
+    );
+    expect(buildNextClientRegistry([projects])).toContain(
+      'import { PortalProjects as slot_projects_client_portal_projects } from "@acme/mod-projects/web";',
+    );
+  });
+});
+

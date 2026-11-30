@@ -542,13 +542,19 @@ forwarding secret>`. Verify the signature with a constant-time compare
 - Like `githubSync` itself (it's optional), every method degrades:
   `no_key` / `not_connected` mean "show Connect".
 
-**Slots** (kit ≥ 2.6): module UI the HOST renders. Declare
-`slots: { web: { "<name>": "<ExportOf./web>" } }`; the host places
+**Slots** (kit ≥ 2.6; native kit ≥ 2.11): module UI another surface
+renders. Declare `slots: { web: { "<name>": "<ExportOf./web>" }, native: {
+"<name>": "<ExportOf./native>" } }`; the host — or another module — places
 `<ModSlot name="<name>" fallback={…} {...props} />` (`@acme/mod-kit/react`)
 where it may appear and gets the module's component, or `fallback` when the
-module is absent or runtime-disabled. One module per slot name (collisions
-fail `mod sync`). Billing's `premium-content` wraps premium post bodies in its
-paywall (`components/content/post-detail.tsx`).
+module is absent or runtime-disabled (`useHasModSlot(name)` tells you which).
+One module per slot name and platform (collisions fail `mod sync`). Names
+are `kebab-case`, optionally prefixed with the surface that renders them
+(`client-portal.projects`). Billing's `premium-content` wraps premium post
+bodies in its paywall (`components/content/post-detail.tsx`); Projects fills
+`client-portal.projects` so the client portal shows a Projects tab without
+importing Projects. Web slots come from the generated `modSlots` (enabled
+modules); native ones from `modNativeSlots` (`apps/expo/src/app/(app)/_layout.tsx`).
 
 **Host components** (kit ≥ 2.6): the inverse — core UI a module may embed.
 The host registers them by name (`HostComponentsProvider`,

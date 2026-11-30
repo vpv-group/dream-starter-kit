@@ -30,7 +30,7 @@ const ESLINT_OFF = "/* eslint-disable */\n";
 /** How every file `mod sync` writes outside a module starts. */
 export const GENERATED_PREFIX = `${ESLINT_OFF}${HEADER}`;
 
-const ident = (slug: string): string => slug.replace(/-/g, "_");
+const ident = (slug: string): string => slug.replace(/[^A-Za-z0-9_]/g, "_");
 
 const sysMod = (m: LoadedModule["manifest"]): boolean =>
   m.routes.web.some((r) => r.mount !== undefined) ||
@@ -849,6 +849,22 @@ export function buildExpoRegistry(mods: LoadedModule[]): string {
   }
   if (needsGate)
     imports.push('import { withModuleAccess } from "./access-gate";');
+  const nativeSlotRows: string[] = [];
+  for (const e of nativeMods) {
+    for (const [slot, component] of Object.entries(
+      e.manifest.slots.native,
+    ).sort(([a], [b]) => a.localeCompare(b))) {
+      const local = `slot_${ident(e.manifest.slug)}_${ident(slot)}`;
+      imports.push(
+        `import { ${component} as ${local} } from "${e.packageName}/native";`,
+      );
+      nativeSlotRows.push(
+        `  { slug: ${quote(e.manifest.slug)}, name: ${quote(slot)}, Component: ${local} as unknown as React.ComponentType<Record<string, unknown>> },`,
+      );
+    }
+  }
+  const nativeSlots =
+    nativeSlotRows.length === 0 ? "[]" : `[\n${nativeSlotRows.join("\n")}\n]`;
   const nativeAdapterMods = nativeMods.filter(
     (e) => e.manifest.adapter?.native,
   );
@@ -900,6 +916,9 @@ export const modWidgets: { slug: string; Widget: React.ComponentType }[] = ${wid
 
 /** Native adapters (manifest adapter.native) — for ModAdaptersProvider. */
 export const modClientAdapters: { slug: string; target: string; adapter: unknown }[] = ${nativeAdapters};
+
+/** Module UI other surfaces render (manifest slots.native) — see <ModSlot />. */
+export const modNativeSlots: { slug: string; name: string; Component: React.ComponentType<Record<string, unknown>> }[] = ${nativeSlots};
 
 export function hasModule(slug: string): boolean {
   return modInstalled.some((e) => e.slug === slug);
