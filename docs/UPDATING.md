@@ -41,7 +41,9 @@ no license key or stored secret. The `kit-update` job:
      `--allow-unrelated-histories`.
    - Conflicts in **generated** files (lockfile, Payload and Supabase types,
      the migrations bundle, `*.generated.*`) take the release's side
-     (`pnpm mod ops resolve-generated`), then everything is regenerated:
+     (`mod ops resolve-generated`, run with `tsx` rather than `pnpm mod`
+     because pnpm won't start while a `package.json` has conflict markers),
+     then everything is regenerated:
      `pnpm mod:align`, `pnpm install`, `pnpm mod sync`,
      `pnpm db:gen-migrations` and both
      gen-types against a Supabase started on the runner.
