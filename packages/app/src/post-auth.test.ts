@@ -42,7 +42,9 @@ const base = (over: Partial<PostAuthInput> = {}): PostAuthInput => ({
 
 const path = (input: PostAuthInput) => {
   const d = resolvePostAuthDestination(input);
-  return d.kind === "redirect" ? d.path : `accept:${d.tokenKind}:${d.token}`;
+  if (d.kind === "redirect") return d.path;
+  if (d.kind === "accept-token") return `accept:${d.tokenKind}:${d.token}`;
+  return `ensure:${d.acceptInvites ? "invites," : ""}${d.joinByDomain ? "domain," : ""}${d.create ? "create" : ""}`;
 };
 
 describe("resolvePostAuthDestination", () => {
@@ -271,5 +273,82 @@ describe("helpers", () => {
     expect(readSignupIntent({ signup_intent: "personal" })).toBe("personal");
     expect(readSignupIntent({ signup_intent: "other" })).toBeNull();
     expect(readSignupIntent(null)).toBeNull();
+  });
+});
+
+describe("automatic workspaces (A workspace for everyone)", () => {
+  const auto = { acceptInvites: true, create: true };
+
+  it("Teams: someone with no workspace is placed automatically", () => {
+    expect(path(base({ autoWorkspace: auto }))).toBe("ensure:domain,create");
+    expect(path(base({ autoWorkspace: auto, pendingInvites: 2 }))).toBe(
+      "ensure:invites,domain,create",
+    );
+  });
+
+  it("asking (create off) still tries invites and the company domain", () => {
+    expect(
+      path(base({ autoWorkspace: { acceptInvites: false, create: false } })),
+    ).toBe("ensure:domain,");
+  });
+
+  it("after ensure found nothing, the usual screens follow", () => {
+    expect(
+      path(
+        base({
+          autoWorkspace: { acceptInvites: false, create: false },
+          ensureTried: true,
+          pendingInvites: 1,
+        }),
+      ),
+    ).toBe("/onboarding/invites");
+    expect(
+      path(
+        base({
+          autoWorkspace: { acceptInvites: false, create: false },
+          ensureTried: true,
+        }),
+      ),
+    ).toBe("/onboarding/workspace");
+  });
+
+  it("Both: only once they chose a team, except invites", () => {
+    expect(path(base({ accountModel: "hybrid", autoWorkspace: auto }))).toBe(
+      "/onboarding/choose",
+    );
+    expect(
+      path(
+        base({
+          accountModel: "hybrid",
+          hybridChoice: "team",
+          autoWorkspace: auto,
+        }),
+      ),
+    ).toBe("ensure:domain,create");
+    expect(
+      path(
+        base({
+          accountModel: "hybrid",
+          hybridChoice: "personal",
+          autoWorkspace: auto,
+          pendingInvites: 1,
+        }),
+      ),
+    ).toBe("ensure:invites,");
+  });
+
+  it("never for members, tokens, consumer mode or staff", () => {
+    expect(path(base({ autoWorkspace: auto, memberships: [member()] }))).toBe(
+      "/a",
+    );
+    expect(
+      path(
+        base({ autoWorkspace: auto, token: { kind: "invite", value: "t" } }),
+      ),
+    ).toBe("accept:invite:t");
+    expect(path(base({ accountModel: "consumer", autoWorkspace: auto }))).toBe(
+      "/a",
+    );
+    expect(path(base({ isStaff: true, autoWorkspace: auto }))).toBe("/admin");
   });
 });

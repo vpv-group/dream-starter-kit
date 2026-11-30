@@ -502,6 +502,25 @@ export function useSetJoinLink(orgId: string | null | undefined) {
   });
 }
 
+/**
+ * Let anyone who signs up with a verified email at the workspace's allowed
+ * domains join it automatically (set_domain_auto_join). Owners/admins may
+ * only turn it on for their own email domain; staff for any.
+ */
+export function useSetDomainAutoJoin(orgId: string | null | undefined) {
+  const supabase = useSupabase();
+  return useMutation({
+    mutationFn: async (enabled: boolean) => {
+      if (!orgId) throw new Error("No workspace");
+      const { error } = await supabase.rpc("set_domain_auto_join", {
+        _org: orgId,
+        _enabled: enabled,
+      });
+      if (error) throw error;
+    },
+  });
+}
+
 /** POST to a workspace API route with the session's access token (web + Expo). */
 async function postWorkspaceApi<T>(
   supabase: ReturnType<typeof useSupabase>,

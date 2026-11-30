@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import type { PostAuthInput, PostAuthMembership } from "@acme/app";
 import {
   activeOnboardingSteps,
+  defaultWorkspaceName,
   isWorkspaceMode,
   readSignupIntent,
   resolvePostAuthDestination,
@@ -273,6 +274,11 @@ export async function GET(request: NextRequest) {
     lastOrgId: profile?.last_org_id ?? null,
     pendingInvites,
     hybridChoice: readSignupIntent(user.user_metadata),
+    // docs/WORKSPACES.md → A workspace for everyone.
+    autoWorkspace: {
+      acceptInvites: settings.autoAcceptInvites,
+      create: settings.workspaceOnSignup === "auto",
+    },
     stepsFor: (m) =>
       activeOnboardingSteps(settings, {
         isAdmin: m.role !== "member",
@@ -312,6 +318,46 @@ export async function GET(request: NextRequest) {
         memberships: [joined, ...memberships.filter((m) => m.orgId !== org.id)],
         lastOrgId: org.id,
       });
+    }
+  }
+
+  if (destination.kind === "ensure-workspace") {
+    const meta = user.user_metadata as { display_name?: unknown } | undefined;
+    const { data: rows, error: ensureError } = await supabase.rpc(
+      "ensure_my_workspace",
+      {
+        _accept_invites: destination.acceptInvites,
+        _join_by_domain: destination.joinByDomain,
+        _create: destination.create,
+        _name: defaultWorkspaceName(
+          user.email,
+          typeof meta?.display_name === "string" ? meta.display_name : null,
+          settings.workspaceLabel,
+        ),
+      },
+    );
+    if (ensureError) {
+      console.warn("[welcome] ensure_my_workspace failed", ensureError.message);
+    }
+    const placed = rows?.[0];
+    if (placed?.org_id) {
+      // A new workspace of their own walks the owner steps; an accepted
+      // invite or a domain join walks the invitee steps.
+      const created = placed.outcome === "created";
+      if (created) ownedOrgs.add(placed.org_id);
+      const joined: PostAuthMembership = {
+        orgId: placed.org_id,
+        role: created ? "owner" : "member",
+        onboardingStep: null,
+        onboardingCompletedAt: null,
+      };
+      destination = resolvePostAuthDestination({
+        ...input,
+        memberships: [joined],
+        lastOrgId: placed.org_id,
+      });
+    } else {
+      destination = resolvePostAuthDestination({ ...input, ensureTried: true });
     }
   }
 

@@ -50,7 +50,7 @@ export default async function WorkspaceSettingsPage() {
   const supabase = await createClient();
   const { data: org } = await supabase
     .from("organizations")
-    .select("join_link_enabled, join_token_hash, allowed_domains")
+    .select("join_link_enabled, join_token_hash, allowed_domains, auto_join")
     .eq("id", active.id)
     .single();
 
@@ -65,6 +65,7 @@ export default async function WorkspaceSettingsPage() {
         enabled: org?.join_link_enabled ?? false,
         exists: Boolean(org?.join_token_hash),
         allowedDomains: org?.allowed_domains ?? [],
+        autoJoin: org?.auto_join ?? false,
       }}
     />
   );

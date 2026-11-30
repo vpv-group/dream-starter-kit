@@ -1299,6 +1299,7 @@ export type Database = {
       organizations: {
         Row: {
           allowed_domains: string[];
+          auto_join: boolean;
           created_at: string;
           data: Json;
           id: string;
@@ -1311,6 +1312,7 @@ export type Database = {
         };
         Insert: {
           allowed_domains?: string[];
+          auto_join?: boolean;
           created_at?: string;
           data?: Json;
           id?: string;
@@ -1323,6 +1325,7 @@ export type Database = {
         };
         Update: {
           allowed_domains?: string[];
+          auto_join?: boolean;
           created_at?: string;
           data?: Json;
           id?: string;
@@ -1528,6 +1531,7 @@ export type Database = {
         Args: { _token: string };
         Returns: {
           allowed_domains: string[];
+          auto_join: boolean;
           created_at: string;
           data: Json;
           id: string;
@@ -1549,6 +1553,7 @@ export type Database = {
         Args: { _invitation_id: string };
         Returns: {
           allowed_domains: string[];
+          auto_join: boolean;
           created_at: string;
           data: Json;
           id: string;
@@ -1570,6 +1575,7 @@ export type Database = {
         Args: { _inv: Database["public"]["Tables"]["invitations"]["Row"] };
         Returns: {
           allowed_domains: string[];
+          auto_join: boolean;
           created_at: string;
           data: Json;
           id: string;
@@ -1640,6 +1646,7 @@ export type Database = {
         Args: { _name: string; _slug: string };
         Returns: {
           allowed_domains: string[];
+          auto_join: boolean;
           created_at: string;
           data: Json;
           id: string;
@@ -1656,6 +1663,18 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      ensure_my_workspace: {
+        Args: {
+          _accept_invites?: boolean;
+          _create?: boolean;
+          _join_by_domain?: boolean;
+          _name?: string;
+        };
+        Returns: {
+          org_id: string;
+          outcome: string;
+        }[];
       };
       invitation_preview: {
         Args: { _token: string };
@@ -1691,6 +1710,7 @@ export type Database = {
         Args: { _token: string };
         Returns: {
           allowed_domains: string[];
+          auto_join: boolean;
           created_at: string;
           data: Json;
           id: string;
@@ -1934,6 +1954,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_domain_auto_join: {
+        Args: { _enabled: boolean; _org: string };
+        Returns: undefined;
+      };
       set_join_link: {
         Args: { _allowed_domains?: string[]; _enabled: boolean; _org: string };
         Returns: undefined;
@@ -1947,6 +1971,7 @@ export type Database = {
         Args: { _data?: Json; _name: string; _slug?: string };
         Returns: {
           allowed_domains: string[];
+          auto_join: boolean;
           created_at: string;
           data: Json;
           id: string;

@@ -69,6 +69,7 @@ export type ChooserEntry = "email" | "google" | "apple" | "sso";
  * in a workspace; `hybrid` asks once after email proof. See docs/WORKSPACES.md.
  */
 export type AccountModel = "consumer" | "business" | "hybrid";
+export type WorkspaceOnSignup = "ask" | "auto";
 export const ACCOUNT_MODELS: readonly AccountModel[] = [
   "consumer",
   "business",
@@ -148,6 +149,14 @@ export interface AuthSettings {
   workspaceUrlPrefix: string | null;
   inviteExpiryDays: number;
   allowInviteLinks: boolean;
+  /**
+   * Someone signs up with no workspace (Teams, or Both → "With my team"):
+   * `ask` sends them to Name your workspace; `auto` makes one for them
+   * (docs/WORKSPACES.md → A workspace for everyone).
+   */
+  workspaceOnSignup: WorkspaceOnSignup;
+  /** Join pending invitations without the "You've been invited" step. */
+  autoAcceptInvites: boolean;
   /** Full, deduped, ordered onboarding-step list (every built-in step present once). */
   onboardingSteps: OnboardingStepRow[];
 }
@@ -195,6 +204,8 @@ export const DEFAULT_AUTH_SETTINGS: AuthSettings = {
   workspaceUrlPrefix: null,
   inviteExpiryDays: 7,
   allowInviteLinks: true,
+  workspaceOnSignup: "ask",
+  autoAcceptInvites: false,
   onboardingSteps: DEFAULT_ONBOARDING_STEPS,
 };
 
@@ -352,6 +363,11 @@ export function normalizeAuthSettings(input: unknown): AuthSettings {
       Math.max(1, Math.round(num(raw.inviteExpiryDays, d.inviteExpiryDays))),
     ),
     allowInviteLinks: bool(raw.allowInviteLinks, d.allowInviteLinks),
+    workspaceOnSignup:
+      raw.workspaceOnSignup === "auto" || raw.workspaceOnSignup === "ask"
+        ? raw.workspaceOnSignup
+        : d.workspaceOnSignup,
+    autoAcceptInvites: bool(raw.autoAcceptInvites, d.autoAcceptInvites),
     onboardingSteps: normalizeOnboardingSteps(raw),
   };
 }

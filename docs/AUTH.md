@@ -56,6 +56,8 @@ seed; staff can change it here afterwards. Full model, routing and data:
 | `workspaceUrlPrefix` | site host | Shown before the URL field on Name your workspace. Blank = the host of `getSiteUrl()`. |
 | `inviteExpiryDays` | 7 | Days before an emailed invite expires (1–30). |
 | `allowInviteLinks` | on | Whether workspace admins may share a join link. |
+| `workspaceOnSignup` | `ask` | Someone who wants a team but has no workspace: **Ask them to name one**, or **Create one automatically** (docs/WORKSPACES.md → A workspace for everyone). |
+| `autoAcceptInvites` | off | Join pending invitations without the "You've been invited" step. |
 | `onboardingSteps` | profile, invite, integrations, updates on; plan off | Orderable, toggleable welcome steps (like the method list). Steps this build doesn't ship yet are skipped silently: invite (invitations), integrations (module steps) and plan (workspace billing). |
 
 Sign-up copy follows the model when **Appearance** headings are blank: Teams uses

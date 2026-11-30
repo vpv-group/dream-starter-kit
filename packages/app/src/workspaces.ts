@@ -153,6 +153,10 @@ export function workspaceErrorMessage(
       return "Only owners can change the owner role.";
     case "invalid_role":
       return "Choose owner, admin or member.";
+    case "no_domains":
+      return "Add your company email domain first.";
+    case "domain_not_yours":
+      return "You can only auto-join people at your own email domain.";
     default:
       return "Something went wrong. Please try again.";
   }
@@ -357,6 +361,33 @@ export function parseAllowedDomains(
     }
   }
   return { ok: true, domains };
+}
+
+/**
+ * The name of a workspace made automatically at sign-up
+ * (`ensure_my_workspace`): the company from a work email's domain
+ * ("ana@acme-robotics.com" → "Acme Robotics"), else "Ana's workspace" from
+ * the display name, else "My workspace". Free-mail domains never name one.
+ */
+export function defaultWorkspaceName(
+  email: string | null | undefined,
+  displayName: string | null | undefined,
+  label = "Workspace",
+): string {
+  const domain = (email ?? "").split("@")[1]?.toLowerCase() ?? "";
+  if (domain && !FREE_MAIL_DOMAINS.includes(domain)) {
+    const company = domain.split(".")[0] ?? "";
+    const words = company.split(/[-_]+/).filter(Boolean);
+    if (words.some((w) => /[a-z]/.test(w))) {
+      return words
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" ")
+        .slice(0, 64);
+    }
+  }
+  const first = (displayName ?? "").trim().split(/\s+/)[0];
+  const lower = labelLower(label);
+  return first ? `${first}’s ${lower}`.slice(0, 64) : `My ${lower}`;
 }
 
 /** Per-address outcome of an invite request (POST /api/workspaces/:id/invitations). */

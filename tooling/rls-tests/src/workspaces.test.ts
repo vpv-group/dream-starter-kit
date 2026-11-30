@@ -62,6 +62,12 @@ async function makeUser(email: string): Promise<[string, Client]> {
     email_confirm: true,
   });
   if (error) throw error;
+  // Never staff: on a fresh database the first signup becomes the founder.
+  const reset = await admin
+    .from("profiles")
+    .update({ is_staff: false })
+    .eq("id", data.user.id);
+  if (reset.error) throw reset.error;
   const client = createClient<Database>(SUPABASE_URL, ANON_KEY, noPersist);
   const signIn = await client.auth.signInWithPassword({ email, password });
   if (signIn.error) throw signIn.error;

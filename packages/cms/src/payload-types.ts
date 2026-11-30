@@ -6161,6 +6161,14 @@ export interface AuthenticationSetting {
    */
   allowInviteLinks?: boolean | null;
   /**
+   * Someone who signs up with no workspace (Teams, or Both → With my team). Automatic names it after their company email domain, or after them.
+   */
+  workspaceOnSignup?: ("ask" | "auto") | null;
+  /**
+   * Join the workspaces someone was invited to as soon as they sign in, without the “You’ve been invited” step.
+   */
+  autoAcceptInvites?: boolean | null;
+  /**
    * The skippable welcome steps after a workspace is created. Drag to reorder, toggle to show or hide. Invited members only see Profile and Updates.
    */
   onboardingSteps?:
@@ -6926,6 +6934,8 @@ export interface AuthenticationSettingsSelect<T extends boolean = true> {
   workspaceUrlPrefix?: T;
   inviteExpiryDays?: T;
   allowInviteLinks?: T;
+  workspaceOnSignup?: T;
+  autoAcceptInvites?: T;
   onboardingSteps?:
     | T
     | {

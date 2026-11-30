@@ -51,8 +51,35 @@ flowchart TD
 - Staff are checked before the account model, so the founder's flow never
   changes. An invite token beats existing memberships.
 - In Teams mode the `(app)` shell also sends a non-staff user with no
-  workspace to Name your workspace (`needsWorkspaceGate`), so people who reach
-  `/a` without passing `/welcome` can't skip it.
+  workspace back through `/welcome` (`needsWorkspaceGate`), so people who reach
+  `/a` without passing it (e.g. a session started on another site that shares
+  the auth cookie) can't skip it.
+- Before the pending-invites and Name your workspace screens, `/welcome` may
+  place the person automatically (below).
+
+## A workspace for everyone
+
+Two founder options (Authentication settings → Account model) and one
+per-workspace option let people land in a workspace without any screens:
+
+| Option | Where | Effect |
+| --- | --- | --- |
+| **Without a workspace: Create one automatically** (`workspaceOnSignup: "auto"`, default `ask`) | Account model | Someone who wants a team (Teams, or Both → With my team) and has none gets a workspace of their own, named after their company email domain ("ana@acme-robotics.com" → "Acme Robotics"), else "Ana’s workspace" (`defaultWorkspaceName`). They own it and walk the owner steps. |
+| **Accept invitations automatically** (`autoAcceptInvites`, default off) | Account model | Pending invites to their confirmed email are joined without the "You've been invited" step. |
+| **Anyone at these domains joins automatically** (`organizations.auto_join`) | Members → Invite link | Someone who signs up with a verified email at one of the workspace's allowed domains joins it as a member. Owners/admins may only turn it on for **their own** email domain (`domain_not_yours`); staff for any. Free-mail domains never auto-join, and when two workspaces claim the same domain, nobody is auto-joined. |
+
+`ensure_my_workspace(_accept_invites, _join_by_domain, _create, _name)`
+(security definer, signed-in and confirmed only) does it, in that order:
+pending invites → the one workspace that auto-joins their domain → a new
+workspace of their own. It is idempotent: with a membership already it only
+reports it (`outcome: "existing"`). `/welcome` calls it when the resolver
+returns `{ kind: "ensure-workspace" }`, then resolves again with the new
+membership — or with `ensureTried: true`, which falls back to the screens
+above. Domain auto-join is tried even when creation is off.
+
+Files: `supabase/migrations/20261201000100_workspace_on_signup.sql`,
+`app/welcome/route.ts`, `packages/app/src/post-auth.ts`,
+`tooling/rls-tests/src/workspace-on-signup.test.ts`.
 - Invite and join-link tokens reach `/welcome` as `?invite=` / `?join=`, or via
   the httpOnly `pending_workspace_token` cookie that `/invite/[token]/continue`
   and `/join/[token]/continue` set, so they survive sign-up and the emailed

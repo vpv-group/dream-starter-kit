@@ -11,6 +11,7 @@ import {
   useResendInvitation,
   useRevokeInvitation,
   useSendInvitations,
+  useSetDomainAutoJoin,
   useSetJoinLink,
   useTransferOwnership,
   useUpdateMemberRole,
@@ -106,7 +107,13 @@ export function WorkspaceSettings(props: {
   urlPrefix: string;
   allowInviteLinks: boolean;
   inviteExpiryDays: number;
-  joinLink: { enabled: boolean; exists: boolean; allowedDomains: string[] };
+  joinLink: {
+    enabled: boolean;
+    exists: boolean;
+    allowedDomains: string[];
+    /** Anyone at the allowed domains joins automatically at sign-up. */
+    autoJoin?: boolean;
+  };
   /**
    * Staff managing a workspace they don't belong to (the staff workspace
    * view): owner rights over members and invites, no invite link.
@@ -234,9 +241,16 @@ function InviteLinkCard({
   joinLink,
 }: {
   orgId: string;
-  joinLink: { enabled: boolean; exists: boolean; allowedDomains: string[] };
+  joinLink: {
+    enabled: boolean;
+    exists: boolean;
+    allowedDomains: string[];
+    autoJoin?: boolean;
+  };
 }) {
   const setLink = useSetJoinLink(orgId);
+  const setAutoJoin = useSetDomainAutoJoin(orgId);
+  const [autoJoin, setAutoJoinState] = useState(joinLink.autoJoin ?? false);
   const [enabled, setEnabled] = useState(joinLink.enabled);
   const [domains, setDomains] = useState(joinLink.allowedDomains.join(", "));
   const [saved, setSaved] = useState(joinLink.allowedDomains);
@@ -315,6 +329,34 @@ function InviteLinkCard({
             {domainError ??
               "Optional. Leave empty to let anyone with the link join. Free email providers aren’t allowed."}
           </FieldDescription>
+        </Field>
+        <Field orientation="horizontal">
+          <FieldContent>
+            <FieldLabel htmlFor="domain-auto-join">
+              Anyone at these domains joins automatically
+            </FieldLabel>
+            <FieldDescription>
+              When someone signs up with a verified email at{" "}
+              {saved.length ? saved.join(", ") : "your domain"}, they join as a
+              member, no link needed. Only your own email domain.
+            </FieldDescription>
+          </FieldContent>
+          <Switch
+            id="domain-auto-join"
+            checked={autoJoin}
+            disabled={setAutoJoin.isPending || saved.length === 0}
+            onCheckedChange={(v) => {
+              setAutoJoin.mutate(v, {
+                onSuccess: () => {
+                  setAutoJoinState(v);
+                  toast.success(
+                    v ? "Automatic joining is on" : "Automatic joining is off",
+                  );
+                },
+                onError: (error) => toast.error(workspaceErrorMessage(error)),
+              });
+            }}
+          />
         </Field>
         <Separator />
         <InviteLinkField orgId={orgId} allowedDomains={saved} />

@@ -96,11 +96,12 @@ export default async function AppLayout({
           membershipCount: ctx.workspaces.length,
         })
       ) {
-        redirect(
-          ctx.pendingInvites.length > 0
-            ? "/onboarding/invites"
-            : "/onboarding/workspace",
-        );
+        // /welcome decides (docs/WORKSPACES.md → Routing): it accepts
+        // invites, joins a workspace that auto-joins their company domain or
+        // makes one when the founder chose that, and otherwise sends them to
+        // "You've been invited" / Name your workspace. It also covers
+        // sessions that started elsewhere (another site sharing the cookie).
+        redirect("/welcome");
       }
       sidebarWorkspaces = {
         workspaces: ctx.workspaces.map((w) => ({

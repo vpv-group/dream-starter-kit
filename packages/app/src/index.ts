@@ -78,6 +78,7 @@ export {
   useTransferOwnership,
   useStaffCreateWorkspace,
   useSetJoinLink,
+  useSetDomainAutoJoin,
   useSendInvitations,
   useResendInvitation,
   useResetJoinLink,
