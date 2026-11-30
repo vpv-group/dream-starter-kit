@@ -139,19 +139,45 @@ export const clientEnvSchema = z.object({
 export type ClientEnv = z.infer<typeof clientEnvSchema>;
 
 /**
+ * The OIDC token Vercel sends with each function invocation. On a deployed
+ * Vercel Function it is NOT in `process.env`: it arrives as the
+ * `x-vercel-oidc-token` request header, which Vercel exposes through the
+ * `@vercel/request-context` global. This is the same lookup
+ * `@vercel/oidc#getVercelOidcTokenSync` (and so the AI SDK's gateway provider)
+ * does, read here directly so `@acme/config` needs no extra dependency.
+ */
+function vercelRequestOidcToken(): string | undefined {
+  const store = (globalThis as Record<symbol, unknown>)[
+    Symbol.for("@vercel/request-context")
+  ] as
+    | { get?: () => { headers?: Record<string, string | undefined> } }
+    | undefined;
+  try {
+    return store?.get?.().headers?.["x-vercel-oidc-token"];
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Is the Vercel AI Gateway reachable? Two valid auth paths (see
  * https://vercel.com/docs/ai-gateway/authentication-and-byok): an explicit
- * `AI_GATEWAY_API_KEY` (set locally or in any host), OR the `VERCEL_OIDC_TOKEN`
- * that Vercel injects automatically on its own deployments — the AI SDK reads
+ * `AI_GATEWAY_API_KEY` (set locally or in any host), OR the OIDC token that
+ * Vercel injects automatically on its own deployments — the AI SDK reads
  * either. Gate AI routes on this, not on the API key alone, so a Vercel deploy
- * running purely on Gateway credits (no explicit key) isn't falsely rejected
- * with a 503. `VERCEL_OIDC_TOKEN` is runtime-injected, so it's read from
- * `process.env` directly rather than the zod schema.
+ * running purely on Gateway credits (no explicit key) isn't falsely rejected.
+ * The OIDC token is runtime-injected: `VERCEL_OIDC_TOKEN` in `process.env`
+ * (builds, `vercel env pull`) or, in a deployed function, the per-request
+ * `x-vercel-oidc-token` header — so both are checked, outside the zod schema.
  */
 export function isAiGatewayConfigured(
   source: Record<string, string | undefined> = process.env,
 ): boolean {
-  return Boolean(source.AI_GATEWAY_API_KEY ?? source.VERCEL_OIDC_TOKEN);
+  return Boolean(
+    source.AI_GATEWAY_API_KEY ??
+    source.VERCEL_OIDC_TOKEN ??
+    vercelRequestOidcToken(),
+  );
 }
 
 /**
