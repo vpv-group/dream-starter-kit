@@ -38,6 +38,7 @@ export type { UserTag } from "./hooks/use-tags";
 export {
   WorkspaceViewProvider,
   useWorkspaceView,
+  useCurrentWorkspace,
   useSetWorkspaceView,
   useStaffWorkspaces,
   staffWorkspacesKey,

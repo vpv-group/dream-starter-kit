@@ -1,7 +1,7 @@
 /**
- * staff_workspaces — the list behind the header workspace switcher
+ * staff_workspaces — the list behind the sidebar switcher's Staff section
  * (supabase/migrations/20261126120000_staff_workspaces.sql,
- * docs/WORKSPACES.md → Staff workspace view).
+ * docs/WORKSPACES.md → The workspace switcher).
  *
  * Staff see every workspace (id, name, slug, logo, member count) and can
  * search or fetch by id; members, anonymous users and the anon role are

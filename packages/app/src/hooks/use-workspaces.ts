@@ -172,7 +172,11 @@ export function useSaveOnboardingProgress() {
   });
 }
 
-/** Switch the active workspace (profiles.last_org_id; membership-guarded). */
+/**
+ * Switch the active workspace (profiles.last_org_id; membership-guarded).
+ * Every query refetches afterwards: module data (projects, tickets, …) is
+ * scoped to the current workspace.
+ */
 export function useSetActiveOrg() {
   const supabase = useSupabase();
   const queryClient = useQueryClient();
@@ -187,7 +191,7 @@ export function useSetActiveOrg() {
       if (error) throw error;
       return orgId;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["profile"] }),
+    onSuccess: () => queryClient.invalidateQueries(),
   });
 }
 

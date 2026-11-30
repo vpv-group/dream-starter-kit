@@ -7,16 +7,16 @@ import { useQuery } from "@tanstack/react-query";
 import { useSupabase } from "@acme/api";
 
 /**
- * The staff workspace view (docs/WORKSPACES.md → Staff workspace view).
+ * The current workspace (docs/WORKSPACES.md → The current workspace).
  *
- * Staff aren't members of their customers' workspaces, so the header
- * switcher lets them pick one to *scope* what they look at (a module's staff
- * screens filter to that workspace). It is UI scoping only: RLS still
- * decides what staff may read. For members, the view is simply their active
+ * Staff aren't members of their customers' workspaces, so the sidebar
+ * switcher's Staff section lets them pick one to *scope* what they look at
+ * (a module's screens filter to that workspace). It is UI scoping only: RLS
+ * still decides what staff may read. For members, it is simply their active
  * workspace.
  *
  * The host provides the value (web: from the `view_org` cookie, validated on
- * the server) and the setter; modules read it with `useWorkspaceView()`.
+ * the server) and the setter; modules read it with `useCurrentWorkspace()`.
  */
 export interface WorkspaceView {
   /** The scoped workspace, or null for "all workspaces" / none. */
@@ -60,6 +60,17 @@ export function WorkspaceViewProvider({
 export function useWorkspaceView(): WorkspaceView {
   const { orgId, name, isStaffView } = useContext(WorkspaceViewContext);
   return { orgId, name, isStaffView };
+}
+
+/**
+ * The workspace the current screen is about (kit ≥ 2.11): for staff, the one
+ * they picked in the sidebar switcher (`orgId` null = all workspaces); for
+ * everyone else, their active workspace. Same value as `useWorkspaceView()`
+ * — this is the name modules should use. UI scoping only: RLS decides what
+ * anyone may read.
+ */
+export function useCurrentWorkspace(): WorkspaceView {
+  return useWorkspaceView();
 }
 
 /** Change the scope (staff). Pass null for "all workspaces". */

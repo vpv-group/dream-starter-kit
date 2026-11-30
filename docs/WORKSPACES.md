@@ -197,34 +197,54 @@ touch every module and `proxy.ts`.
   sidebar switcher updates `last_org_id` (membership-guarded by a trigger),
   sets the cookie and refreshes.
 
-## Staff workspace view (header switcher)
+## The workspace switcher
 
-Staff aren't members of their customers' workspaces, so the app header has a
-switcher for them (staff only, in every account model) that **scopes the UI**
-to one workspace, or to all of them.
+There is **one** switcher, at the top of the app sidebar
+(`components/workspaces/workspace-switcher.tsx`, shadcn's team switcher).
 
-- **List:** `staff_workspaces(_q, _limit, _ids)` (security definer, staff
-  only; anon, anonymous and member sessions get 42501) returns every
-  workspace's id, name, slug, logo and member count. Nothing else.
-- **State:** the httpOnly `view_org` cookie, set by
+- **Everyone (Teams/Both):** your workspaces, pending invitations, Create a
+  workspace, and Workspace settings (Members at `/workspace`).
+- **Staff (any account model)** also get a **Staff** section:
+  - **Find a workspace…**: every workspace, searchable
+    (`staff_workspaces(_q, _limit, _ids)`: security definer, staff only;
+    anon, anonymous and member sessions get 42501; id, name, slug, logo and
+    member count, nothing else);
+  - **New client workspace…**: `staff_create_workspace` (below), then
+    Members to invite its people;
+  - **All {workspaces}**: no workspace picked.
+
+  Picking one of your own workspaces as staff also picks it here.
+
+## The current workspace
+
+What a screen is about is the **current workspace**:
+
+- for staff, the workspace picked in the switcher's Staff section (`null` =
+  all of them);
+- for everyone else, their active workspace.
+
+Modules read it with `useCurrentWorkspace()` (client, `@acme/app`) or
+`getCurrentWorkspace()` (server, `lib/workspaces/server.ts`). Both return
+`{ orgId, name, isStaffView }`. `useWorkspaceView()` / `getWorkspaceView()`
+are the same value under their older names.
+
+- **Staff state:** the httpOnly `view_org` cookie, set by
   `POST /api/workspaces/view` `{ orgId | null }` after the same staff check.
   It is separate from a member's `active_org` and re-validated on every
   request, so a stale id falls back to "all workspaces".
-- **Read it:** `getWorkspaceView(isStaff)` on the server
-  (`lib/workspaces/server.ts`), `useWorkspaceView()` /
-  `useSetWorkspaceView()` in client code (`@acme/app`). Both return
-  `{ orgId, name, isStaffView }`; members get their active workspace.
-- **Copy** follows the founder's workspace label (`labelPlural`): "All
-  organizations", "Search teams…".
-- **It is not access control.** Modules use it to filter their staff screens
-  (e.g. a client portal's inbox, a projects module's company boards); RLS
-  and each module's staff policies still decide what staff can read.
-- **Billing follows it:** with the header scoped to a workspace, `/billing`
-  opens that workspace's staff support view, and opening a workspace there
-  scopes the header (docs/BILLING.md §10).
-- Files: `components/workspaces/workspace-view-switcher.tsx`,
-  `components/site-header.tsx`, `supabase/migrations/20261126120000_staff_workspaces.sql`,
-  `tooling/rls-tests/src/staff-workspaces.test.ts`.
+- **Switching** (either kind) refetches every query, so module data follows.
+- **It is not access control.** Modules use it to pick what to show (a
+  client portal's tickets, a projects board). RLS and each module's staff
+  policies still decide what anyone can read.
+- **Billing follows it:** with a company picked, `/billing` opens that
+  company's staff support view, and opening a company there switches the
+  sidebar to it (docs/BILLING.md §10).
+- Files:
+  - `components/workspaces/workspace-switcher.tsx`;
+  - `components/workspaces/workspace-view-provider.tsx`;
+  - `supabase/migrations/20261126120000_staff_workspaces.sql`;
+  - `tooling/rls-tests/src/staff-workspaces.test.ts`;
+  - `tooling/web-e2e/src/workspace-switcher.spec.ts`.
 
 ## Staff-managed workspaces
 
@@ -243,8 +263,8 @@ without becoming members themselves.
 - **Owner claim:** the first person to accept an `owner` invite on a workspace
   with no owner becomes its owner. Anyone accepting an `owner` invite after
   that joins as an **admin**; staff then pick the owner with **Make owner**.
-- **Manage after they join:** with the staff workspace view on a workspace
-  (below), `/workspace` opens Members in staff mode (any account model):
+- **Manage after they join:** with a workspace picked in the switcher's
+  Staff section, `/workspace` opens Members in staff mode (any account model):
   invite with any role, change roles, remove people, revoke or resend
   invites, transfer ownership. `workspace_members` and
   `workspace_invitations` answer staff; nothing else about the workspace is

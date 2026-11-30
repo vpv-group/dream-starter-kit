@@ -21,13 +21,22 @@ import {
 } from "~/components/ui/sidebar";
 import { WorkspaceSwitcher } from "~/components/workspaces/workspace-switcher";
 
-/** Teams/Both mode: the workspace switcher replaces the brand header. */
+/**
+ * Teams/Both mode, and staff in any mode: the workspace switcher replaces
+ * the brand header (docs/WORKSPACES.md → The workspace switcher).
+ */
 export interface SidebarWorkspaces {
   workspaces: SwitcherWorkspace[];
   activeId: string | null;
   email: string;
   workspaceLabel: string;
   pendingInvites?: { invitationId: string; orgName: string }[];
+  /** Teams/Both: members create and switch workspaces. */
+  workspaceMode?: boolean;
+  /** Staff: find, create and view client workspaces. */
+  isStaff?: boolean;
+  /** Logo of the workspace staff are viewing. */
+  staffViewLogoUrl?: string | null;
 }
 
 export function AppSidebar({
@@ -36,7 +45,7 @@ export function AppSidebar({
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   navItems: NavMenuItem[];
-  /** Omitted in consumer mode, which renders exactly as before. */
+  /** Omitted in consumer mode for non-staff, which renders exactly as before. */
   workspaces?: SidebarWorkspaces;
 }) {
   const { user } = useSession();

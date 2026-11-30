@@ -9,7 +9,7 @@ import { useSession, useSupabase } from "@acme/api";
 import {
   useMyWorkspaces,
   useSetWorkspaceView,
-  useWorkspaceView,
+  useCurrentWorkspace,
 } from "@acme/app";
 import { Badge } from "@acme/ui/badge";
 import { Button } from "@acme/ui/button";
@@ -193,9 +193,9 @@ function OwnBilling({ orgId }: { orgId: string | null }) {
  * staff — any person or workspace in a read-only support view with plan
  * grants. The choice lives in `?account=` (`org:<id>` / `user:<id>` / `me`).
  *
- * Staff who scoped the header's workspace switcher to a company land on that
- * company's billing, and picking a workspace here scopes the header too
- * (docs/WORKSPACES.md → Staff workspace view).
+ * Staff who picked a company in the sidebar workspace switcher land on that
+ * company's billing, and picking a workspace here switches the sidebar too
+ * (docs/WORKSPACES.md → The current workspace).
  */
 export function BillingPage() {
   const router = useRouter();
@@ -204,9 +204,10 @@ export function BillingPage() {
   const { user } = useSession();
   const workspaces = useMyWorkspaces();
   const isStaff = useIsStaff().data === true;
-  const view = useWorkspaceView();
+  const view = useCurrentWorkspace();
   const setView = useSetWorkspaceView();
-  // The header's staff scope (server-validated; members never have one).
+  // The staff view picked in the sidebar switcher (server-validated;
+  // members never have one).
   const staffScope = view.isStaffView ? view.orgId : null;
 
   const raw = params.get("account");

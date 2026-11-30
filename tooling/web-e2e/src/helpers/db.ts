@@ -192,6 +192,19 @@ export async function createConfirmedUser(
   return ((await res.json()) as { id: string }).id;
 }
 
+/**
+ * Make a user staff (profiles.is_staff) — for specs that act as staff
+ * without the founder's saved session.
+ */
+export async function makeStaff(userId: string): Promise<void> {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}`, {
+    method: "PATCH",
+    headers: { ...serviceHeaders(), "content-type": "application/json" },
+    body: JSON.stringify({ is_staff: true }),
+  });
+  if (!res.ok) throw new Error(`makeStaff failed: ${res.status}`);
+}
+
 /** Delete an auth user (its profile, memberships and purchases cascade). */
 export async function deleteAuthUser(id: string): Promise<void> {
   await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${id}`, {

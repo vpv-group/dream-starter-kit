@@ -184,11 +184,11 @@ export async function getStepContext(
 }
 
 // ---------------------------------------------------------------------------
-// Staff workspace view (header switcher)
+// Staff workspace view (the sidebar switcher's client sections)
 // ---------------------------------------------------------------------------
 
 /**
- * Staff-only scope cookie set by the header workspace switcher. Separate from
+ * Staff-only scope cookie set by the sidebar workspace switcher. Separate from
  * `active_org` (a member's own, membership-validated workspace): staff aren't
  * members of the workspaces they look at. It only scopes the UI; RLS and each
  * module's staff policies still decide what staff can read.
@@ -254,3 +254,13 @@ export const getWorkspaceView = cache(
     };
   },
 );
+
+/**
+ * The workspace the current request is about (kit ≥ 2.11): the staff view
+ * for staff, the active workspace for everyone else. Same as
+ * `getWorkspaceView(isStaff)` with the staff flag looked up for you.
+ */
+export async function getCurrentWorkspace(): Promise<ServerWorkspaceView> {
+  const ctx = await getWorkspaceContext();
+  return getWorkspaceView(ctx?.profile.isStaff ?? false);
+}
