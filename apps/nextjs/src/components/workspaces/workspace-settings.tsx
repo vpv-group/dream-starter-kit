@@ -12,6 +12,7 @@ import {
   useRevokeInvitation,
   useSendInvitations,
   useSetJoinLink,
+  useTransferOwnership,
   useUpdateMemberRole,
   useWorkspaceInvitations,
   useWorkspaceMembers,
@@ -106,8 +107,14 @@ export function WorkspaceSettings(props: {
   allowInviteLinks: boolean;
   inviteExpiryDays: number;
   joinLink: { enabled: boolean; exists: boolean; allowedDomains: string[] };
+  /**
+   * Staff managing a workspace they don't belong to (the staff workspace
+   * view): owner rights over members and invites, no invite link.
+   */
+  asStaff?: boolean;
 }) {
-  const isAdmin = props.myRole !== "member";
+  const asStaff = props.asStaff ?? false;
+  const isAdmin = asStaff || props.myRole !== "member";
   const lower = labelLower(props.workspaceLabel);
 
   return (
@@ -120,20 +127,28 @@ export function WorkspaceSettings(props: {
           {props.urlPrefix}
           {props.workspaceSlug}
         </p>
+        {asStaff ? (
+          <p className="text-muted-foreground text-sm">
+            <Badge variant="outline">Staff</Badge> You’re managing this {lower}{" "}
+            as staff. You can invite people with any role and change roles after
+            they join; you aren’t a member.
+          </p>
+        ) : null}
       </div>
       {isAdmin ? (
         <InviteCard
           orgId={props.orgId}
           workspaceLabel={props.workspaceLabel}
           inviteExpiryDays={props.inviteExpiryDays}
+          allowOwner={asStaff}
         />
       ) : null}
-      {isAdmin && props.allowInviteLinks ? (
+      {isAdmin && !asStaff && props.allowInviteLinks ? (
         <InviteLinkCard orgId={props.orgId} joinLink={props.joinLink} />
       ) : null}
       <MembersCard
         orgId={props.orgId}
-        myRole={props.myRole}
+        myRole={asStaff ? "owner" : props.myRole}
         lower={lower}
         workspaceLabel={props.workspaceLabel}
       />
@@ -151,10 +166,12 @@ function InviteCard({
   orgId,
   workspaceLabel,
   inviteExpiryDays,
+  allowOwner,
 }: {
   orgId: string;
   workspaceLabel: string;
   inviteExpiryDays: number;
+  allowOwner: boolean;
 }) {
   const draft = useInviteDraft();
   const send = useSendInvitations(orgId);
@@ -192,7 +209,11 @@ function InviteCard({
           onSubmit={(e) => void onSend(e)}
           className="flex max-w-xl flex-col gap-4"
         >
-          <InviteFields draft={draft} workspaceLabel={workspaceLabel} />
+          <InviteFields
+            draft={draft}
+            workspaceLabel={workspaceLabel}
+            allowOwner={allowOwner}
+          />
           {results ? <InviteResults results={results} /> : null}
           <Button
             type="submit"
@@ -316,6 +337,7 @@ function MembersCard({
   const members = useWorkspaceMembers(orgId);
   const updateRole = useUpdateMemberRole(orgId);
   const remove = useRemoveMember(orgId);
+  const transfer = useTransferOwnership(orgId);
   const [removing, setRemoving] = useState<WorkspaceMember | null>(null);
   const isAdmin = myRole !== "member";
   const isOwner = myRole === "owner";
@@ -325,6 +347,17 @@ function MembersCard({
       await updateRole.mutateAsync({ userId: member.userId, role });
       toast.success(
         `${member.displayName ?? member.email} is now ${ROLE_LABEL[role].toLowerCase()}`,
+      );
+    } catch (error) {
+      toast.error(roleError(error, workspaceLabel));
+    }
+  }
+
+  async function makeOwner(member: WorkspaceMember) {
+    try {
+      await transfer.mutateAsync(member.userId);
+      toast.success(
+        `${member.displayName ?? member.email} now owns this ${lower}`,
       );
     } catch (error) {
       toast.error(roleError(error, workspaceLabel));
@@ -419,6 +452,13 @@ function MembersCard({
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
+                            {isOwner && m.role !== "owner" ? (
+                              <DropdownMenuItem
+                                onSelect={() => void makeOwner(m)}
+                              >
+                                Make owner
+                              </DropdownMenuItem>
+                            ) : null}
                             <DropdownMenuItem
                               variant="destructive"
                               onSelect={() => setRemoving(m)}
@@ -470,9 +510,10 @@ function MembersCard({
 }
 
 function roleError(error: unknown, workspaceLabel: string): string {
-  const message = error instanceof Error ? error.message : "";
-  if (message === "owners_only")
-    return "Only owners can change the owner role.";
+  const message =
+    typeof error === "object" && error !== null && "message" in error
+      ? String(error.message)
+      : "";
   return workspaceErrorMessage({ message }, workspaceLabel);
 }
 

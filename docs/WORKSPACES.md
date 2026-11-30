@@ -10,11 +10,11 @@ Design package (spec, wireframes, implemented screenshots):
 
 ## The account model
 
-| Model | Value | Who it's for | What changes |
-| --- | --- | --- | --- |
-| Individuals | `consumer` (default) | members, customers, clients | Nothing. Today's flow, unchanged. |
-| Teams and companies | `business` | B2B | Every user lives in a workspace: Name your workspace after sign-up, a workspace switcher, a getting-started checklist. |
-| Both | `hybrid` | mixed | After email proof, one question ("For myself" / "With my team"), asked once. Anyone can create a workspace later. |
+| Model               | Value                | Who it's for                | What changes                                                                                                           |
+| ------------------- | -------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Individuals         | `consumer` (default) | members, customers, clients | Nothing. Today's flow, unchanged.                                                                                      |
+| Teams and companies | `business`           | B2B                         | Every user lives in a workspace: Name your workspace after sign-up, a workspace switcher, a getting-started checklist. |
+| Both                | `hybrid`             | mixed                       | After email proof, one question ("For myself" / "With my team"), asked once. Anyone can create a workspace later.      |
 
 - Stored in the `authentication-settings` Payload global, **Account model** tab
   (see [`AUTH.md`](./AUTH.md#account-model-tab) for every field).
@@ -64,22 +64,22 @@ flowchart TD
 Built from the kit's shadcn components and theme tokens (never the wireframe
 CSS), so each founder's `theme-settings` branding applies in light and dark.
 
-| Route | Wireframe | Files |
-| --- | --- | --- |
-| `/cms-setup` (first screen) | AccountModel | `components/cms-setup/account-model-picker.tsx`, `app/api/cms/account-model/route.ts` |
-| `/sign-up` | SignUp | `components/auth/auth-flow.tsx` (copy by model + last-used hint) |
-| `/onboarding/choose` | Hybrid | `components/onboarding/hybrid-choice-form.tsx` |
-| `/onboarding/workspace` | CreateWorkspace | `components/onboarding/create-workspace-step.tsx` |
-| `/onboarding/setting-up` | SettingUp | `components/onboarding/setting-up.tsx` |
-| `/onboarding/profile` | Profile | `components/onboarding/profile-step.tsx` |
-| `/onboarding/updates` | Updates | `components/onboarding/updates-step.tsx` |
-| `/onboarding/invite` | Invite | `components/onboarding/invite-step.tsx`, `components/invites/invite-fields.tsx` |
-| `/onboarding/invites` | PendingInvites | `components/onboarding/pending-invites.tsx` |
-| `/invite/[token]` | InviteLanding / InviteProblem | `components/invites/invite-landing.tsx`, `components/invites/invite-problem.tsx` |
-| `/join/[token]` | (invite link) | same components |
-| `/sign-in?invite=1&email=…&ws=…` | JoinSignIn | `components/auth/auth-flow.tsx` (`lockedEmail`) |
-| `/workspace` | Settings → Members | `components/workspaces/workspace-settings.tsx` |
-| `/a` | Home | `components/workspaces/workspace-switcher.tsx`, `components/workspaces/home-getting-started.tsx` |
+| Route                            | Wireframe                     | Files                                                                                            |
+| -------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------ |
+| `/cms-setup` (first screen)      | AccountModel                  | `components/cms-setup/account-model-picker.tsx`, `app/api/cms/account-model/route.ts`            |
+| `/sign-up`                       | SignUp                        | `components/auth/auth-flow.tsx` (copy by model + last-used hint)                                 |
+| `/onboarding/choose`             | Hybrid                        | `components/onboarding/hybrid-choice-form.tsx`                                                   |
+| `/onboarding/workspace`          | CreateWorkspace               | `components/onboarding/create-workspace-step.tsx`                                                |
+| `/onboarding/setting-up`         | SettingUp                     | `components/onboarding/setting-up.tsx`                                                           |
+| `/onboarding/profile`            | Profile                       | `components/onboarding/profile-step.tsx`                                                         |
+| `/onboarding/updates`            | Updates                       | `components/onboarding/updates-step.tsx`                                                         |
+| `/onboarding/invite`             | Invite                        | `components/onboarding/invite-step.tsx`, `components/invites/invite-fields.tsx`                  |
+| `/onboarding/invites`            | PendingInvites                | `components/onboarding/pending-invites.tsx`                                                      |
+| `/invite/[token]`                | InviteLanding / InviteProblem | `components/invites/invite-landing.tsx`, `components/invites/invite-problem.tsx`                 |
+| `/join/[token]`                  | (invite link)                 | same components                                                                                  |
+| `/sign-in?invite=1&email=…&ws=…` | JoinSignIn                    | `components/auth/auth-flow.tsx` (`lockedEmail`)                                                  |
+| `/workspace`                     | Settings → Members            | `components/workspaces/workspace-settings.tsx`                                                   |
+| `/a`                             | Home                          | `components/workspaces/workspace-switcher.tsx`, `components/workspaces/home-getting-started.tsx` |
 
 All web paths are under `apps/nextjs/src/`. The onboarding pages live in the
 `app/(frontend)/(onboarding)/` route group; its layout requires a signed-in,
@@ -156,11 +156,18 @@ with Switch account. Expired, cancelled, used and unknown invites share one
 InviteProblem screen with different banners.
 
 **Roles and privacy.**
+
 - Members are listed with `workspace_members(org)`, which returns only name,
   photo, title, email and role. The PR 1 co-member profiles read policy is
   gone, so teammates can't read each other's profile rows (phone included).
-- Only owners can grant, change or remove the owner role (a trigger), and a
-  workspace always keeps one owner.
+- Only owners (or staff) can grant, change or remove the owner role (a
+  trigger), and a workspace with an owner always keeps one. Role changes,
+  removals and revokes go through `set_workspace_member_role`,
+  `remove_workspace_member` and `revoke_invitation`, which owners/admins and
+  staff can call; `workspace_invitations(org)` lists pending invites.
+- **Transfer ownership:** `transfer_workspace_ownership(org, user)` (the
+  owner, or staff; **Make owner** on Members) makes another member the owner
+  and every other owner an admin, and keeps `organizations.owner_id` in step.
 - **Account deletion:** a sole owner of a workspace with other members can't
   delete their account until they transfer ownership. A trigger on `profiles`
   enforces it; the `delete-account` edge function and `useDeleteAccount`
@@ -219,6 +226,40 @@ to one workspace, or to all of them.
   `components/site-header.tsx`, `supabase/migrations/20261126120000_staff_workspaces.sql`,
   `tooling/rls-tests/src/staff-workspaces.test.ts`.
 
+## Staff-managed workspaces
+
+Staff can set a workspace up for a customer before anyone from that customer
+has an account, invite their people, and decide roles once they've joined —
+without becoming members themselves.
+
+- **Create:** `staff_create_workspace(name, slug?, data?)` (staff only) makes
+  a workspace with **no owner** (`organizations.owner_id` is null) and doesn't
+  add staff to it. With no slug, one is derived from the name (`acme-inc`,
+  then `acme-inc-2`…).
+- **Invite:** `create_invitations` also accepts staff, with any role and
+  without the daily cap; `POST /api/workspaces/:id/invitations` and Members
+  take several emails at once. Owners/admins still invite only members and
+  admins.
+- **Owner claim:** the first person to accept an `owner` invite on a workspace
+  with no owner becomes its owner. Anyone accepting an `owner` invite after
+  that joins as an **admin**; staff then pick the owner with **Make owner**.
+- **Manage after they join:** with the staff workspace view on a workspace
+  (below), `/workspace` opens Members in staff mode (any account model):
+  invite with any role, change roles, remove people, revoke or resend
+  invites, transfer ownership. `workspace_members` and
+  `workspace_invitations` answer staff; nothing else about the workspace is
+  readable to them through RLS.
+- **Modules** do the same through `ctx.host.workspaces` (`create`, `invite`,
+  `setRole`), which runs these functions as the route's user — so a module
+  gets exactly the caller's rights (docs/MODULES.md → Host services). The
+  client portal's "Create client workspace" uses it.
+- A workspace with no owner can't have a plan bought for it yet (billing
+  files purchases under the owner); invite an owner first.
+- Files: `supabase/migrations/20261201000000_staff_client_workspaces.sql`,
+  `lib/workspaces/invite-service.ts`, `lib/mod/host-workspaces.ts`,
+  `components/workspaces/workspace-settings.tsx`,
+  `tooling/rls-tests/src/staff-client-workspaces.test.ts`.
+
 ## How modules will scope by workspace (PR 3)
 
 Module tables are `user_id`-owned today. Workspace scoping is opt-in per
@@ -227,15 +268,15 @@ module, following the org-scoped pattern already in
 
 1. **Manifest:** a `scope: "user" | "org"` field in `module.config.ts`.
 2. **Schema:** org-scoped tables carry `org_id uuid not null references
-   public.organizations on delete cascade`, plus an index on it.
+public.organizations on delete cascade`, plus an index on it.
 3. **RLS:** `using (org_id = any (array(select private.user_org_ids())))
-   with check (org_id = any (array(select private.user_org_ids())))`, and
+with check (org_id = any (array(select private.user_org_ids())))`, and
    `private.user_admin_org_ids()` for admin-only writes, plus the usual
    RESTRICTIVE no-anon policy. The helpers run once per statement; calling
    `is_org_member(org_id)` in a policy runs once per row and doesn't scale
    (the public `is_org_member()` / `is_org_admin()` stay for RPCs and clients).
    Index `org_id`, and make list indexes start with it, e.g. `(org_id,
-   created_at desc)`.
+created_at desc)`.
 4. **Code:** server routes read `getActiveOrg()`; client hooks read the active
    workspace and filter by `org_id`. RLS remains the guarantee — the filter is
    only for picking the current workspace.
@@ -249,7 +290,10 @@ module, following the org-scoped pattern already in
   normalization (`packages/app/src/*.test.ts`).
 - `pnpm test:rls` — `tooling/rls-tests/src/workspaces.test.ts`: cross-workspace
   isolation, every RPC refusal path, invitations, invite links, the privacy
-  change, the owner-role guard and the deletion guard.
+  change, the owner-role guard and the deletion guard;
+  `staff-workspaces.test.ts`: the staff workspace list;
+  `staff-client-workspaces.test.ts`: workspaces with no owner, staff invites,
+  the owner claim, role changes, transfer and removal.
 - `pnpm test:e2e` — `workspace-signup.spec.ts` and `workspace-invite.spec.ts`
   (an emailed invite through the Supabase template, and an invite link) run in
   the `workspaces` Playwright project after the main suite: the

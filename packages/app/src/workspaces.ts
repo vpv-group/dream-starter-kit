@@ -148,7 +148,11 @@ export function workspaceErrorMessage(
     case "join_domain_not_allowed":
       return `Your email domain can't join this ${lower}.`;
     case "last_owner":
-      return `Transfer ownership before leaving this ${lower}.`;
+      return `Make someone else the owner first — every ${lower} keeps one.`;
+    case "owners_only":
+      return "Only owners can change the owner role.";
+    case "invalid_role":
+      return "Choose owner, admin or member.";
     default:
       return "Something went wrong. Please try again.";
   }

@@ -198,6 +198,7 @@ export const VIEW_ORG_COOKIE = "view_org";
 export interface ServerWorkspaceView {
   orgId: string | null;
   name: string | null;
+  slug: string | null;
   logoUrl: string | null;
   isStaffView: boolean;
 }
@@ -213,7 +214,13 @@ export const getWorkspaceView = cache(
     if (isStaff) {
       const id = (await cookies()).get(VIEW_ORG_COOKIE)?.value;
       if (!id || !/^[0-9a-f-]{36}$/i.test(id)) {
-        return { orgId: null, name: null, logoUrl: null, isStaffView: true };
+        return {
+          orgId: null,
+          name: null,
+          slug: null,
+          logoUrl: null,
+          isStaffView: true,
+        };
       }
       const supabase = await createClient();
       const { data } = await supabase.rpc("staff_workspaces", {
@@ -225,15 +232,23 @@ export const getWorkspaceView = cache(
         ? {
             orgId: row.id,
             name: row.name,
+            slug: row.slug,
             logoUrl: row.logo_url,
             isStaffView: true,
           }
-        : { orgId: null, name: null, logoUrl: null, isStaffView: true };
+        : {
+            orgId: null,
+            name: null,
+            slug: null,
+            logoUrl: null,
+            isStaffView: true,
+          };
     }
     const active = await getActiveOrg();
     return {
       orgId: active?.id ?? null,
       name: active?.name ?? null,
+      slug: active?.slug ?? null,
       logoUrl: active?.logoUrl ?? null,
       isStaffView: false,
     };

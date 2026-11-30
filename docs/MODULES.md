@@ -296,6 +296,16 @@ auditAction })` returns a session (`tools` with their JSON Schemas and a
   with every enabled module's tools, and Payload access applies exactly as
   in /admin. It needs no `MCP_JWT_SECRET`. Each call writes one audit row
   named `auditAction` (IDs only). AI Chat's admin assistant uses it.
+- `ctx.host.workspaces` (kit ≥ 2.11, authenticated routes only; check for
+  it): the kit's workspace functions as the route's user, so the module gets
+  exactly that user's rights (docs/WORKSPACES.md → Staff-managed
+  workspaces). `create({ name, slug? })` makes a workspace with no owner
+  (staff only); `invite({ orgId, emails, role })` creates invites and emails
+  them (owners/admins invite members and admins, staff any role, including
+  `owner`) and returns one `{ email, result, link? }` per address;
+  `setRole({ orgId, userId, role })` changes a member's role. Errors throw
+  with the kit's code as `message` (`not_allowed`, `slug_unavailable`,
+  `owners_only`, `last_owner`…).
 
 **Extending another module.** A module can be built to be extended by
 adapter modules, the way `chat` takes channel adapters (or the paid

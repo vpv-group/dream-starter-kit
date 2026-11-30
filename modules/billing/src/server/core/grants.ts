@@ -38,6 +38,10 @@ export async function workspaceOwnerId(
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error("Workspace not found");
+  // Staff can set a workspace up before anyone owns it (kit ≥ 2.11).
+  if (!data.owner_id) {
+    throw new Error("This workspace has no owner yet. Invite an owner first.");
+  }
   return data.owner_id;
 }
 

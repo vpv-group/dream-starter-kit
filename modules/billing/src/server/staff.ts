@@ -186,11 +186,14 @@ export const staffRoutes: ModRouteTable = {
         .maybeSingle();
       if (!org) return json(404, { error: "Workspace not found" });
       const [{ data: owner }, { count }] = await Promise.all([
-        admin
-          .from("profiles")
-          .select("id, email, display_name")
-          .eq("id", org.owner_id)
-          .maybeSingle(),
+        // A workspace staff set up may have no owner yet (kit ≥ 2.11).
+        org.owner_id
+          ? admin
+              .from("profiles")
+              .select("id, email, display_name")
+              .eq("id", org.owner_id)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
         admin
           .from("memberships")
           .select("user_id", { count: "exact", head: true })

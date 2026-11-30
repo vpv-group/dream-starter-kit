@@ -110,7 +110,13 @@ export default async function AppLayout({
   const view =
     isStaff || settings.accountModel !== "consumer"
       ? await getWorkspaceView(isStaff)
-      : { orgId: null, name: null, logoUrl: null, isStaffView: false };
+      : {
+          orgId: null,
+          name: null,
+          slug: null,
+          logoUrl: null,
+          isStaffView: false,
+        };
 
   return (
     <BrandingProvider value={branding}>

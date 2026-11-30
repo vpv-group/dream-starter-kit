@@ -74,6 +74,8 @@ export {
   useRevokeInvitation,
   useUpdateMemberRole,
   useRemoveMember,
+  useTransferOwnership,
+  useStaffCreateWorkspace,
   useSetJoinLink,
   useSendInvitations,
   useResendInvitation,

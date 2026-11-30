@@ -1306,7 +1306,7 @@ export type Database = {
           join_token_hash: string | null;
           logo_url: string | null;
           name: string;
-          owner_id: string;
+          owner_id: string | null;
           slug: string;
         };
         Insert: {
@@ -1318,7 +1318,7 @@ export type Database = {
           join_token_hash?: string | null;
           logo_url?: string | null;
           name: string;
-          owner_id: string;
+          owner_id?: string | null;
           slug?: string;
         };
         Update: {
@@ -1330,7 +1330,7 @@ export type Database = {
           join_token_hash?: string | null;
           logo_url?: string | null;
           name?: string;
-          owner_id?: string;
+          owner_id?: string | null;
           slug?: string;
         };
         Relationships: [
@@ -1535,7 +1535,7 @@ export type Database = {
           join_token_hash: string | null;
           logo_url: string | null;
           name: string;
-          owner_id: string;
+          owner_id: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -1556,7 +1556,7 @@ export type Database = {
           join_token_hash: string | null;
           logo_url: string | null;
           name: string;
-          owner_id: string;
+          owner_id: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -1577,7 +1577,7 @@ export type Database = {
           join_token_hash: string | null;
           logo_url: string | null;
           name: string;
-          owner_id: string;
+          owner_id: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -1647,7 +1647,7 @@ export type Database = {
           join_token_hash: string | null;
           logo_url: string | null;
           name: string;
-          owner_id: string;
+          owner_id: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -1698,7 +1698,7 @@ export type Database = {
           join_token_hash: string | null;
           logo_url: string | null;
           name: string;
-          owner_id: string;
+          owner_id: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -1909,6 +1909,10 @@ export type Database = {
         }[];
       };
       new_url_token: { Args: never; Returns: string };
+      remove_workspace_member: {
+        Args: { _org: string; _user: string };
+        Returns: undefined;
+      };
       resend_invitation: {
         Args: { _expires_days?: number; _invitation_id: string };
         Returns: {
@@ -1917,6 +1921,10 @@ export type Database = {
         }[];
       };
       reset_join_link: { Args: { _org: string }; Returns: string };
+      revoke_invitation: {
+        Args: { _invitation_id: string };
+        Returns: undefined;
+      };
       save_onboarding_progress: {
         Args: {
           _completed?: boolean;
@@ -1930,7 +1938,32 @@ export type Database = {
         Args: { _allowed_domains?: string[]; _enabled: boolean; _org: string };
         Returns: undefined;
       };
+      set_workspace_member_role: {
+        Args: { _org: string; _role: string; _user: string };
+        Returns: undefined;
+      };
       sha256_hex: { Args: { _value: string }; Returns: string };
+      staff_create_workspace: {
+        Args: { _data?: Json; _name: string; _slug?: string };
+        Returns: {
+          allowed_domains: string[];
+          created_at: string;
+          data: Json;
+          id: string;
+          join_link_enabled: boolean;
+          join_token_hash: string | null;
+          logo_url: string | null;
+          name: string;
+          owner_id: string | null;
+          slug: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "organizations";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       staff_workspaces: {
         Args: { _ids?: string[]; _limit?: number; _q?: string };
         Returns: {
@@ -1939,6 +1972,21 @@ export type Database = {
           member_count: number;
           name: string;
           slug: string;
+        }[];
+      };
+      transfer_workspace_ownership: {
+        Args: { _new_owner: string; _org: string };
+        Returns: undefined;
+      };
+      workspace_invitations: {
+        Args: { _org: string };
+        Returns: {
+          created_at: string;
+          email: string;
+          expires_at: string;
+          id: string;
+          role: string;
+          status: string;
         }[];
       };
       workspace_members: {
