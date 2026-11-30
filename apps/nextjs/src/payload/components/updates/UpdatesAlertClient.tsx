@@ -203,8 +203,9 @@ export function UpdatesAlertClient() {
             icon={["x"]}
             size="small"
             margin={false}
+            // No tooltip: Payload renders it (hidden) beside the button, and at
+            // the banner's right edge it made every admin page scroll sideways.
             aria-label="Dismiss until the next update"
-            tooltip="Dismiss until the next update"
             onClick={dismiss}
           />
         </div>
