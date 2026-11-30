@@ -169,6 +169,12 @@ function vercelRequestOidcToken(): string | undefined {
  * The OIDC token is runtime-injected: `VERCEL_OIDC_TOKEN` in `process.env`
  * (builds, `vercel env pull`) or, in a deployed function, the per-request
  * `x-vercel-oidc-token` header — so both are checked, outside the zod schema.
+ *
+ * Fallback: on any Vercel deployment (`VERCEL=1`, a system env var) the
+ * gateway is treated as configured even when no token is visible (code running
+ * outside a request, or OIDC federation turned off). The AI call then
+ * authenticates through the SDK itself, and if OIDC really is off it fails
+ * with a logged gateway error instead of a false "not configured".
  */
 export function isAiGatewayConfigured(
   source: Record<string, string | undefined> = process.env,
@@ -176,7 +182,8 @@ export function isAiGatewayConfigured(
   return Boolean(
     source.AI_GATEWAY_API_KEY ??
     source.VERCEL_OIDC_TOKEN ??
-    vercelRequestOidcToken(),
+    vercelRequestOidcToken() ??
+    source.VERCEL,
   );
 }
 
