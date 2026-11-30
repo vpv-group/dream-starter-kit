@@ -8,7 +8,10 @@ export interface ModInstalled {
   version: string;
   /** True when the app shell depends on this module's mounts (e.g. the home screen). */
   system: boolean;
-  /** SQL function deciding if the current user may use the module (manifest access.check). */
+  /**
+   * SQL function deciding if the module's menu entries show for the current
+   * user (manifest access.nav, else access.check).
+   */
   accessCheck?: string;
   /** Tables the module owns (manifest database.tables), e.g. for Uninstall's row counts. */
   tables?: string[];

@@ -241,6 +241,14 @@ export const moduleManifestSchema = z.object({
   access: z
     .object({
       check: z.string().min(1).optional(),
+      /**
+       * Kit ≥ 2.11: a `mod_<slug>_*` function deciding only whether the
+       * module's MENU entries show (web + native), when that differs from
+       * `check`. Its pages and screens stay reachable through `check`. E.g.
+       * Projects hides its own menu entry from clients while the client
+       * portal hosts it, but its task links keep working.
+       */
+      nav: z.string().min(1).optional(),
     })
     .prefault({}),
   admin: z

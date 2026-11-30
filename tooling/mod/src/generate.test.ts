@@ -716,3 +716,22 @@ describe("native slots", () => {
     );
   });
 });
+
+describe("access.nav", () => {
+  it("drives the menu's accessCheck; pages keep access.check", () => {
+    const m = loaded({
+      slug: "projects",
+      name: "Projects",
+      version: "0.2.0",
+      kitCompat: ">=2.11.0 <3",
+      access: { check: "mod_projects_access_ok", nav: "mod_projects_nav_ok" },
+      routes: { web: [{ path: "", component: "ProjectsPage" }] },
+    });
+    expect(buildNextDataRegistry([m])).toContain(
+      'accessCheck: "mod_projects_nav_ok"',
+    );
+    const stub = JSON.stringify(buildStubs([m]));
+    expect(stub).toContain("mod_projects_access_ok");
+    expect(stub).not.toContain("mod_projects_nav_ok");
+  });
+});

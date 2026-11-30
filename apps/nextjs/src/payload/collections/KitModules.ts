@@ -269,9 +269,9 @@ export const KitModules: CollectionConfig = {
       },
     },
     {
-      // Framework-owned (manifest access.check): the SQL function that says
-      // whether the current user may use the module. Read by the web menu and
-      // the native menu (useNavMenu) to hide gated modules' entries.
+      // Framework-owned (manifest access.nav, else access.check): the SQL
+      // function that says whether the module's menu entries show for the
+      // current user. Read by the web menu and the native menu (useNavMenu).
       name: "accessCheck",
       type: "text",
       admin: { readOnly: true, hidden: true },

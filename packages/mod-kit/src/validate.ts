@@ -194,6 +194,11 @@ export function validateManifest(m: ModuleManifest): string[] {
       `[${m.slug}] access.check "${m.access.check}" must be a "${prefix}_*" SQL function`,
     );
   }
+  if (m.access.nav !== undefined && !startsWithPrefix(m.access.nav, prefix)) {
+    errors.push(
+      `[${m.slug}] access.nav "${m.access.nav}" must be a "${prefix}_*" SQL function`,
+    );
+  }
 
   // Web nav: every entry (submenu children included) is its own menu row,
   // keyed by href, so an href may appear only once.

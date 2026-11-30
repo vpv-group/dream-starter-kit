@@ -454,6 +454,12 @@ boolean for the current user. Then:
 Checks fail closed. The UX gate is not the security boundary — the
 module's RLS must enforce the same rule on its data.
 
+Kit ≥ 2.11: `access: { check, nav: "mod_<slug>_<fn>" }` adds a menu-only
+check. With `nav` set, the menu entries follow `nav` and the pages and
+screens still follow `check`, so links keep working while the entry is
+hidden. Projects uses it to drop its own menu entry for clients while the
+client portal hosts it.
+
 **Services** (cross-module): declare `requires: ["notifications"]` and
 import the provider's exported APIs directly — e.g.
 `notify()` from `@acme/mod-notifications/server`, `usePremium()` from
