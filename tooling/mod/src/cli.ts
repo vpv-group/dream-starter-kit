@@ -89,7 +89,10 @@ Commands:
                              ancestor (merge -s ours, no file changes).
   ops resolve-generated      During a conflicted kit merge: take the release's
                              side of generated files (regenerated afterwards);
-                             prints remaining=<files> for a person.
+                             prints remaining=<files> for a person. If a
+                             package.json is conflicted, pnpm won't start:
+                             run tooling/mod/node_modules/.bin/tsx
+                             tooling/mod/src/cli.ts ops resolve-generated.
   ops merge [--approve <pr>] Merge the update PRs that are ready (decideMerge),
                              one per run; label the rest for review; watch
                              the production deploy and report to Meet Dream.

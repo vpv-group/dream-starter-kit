@@ -456,7 +456,11 @@ jobs:
           fi
           # Generated files: take the release's side, regenerate below. Only
           # hand-written files are left for a person.
-          pnpm --silent mod ops resolve-generated | tee /tmp/resolve.txt
+          # Not through `pnpm mod`: `pnpm -F` parses every workspace
+          # package.json, and a conflicted one (markers) makes pnpm exit
+          # before the resolver runs. Run the CLI with tsx directly, errors
+          # visible.
+          tooling/mod/node_modules/.bin/tsx tooling/mod/src/cli.ts ops resolve-generated | tee /tmp/resolve.txt
           REMAINING=$(sed -n 's/^remaining=//p' /tmp/resolve.txt)
           if [ -z "$REMAINING" ]; then
             git commit --no-edit -m "$MSG"
