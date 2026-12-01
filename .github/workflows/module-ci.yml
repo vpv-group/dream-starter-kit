@@ -122,14 +122,18 @@ jobs:
       matrix:
         kit-ref: ${{ fromJSON(needs.plan.outputs.kit-refs) }}
     steps:
+      # No stored job token: git would send it to every github.com URL and
+      # ignore modules-token, so private required modules would be "not found".
       - uses: actions/checkout@v5
         with:
           path: module
+          persist-credentials: false
       - uses: actions/checkout@v5
         with:
           repository: ${{ inputs.kit-repo }}
           ref: ${{ matrix.kit-ref }}
           path: kit
+          persist-credentials: false
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: kit/package.json

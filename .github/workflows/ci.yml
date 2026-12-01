@@ -215,7 +215,12 @@ jobs:
       matrix:
         slug: ${{ fromJSON(needs.official-modules-plan.outputs.slugs) }}
     steps:
+      # No stored job token: git would send it to every github.com URL and
+      # ignore DREAM_MODULES_TOKEN, so the private module repos would be
+      # "not found".
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Setup
         uses: ./tooling/github/setup
