@@ -400,3 +400,25 @@ describe("admin consistency (PLAN §14.6)", () => {
     );
   });
 });
+
+describe("upload lists", () => {
+  // The storage plugin builds a file's `url` from its `filename` (and
+  // `prefix`) after the read. A `defaultPopulate` that leaves them out makes
+  // every populated upload (rich-text images, hero images) come back with
+  // `url: null`, so pages render <img> with no src.
+  it("populate what the file URL is built from", () => {
+    const has = (c: SanitizedCollectionConfig, name: string) =>
+      c.fields.some((f) => "name" in f && f.name === name);
+    const missing = config.collections
+      // Upload lists are the ones with a `filename` field.
+      .filter((c) => has(c, "filename") && c.defaultPopulate)
+      .flatMap((c) => {
+        const select = c.defaultPopulate as Record<string, unknown>;
+        const hasPrefix = has(c, "prefix");
+        return ["filename", ...(hasPrefix ? ["prefix"] : [])]
+          .filter((key) => select[key] !== true)
+          .map((key) => `${c.slug}: ${key}`);
+      });
+    expect(missing).toEqual([]);
+  });
+});
