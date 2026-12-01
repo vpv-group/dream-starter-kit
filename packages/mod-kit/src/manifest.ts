@@ -206,15 +206,28 @@ export const moduleManifestSchema = z.object({
     })
     .optional(),
   /**
-   * Web UI slots the HOST renders (generated `modSlots`), keyed by slot
-   * name → named export from `./web`. Lets host pages host module UI (e.g.
-   * billing's `premium-content` around premium post bodies) without importing
-   * the module; an absent slot renders its fallback. Needs kit ≥ 2.6.
+   * UI slots the HOST (or another module) renders with `<ModSlot name>`,
+   * keyed by slot name → named export: `web` from `./web` (generated
+   * `modSlots`, kit ≥ 2.6), `native` from `./native` (generated
+   * `modNativeSlots`, kit ≥ 2.11). Lets one surface show another module's
+   * UI (billing's `premium-content` around premium post bodies; Projects
+   * inside the client portal as `client-portal.projects`) without importing
+   * it; an absent slot renders its fallback. Names may use a dotted prefix
+   * naming the surface (`client-portal.projects`).
    */
   slots: z
     .object({
       web: z
-        .record(z.string().regex(/^[a-z][a-z0-9-]*$/), z.string().min(1))
+        .record(
+          z.string().regex(/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)?$/),
+          z.string().min(1),
+        )
+        .default({}),
+      native: z
+        .record(
+          z.string().regex(/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)?$/),
+          z.string().min(1),
+        )
         .default({}),
     })
     .prefault({}),
@@ -228,6 +241,14 @@ export const moduleManifestSchema = z.object({
   access: z
     .object({
       check: z.string().min(1).optional(),
+      /**
+       * Kit ≥ 2.11: a `mod_<slug>_*` function deciding only whether the
+       * module's MENU entries show (web + native), when that differs from
+       * `check`. Its pages and screens stay reachable through `check`. E.g.
+       * Projects hides its own menu entry from clients while the client
+       * portal hosts it, but its task links keep working.
+       */
+      nav: z.string().min(1).optional(),
     })
     .prefault({}),
   admin: z

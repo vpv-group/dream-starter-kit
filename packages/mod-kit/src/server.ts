@@ -84,6 +84,47 @@ export interface ModHostMcp {
   connect(opts: { auditAction: string }): Promise<ModHostMcpSession | null>;
 }
 
+export type ModWorkspaceRole = "owner" | "admin" | "member";
+
+/** One invited address and what happened (the kit's invite result codes). */
+export interface ModWorkspaceInviteOutcome {
+  email: string;
+  /** `sent`, `existing_account`, `send_failed`, `already_member`, `invalid`, `rate_limited`. */
+  result: string;
+  /** For `existing_account`: a link to share by hand. */
+  link?: string;
+}
+
+/**
+ * Workspaces, as the route's user (kit ≥ 2.11; docs/WORKSPACES.md →
+ * Staff-managed workspaces). Every call runs the kit's SQL checks as that
+ * user, so `create` and owner invites are staff-only, and the rest work for
+ * the workspace's owners/admins or staff. Errors throw with the kit's error
+ * code as `message` (e.g. `not_allowed`, `slug_unavailable`).
+ */
+export interface ModHostWorkspaces {
+  /** Staff: a workspace with no owner yet; staff don't join it. */
+  create(input: {
+    name: string;
+    slug?: string;
+  }): Promise<{ id: string; name: string; slug: string }>;
+  /**
+   * Invite people by email (one Supabase email each). Staff may use `owner`:
+   * the first to accept a workspace with no owner becomes its owner.
+   */
+  invite(input: {
+    orgId: string;
+    emails: string[];
+    role: ModWorkspaceRole;
+  }): Promise<ModWorkspaceInviteOutcome[]>;
+  /** Change a member's role. */
+  setRole(input: {
+    orgId: string;
+    userId: string;
+    role: ModWorkspaceRole;
+  }): Promise<void>;
+}
+
 /** Host capabilities modules may use (never secrets). */
 export interface ModHostServices {
   github: ModHostGithub;
@@ -92,6 +133,8 @@ export interface ModHostServices {
    * authenticated user). Used by the AI Chat admin assistant.
    */
   mcp?: ModHostMcp;
+  /** Workspaces as the route's user (kit ≥ 2.11; routes only). */
+  workspaces?: ModHostWorkspaces;
 }
 
 export interface ModRouteContext {

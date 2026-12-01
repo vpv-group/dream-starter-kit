@@ -39,7 +39,8 @@ import {
 import { Spinner } from "~/components/ui/spinner";
 import { Textarea } from "~/components/ui/textarea";
 
-export type InviteRole = "member" | "admin";
+/** `owner` is offered to staff only (the first to accept owns the workspace). */
+export type InviteRole = "member" | "admin" | "owner";
 
 /** Emails + role draft shared by the Invite step and Settings → Members. */
 export function useInviteDraft() {
@@ -53,9 +54,12 @@ export function useInviteDraft() {
 export function InviteFields({
   draft,
   workspaceLabel,
+  allowOwner = false,
 }: {
   draft: ReturnType<typeof useInviteDraft>;
   workspaceLabel: string;
+  /** Staff: also offer Owner. */
+  allowOwner?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-2">
@@ -82,6 +86,7 @@ export function InviteFields({
             <SelectContent>
               <SelectItem value="member">Member</SelectItem>
               <SelectItem value="admin">Admin</SelectItem>
+              {allowOwner ? <SelectItem value="owner">Owner</SelectItem> : null}
             </SelectContent>
           </Select>
         </Field>
@@ -89,6 +94,9 @@ export function InviteFields({
       <FieldDescription>
         Separate with commas or new lines. Admins can invite people and manage
         the {labelLower(workspaceLabel)}.
+        {allowOwner
+          ? " The first person to accept an Owner invite owns it; anyone after joins as an admin."
+          : ""}
       </FieldDescription>
       {draft.parsed.invalid.length > 0 ? (
         <p className="text-destructive text-sm">

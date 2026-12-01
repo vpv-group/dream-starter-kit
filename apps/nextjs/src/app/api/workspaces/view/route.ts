@@ -5,7 +5,7 @@ import { getRequestClient } from "~/lib/supabase/request-client";
 import { VIEW_ORG_COOKIE } from "~/lib/workspaces/server";
 
 /**
- * POST /api/workspaces/view — staff pick the workspace the header switcher
+ * POST /api/workspaces/view — staff pick the workspace the sidebar switcher
  * scopes to: `{ orgId: string | null }` (null = all workspaces). The id is
  * checked through `staff_workspaces` (staff only; refuses everyone else), then
  * stored in the httpOnly `view_org` cookie that `getWorkspaceView()` reads.

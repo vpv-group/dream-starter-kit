@@ -16,6 +16,7 @@ import { env, supabaseAnonKey } from "~/env";
 import { isModuleEnabled } from "~/lib/mod/enabled";
 import { hostServices } from "~/lib/mod/host-github";
 import { hostMcpFor } from "~/lib/mod/host-mcp";
+import { hostWorkspacesFor } from "~/lib/mod/host-workspaces";
 import { createClient as createCookieClient } from "~/lib/supabase/server";
 import {
   modPublicRoutes,
@@ -180,8 +181,13 @@ async function dispatch(
     supabase: auth.supabase,
     params: match.params,
     getPayload: getPayloadLazy,
-    // The kit's MCP tools in-process, as this user (staff only; host-mcp.ts).
-    host: { ...hostServices, mcp: hostMcpFor(auth.user.id) },
+    // The kit's MCP tools in-process, as this user (staff only; host-mcp.ts),
+    // and the workspace functions as this user (host-workspaces.ts).
+    host: {
+      ...hostServices,
+      mcp: hostMcpFor(auth.user.id),
+      workspaces: hostWorkspacesFor(auth.supabase, auth.user.id),
+    },
   };
 
   // Streaming responses pass through untouched.

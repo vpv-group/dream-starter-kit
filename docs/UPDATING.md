@@ -66,6 +66,25 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.11.0 — client workspaces.** For apps that run workspaces
+(docs/WORKSPACES.md):
+
+- **Staff set up client workspaces.** A workspace can start with no owner,
+  staff invite several people with any role and manage roles after they join
+  (Members in staff mode), and ownership can be transferred.
+- **One workspace switcher.** The header's staff filter moved into the
+  sidebar switcher's Staff section. Modules should read
+  `useCurrentWorkspace()` (`useWorkspaceView()` still works).
+- **A workspace for everyone.** New Account model options create a workspace
+  automatically and accept invitations automatically, and a workspace can let
+  its company email domain join automatically. Defaults keep 2.10 behaviour.
+- **Native slots** (`slots.native`) and `ctx.host.workspaces` for modules.
+- **After merging:** `pnpm db:reset` (two SQL migrations and one Payload
+  migration), then `pnpm db:gen-types` and `pnpm cms:gen-types`. Forks that
+  redefine `apply_invitation`, `create_invitations` or `guard_owner_role`
+  should re-check their versions against
+  `20261201000000_staff_client_workspaces.sql`.
+
 **New in 2.10.1 — kit updates that conflict now open their PR.** Fixes
 from the first app update to 2.10.0:
 

@@ -8,6 +8,10 @@
  *   consumer / anon?  → /a (today's flow)
  *   invite/join token → accept it (caller runs the RPC), then onboarding
  *   has workspaces?   → resume the saved onboarding step, else /a
+ *   automatic?        → ensure_my_workspace (caller runs it): accept invites,
+ *                       join by company domain, or create one — then resolve
+ *                       again with the result (docs/WORKSPACES.md → A
+ *                       workspace for everyone)
  *   pending invites?  → "You've been invited" (PR 2)
  *   hybrid?           → ask once: For myself → /a · With my team → create
  *   business          → Name your workspace
@@ -47,6 +51,14 @@ export interface PostAuthInput {
    * Lets the resolver resume at the saved step or the first available one.
    */
   stepsFor: (membership: PostAuthMembership) => readonly OnboardingStepDef[];
+  /**
+   * The founder's automatic options (authentication settings → Account
+   * model): accept pending invites without asking, and make a workspace for
+   * someone who wants a team but has none. Omitted = ask, as before.
+   */
+  autoWorkspace?: { acceptInvites: boolean; create: boolean };
+  /** Set by the caller once ensure_my_workspace ran and placed them nowhere. */
+  ensureTried?: boolean;
 }
 
 export type PostAuthReason =
@@ -63,7 +75,17 @@ export type PostAuthReason =
 
 export type PostAuthDestination =
   | { kind: "redirect"; path: string; reason: PostAuthReason }
-  | { kind: "accept-token"; tokenKind: "invite" | "join"; token: string };
+  | { kind: "accept-token"; tokenKind: "invite" | "join"; token: string }
+  /**
+   * Run `ensure_my_workspace(acceptInvites, joinByDomain, create)`, then
+   * resolve again with the new membership (or `ensureTried: true`).
+   */
+  | {
+      kind: "ensure-workspace";
+      acceptInvites: boolean;
+      joinByDomain: boolean;
+      create: boolean;
+    };
 
 export const ONBOARDING_PATHS = {
   choose: "/onboarding/choose",
@@ -124,6 +146,24 @@ export function resolvePostAuthDestination(
     return resume
       ? redirect(resume, "resume-onboarding")
       : redirect("/a", "workspace-home");
+  }
+
+  // Automatic placement: invites without asking, a workspace that
+  // auto-joins their company domain, or a new one of their own. Domain joins
+  // and creation only for someone who wants a team (Teams, or Both → team).
+  const wantsTeam =
+    input.accountModel === "business" || input.hybridChoice === "team";
+  if (input.autoWorkspace && !input.ensureTried) {
+    const acceptInvites =
+      input.autoWorkspace.acceptInvites && input.pendingInvites > 0;
+    if (acceptInvites || wantsTeam) {
+      return {
+        kind: "ensure-workspace",
+        acceptInvites,
+        joinByDomain: wantsTeam,
+        create: wantsTeam && input.autoWorkspace.create,
+      };
+    }
   }
 
   if (input.pendingInvites > 0) {

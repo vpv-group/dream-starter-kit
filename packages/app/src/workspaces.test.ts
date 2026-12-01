@@ -7,6 +7,7 @@ import {
 } from "./validators/workspace";
 import {
   activeOnboardingSteps,
+  defaultWorkspaceName,
   labelPlural,
   labelWithArticle,
   nextOnboardingStep,
@@ -209,5 +210,22 @@ describe("labelPlural", () => {
     expect(labelPlural("Team")).toBe("Teams");
     expect(labelPlural("Practice")).toBe("Practices");
     expect(labelPlural("Business")).toBe("Businesses");
+  });
+});
+
+describe("defaultWorkspaceName", () => {
+  it("names a work email's company", () => {
+    expect(defaultWorkspaceName("ana@acme-robotics.com", "Ana Diaz")).toBe(
+      "Acme Robotics",
+    );
+    expect(defaultWorkspaceName("ana@globex.co.uk", null)).toBe("Globex");
+  });
+
+  it("falls back to the person, then a plain name, for free mail", () => {
+    expect(defaultWorkspaceName("ana@gmail.com", "Ana Diaz")).toBe(
+      "Ana’s workspace",
+    );
+    expect(defaultWorkspaceName("x@gmail.com", "", "Team")).toBe("My team");
+    expect(defaultWorkspaceName(null, null)).toBe("My workspace");
   });
 });

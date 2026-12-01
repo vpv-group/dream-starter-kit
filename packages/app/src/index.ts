@@ -38,6 +38,7 @@ export type { UserTag } from "./hooks/use-tags";
 export {
   WorkspaceViewProvider,
   useWorkspaceView,
+  useCurrentWorkspace,
   useSetWorkspaceView,
   useStaffWorkspaces,
   staffWorkspacesKey,
@@ -74,7 +75,10 @@ export {
   useRevokeInvitation,
   useUpdateMemberRole,
   useRemoveMember,
+  useTransferOwnership,
+  useStaffCreateWorkspace,
   useSetJoinLink,
+  useSetDomainAutoJoin,
   useSendInvitations,
   useResendInvitation,
   useResetJoinLink,

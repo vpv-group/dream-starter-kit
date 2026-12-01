@@ -96,6 +96,38 @@ describe("web slots", () => {
   });
 });
 
+describe("native slots", () => {
+  it("flags a native slot claimed by two modules, and needs platforms.native", () => {
+    const a = defineModule({
+      ...base,
+      slug: "aaa",
+      name: "A",
+      platforms: { web: true, native: true },
+      slots: { native: { "client-portal.projects": "A" } },
+    });
+    const b = defineModule({
+      ...base,
+      slug: "bbb",
+      name: "B",
+      platforms: { web: true, native: true },
+      slots: { native: { "client-portal.projects": "B" } },
+    });
+    expect(validateManifestSet([a, b]).join("\n")).toMatch(
+      /native slot "client-portal.projects" claimed by both "aaa" and "bbb"/,
+    );
+    const webOnly = defineModule({
+      ...base,
+      slug: "ccc",
+      name: "C",
+      platforms: { web: true, native: false },
+      slots: { native: { "x.y": "C" } },
+    });
+    expect(validateManifest(webOnly).join("\n")).toMatch(
+      /declares native slots but platforms.native is false/,
+    );
+  });
+});
+
 describe("private adapter settings tabs", () => {
   it("locks an adapter group to staff unless it opts into public read", () => {
     const priv = defineAdapterSettings({

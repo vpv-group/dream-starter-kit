@@ -185,6 +185,41 @@ export const AuthenticationSettings: GlobalConfig = {
               ],
             },
             {
+              type: "row",
+              admin: { condition: (data) => data.accountModel !== "consumer" },
+              fields: [
+                {
+                  name: "workspaceOnSignup",
+                  label: "Without A Workspace",
+                  type: "select",
+                  defaultValue: "ask",
+                  options: [
+                    { label: "Ask them to name one", value: "ask" },
+                    { label: "Create one automatically", value: "auto" },
+                  ],
+                  admin: {
+                    width: "50%",
+                    description:
+                      "Someone who signs up with no workspace (Teams, or Both " +
+                      "→ With my team). Automatic names it after their " +
+                      "company email domain, or after them.",
+                  },
+                },
+                {
+                  name: "autoAcceptInvites",
+                  label: "Accept Invitations Automatically",
+                  type: "checkbox",
+                  defaultValue: false,
+                  admin: {
+                    width: "50%",
+                    description:
+                      "Join the workspaces someone was invited to as soon as " +
+                      "they sign in, without the “You’ve been invited” step.",
+                  },
+                },
+              ],
+            },
+            {
               name: "onboardingSteps",
               type: "array",
               labels: { singular: "Step", plural: "Onboarding steps" },

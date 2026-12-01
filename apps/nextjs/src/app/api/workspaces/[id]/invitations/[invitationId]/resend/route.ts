@@ -6,6 +6,7 @@ import { workspaceErrorMessage } from "@acme/app";
 import { getAuthSettings, getBranding } from "~/lib/payload";
 import { getRequestClient } from "~/lib/supabase/request-client";
 import { inviteLink, sendWorkspaceInvite } from "~/lib/workspaces/invite-email";
+import { workspaceName } from "~/lib/workspaces/invite-service";
 
 /**
  * POST /api/workspaces/:id/invitations/:invitationId/resend — rotate a
@@ -40,8 +41,8 @@ export async function POST(
     );
   }
 
-  const [{ data: org }, { data: inviter }] = await Promise.all([
-    supabase.from("organizations").select("name").eq("id", orgId).single(),
+  const [orgName, { data: inviter }] = await Promise.all([
+    workspaceName(supabase, orgId),
     supabase
       .from("profiles")
       .select("display_name")
@@ -51,7 +52,7 @@ export async function POST(
   const delivery = await sendWorkspaceInvite({
     email: row.invite_email,
     token: row.invite_token,
-    workspaceName: org?.name ?? settings.workspaceLabel,
+    workspaceName: orgName ?? settings.workspaceLabel,
     inviterName: inviter?.display_name ?? null,
     appName: branding.appName,
   });

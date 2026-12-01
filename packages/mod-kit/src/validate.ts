@@ -157,6 +157,11 @@ export function validateManifest(m: ModuleManifest): string[] {
   if (Object.keys(m.slots.web).length > 0 && !m.platforms.web) {
     errors.push(`[${m.slug}] declares web slots but platforms.web is false`);
   }
+  if (Object.keys(m.slots.native).length > 0 && !m.platforms.native) {
+    errors.push(
+      `[${m.slug}] declares native slots but platforms.native is false`,
+    );
+  }
   for (const fn of m.server.edgeFunctions) {
     if (!fn.startsWith(`${m.slug}-`)) {
       errors.push(
@@ -187,6 +192,11 @@ export function validateManifest(m: ModuleManifest): string[] {
   ) {
     errors.push(
       `[${m.slug}] access.check "${m.access.check}" must be a "${prefix}_*" SQL function`,
+    );
+  }
+  if (m.access.nav !== undefined && !startsWithPrefix(m.access.nav, prefix)) {
+    errors.push(
+      `[${m.slug}] access.nav "${m.access.nav}" must be a "${prefix}_*" SQL function`,
     );
   }
 
@@ -306,6 +316,7 @@ export function validateManifestSet(manifests: ModuleManifest[]): string[] {
   const nativeMounts = new Map<string, string>();
   const edgeFns = new Map<string, string>();
   const webSlots = new Map<string, string>();
+  const nativeSlots = new Map<string, string>();
   const assistants = new Map<string, string>();
 
   for (const m of manifests) {
@@ -332,6 +343,8 @@ export function validateManifestSet(manifests: ModuleManifest[]): string[] {
       claim("edge function", fn, m.slug, edgeFns);
     for (const slot of Object.keys(m.slots.web))
       claim("web slot", slot, m.slug, webSlots);
+    for (const slot of Object.keys(m.slots.native))
+      claim("native slot", slot, m.slug, nativeSlots);
   }
 
   for (const m of manifests) {

@@ -172,7 +172,11 @@ export function useSaveOnboardingProgress() {
   });
 }
 
-/** Switch the active workspace (profiles.last_org_id; membership-guarded). */
+/**
+ * Switch the active workspace (profiles.last_org_id; membership-guarded).
+ * Every query refetches afterwards: module data (projects, tickets, …) is
+ * scoped to the current workspace.
+ */
 export function useSetActiveOrg() {
   const supabase = useSupabase();
   const queryClient = useQueryClient();
@@ -187,7 +191,7 @@ export function useSetActiveOrg() {
       if (error) throw error;
       return orgId;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["profile"] }),
+    onSuccess: () => queryClient.invalidateQueries(),
   });
 }
 
@@ -346,7 +350,7 @@ export interface WorkspaceInvitation {
   createdAt: string;
 }
 
-/** Pending invitations of a workspace (RLS: owners/admins only). */
+/** Pending invitations of a workspace (owners/admins, or staff). */
 export function useWorkspaceInvitations(orgId: string | null | undefined) {
   const supabase = useSupabase();
   return useQuery({
@@ -354,12 +358,9 @@ export function useWorkspaceInvitations(orgId: string | null | undefined) {
     enabled: !!orgId,
     queryFn: async (): Promise<WorkspaceInvitation[]> => {
       if (!orgId) return [];
-      const { data, error } = await supabase
-        .from("invitations")
-        .select("id, email, role, status, expires_at, created_at")
-        .eq("org_id", orgId)
-        .eq("status", "pending")
-        .order("created_at", { ascending: false });
+      const { data, error } = await supabase.rpc("workspace_invitations", {
+        _org: orgId,
+      });
       if (error) throw error;
       return data.map((i) => ({
         id: i.id,
@@ -390,16 +391,19 @@ export function useRevokeInvitation(orgId: string | null | undefined) {
   const invalidate = useInvalidateWorkspace(orgId);
   return useMutation({
     mutationFn: async (invitationId: string) => {
-      const { error } = await supabase
-        .from("invitations")
-        .update({ status: "revoked" })
-        .eq("id", invitationId);
+      const { error } = await supabase.rpc("revoke_invitation", {
+        _invitation_id: invitationId,
+      });
       if (error) throw error;
     },
     onSuccess: invalidate,
   });
 }
 
+/**
+ * Change a member's role (set_workspace_member_role): owners/admins, or staff.
+ * Only owners (or staff) grant or remove `owner`.
+ */
 export function useUpdateMemberRole(orgId: string | null | undefined) {
   const supabase = useSupabase();
   const invalidate = useInvalidateWorkspace(orgId);
@@ -409,35 +413,73 @@ export function useUpdateMemberRole(orgId: string | null | undefined) {
       role: WorkspaceMember["role"];
     }) => {
       if (!orgId) throw new Error("No workspace");
-      const { data, error } = await supabase
-        .from("memberships")
-        .update({ role: input.role })
-        .eq("org_id", orgId)
-        .eq("user_id", input.userId)
-        .select("id");
+      const { error } = await supabase.rpc("set_workspace_member_role", {
+        _org: orgId,
+        _user: input.userId,
+        _role: input.role,
+      });
       if (error) throw error;
-      if (data.length === 0) throw new Error("not_allowed");
     },
     onSuccess: invalidate,
   });
 }
 
+/** Remove a member (remove_workspace_member): owners/admins, or staff. */
 export function useRemoveMember(orgId: string | null | undefined) {
   const supabase = useSupabase();
   const invalidate = useInvalidateWorkspace(orgId);
   return useMutation({
     mutationFn: async (userId: string) => {
       if (!orgId) throw new Error("No workspace");
-      const { data, error } = await supabase
-        .from("memberships")
-        .delete()
-        .eq("org_id", orgId)
-        .eq("user_id", userId)
-        .select("id");
+      const { error } = await supabase.rpc("remove_workspace_member", {
+        _org: orgId,
+        _user: userId,
+      });
       if (error) throw error;
-      if (data.length === 0) throw new Error("not_allowed");
     },
     onSuccess: invalidate,
+  });
+}
+
+/**
+ * Make another member the owner (transfer_workspace_ownership): the owner, or
+ * staff. Every other owner becomes an admin.
+ */
+export function useTransferOwnership(orgId: string | null | undefined) {
+  const supabase = useSupabase();
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateWorkspace(orgId);
+  return useMutation({
+    mutationFn: async (newOwnerId: string) => {
+      if (!orgId) throw new Error("No workspace");
+      const { error } = await supabase.rpc("transfer_workspace_ownership", {
+        _org: orgId,
+        _new_owner: newOwnerId,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      invalidate();
+      void queryClient.invalidateQueries({ queryKey: ["workspaces"] });
+    },
+  });
+}
+
+/**
+ * Staff: set up a workspace for a customer (staff_create_workspace). It has
+ * no owner until someone accepts an `owner` invite, and staff don't join it.
+ */
+export function useStaffCreateWorkspace() {
+  const supabase = useSupabase();
+  return useMutation({
+    mutationFn: async (input: { name: string; slug?: string }) => {
+      const { data, error } = await supabase.rpc("staff_create_workspace", {
+        _name: input.name,
+        _slug: input.slug?.trim() ? input.slug : undefined,
+      });
+      if (error) throw error;
+      return { id: data.id, name: data.name, slug: data.slug };
+    },
   });
 }
 
@@ -454,6 +496,25 @@ export function useSetJoinLink(orgId: string | null | undefined) {
         _org: orgId,
         _enabled: input.enabled,
         _allowed_domains: input.allowedDomains,
+      });
+      if (error) throw error;
+    },
+  });
+}
+
+/**
+ * Let anyone who signs up with a verified email at the workspace's allowed
+ * domains join it automatically (set_domain_auto_join). Owners/admins may
+ * only turn it on for their own email domain; staff for any.
+ */
+export function useSetDomainAutoJoin(orgId: string | null | undefined) {
+  const supabase = useSupabase();
+  return useMutation({
+    mutationFn: async (enabled: boolean) => {
+      if (!orgId) throw new Error("No workspace");
+      const { error } = await supabase.rpc("set_domain_auto_join", {
+        _org: orgId,
+        _enabled: enabled,
       });
       if (error) throw error;
     },
@@ -494,7 +555,8 @@ export function useSendInvitations(orgId: string | null | undefined) {
   return useMutation({
     mutationFn: async (input: {
       emails: string[];
-      role: "member" | "admin";
+      /** `owner` is staff-only (the first to accept becomes the owner). */
+      role: "member" | "admin" | "owner";
     }) => {
       if (!orgId) throw new Error("No workspace");
       return (

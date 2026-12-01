@@ -1299,6 +1299,7 @@ export type Database = {
       organizations: {
         Row: {
           allowed_domains: string[];
+          auto_join: boolean;
           created_at: string;
           data: Json;
           id: string;
@@ -1306,11 +1307,12 @@ export type Database = {
           join_token_hash: string | null;
           logo_url: string | null;
           name: string;
-          owner_id: string;
+          owner_id: string | null;
           slug: string;
         };
         Insert: {
           allowed_domains?: string[];
+          auto_join?: boolean;
           created_at?: string;
           data?: Json;
           id?: string;
@@ -1318,11 +1320,12 @@ export type Database = {
           join_token_hash?: string | null;
           logo_url?: string | null;
           name: string;
-          owner_id: string;
+          owner_id?: string | null;
           slug?: string;
         };
         Update: {
           allowed_domains?: string[];
+          auto_join?: boolean;
           created_at?: string;
           data?: Json;
           id?: string;
@@ -1330,7 +1333,7 @@ export type Database = {
           join_token_hash?: string | null;
           logo_url?: string | null;
           name?: string;
-          owner_id?: string;
+          owner_id?: string | null;
           slug?: string;
         };
         Relationships: [
@@ -1528,6 +1531,7 @@ export type Database = {
         Args: { _token: string };
         Returns: {
           allowed_domains: string[];
+          auto_join: boolean;
           created_at: string;
           data: Json;
           id: string;
@@ -1535,7 +1539,7 @@ export type Database = {
           join_token_hash: string | null;
           logo_url: string | null;
           name: string;
-          owner_id: string;
+          owner_id: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -1549,6 +1553,7 @@ export type Database = {
         Args: { _invitation_id: string };
         Returns: {
           allowed_domains: string[];
+          auto_join: boolean;
           created_at: string;
           data: Json;
           id: string;
@@ -1556,7 +1561,7 @@ export type Database = {
           join_token_hash: string | null;
           logo_url: string | null;
           name: string;
-          owner_id: string;
+          owner_id: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -1570,6 +1575,7 @@ export type Database = {
         Args: { _inv: Database["public"]["Tables"]["invitations"]["Row"] };
         Returns: {
           allowed_domains: string[];
+          auto_join: boolean;
           created_at: string;
           data: Json;
           id: string;
@@ -1577,7 +1583,7 @@ export type Database = {
           join_token_hash: string | null;
           logo_url: string | null;
           name: string;
-          owner_id: string;
+          owner_id: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -1640,6 +1646,7 @@ export type Database = {
         Args: { _name: string; _slug: string };
         Returns: {
           allowed_domains: string[];
+          auto_join: boolean;
           created_at: string;
           data: Json;
           id: string;
@@ -1647,7 +1654,7 @@ export type Database = {
           join_token_hash: string | null;
           logo_url: string | null;
           name: string;
-          owner_id: string;
+          owner_id: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -1656,6 +1663,18 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      ensure_my_workspace: {
+        Args: {
+          _accept_invites?: boolean;
+          _create?: boolean;
+          _join_by_domain?: boolean;
+          _name?: string;
+        };
+        Returns: {
+          org_id: string;
+          outcome: string;
+        }[];
       };
       invitation_preview: {
         Args: { _token: string };
@@ -1691,6 +1710,7 @@ export type Database = {
         Args: { _token: string };
         Returns: {
           allowed_domains: string[];
+          auto_join: boolean;
           created_at: string;
           data: Json;
           id: string;
@@ -1698,7 +1718,7 @@ export type Database = {
           join_token_hash: string | null;
           logo_url: string | null;
           name: string;
-          owner_id: string;
+          owner_id: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -1909,6 +1929,10 @@ export type Database = {
         }[];
       };
       new_url_token: { Args: never; Returns: string };
+      remove_workspace_member: {
+        Args: { _org: string; _user: string };
+        Returns: undefined;
+      };
       resend_invitation: {
         Args: { _expires_days?: number; _invitation_id: string };
         Returns: {
@@ -1917,6 +1941,10 @@ export type Database = {
         }[];
       };
       reset_join_link: { Args: { _org: string }; Returns: string };
+      revoke_invitation: {
+        Args: { _invitation_id: string };
+        Returns: undefined;
+      };
       save_onboarding_progress: {
         Args: {
           _completed?: boolean;
@@ -1926,11 +1954,45 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_domain_auto_join: {
+        Args: { _enabled: boolean; _org: string };
+        Returns: undefined;
+      };
       set_join_link: {
         Args: { _allowed_domains?: string[]; _enabled: boolean; _org: string };
         Returns: undefined;
       };
+      set_workspace_member_role: {
+        Args: { _org: string; _role: string; _user: string };
+        Returns: undefined;
+      };
       sha256_hex: { Args: { _value: string }; Returns: string };
+      staff_create_workspace: {
+        Args: { _data?: Json; _name: string; _slug?: string };
+        Returns: {
+          allowed_domains: string[];
+          auto_join: boolean;
+          created_at: string;
+          data: Json;
+          id: string;
+          join_link_enabled: boolean;
+          join_token_hash: string | null;
+          logo_url: string | null;
+          name: string;
+          owner_id: string | null;
+          slug: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "organizations";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      staff_rename_workspace: {
+        Args: { _name: string; _org: string };
+        Returns: undefined;
+      };
       staff_workspaces: {
         Args: { _ids?: string[]; _limit?: number; _q?: string };
         Returns: {
@@ -1939,6 +2001,21 @@ export type Database = {
           member_count: number;
           name: string;
           slug: string;
+        }[];
+      };
+      transfer_workspace_ownership: {
+        Args: { _new_owner: string; _org: string };
+        Returns: undefined;
+      };
+      workspace_invitations: {
+        Args: { _org: string };
+        Returns: {
+          created_at: string;
+          email: string;
+          expires_at: string;
+          id: string;
+          role: string;
+          status: string;
         }[];
       };
       workspace_members: {

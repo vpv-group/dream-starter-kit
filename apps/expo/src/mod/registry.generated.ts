@@ -20,7 +20,10 @@ export interface ModInstalled {
   version: string;
   /** True when the app shell depends on this module's mounts (e.g. the home screen). */
   system: boolean;
-  /** SQL function deciding if the current user may use the module (manifest access.check). */
+  /**
+   * SQL function deciding if the module's menu entries show for the current
+   * user (manifest access.nav, else access.check).
+   */
   accessCheck?: string;
   /** Tables the module owns (manifest database.tables), e.g. for Uninstall's row counts. */
   tables?: string[];
@@ -40,7 +43,7 @@ export interface ModNavDefault {
 }
 
 export const modInstalled: ModInstalled[] = [
-  { slug: "billing", name: "Billing", version: "2.6.0", system: true, tables: ["mod_billing_customers", "mod_billing_customer_links", "mod_billing_org_customer_links", "mod_billing_webhook_events", "mod_billing_products", "mod_billing_prices", "mod_billing_subscriptions", "mod_billing_managed_tags"] },
+  { slug: "billing", name: "Billing", version: "2.6.1", system: true, tables: ["mod_billing_customers", "mod_billing_customer_links", "mod_billing_org_customer_links", "mod_billing_webhook_events", "mod_billing_products", "mod_billing_prices", "mod_billing_subscriptions", "mod_billing_managed_tags"] },
   { slug: "billing-adapter-stripe", name: "Stripe", version: "1.3.2", system: false },
   { slug: "chat", name: "AI Chat", version: "1.4.0", system: false, tables: ["mod_chat_threads", "mod_chat_messages", "mod_chat_documents", "mod_chat_suggestions", "mod_chat_votes", "mod_chat_channel_contacts", "mod_chat_channel_threads", "mod_chat_processed_inbound", "mod_chat_outbound_counters", "mod_chat_content_chunks", "mod_chat_paywall_events"] },
   { slug: "chat-adapter-sendblue", name: "Sendblue Adapter", version: "1.0.0", system: false },
@@ -84,6 +87,9 @@ export const modWidgets: { slug: string; Widget: React.ComponentType }[] = [
 
 /** Native adapters (manifest adapter.native) — for ModAdaptersProvider. */
 export const modClientAdapters: { slug: string; target: string; adapter: unknown }[] = [];
+
+/** Module UI other surfaces render (manifest slots.native) — see <ModSlot />. */
+export const modNativeSlots: { slug: string; name: string; Component: React.ComponentType<Record<string, unknown>> }[] = [];
 
 export function hasModule(slug: string): boolean {
   return modInstalled.some((e) => e.slug === slug);

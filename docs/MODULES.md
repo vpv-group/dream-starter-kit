@@ -296,6 +296,16 @@ auditAction })` returns a session (`tools` with their JSON Schemas and a
   with every enabled module's tools, and Payload access applies exactly as
   in /admin. It needs no `MCP_JWT_SECRET`. Each call writes one audit row
   named `auditAction` (IDs only). AI Chat's admin assistant uses it.
+- `ctx.host.workspaces` (kit ≥ 2.11, authenticated routes only; check for
+  it): the kit's workspace functions as the route's user, so the module gets
+  exactly that user's rights (docs/WORKSPACES.md → Staff-managed
+  workspaces). `create({ name, slug? })` makes a workspace with no owner
+  (staff only); `invite({ orgId, emails, role })` creates invites and emails
+  them (owners/admins invite members and admins, staff any role, including
+  `owner`) and returns one `{ email, result, link? }` per address;
+  `setRole({ orgId, userId, role })` changes a member's role. Errors throw
+  with the kit's code as `message` (`not_allowed`, `slug_unavailable`,
+  `owners_only`, `last_owner`…).
 
 **Extending another module.** A module can be built to be extended by
 adapter modules, the way `chat` takes channel adapters (or the paid
@@ -444,6 +454,12 @@ boolean for the current user. Then:
 Checks fail closed. The UX gate is not the security boundary — the
 module's RLS must enforce the same rule on its data.
 
+Kit ≥ 2.11: `access: { check, nav: "mod_<slug>_<fn>" }` adds a menu-only
+check. With `nav` set, the menu entries follow `nav` and the pages and
+screens still follow `check`, so links keep working while the entry is
+hidden. Projects uses it to drop its own menu entry for clients while the
+client portal hosts it.
+
 **Services** (cross-module): declare `requires: ["notifications"]` and
 import the provider's exported APIs directly — e.g.
 `notify()` from `@acme/mod-notifications/server`, `usePremium()` from
@@ -532,13 +548,19 @@ forwarding secret>`. Verify the signature with a constant-time compare
 - Like `githubSync` itself (it's optional), every method degrades:
   `no_key` / `not_connected` mean "show Connect".
 
-**Slots** (kit ≥ 2.6): module UI the HOST renders. Declare
-`slots: { web: { "<name>": "<ExportOf./web>" } }`; the host places
+**Slots** (kit ≥ 2.6; native kit ≥ 2.11): module UI another surface
+renders. Declare `slots: { web: { "<name>": "<ExportOf./web>" }, native: {
+"<name>": "<ExportOf./native>" } }`; the host — or another module — places
 `<ModSlot name="<name>" fallback={…} {...props} />` (`@acme/mod-kit/react`)
 where it may appear and gets the module's component, or `fallback` when the
-module is absent or runtime-disabled. One module per slot name (collisions
-fail `mod sync`). Billing's `premium-content` wraps premium post bodies in its
-paywall (`components/content/post-detail.tsx`).
+module is absent or runtime-disabled (`useHasModSlot(name)` tells you which).
+One module per slot name and platform (collisions fail `mod sync`). Names
+are `kebab-case`, optionally prefixed with the surface that renders them
+(`client-portal.projects`). Billing's `premium-content` wraps premium post
+bodies in its paywall (`components/content/post-detail.tsx`); Projects fills
+`client-portal.projects` so the client portal shows a Projects tab without
+importing Projects. Web slots come from the generated `modSlots` (enabled
+modules); native ones from `modNativeSlots` (`apps/expo/src/app/(app)/_layout.tsx`).
 
 **Host components** (kit ≥ 2.6): the inverse — core UI a module may embed.
 The host registers them by name (`HostComponentsProvider`,

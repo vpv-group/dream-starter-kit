@@ -12,7 +12,7 @@ import { ReloadOnBfcacheRestore } from "~/components/reload-on-bfcache-restore";
 import { SiteHeader } from "~/components/site-header";
 import { SidebarInset, SidebarProvider } from "~/components/ui/sidebar";
 import { HomeGettingStarted } from "~/components/workspaces/home-getting-started";
-import { WorkspaceViewClientProvider } from "~/components/workspaces/workspace-view-switcher";
+import { WorkspaceViewClientProvider } from "~/components/workspaces/workspace-view-provider";
 import { disabledModuleSlugs } from "~/lib/mod/enabled";
 import { getWebNavItems } from "~/lib/mod/nav";
 import { flattenNav } from "~/lib/mod/nav-tree";
@@ -62,14 +62,33 @@ export default async function AppLayout({
 
   // Teams/Both (docs/WORKSPACES.md): workspace switcher, getting-started
   // checklist on /a, and — in Teams mode — no app without a workspace.
-  // Consumer mode skips all of it and renders exactly as before.
+  // Consumer mode skips all of it and renders exactly as before, except that
+  // staff always get the switcher (to find, create and view client
+  // workspaces).
   const settings = await getAuthSettings();
   let sidebarWorkspaces: SidebarWorkspaces | undefined;
   let gettingStarted: GettingStarted | null = null;
-  if (settings.accountModel !== "consumer" && !user.is_anonymous) {
+  const workspaceMode = settings.accountModel !== "consumer";
+
+  // Workspace scope (docs/WORKSPACES.md → The current workspace): staff pick
+  // any workspace in the sidebar switcher; members see their active one.
+  // Modules read it with useCurrentWorkspace() — UI scoping only, RLS decides.
+  const view =
+    isStaff || workspaceMode
+      ? await getWorkspaceView(isStaff)
+      : {
+          orgId: null,
+          name: null,
+          slug: null,
+          logoUrl: null,
+          isStaffView: false,
+        };
+
+  if ((workspaceMode || isStaff) && !user.is_anonymous) {
     const ctx = await getWorkspaceContext();
     if (ctx) {
       if (
+        workspaceMode &&
         needsWorkspaceGate({
           accountModel: settings.accountModel,
           isStaff,
@@ -77,11 +96,12 @@ export default async function AppLayout({
           membershipCount: ctx.workspaces.length,
         })
       ) {
-        redirect(
-          ctx.pendingInvites.length > 0
-            ? "/onboarding/invites"
-            : "/onboarding/workspace",
-        );
+        // /welcome decides (docs/WORKSPACES.md → Routing): it accepts
+        // invites, joins a workspace that auto-joins their company domain or
+        // makes one when the founder chose that, and otherwise sends them to
+        // "You've been invited" / Name your workspace. It also covers
+        // sessions that started elsewhere (another site sharing the cookie).
+        redirect("/welcome");
       }
       sidebarWorkspaces = {
         workspaces: ctx.workspaces.map((w) => ({
@@ -94,8 +114,11 @@ export default async function AppLayout({
         email: ctx.profile.email,
         workspaceLabel: settings.workspaceLabel,
         pendingInvites: ctx.pendingInvites,
+        workspaceMode,
+        isStaff,
+        staffViewLogoUrl: view.logoUrl,
       };
-      if (ctx.active) {
+      if (ctx.active && workspaceMode) {
         gettingStarted = {
           workspaceName: ctx.active.name,
           items: buildChecklist(settings, ctx.active),
@@ -104,63 +127,50 @@ export default async function AppLayout({
     }
   }
 
-  // Workspace scope (docs/WORKSPACES.md → Staff workspace view): staff pick
-  // any workspace in the header switcher; members see their active one.
-  // Modules read it with useWorkspaceView() — UI scoping only, RLS decides.
-  const view =
-    isStaff || settings.accountModel !== "consumer"
-      ? await getWorkspaceView(isStaff)
-      : { orgId: null, name: null, logoUrl: null, isStaffView: false };
-
   return (
     <BrandingProvider value={branding}>
       {/* After logout, Back must not restore this entitled shell from bfcache
           without a server re-check (shared-machine leak). */}
       <ReloadOnBfcacheRestore />
-      <SidebarProvider
-        style={
-          {
-            "--sidebar-width": "calc(var(--spacing) * 72)",
-            "--header-height": "calc(var(--spacing) * 12)",
-          } as React.CSSProperties
-        }
+      {/* The current workspace (staff view or the member's active one)
+          wraps the whole shell: the sidebar switcher sets it, modules read
+          it (useCurrentWorkspace). */}
+      <WorkspaceViewClientProvider
+        value={{
+          orgId: view.orgId,
+          name: view.name,
+          isStaffView: view.isStaffView,
+        }}
       >
-        <AppSidebar
-          variant="inset"
-          navItems={navItems}
-          workspaces={sidebarWorkspaces}
-        />
-        {/* --app-bottom-inset: room the bottom tab bar takes below `lg`
+        <SidebarProvider
+          style={
+            {
+              "--sidebar-width": "calc(var(--spacing) * 72)",
+              "--header-height": "calc(var(--spacing) * 12)",
+            } as React.CSSProperties
+          }
+        >
+          <AppSidebar
+            variant="inset"
+            navItems={navItems}
+            workspaces={sidebarWorkspaces}
+          />
+          {/* --app-bottom-inset: room the bottom tab bar takes below `lg`
             (62px bar + its bottom offset + a 12px gap); 0 on desktop.
             Full-height screens (chat) subtract it. */}
-        <SidebarInset className="[--app-bottom-inset:calc(62px_+_max(20px,env(safe-area-inset-bottom))_+_12px)] lg:[--app-bottom-inset:0px]">
-          <WorkspaceViewClientProvider
-            value={{
-              orgId: view.orgId,
-              name: view.name,
-              isStaffView: view.isStaffView,
-            }}
-          >
-            <SiteHeader
-              isStaff={isStaff}
-              navItems={flatNav}
-              workspaceSwitcher={
-                isStaff
-                  ? { label: settings.workspaceLabel, logoUrl: view.logoUrl }
-                  : null
-              }
-            />
+          <SidebarInset className="[--app-bottom-inset:calc(62px_+_max(20px,env(safe-area-inset-bottom))_+_12px)] lg:[--app-bottom-inset:0px]">
+            <SiteHeader isStaff={isStaff} navItems={flatNav} />
             <AppModWidgetsProvider disabledSlugs={disabledSlugs}>
               {gettingStarted ? (
                 <HomeGettingStarted data={gettingStarted} />
               ) : null}
               {children}
             </AppModWidgetsProvider>
-          </WorkspaceViewClientProvider>
-          <div aria-hidden className="h-(--app-bottom-inset) shrink-0" />
-        </SidebarInset>
-        <GlassTabBar tabs={tabMenu.tabs} all={tabMenu.all} routes={flatNav} />
-      </SidebarProvider>
+            <div aria-hidden className="h-(--app-bottom-inset) shrink-0" />
+          </SidebarInset>
+          <GlassTabBar tabs={tabMenu.tabs} all={tabMenu.all} routes={flatNav} />
+        </SidebarProvider>
+      </WorkspaceViewClientProvider>
     </BrandingProvider>
   );
 }
