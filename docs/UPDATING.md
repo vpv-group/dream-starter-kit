@@ -66,6 +66,13 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.11.3 — one Update button reacts at a time.** On the Modules
+screen, clicking **Update to x** on one module no longer greys out every
+other Update button (they shared one "busy" flag, so it looked as if all of
+them had started). Only the clicked button shows "Starting…", and that row
+then shows "Update started", "Updating…" or "Update PR open", linking to
+the run or pull request.
+
 **New in 2.11.2 — module updates in dependency order.**
 
 - **Update all is one click for everything.** It starts the kit and the

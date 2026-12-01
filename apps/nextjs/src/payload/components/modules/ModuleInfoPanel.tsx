@@ -13,6 +13,7 @@ import {
   useModal,
 } from "@payloadcms/ui";
 
+import { UpdateProgressPill } from "./ModuleCells";
 import {
   dispatchModuleOp,
   sourceLabel,
@@ -42,8 +43,10 @@ export function ModuleInfoPanel() {
   const { data, initialData } = useDocumentInfo();
   const doc = (data ?? initialData ?? {}) as ModuleDoc;
   const slug = doc.slug ?? "";
-  const { registry, statusFor, busy } = useModulesAdmin();
+  const { registry, statusFor, opBusy, updateProgress } = useModulesAdmin();
   const status = slug ? statusFor(slug) : null;
+  const request = status ? updateRequest(slug, status) : null;
+  const progress = status?.updateTo ? updateProgress(slug) : null;
   const name = doc.name ?? slug;
 
   return (
@@ -97,16 +100,20 @@ export function ModuleInfoPanel() {
         </p>
       ) : null}
 
-      {status?.canUpdate ? (
+      {progress ? (
+        <p className="kit-module-info__note">
+          <UpdateProgressPill progress={progress} />
+        </p>
+      ) : status?.canUpdate && request ? (
         <Button
           buttonStyle={status.updateTo ? "primary" : "secondary"}
           size="small"
           margin={false}
-          disabled={busy}
+          disabled={opBusy(request)}
           className="kit-module-info__button"
-          onClick={() => void dispatchModuleOp(updateRequest(slug, status))}
+          onClick={() => void dispatchModuleOp(request)}
         >
-          {updateLabel(status)}
+          {opBusy(request) ? "Starting…" : updateLabel(status)}
         </Button>
       ) : null}
 
@@ -142,12 +149,12 @@ const uninstallModal = (slug: string) => `uninstall-module-${slug}`;
 export function UninstallModuleMenuItem() {
   const { data, initialData } = useDocumentInfo();
   const slug = ((data ?? initialData ?? {}) as ModuleDoc).slug ?? "";
-  const { statusFor, busy } = useModulesAdmin();
+  const { statusFor, opBusy } = useModulesAdmin();
   const { openModal } = useModal();
   if (!slug || !statusFor(slug)?.canRemove) return null;
   return (
     <PopupList.Button
-      disabled={busy}
+      disabled={opBusy({ op: "remove", slug })}
       onClick={() => openModal(uninstallModal(slug))}
     >
       Uninstall…
