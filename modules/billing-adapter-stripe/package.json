@@ -31,9 +31,9 @@
     "@stripe/stripe-js": "^10.4.0",
     "@supabase/supabase-js": "catalog:",
     "@tanstack/react-query": "catalog:",
-    "next": "^16.4.6",
+    "next": "catalog:",
     "payload": "catalog:",
-    "server-only": "^0.0.1",
+    "server-only": "catalog:",
     "stripe": "catalog:",
     "zod": "catalog:"
   },

@@ -22,7 +22,7 @@
     "@acme/tsconfig": "workspace:*",
     "@axe-core/playwright": "^4.14.1",
     "@types/node": "catalog:",
-    "dotenv-cli": "^11.1.0",
+    "dotenv-cli": "catalog:",
     "eslint": "catalog:",
     "prettier": "catalog:",
     "typescript": "catalog:"
