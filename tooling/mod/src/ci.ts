@@ -7,11 +7,11 @@ import { z } from "zod";
 
 import { KIT_VERSION } from "@acme/config";
 
-import { add } from "./lifecycle";
+import { add, fetchModuleDir } from "./lifecycle";
 import { toAbs } from "./paths";
 
 /**
- * `pnpm mod ci <module-dir>` — a module repo's CI, run from a kit checkout
+ * `pnpm mod ci <module-dir|repo-url>` — a module repo's CI, run from a kit checkout
  * (docs/MODULES.md → Module CI).
  *
  * It installs the module the way an app does (`mod add`): versions of shared
@@ -156,13 +156,19 @@ export interface CiOptions {
 
 export async function ci(
   repoRoot: string,
+  /** A module checkout, or its repo (GitHub url[#ref]). */
   moduleDirArg: string,
   opts: CiOptions = {},
 ): Promise<void> {
   // `pnpm mod …` runs from tooling/mod; resolve against where pnpm was run.
   // eslint-disable-next-line turbo/no-undeclared-env-vars
   const base = process.env.INIT_CWD ?? process.cwd();
-  const moduleDir = path.resolve(base, moduleDirArg);
+  // A directory, or a module repo (GitHub url[#ref]; newest tag, release
+  // candidates included), as the kit's own CI tests its official modules.
+  const local = path.resolve(base, moduleDirArg);
+  const moduleDir = existsSync(local)
+    ? local
+    : await fetchModuleDir(repoRoot, moduleDirArg, { prerelease: true });
   const configFile = path.join(moduleDir, "module.config.ts");
   if (!existsSync(configFile)) {
     throw new Error(`${moduleDir} has no module.config.ts`);

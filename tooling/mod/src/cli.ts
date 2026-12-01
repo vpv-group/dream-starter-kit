@@ -68,7 +68,7 @@ Commands:
   list | status [--json] [--check]
                              Installed modules, local modifications, and
                              (--check) upstream update availability.
-  ci <module-dir> [--with <slug>=<source>]… [--no-gates]
+  ci <module-dir|repo-url[#ref]> [--with <slug>=<source>]… [--no-gates]
                              A module repo's CI, from a kit checkout: install
                              the module as \`mod add\` does (aligned versions,
                              kitCompat, required modules from --with, the
@@ -163,7 +163,7 @@ async function main(): Promise<void> {
     case "ci": {
       if (!args[0])
         throw new Error(
-          "usage: pnpm mod ci <module-dir> [--with <slug>=<source>]… [--no-gates]",
+          "usage: pnpm mod ci <module-dir|repo-url[#ref]> [--with <slug>=<source>]… [--no-gates]",
         );
       // --with takes a value: collect every one.
       const withArgs = rest.flatMap((a, i) =>

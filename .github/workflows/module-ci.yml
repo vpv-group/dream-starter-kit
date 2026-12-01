@@ -1,0 +1,262 @@
+# CI for a Dream module repo, called from the module's own workflow
+# (docs/MODULES.md → Module CI; `pnpm mod eject` drops in the caller,
+# tooling/mod/templates/module-ci.yml):
+#
+#   jobs:
+#     ci:
+#       uses: vpv-group/dream-starter-kit/.github/workflows/module-ci.yml@main
+#       secrets:
+#         modules-token: ${{ secrets.DREAM_MODULES_TOKEN }}
+#
+# The module is installed into kit checkouts the way an app installs it
+# (`pnpm mod ci`: aligned package versions, kitCompat, required modules, one
+# install + sync), then typecheck, its lint and format, and the unit tests.
+# Which kits: the oldest release and the newest version (release candidates
+# included) its kitCompat allows, so the range is a tested claim. A scheduled
+# run tests kit main instead and opens an issue when the module breaks there,
+# before the kit releases. The logic lives in the kit (`mod ci`), so each kit
+# release brings module CI up to date with no change in the module repo.
+name: Module CI (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      with:
+        description: >-
+          Where required modules come from, one `slug=source` per line (a
+          GitHub url[#ref] or dream:<slug>). Default: the kit's
+          official-modules.json (newest tag, release candidates included),
+          then the Dream registry.
+        type: string
+        default: ""
+      kit-refs:
+        description: >-
+          JSON list of kit refs to test instead of the kitCompat plan, e.g.
+          '["my-branch"]' while a kit change hasn't been tagged. Prefer a
+          release candidate tag (vX.Y.Z-rc.N), which the plan picks up.
+        type: string
+        default: ""
+      kit-repo:
+        description: The kit repository (owner/name).
+        type: string
+        default: vpv-group/dream-starter-kit
+    secrets:
+      modules-token:
+        description: Read access to private module repos (required modules).
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Manifest version must match the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          grep -q "version: \"$VERSION\"" module.config.ts || {
+            echo "::error::module.config.ts version does not match tag $TAG"; exit 1; }
+          grep -q "\"version\": \"$VERSION\"" package.json || {
+            echo "::error::package.json version does not match tag $TAG"; exit 1; }
+
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      kit-refs: ${{ steps.plan.outputs.kit-refs }}
+    env:
+      OVERRIDE: ${{ inputs.kit-refs }}
+      EVENT: ${{ github.event_name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: module
+      - uses: actions/checkout@v5
+        if: env.OVERRIDE == '' && env.EVENT != 'schedule'
+        with:
+          repository: ${{ inputs.kit-repo }}
+          ref: main
+          path: kit
+      - uses: pnpm/action-setup@v6
+        if: env.OVERRIDE == '' && env.EVENT != 'schedule'
+        with:
+          package_json_file: kit/package.json
+      - uses: actions/setup-node@v6
+        if: env.OVERRIDE == '' && env.EVENT != 'schedule'
+        with:
+          node-version-file: kit/.nvmrc
+          cache: pnpm
+          cache-dependency-path: kit/pnpm-lock.yaml
+      - name: Kits to test
+        id: plan
+        env:
+          KIT_REPO: ${{ inputs.kit-repo }}
+        run: |
+          if [ -n "$OVERRIDE" ]; then
+            echo "kit-refs=$OVERRIDE" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = "schedule" ]; then
+            echo 'kit-refs=["main"]' >> "$GITHUB_OUTPUT"
+          else
+            cd kit
+            pnpm install --frozen-lockfile
+            # Only the key=value lines (pnpm prints its script headers too).
+            pnpm mod ci-plan ../module --kit-repo "https://github.com/$KIT_REPO.git" --github-output \
+              | grep -E '^(kit-refs|slug)=' >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
+  install-into-kit:
+    needs: plan
+    name: kit ${{ matrix.kit-ref }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kit-ref: ${{ fromJSON(needs.plan.outputs.kit-refs) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: module
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ inputs.kit-repo }}
+          ref: ${{ matrix.kit-ref }}
+          path: kit
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: kit/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: kit/.nvmrc
+          cache: pnpm
+          cache-dependency-path: kit/pnpm-lock.yaml
+      - name: Read access to private module repos
+        env:
+          TOKEN: ${{ secrets.modules-token }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
+      - name: Install the module into the kit and run the gates
+        working-directory: kit
+        env:
+          WITH: ${{ inputs.with }}
+          KIT_REPO: ${{ inputs.kit-repo }}
+        run: |
+          set -euo pipefail
+          if [ -f tooling/mod/src/ci.ts ]; then
+            pnpm install --frozen-lockfile
+            args=()
+            while IFS= read -r line; do
+              line="$(echo "$line" | xargs)"
+              if [ -n "$line" ]; then args+=(--with "$line"); fi
+            done <<< "$WITH"
+            pnpm mod ci ../module "${args[@]}"
+            exit 0
+          fi
+
+          # Kits before 2.11 have no `mod ci`: the steps it replaces.
+          SLUG=$(grep -oP 'slug:\s*"\K[a-z0-9-]+' ../module/module.config.ts | head -1)
+          mkdir -p "modules/$SLUG"
+          rsync -a --exclude .git ../module/ "modules/$SLUG/"
+          dirs=("modules/$SLUG")
+          # Required modules (one level): --with, else the kit's official list.
+          curl -fsSL "https://raw.githubusercontent.com/$KIT_REPO/main/tooling/mod/official-modules.json" -o ../official-modules.json
+          deps=$(grep -oP 'requires:\s*\[\K[^\]]*' ../module/module.config.ts | grep -oP '"\K[a-z0-9-]+' || true)
+          for dep in $deps; do
+            if [ -d "modules/$dep" ]; then continue; fi
+            src=$(printf '%s\n' "$WITH" | sed -n "s/^[[:space:]]*$dep=//p" | head -1)
+            if [ -z "$src" ]; then
+              src=$(jq -r --arg s "$dep" '.modules[] | select(.slug == $s) | .repo' ../official-modules.json)
+            fi
+            if [ -z "$src" ]; then
+              echo "::error::$SLUG requires $dep: pass its source in the workflow's 'with' input"
+              exit 1
+            fi
+            url="${src%%#*}"
+            ref=""
+            if [[ "$src" == *"#"* ]]; then ref="${src#*#}"; fi
+            if [ -z "$ref" ]; then
+              ref=$(git ls-remote --tags --refs "$url" | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            fi
+            git clone -q --depth 1 --branch "$ref" "$url" "modules/$dep"
+            rm -rf "modules/$dep/.git"
+            dirs+=("modules/$dep")
+          done
+          if grep -q '"mod:align"' package.json; then
+            pnpm mod:align
+          else
+            # Kits before 2.7: the same rewrite, inline. A module's spec for a
+            # package the kit's own packages declare becomes the kit's spec.
+            cat > ../align.cjs <<'JS'
+          const fs = require("fs");
+          const path = require("path");
+          const read = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
+          const fields = ["dependencies", "devDependencies"];
+          const seen = new Map();
+          const hosts = ["package.json"];
+          for (const d of ["apps", "packages", "tooling"]) {
+            if (!fs.existsSync(d)) continue;
+            for (const p of fs.readdirSync(d)) hosts.push(path.join(d, p, "package.json"));
+          }
+          for (const f of hosts.filter((f) => fs.existsSync(f))) {
+            const j = read(f);
+            for (const k of fields)
+              for (const [n, v] of Object.entries(j[k] ?? {})) {
+                if (v.startsWith("workspace:")) continue;
+                if (!seen.has(n)) seen.set(n, new Set());
+                seen.get(n).add(v);
+              }
+          }
+          for (const dir of process.argv.slice(2)) {
+            const f = path.join(dir, "package.json");
+            const j = read(f);
+            for (const k of fields)
+              for (const [n, v] of Object.entries(j[k] ?? {})) {
+                const s = seen.get(n);
+                if (!s || s.size !== 1 || v.startsWith("workspace:")) continue;
+                const want = [...s][0];
+                if (want !== v) {
+                  j[k][n] = want;
+                  console.log(`${dir}: ${n} ${v} -> ${want}`);
+                }
+              }
+            fs.writeFileSync(f, JSON.stringify(j, null, 2) + "\n");
+          }
+          JS
+            node ../align.cjs "${dirs[@]}"
+          fi
+          pnpm install --no-frozen-lockfile
+          pnpm mod sync
+          pnpm typecheck
+          pnpm -F "@acme/mod-$SLUG" --if-present lint
+          pnpm -F "@acme/mod-$SLUG" --if-present format
+          pnpm test
+
+  # Scheduled runs test kit main: say so on one issue instead of a red run
+  # nobody opens. The caller grants `issues: write`.
+  report-kit-main:
+    needs: install-into-kit
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Breaks on Dream Starter Kit main"
+          number=$(gh api "repos/$REPO/issues?state=open&per_page=100" \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          body="The nightly install into kit main failed: $RUN_URL. Fix it before the kit releases (or tell the kit if main is wrong)."
+          if [ -n "$number" ]; then
+            gh api "repos/$REPO/issues/$number/comments" -f body="$body" > /dev/null
+          else
+            gh api "repos/$REPO/issues" -f title="$title" -f body="$body" > /dev/null
+          fi

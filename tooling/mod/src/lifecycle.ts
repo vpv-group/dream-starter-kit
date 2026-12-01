@@ -203,6 +203,18 @@ async function fetchSource(
   return { dir: tmp, commit, ref };
 }
 
+/**
+ * Fetch a module source (GitHub url[#ref], .zip or dream:<slug>) into a temp
+ * dir and return it. `mod ci` uses it to test a module repo by URL.
+ */
+export async function fetchModuleDir(
+  repoRoot: string,
+  sourceArg: string,
+  opts: FetchOptions = {},
+): Promise<string> {
+  return (await fetchSource(repoRoot, parseSource(sourceArg), opts)).dir;
+}
+
 /** The registry catalog, or null when it's unreachable (fetched once). */
 let catalogPromise: Promise<CatalogModule[] | null> | undefined;
 function registryCatalog(): Promise<CatalogModule[] | null> {
