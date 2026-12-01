@@ -49,7 +49,7 @@ export const modInstalled: ModInstalled[] = [
   { slug: "chat-adapter-sendblue", name: "Sendblue Adapter", version: "1.0.0", system: false },
   { slug: "chat-adapter-slack", name: "Slack Adapter", version: "1.0.0", system: false },
   { slug: "dashboard", name: "Dashboard", version: "1.0.0", system: true },
-  { slug: "docs", name: "Docs", version: "1.0.2", system: true },
+  { slug: "docs", name: "Docs", version: "1.0.3", system: true },
   { slug: "notifications", name: "Notifications", version: "1.4.0", system: false, tables: ["mod_notifications", "mod_notifications_push_tokens", "mod_notifications_push_tickets", "mod_notifications_categories"] },
   { slug: "reminders", name: "Reminders", version: "1.2.1", system: false, tables: ["mod_reminders"] },
 ];

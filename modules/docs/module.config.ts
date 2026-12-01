@@ -12,8 +12,8 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "docs",
   name: "Docs",
-  version: "1.0.2",
-  kitCompat: ">=2.0.0 <3",
+  version: "1.0.3",
+  kitCompat: ">=2.11.0 <3",
   description: "Public developer docs with GitHub sync + Ask-AI.",
   nav: {},
   routes: {

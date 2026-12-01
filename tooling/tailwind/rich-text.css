@@ -1,0 +1,121 @@
+/*
+ * Rich text — how Payload (Lexical) content looks on the website.
+ *
+ * Tailwind's reset removes list bullets, heading sizes, quote and link
+ * styles, so rich text needs a typography layer to show the formatting an
+ * editor applied. That layer is Tailwind Typography (`prose`); this file
+ * loads it and binds it to the theme. Render rich text with `RichText` from
+ * `@acme/ui/rich-text`, which applies `prose` for you.
+ *
+ * Web only: the Next.js app imports this next to the theme. The Expo app
+ * imports the theme alone.
+ */
+@plugin "@tailwindcss/typography";
+
+/*
+ * Colours come from the theme tokens, so rich text follows the site theme
+ * (and its dark mode) instead of Typography's fixed gray scales. These rules
+ * sit outside any cascade layer on purpose: Typography's own rules are in
+ * Tailwind's `utilities` layer, and unlayered CSS wins over layered CSS, so
+ * `prose-neutral` / `dark:prose-invert` on an element can't undo them.
+ */
+.prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-links: var(--primary);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--muted-foreground);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--foreground);
+  --tw-prose-quote-borders: var(--border-strong);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-kbd: var(--foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-pre-code: var(--foreground);
+  --tw-prose-pre-bg: var(--secondary);
+  --tw-prose-th-borders: var(--border-strong);
+  --tw-prose-td-borders: var(--border);
+}
+
+.prose a {
+  text-underline-offset: 0.2em;
+}
+
+/* Quotes and inline code show what was typed: no added quotation marks,
+   italics or backticks. */
+.prose blockquote {
+  font-style: normal;
+  font-weight: inherit;
+  quotes: none;
+}
+.prose blockquote p::before,
+.prose blockquote p::after,
+.prose code::before,
+.prose code::after {
+  content: none;
+}
+.prose :not(pre) > code {
+  border-radius: calc(var(--radius) - 4px);
+  background-color: var(--secondary);
+  padding: 0.15em 0.35em;
+  font-weight: 500;
+}
+
+/* Uploads placed in the text. */
+.prose img,
+.prose video {
+  border-radius: var(--radius);
+  max-width: 100%;
+  height: auto;
+}
+.prose audio {
+  width: 100%;
+}
+
+/* Check lists: the box replaces the bullet. A nested list sits in a list
+   item of its own, which has no marker. */
+.prose ul.list-check {
+  padding-inline-start: 0;
+  list-style: none;
+}
+.prose ul.list-check > li {
+  padding-inline-start: 0;
+}
+.prose ul.list-check > li > input[type="checkbox"] {
+  margin: 0;
+  margin-inline-end: 0.6em;
+  vertical-align: -0.1em;
+  accent-color: var(--primary);
+  pointer-events: none;
+}
+.prose ul.list-check > li.list-item-checkbox-checked > label {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+.prose ul.list-check > li > br {
+  display: none;
+}
+.prose li.nestedListItem {
+  margin-block: 0;
+}
+.prose ul.list-check > li.nestedListItem {
+  padding-inline-start: 1.6em;
+}
+
+/* A document placed in the text (the editor's Relationship). */
+.prose .rich-text-relationship {
+  display: block;
+  margin-block: 1.25em;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75em 1em;
+  color: var(--foreground);
+  font-weight: 500;
+  text-decoration: none;
+}
+.prose .rich-text-relationship:hover {
+  border-color: var(--border-strong);
+  background-color: var(--secondary);
+}

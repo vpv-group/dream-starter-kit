@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { RichText } from "@payloadcms/richtext-lexical/react";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+
+import { RichText } from "@acme/ui/rich-text";
 
 import { CopyPageButton } from "../web/copy-page-button";
 import { ExplainMore } from "../web/explain-more";
@@ -55,10 +56,12 @@ export async function DocsDetailPage({
           </div>
         </div>
 
-        {/* prose-lg = 18px GRT body, matching the rest of the site's prose. */}
-        <div className="prose prose-lg prose-neutral dark:prose-invert max-w-none">
-          {page.body ? <RichText data={page.body} /> : null}
-        </div>
+        {/* 18px body, matching the rest of the site's articles. */}
+        <RichText
+          data={page.body}
+          size="lg"
+          paths={{ "mod-docs-pages": "/docs/{slug}" }}
+        />
 
         <nav className="mt-12 flex items-center justify-between border-t pt-6 text-sm">
           {prev ? (
