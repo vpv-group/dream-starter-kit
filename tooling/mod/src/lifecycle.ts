@@ -13,6 +13,7 @@ import path from "node:path";
 import semver from "semver";
 
 import { KIT_VERSION } from "@acme/config";
+import { updateWaitsFor } from "@acme/mod-kit";
 
 import type { ModLockEntry, ModSource } from "./lock";
 import type { CatalogModule } from "./registry";
@@ -37,9 +38,17 @@ import {
   writeModuleTree,
 } from "./git";
 import { installWorkspace } from "./install";
-import { readRequiresFromConfig, resolveInstallSet } from "./install-set";
+import {
+  readRequiresFromConfig,
+  readRequireVersionsFromConfig,
+  resolveInstallSet,
+} from "./install-set";
 import { readLock, readPins, writeLock } from "./lock";
-import { loadModules } from "./manifests";
+import {
+  checkRequireVersions,
+  loadModules,
+  ModValidationError,
+} from "./manifests";
 import { nextVersion } from "./migrations";
 import { MOD_PATHS, toAbs } from "./paths";
 import {
@@ -287,6 +296,42 @@ function readManifestBasics(dir: string): { slug: string; version: string } {
   return { slug, version };
 }
 
+/**
+ * `requireVersions` checked BEFORE anything is copied or merged: the installed
+ * modules as they would be once `incoming` (slug → its fetched dir) lands.
+ * `mod update client-portal` with crm 1.2 installed stops here, naming
+ * `pnpm mod update crm` — not halfway through a merge. `sync` checks the
+ * same rule again on the real manifests.
+ */
+function assertRequireVersions(
+  repoRoot: string,
+  incoming: Record<string, string>,
+): void {
+  const modDir = toAbs(repoRoot, MOD_PATHS.modulesDir);
+  const dirs: Record<string, string> = {};
+  if (existsSync(modDir)) {
+    for (const e of readdirSync(modDir, { withFileTypes: true })) {
+      if (e.isDirectory() && !e.name.startsWith(".")) {
+        dirs[e.name] = path.join(modDir, e.name);
+      }
+    }
+  }
+  Object.assign(dirs, incoming);
+  const mods = Object.values(dirs).flatMap((dir) => {
+    const config = path.join(dir, "module.config.ts");
+    if (!existsSync(config)) return [];
+    const text = readFileSync(config, "utf8");
+    const slug = SLUG_FROM_CONFIG.exec(text)?.[1];
+    const version = VERSION_FROM_CONFIG.exec(text)?.[1];
+    if (!slug || !version) return [];
+    return [
+      { slug, version, requireVersions: readRequireVersionsFromConfig(text) },
+    ];
+  });
+  const errors = checkRequireVersions(mods);
+  if (errors.length > 0) throw new ModValidationError(errors);
+}
+
 async function validateAndSync(repoRoot: string): Promise<void> {
   // Before the install: its postinstall (sherif) refuses mismatched versions.
   logAlignment(alignInstalledModules(repoRoot));
@@ -378,6 +423,10 @@ export async function add(
       },
     ]);
   }
+  assertRequireVersions(
+    repoRoot,
+    Object.fromEntries(set.map((m) => [m.slug, m.payload.fetched.dir])),
+  );
   const copied: string[] = [];
   try {
     for (const mod of set) {
@@ -557,6 +606,8 @@ export async function update(
       `the source serves "${fetchedSlug}", not "${slug}" — aborting the update`,
     );
   }
+
+  assertRequireVersions(repoRoot, { [slug]: fetched.dir });
 
   const pinnedBase = entry.baseCommit ?? currentBase(repoRoot, slug);
   if (!pinnedBase) {
@@ -822,10 +873,51 @@ const LICENSE_NOTES: Partial<Record<LicenseState, string>> = {
 };
 
 /** `pnpm mod list` / `pnpm mod status [--json]` */
+/** One `mod status` row (`--json` prints these). */
+export interface StatusRow {
+  slug: string;
+  version: string;
+  source: string;
+  pinned: boolean;
+  modifiedFiles: number;
+  latest: string | null;
+  license?: LicenseState;
+  updateAvailable: boolean;
+  /**
+   * Outdated modules this one requires: its update waits for theirs
+   * (`updateWaitsFor`; docs/MODULES.md → Updating modules in order).
+   */
+  waitsFor: string[];
+}
+
 export async function status(
   repoRoot: string,
   opts: { json?: boolean; checkUpstream?: boolean },
 ): Promise<void> {
+  const rows = await statusRows(repoRoot, opts);
+  if (opts.json) {
+    console.log(JSON.stringify(rows, null, 2));
+    return;
+  }
+  for (const r of rows) {
+    const note = r.license ? LICENSE_NOTES[r.license] : undefined;
+    console.log(
+      `${r.slug}@${r.version} [${r.source}]` +
+        (r.pinned ? " pinned" : "") +
+        (r.modifiedFiles > 0 ? ` modified(${r.modifiedFiles})` : "") +
+        (r.updateAvailable ? ` → ${r.latest} available` : "") +
+        (r.waitsFor.length > 0
+          ? ` (after the ${r.waitsFor.join(", ")} update)`
+          : "") +
+        (note ? ` — ${note}` : ""),
+    );
+  }
+}
+
+export async function statusRows(
+  repoRoot: string,
+  opts: { checkUpstream?: boolean },
+): Promise<StatusRow[]> {
   const lock = readLock(repoRoot);
   // Registry-first: a GitHub-origin module the registry lists is checked
   // there (its next `update` moves it to the registry) — no ls-remote, so a
@@ -890,13 +982,13 @@ export async function status(
           ["ls-remote", "--tags", "--refs", entry.source.repo],
           { encoding: "utf8" },
         );
+        // Releases only: a module's release candidate isn't an update.
         latest =
-          out
-            .split("\n")
-            .map((l) => l.split("\t")[1]?.replace("refs/tags/v", "") ?? "")
-            .filter((t) => semver.valid(t))
-            .sort(semver.compare)
-            .at(-1) ?? null;
+          latestTag(
+            out
+              .split("\n")
+              .map((l) => l.split("\t")[1]?.replace("refs/tags/", "") ?? ""),
+          )?.slice(1) ?? null;
       } catch {
         latest = null;
       }
@@ -915,20 +1007,22 @@ export async function status(
     };
   });
 
-  if (opts.json) {
-    console.log(JSON.stringify(rows, null, 2));
-    return;
-  }
-  for (const r of rows) {
-    const note = r.license ? LICENSE_NOTES[r.license] : undefined;
-    console.log(
-      `${r.slug}@${r.version} [${r.source}]` +
-        (r.pinned ? " pinned" : "") +
-        (r.modifiedFiles > 0 ? ` modified(${r.modifiedFiles})` : "") +
-        (r.updateAvailable ? ` → ${r.latest} available` : "") +
-        (note ? ` — ${note}` : ""),
-    );
-  }
+  // Dependencies update first (docs/MODULES.md → Updating modules in
+  // order): a module whose required module has its own update waits for it.
+  // `pnpm mod ops queue` (ops/queue.ts) starts the rest as these merge.
+  const waits = updateWaitsFor(
+    new Set(rows.filter((r) => r.updateAvailable).map((r) => r.slug)),
+    (slug) => {
+      const config = toAbs(repoRoot, `modules/${slug}/module.config.ts`);
+      return existsSync(config)
+        ? readRequiresFromConfig(readFileSync(config, "utf8"))
+        : undefined;
+    },
+  );
+  return rows.map((r) => ({
+    ...r,
+    waitsFor: waits.get(r.slug) ?? [],
+  }));
 }
 
 /** `pnpm mod payload-migrate <slug> <desc>` — §3.2's one-command wrapper. */

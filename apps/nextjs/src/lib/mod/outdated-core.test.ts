@@ -122,15 +122,78 @@ describe("planOutdated", () => {
   });
 });
 
+describe("dependency order", () => {
+  const deps = (over: Partial<OutdatedInput> = {}) =>
+    base({
+      installed: [
+        { slug: "crm", name: "CRM", version: "1.2.0" },
+        {
+          slug: "portal",
+          name: "Client Portal",
+          version: "0.1.0",
+          requires: ["crm"],
+        },
+      ],
+      lock: {
+        crm: { version: "1.2.0", source: "registry" },
+        portal: { version: "0.1.0", source: "registry" },
+      },
+      catalog: [
+        { slug: "crm", latest: "1.4.0" },
+        { slug: "portal", latest: "0.3.0" },
+      ],
+      entitled: new Set(["crm", "portal"]),
+      ...over,
+    });
+
+  it("a module waits for a required module's update, listed after it", () => {
+    const state = planOutdated(deps());
+    expect(state.modules.map((m) => [m.slug, m.waitsFor])).toEqual([
+      ["crm", []],
+      ["portal", ["CRM"]],
+    ]);
+  });
+
+  it("doesn't wait once the dependency is current or paused", () => {
+    expect(
+      planOutdated(deps({ catalog: [{ slug: "portal", latest: "0.3.0" }] }))
+        .modules[0]?.waitsFor,
+    ).toEqual([]);
+    expect(
+      planOutdated(deps({ settings: { paused: ["crm"], skipped: [] } }))
+        .modules[0]?.waitsFor,
+    ).toEqual([]);
+  });
+
+  it("an open PR doesn't wait (it's already running)", () => {
+    const state = planOutdated(deps({ prs: [pr({ slug: "portal" })] }));
+    expect(state.modules.find((m) => m.slug === "portal")?.waitsFor).toEqual(
+      [],
+    );
+  });
+});
+
 describe("updateOps", () => {
-  it("dispatches the kit and ready modules, nothing already in a PR", () => {
+  it("one queue run with the kit and every module without a PR", () => {
     expect(updateOps(planOutdated(base()))).toEqual([
-      { op: "kit-update" },
-      { op: "update", slug: "crm" },
+      { op: "queue", then: ["kit", "crm", "sync"] },
     ]);
     expect(
       updateOps(
         planOutdated(base({ prs: [pr({ kind: "kit" }), pr({ slug: "crm" })] })),
+      ),
+    ).toEqual([{ op: "queue", then: ["sync"] }]);
+    expect(
+      updateOps(
+        planOutdated(
+          base({
+            prs: [
+              pr({ kind: "kit" }),
+              pr({ slug: "crm" }),
+              pr({ slug: "sync" }),
+            ],
+          }),
+        ),
       ),
     ).toEqual([]);
   });
@@ -144,6 +207,7 @@ describe("outdatedCount and outdatedSummary", () => {
     to,
     pr: null,
     needsKit: false,
+    waitsFor: [],
   });
   const kit = { from: "2.7.2", to: "2.7.3", pr: null };
 

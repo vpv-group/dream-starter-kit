@@ -3,6 +3,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { toast } from "@payloadcms/ui";
 
+import { updateWaitsFor } from "@acme/mod-kit";
+
 import type { InstallState } from "~/lib/mod/install-state";
 import {
   installStateFor,
@@ -31,6 +33,8 @@ export interface InstalledModule {
   name: string;
   version: string;
   system: boolean;
+  /** Manifest `requires`: their updates go first. */
+  requires?: string[];
 }
 
 export interface RegistryResponse {
@@ -129,7 +133,8 @@ export type ModuleOp =
   | { op: "remove"; slug: string }
   | { op: "kit-update" }
   | { op: "check" }
-  | { op: "merge" };
+  | { op: "merge" }
+  | { op: "queue"; then: string[] };
 
 export { isPaidEntry };
 
@@ -273,6 +278,8 @@ const DISPATCHED: Record<ModuleOp["op"], string> = {
     "Checking for a Dream Starter Kit update — if there is one, a pull request opens shortly.",
   check: "Checking for updates — pull requests open shortly for anything new.",
   merge: "Merging the updates that are ready.",
+  queue:
+    "Update requested — the modules it needs update first; each pull request opens when the one before it has merged.",
 };
 
 /* ── installs (App Store–style: Install → ring → Installed) ─────────────── */
@@ -435,6 +442,30 @@ export function moduleInstallState(slug: string): InstallState {
   return result;
 }
 
+/**
+ * The request a module's Update button sends: a plain update, or — when a
+ * module it requires has an update too — a queue that updates that one
+ * first and this one after it merges (tooling/mod/src/ops/queue.ts).
+ */
+export function updateRequest(
+  slug: string,
+  status: Pick<ModuleRowStatus, "updateTo" | "waitsFor">,
+): ModuleOp {
+  return status.updateTo && status.waitsFor.length > 0
+    ? { op: "queue", then: [slug] }
+    : { op: "update", slug };
+}
+
+/** "Update to 0.3.0", or "Update to 0.3.0 after CRM". */
+export function updateLabel(
+  status: Pick<ModuleRowStatus, "updateTo" | "waitsFor">,
+): string {
+  if (!status.updateTo) return "Check for updates";
+  const after =
+    status.waitsFor.length > 0 ? ` after ${status.waitsFor.join(" and ")}` : "";
+  return `Update to ${status.updateTo}${after}`;
+}
+
 /** Dispatch a module op (module-ops.yml → PR). Resolves true on success. */
 export async function dispatchModuleOp(body: ModuleOp): Promise<boolean> {
   setState({ busy: true });
@@ -471,6 +502,11 @@ export interface ModuleRowStatus {
   updateTo: string | null;
   /** Can an update be dispatched for this module right now? */
   canUpdate: boolean;
+  /**
+   * Names of required modules with an update of their own. Updating this
+   * one queues theirs first (`updateRequest`); it starts once they merge.
+   */
+  waitsFor: string[];
   /** Can a removal be dispatched for this module right now? */
   canRemove: boolean;
   /** License line for Dream registry modules (null for other sources). */
@@ -512,23 +548,46 @@ export function useModulesAdmin() {
     return { label: "License active", ok: true };
   };
 
-  const statusFor = (slug: string): ModuleRowStatus | null => {
+  const updateToFor = (slug: string): string | null => {
     if (!registry) return null;
     const mod = registry.installed.find((m) => m.slug === slug);
+    const source = sourceOf(registry.lock.modules[slug]?.source);
+    const latest = catalogBySlug.get(slug)?.latest;
+    const updatable =
+      source === "github" || (source === "registry" && isEntitled(slug));
+    return mod && latest && updatable && isNewer(mod.version, latest)
+      ? latest
+      : null;
+  };
+  // Dependencies first: which outdated modules wait for another's update.
+  const installedBySlug = new Map(
+    (registry?.installed ?? []).map((m) => [m.slug, m]),
+  );
+  const waits = updateWaitsFor(
+    new Set(
+      (registry?.installed ?? [])
+        .map((m) => m.slug)
+        .filter((slug) => updateToFor(slug) !== null),
+    ),
+    (slug) => installedBySlug.get(slug)?.requires,
+  );
+
+  const statusFor = (slug: string): ModuleRowStatus | null => {
+    if (!registry) return null;
+    const mod = installedBySlug.get(slug);
     const entry = registry.lock.modules[slug];
     const source = sourceOf(entry?.source);
     const fromRegistry = source === "registry";
-    const latest = catalogBySlug.get(slug)?.latest;
     const updatable = source === "github" || (fromRegistry && isEntitled(slug));
-    const updateTo =
-      mod && latest && updatable && isNewer(mod.version, latest)
-        ? latest
-        : null;
+    const updateTo = updateToFor(slug);
     return {
       source,
       pinned: Boolean(entry?.pinned),
       updateTo,
       canUpdate: registry.githubConnected && updatable,
+      waitsFor: (waits.get(slug) ?? []).map(
+        (dep) => installedBySlug.get(dep)?.name ?? dep,
+      ),
       canRemove: registry.githubConnected && Boolean(mod) && !mod?.system,
       license: fromRegistry ? licenseFor(slug) : null,
     };

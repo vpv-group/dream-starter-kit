@@ -15,6 +15,8 @@ export function describeModuleOp(
   slugHint?: string,
   /** add: what was asked for (`dream:<slug>` sources or slugs), in order. */
   requested: string[] = [],
+  /** Updates queued behind this one (module-ops.yml input `then`). */
+  then: string[] = [],
 ): PrMeta | null {
   const added =
     op === "add" ? Object.keys(after).filter((s) => !(s in before)) : [];
@@ -41,6 +43,9 @@ export function describeModuleOp(
     ...(op !== "remove" && next?.version ? { to: next.version } : {}),
     verified: typeof source === "object" && source.type === "registry",
     ...(also.length > 0 ? { also } : {}),
+    ...(op !== "remove" && then.length > 0
+      ? { then: [...new Set(then)].filter((t) => t !== slug) }
+      : {}),
   };
 }
 

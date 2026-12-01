@@ -10,7 +10,12 @@
 # /admin → Updates. Until GitHub is connected every job ends with a notice.
 #
 # What runs:
-#   check       daily: dispatch an update for each outdated module
+#   check       daily: queue every outdated module (queue, below)
+#   queue       "Update all" and Update in /admin: start what can go now, in
+#               dependency order (kit, then required modules, then the
+#               modules that need them); the rest ride in the PRs' markers
+#   after-merge an update PR merged: start the updates queued behind it
+#               (tooling/mod/src/ops/queue.ts)
 #   kit-update  daily: a PR merging the newest PUBLISHED kit release (a vX.Y.Z
 #               tag with a verified build attestation, never main)
 #   op          add | update | remove one module (from /admin or `check`)
@@ -26,17 +31,17 @@ name: Module ops
 # (apps/nextjs/src/lib/mod/ops-core.ts → runTarget).
 run-name: >-
   ${{ github.event_name == 'workflow_dispatch'
-  && format('Module ops · {0} {1}', inputs.op, inputs.source || inputs.slug)
+  && format('Module ops · {0} {1}', inputs.op, inputs.source || inputs.slug || inputs.then)
   || 'Module ops' }}
 
 on:
   workflow_dispatch:
     inputs:
       op:
-        description: add | update | remove | kit-update | check | merge
+        description: add | update | remove | kit-update | check | merge | queue
         required: true
         type: choice
-        options: [add, update, remove, kit-update, check, merge]
+        options: [add, update, remove, kit-update, check, merge, queue]
       source:
         description: "add: dream:<slug>[@x.y.z] (or, run by a person: a GitHub url[#vX.Y.Z]). update: optional new origin, e.g. dream:<slug>"
         required: false
@@ -63,11 +68,19 @@ on:
         description: "merge: the PR an admin chose with Merge now in /admin (counts as approved)"
         required: false
         type: string
+      then:
+        description: "queue: what to update (slugs, `kit`). update/kit-update: the updates queued behind this one, started when its PR merges"
+        required: false
+        type: string
   schedule:
     - cron: "23 6 * * *"
   workflow_run:
     workflows: [CI]
     types: [completed]
+  # An update PR merged (by the merge job or a person): start what was
+  # queued behind it.
+  pull_request:
+    types: [closed]
 
 permissions:
   contents: read
@@ -86,17 +99,67 @@ jobs:
           persist-credentials: false
       - id: dream
         uses: ./.github/actions/dream-session
-      - name: Dispatch updates for outdated modules
+      # Dependencies first: a module whose required module is outdated too
+      # waits for that update to merge, then starts (after-merge below).
+      # Paused modules are left alone.
+      - name: Queue updates for outdated modules
         if: steps.dream.outputs.connected == 'true' && steps.dream.outputs.auto_update == 'true'
-        env:
-          GH_TOKEN: ${{ steps.dream.outputs.token }}
-          PAUSED: ${{ steps.dream.outputs.paused }}
+        run: pnpm --silent mod ops queue --all
+
+  queue:
+    # "Update all" (and a module's Update) in /admin: one run that starts
+    # the updates in dependency order. The click is the approval.
+    if: github.event_name == 'workflow_dispatch' && inputs.op == 'queue'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: module-ops-queue
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - id: dream
+        uses: ./.github/actions/dream-session
+      - name: Needs GitHub connected
+        if: steps.dream.outputs.connected != 'true'
         run: |
-          pnpm --silent mod status --json > /tmp/status.json || exit 0
-          for slug in $(jq -r '.[] | select(.updateAvailable) | .slug' /tmp/status.json); do
-            case ",$PAUSED," in *",$slug,"*) echo "Updates for $slug are paused in /admin."; continue ;; esac
-            gh workflow run module-ops.yml --repo "$GITHUB_REPOSITORY" -f op=update -f slug="$slug"
-          done
+          echo "::error title=Connect GitHub first::Open /admin → Updates and connect GitHub, then try again."
+          exit 1
+      - name: Start updates in order
+        env:
+          THEN: ${{ inputs.then }}
+          APPROVED: ${{ inputs.approved }}
+        run: |
+          ARGS=(--then "$THEN")
+          [ "$APPROVED" = "true" ] && ARGS+=(--approved)
+          pnpm --silent mod ops queue "${ARGS[@]}"
+
+  after-merge:
+    # An update PR from this workflow merged: start the updates queued in its
+    # marker (`then`) that it unblocked, with the same approval. Only the
+    # bot's own PRs from this repository count.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      endsWith(github.event.pull_request.user.login, '[bot]') &&
+      (startsWith(github.event.pull_request.head.ref, 'dream/') ||
+       startsWith(github.event.pull_request.head.ref, 'sync/upstream-'))
+    runs-on: ubuntu-latest
+    concurrency:
+      group: module-ops-queue
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The default branch after the merge: status reads the new versions.
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
+      - id: dream
+        uses: ./.github/actions/dream-session
+      - name: Start the queued updates
+        if: steps.dream.outputs.connected == 'true'
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: pnpm --silent mod ops queue --after-merge "$PR"
 
   op:
     if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["add","update","remove"]'), inputs.op)
@@ -155,6 +218,7 @@ jobs:
           SOURCE: ${{ inputs.source }}
           VERSION: ${{ inputs.version }}
           KEEP_DATA: ${{ inputs.keep_data }}
+          THEN: ${{ inputs.then }}
         run: |
           set -euo pipefail
           case "$OP" in
@@ -184,7 +248,7 @@ jobs:
               pnpm mod remove "$SLUG" "${ARGS[@]}" | tee /tmp/mod-op.log
               ;;
           esac
-          pnpm --silent mod ops describe --op "$OP" --before /tmp/lock-before.json --slug "$SLUG" --requested "$SOURCE" >> "$GITHUB_OUTPUT"
+          pnpm --silent mod ops describe --op "$OP" --before /tmp/lock-before.json --slug "$SLUG" --requested "$SOURCE" --then "$THEN" >> "$GITHUB_OUTPUT"
 
       # An op can change nothing, e.g. `update` when the newest tag is the
       # version already installed. End with a notice instead of an empty PR.
@@ -511,11 +575,19 @@ jobs:
           PUBLISHED_AT: ${{ steps.plan.outputs.published_at }}
           RESULT: ${{ steps.merge.outputs.result }}
           CONFLICTS: ${{ steps.merge.outputs.conflicts }}
+          THEN: ${{ inputs.then }}
         run: |
           set -euo pipefail
           git push --force-with-lease -u origin "$BRANCH"
-          MARKER=$(jq -cn --arg from "$CURRENT" --arg to "$LATEST" --arg at "$PUBLISHED_AT" \
-            '{kind:"kit",op:"kit-update",slug:"kit",from:$from,to:$to,verified:true,publishedAt:$at}')
+          # Updates queued behind the kit (modules whose release needs it):
+          # kept from the PR being refreshed, plus this run's.
+          OLD_THEN=""
+          if [ -n "$PR" ]; then
+            OLD_THEN=$(gh pr view "$PR" --json body --jq '.body' | sed -n 's/.*<!-- dream-update \({.*}\) -->.*/\1/p' | jq -r '(.then // []) | join(" ")' 2>/dev/null || true)
+          fi
+          MARKER=$(jq -cn --arg from "$CURRENT" --arg to "$LATEST" --arg at "$PUBLISHED_AT" --arg then "$OLD_THEN $THEN" \
+            '{kind:"kit",op:"kit-update",slug:"kit",from:$from,to:$to,verified:true,publishedAt:$at}
+             + ($then | split(" ") | map(select(test("^[a-z][a-z0-9-]{0,63}$"))) | unique | if length > 0 then {then: .} else {} end)')
           # Only a clean merge got the Regenerate step: a conflicted one still
           # needs a person, so don't tell them it can merge as is.
           if [ "$RESULT" = "conflicts" ]; then
@@ -549,6 +621,21 @@ jobs:
             gh pr edit "$URL" --remove-label dream-update-conflicts 2>/dev/null || true
           fi
           echo "Kit update PR: $URL"
+
+      - name: Start the queued updates now
+        # No new kit PR (already current, or no newer release): the updates
+        # queued behind the kit start now, or attach to the open kit PR.
+        if: >-
+          steps.on.outputs.run == 'true' && inputs.then != '' &&
+          steps.merge.outputs.result != 'clean' &&
+          steps.merge.outputs.result != 'conflicts'
+        env:
+          THEN: ${{ inputs.then }}
+          APPROVED: ${{ inputs.approved }}
+        run: |
+          ARGS=(--then "$THEN")
+          [ "$APPROVED" = "true" ] && ARGS+=(--approved)
+          pnpm --silent mod ops queue "${ARGS[@]}"
 
   merge:
     # After CI finishes on an update branch, on the daily schedule, or when

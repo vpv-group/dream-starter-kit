@@ -1,5 +1,7 @@
 import semver from "semver";
 
+import { updateWaitsFor } from "@acme/mod-kit";
+
 import type { OpsPr } from "./ops-core";
 
 /**
@@ -19,6 +21,12 @@ import type { OpsPr } from "./ops-core";
  * whose latest release needs a newer kit (`kitCompat`) is still listed when
  * the newest kit satisfies it, marked `needsKit`: it can update once the kit
  * update has merged. One the newest kit can't run either is left out.
+ *
+ * Dependencies first: a module whose required module (manifest `requires`)
+ * has its own update lists it in `waitsFor`. "Update all" is ONE `queue`
+ * run (`updateOps`): it starts the kit and the modules that can go now, and
+ * module-ops.yml starts each waiting one when what it waits for merges
+ * (tooling/mod/src/ops/queue.ts).
  */
 
 export interface OutdatedInput {
@@ -28,7 +36,13 @@ export interface OutdatedInput {
     /** Newest published kit release (`vX.Y.Z` or `X.Y.Z`), if known. */
     latest: string | null;
   };
-  installed: { slug: string; name: string; version: string }[];
+  installed: {
+    slug: string;
+    name: string;
+    version: string;
+    /** Manifest `requires`. */
+    requires?: string[];
+  }[];
   lock: Record<string, { version: string; source: unknown; pinned?: boolean }>;
   catalog: { slug: string; latest?: string; kitCompat?: string }[];
   /** Registry modules this site's license covers. */
@@ -60,6 +74,11 @@ export interface OutdatedModule {
   pr: PendingPr | null;
   /** Its latest release needs the kit update first. */
   needsKit: boolean;
+  /**
+   * Names of required modules with an update of their own: this one starts
+   * after they merge (no PR of its own yet).
+   */
+  waitsFor: string[];
 }
 
 export interface OutdatedState {
@@ -148,9 +167,25 @@ export function planOutdated(input: OutdatedInput): OutdatedState {
       to,
       pr: prFor(prs, (pr) => pr.kind === "module" && pr.slug === mod.slug),
       needsKit: !runsNow,
+      waitsFor: [],
     });
   }
-  modules.sort((a, b) => a.name.localeCompare(b.name));
+  const installed = new Map(input.installed.map((m) => [m.slug, m]));
+  const waits = updateWaitsFor(
+    new Set(modules.map((m) => m.slug)),
+    (slug) => installed.get(slug)?.requires,
+  );
+  for (const mod of modules) {
+    // Once its own PR is open it no longer waits on anything here.
+    if (mod.pr) continue;
+    mod.waitsFor = (waits.get(mod.slug) ?? []).map(
+      (dep) => installed.get(dep)?.name ?? dep,
+    );
+  }
+  // Dependencies first, then by name.
+  const rank = (m: OutdatedModule) =>
+    (m.needsKit ? 1 : 0) + (m.waitsFor.length > 0 ? 1 : 0);
+  modules.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 
   return {
     kit,
@@ -159,18 +194,23 @@ export function planOutdated(input: OutdatedInput): OutdatedState {
   };
 }
 
-/** The module-ops dispatches "Update all" sends (nothing already in a PR). */
-export type UpdateOp = { op: "kit-update" } | { op: "update"; slug: string };
+/**
+ * What "Update all" sends: one `queue` run naming everything without an
+ * update PR yet (`kit` for the kit). module-ops.yml starts them in
+ * dependency order and the waiting ones as their dependencies merge, so
+ * nothing needs a second click.
+ */
+export interface UpdateOp {
+  op: "queue";
+  then: string[];
+}
 
 export function updateOps(state: OutdatedState): UpdateOp[] {
-  const ops: UpdateOp[] = [];
-  if (state.kit && !state.kit.pr) ops.push({ op: "kit-update" });
-  for (const mod of state.modules) {
-    // A module that needs the newer kit updates after the kit PR merges
-    // (the daily check opens it then).
-    if (!mod.pr && !mod.needsKit) ops.push({ op: "update", slug: mod.slug });
-  }
-  return ops;
+  const then = [
+    ...(state.kit && !state.kit.pr ? ["kit"] : []),
+    ...state.modules.filter((m) => !m.pr).map((m) => m.slug),
+  ];
+  return then.length > 0 ? [{ op: "queue", then }] : [];
 }
 
 /** How many things can be updated: the kit (0 or 1) plus modules. */

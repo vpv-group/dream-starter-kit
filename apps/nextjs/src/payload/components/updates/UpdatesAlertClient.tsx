@@ -8,12 +8,14 @@ import { refreshModulesAdmin } from "../modules/use-modules-admin";
 
 /**
  * The banner itself (see UpdatesAlert). Lists what is behind, then:
- * - Update / Update all: one module-ops dispatch per item that has no update
- *   PR yet (the kit first). Like Update on the Modules screen, the click is
- *   the approval: module PRs merge once their checks pass; the kit PR follows
- *   "Merge updates automatically" (/admin → Updates).
- * - a module whose newest release needs the newer kit waits for the kit PR;
- *   the daily check opens its PR after that merges.
+ * - Update / Update all: ONE module-ops `queue` run for everything without
+ *   an update PR yet. It starts them dependencies first — the kit, then the
+ *   modules others require — and module-ops.yml starts each waiting one by
+ *   itself when what it waits for merges (tooling/mod/src/ops/queue.ts).
+ *   Like Update on the Modules screen, the click is the approval: module PRs
+ *   merge once their checks pass; the kit PR follows "Merge updates
+ *   automatically" (/admin → Updates).
+ * - a module that waits shows why: "after the kit update", "after CRM".
  * - GitHub not connected: a link to connect it instead.
  * Dismissing hides the banner until a newer version shows up.
  */
@@ -91,14 +93,18 @@ export function UpdatesAlertClient() {
       key: m.slug,
       label: `${m.name} ${m.from} → ${m.to}`,
       pr: m.pr,
-      note: m.needsKit ? "after the kit update" : null,
+      note: m.needsKit
+        ? "after the kit update"
+        : m.waitsFor.length > 0
+          ? `after ${m.waitsFor.join(" and ")}`
+          : null,
     })),
   ];
 
   const updateAll = async () => {
     setBusy(true);
     let failed = 0;
-    // The kit first: modules that need it wait for its PR anyway.
+    // One queue run: module-ops.yml orders the updates itself.
     for (const op of data.ops) {
       try {
         const res = await fetch("/api/modules/ops", {
@@ -112,8 +118,7 @@ export function UpdatesAlertClient() {
             error?: string;
           };
           toast.error(
-            body.error ??
-              `Couldn't start the ${op.op === "kit-update" ? "kit" : op.slug} update (HTTP ${res.status}).`,
+            body.error ?? `Couldn't start the updates (HTTP ${res.status}).`,
           );
         }
       } catch {
@@ -124,7 +129,7 @@ export function UpdatesAlertClient() {
     if (failed < data.ops.length) {
       setStarted(true);
       toast.success(
-        "Update started. Pull requests open in a minute or two and merge once their checks pass.",
+        "Updates started. Each pull request opens once the updates it needs have merged, and merges once its checks pass.",
       );
     }
     cached = null;
@@ -165,7 +170,7 @@ export function UpdatesAlertClient() {
       disabled={busy}
       onClick={() => void updateAll()}
     >
-      {busy ? "Starting…" : data.ops.length === 1 ? "Update" : "Update all"}
+      {busy ? "Starting…" : items.length === 1 ? "Update" : "Update all"}
     </Button>
   ) : (
     link("Review updates")

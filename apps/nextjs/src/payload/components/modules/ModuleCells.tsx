@@ -6,6 +6,8 @@ import { Button, Pill } from "@payloadcms/ui";
 import {
   dispatchModuleOp,
   sourceLabel,
+  updateLabel,
+  updateRequest,
   useModulesAdmin,
 } from "./use-modules-admin";
 
@@ -41,10 +43,14 @@ export function ModuleVersionCell({
           size="xsmall"
           margin={false}
           disabled={busy}
-          tooltip="Opens a pull request that updates this module"
-          onClick={() => void dispatchModuleOp({ op: "update", slug })}
+          tooltip={
+            status.waitsFor.length > 0
+              ? `Updates ${status.waitsFor.join(" and ")} first; this one starts by itself once that merges`
+              : "Opens a pull request that updates this module"
+          }
+          onClick={() => void dispatchModuleOp(updateRequest(slug, status))}
         >
-          Update to {status.updateTo}
+          {updateLabel(status)}
         </Button>
       ) : status?.updateTo ? (
         <Pill pillStyle="warning" size="small">

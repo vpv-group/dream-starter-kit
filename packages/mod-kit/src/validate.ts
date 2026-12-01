@@ -113,6 +113,13 @@ export function validateManifest(m: ModuleManifest): string[] {
       );
     }
   }
+  for (const dep of Object.keys(m.requireVersions)) {
+    if (!m.requires.includes(dep)) {
+      errors.push(
+        `[${m.slug}] requireVersions names "${dep}", which isn't in requires`,
+      );
+    }
+  }
   if (m.adapter) {
     if (!m.requires.includes(m.adapter.for)) {
       errors.push(

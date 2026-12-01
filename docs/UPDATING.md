@@ -66,6 +66,21 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.11.2 — module updates in dependency order.**
+
+- **Update all is one click for everything.** It starts the kit and the
+  modules others require first; each waiting module (shown as "after CRM"
+  or "after the kit update") starts by itself when the PR it waits for
+  merges, with the same approval. The daily check does the same
+  (docs/MODULES.md → Updating modules in order).
+- **`requireVersions`** in a module's manifest names the release of a
+  required module it needs; `mod add`/`update`/`sync` stop early with the
+  update to run first.
+- `mod status` ignores release candidates and lists `waitsFor`.
+- **This update changes `.github/workflows/module-ops.yml`** (a `queue` op,
+  an `after-merge` job on merged update PRs, a `then` input), so its
+  kit-update PR waits for your review.
+
 **New in 2.11.1 — module CI runs in the kit.** Tooling, CI and docs; no app
 behaviour changes:
 

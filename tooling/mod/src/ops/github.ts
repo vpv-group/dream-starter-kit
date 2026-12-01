@@ -60,6 +60,12 @@ export interface GitHubClient {
   closePull(number: number): Promise<void>;
   /** Start module-ops.yml on `ref` with these inputs (workflow_dispatch). */
   dispatchModuleOps(ref: string, inputs: Record<string, string>): Promise<void>;
+  /** Replace a PR's body (a queued update attaching to its marker). */
+  updatePullBody(number: number, body: string): Promise<void>;
+  /** module-ops.yml runs that are queued or running, by run name. */
+  activeModuleOpsRuns(): Promise<{ id: number; name: string }[]>;
+  /** The repository's default branch. */
+  defaultBranch(): Promise<string>;
 }
 
 interface RawPull {
@@ -201,6 +207,27 @@ export function githubClient(opts: {
         method: "PATCH",
         body: { state: "closed" },
       });
+    },
+    async updatePullBody(number, body) {
+      await call(`/pulls/${number}`, { method: "PATCH", body: { body } });
+    },
+    async activeModuleOpsRuns() {
+      const out: { id: number; name: string }[] = [];
+      for (const status of ["queued", "in_progress", "waiting", "pending"]) {
+        const res = await call<{
+          workflow_runs?: { id: number; name?: string | null }[];
+        }>(
+          `/actions/workflows/module-ops.yml/runs?status=${status}&per_page=100`,
+        );
+        for (const run of res.workflow_runs ?? []) {
+          out.push({ id: run.id, name: run.name ?? "" });
+        }
+      }
+      return out;
+    },
+    async defaultBranch() {
+      const res = await call<{ default_branch?: string }>("");
+      return res.default_branch ?? "main";
     },
     async dispatchModuleOps(ref, inputs) {
       await call(`/actions/workflows/module-ops.yml/dispatches`, {
