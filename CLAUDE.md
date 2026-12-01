@@ -253,6 +253,10 @@ pnpm mod create <slug>  # scaffold a new module (then: install, db:reset, gen-ty
 pnpm mod add|update|remove|status  # lifecycle (vendored + lock + snapshot refs);
                         #   add/update/remove then apply locally (migration up +
                         #   gen-types) unless --no-apply or in CI
+pnpm mod ci <module-dir|repo-url> [--with <slug>=<source>]
+                        # a module repo's CI from a clean kit clone: installs it
+                        #   like `mod add`, then typecheck, its lint + format,
+                        #   tests (docs/MODULES.md → Module CI)
 
 # Tests
 pnpm test               # vitest (unit/integration) — no backend needed

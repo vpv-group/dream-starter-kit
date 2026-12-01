@@ -79,6 +79,17 @@ squash**.
   automatically and accept invitations automatically, and a workspace can let
   its company email domain join automatically. Defaults keep 2.10 behaviour.
 - **Native slots** (`slots.native`) and `ctx.host.workspaces` for modules.
+- **Module CI runs in the kit** (docs/MODULES.md → Module CI):
+  `pnpm mod ci` installs a module repo the way an app does and runs the
+  gates; the reusable `.github/workflows/module-ci.yml` tests the oldest and
+  newest kit a module's kitCompat allows, plus kit main nightly. Module repos
+  switch their `ci.yml` to the short caller in
+  `tooling/mod/templates/module-ci.yml`. `mod add`/`mod update` now pick the
+  newest release tag, never a release candidate.
+- **More shared packages in the pnpm catalog** (`next`, `lucide-react`,
+  `radix-ui`, `server-only` and others used by several packages). Installed
+  modules follow automatically (`mod:align` rewrites them to `catalog:`).
+  Expo and React Native packages stay pinned in `package.json`.
 - **After merging:** `pnpm db:reset` (two SQL migrations and one Payload
   migration), then `pnpm db:gen-types` and `pnpm cms:gen-types`. Forks that
   redefine `apply_invitation`, `create_invitations` or `guard_owner_role`
