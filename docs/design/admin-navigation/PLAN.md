@@ -1773,8 +1773,10 @@ saved per user; Reset Layout restores the default.
 
 ```
 [header: one critical banner, only when one exists]
-Home                                                   [Search] [Alerts 3]
-Good morning, Jane.
+                                                       [Search] [Alerts 3]
+                          Good morning, Jane!
+                      Let's keep growing Acme.
+              ┌ Ask anything…  (assistant composer, centered) ┐
 ┌ Needs Attention (full) ────────────────────────────────────────────────┐
 │ [Banner error] Stripe events are failing · 12 in the last hour  [Fix]  │
 │ [Reports 4 ›] [Past-Due Subscriptions 2 ›] [Failed Jobs 1 ›] [Updates 2 ›] │
@@ -1787,6 +1789,21 @@ Good morning, Jane.
 ┌ Latest Comments (medium)   ┐ ┌ Module cards (small/medium) ┐
 ┌ All Collections (Payload's built-in `collections` widget, full) ┐
 ```
+
+The headline is two large centered lines by the reader's own clock and first
+name (`lib/admin/home-headline.ts`): good morning / afternoon / evening,
+"Working late?" and late-night variants, plus Monday-morning, Friday and
+weekend ones; the second line rotates daily. While an admin's site is still
+being set up it welcomes them ("Welcome to Acme, Jane!", then "Welcome back
+to Acme, Jane!") over a cheery line picked at random from 26
+(`lib/admin/setup-headline.ts`), from the set that fits where they are: a
+first visit, getting started, no-rush (back five or more times, still near
+the start), making progress, almost there, one step left. Counts are filled
+in ("Just 3 steps left."), and the same line never shows twice in a row. A
+session is a Home visit 30+ minutes after the last; `RecordHomeVisit` keeps
+the count and the last line in the person's preferences
+(`admin-home-visits`). The page's `Home` h1 stays, visually hidden, for
+screen readers.
 
 Editors and authors get a layout without commerce KPIs, setup and admin-only
 alerts (`defaultLayout({ req })` branches on permissions).

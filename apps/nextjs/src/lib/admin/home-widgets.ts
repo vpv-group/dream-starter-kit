@@ -169,21 +169,30 @@ function isAdmin(req: PayloadRequest): boolean {
 }
 
 /**
- * Whether this admin's Finish Setting Up guide still has steps (and wasn't
- * dismissed). Loaded on demand: the Payload CLI reads this file and can't
- * load server-only code.
+ * This admin's Finish Setting Up guide: whether it's still open (steps left
+ * and not dismissed) and how far along it is. Loaded on demand: the Payload
+ * CLI reads this file and can't load server-only code. A failure counts as
+ * open, at the start.
  */
-export async function setupIsOpen(req: PayloadRequest): Promise<boolean> {
+export async function getSetupStatus(
+  req: PayloadRequest,
+): Promise<{ open: boolean; done: number; total: number }> {
   try {
     const [{ getSetupSteps }, { setupProgress }] = await Promise.all([
       import("./setup-server"),
       import("./setup"),
     ]);
     const { steps, dismissed } = await getSetupSteps(req);
-    return !dismissed && !setupProgress(steps).complete;
+    const { done, total, complete } = setupProgress(steps);
+    return { open: !dismissed && !complete, done, total };
   } catch {
-    return true;
+    return { open: true, done: 0, total: 0 };
   }
+}
+
+/** Whether this admin's Finish Setting Up guide still has steps (and wasn't dismissed). */
+export async function setupIsOpen(req: PayloadRequest): Promise<boolean> {
+  return (await getSetupStatus(req)).open;
 }
 
 type LayoutWidget = Pick<
