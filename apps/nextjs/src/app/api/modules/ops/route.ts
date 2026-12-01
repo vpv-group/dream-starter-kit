@@ -33,7 +33,15 @@ const DREAM_SOURCE =
   /^dream:[a-z][a-z0-9-]{0,63}(@v?\d+\.\d+\.\d+(?:[-.][\w.-]+)?)?$/;
 
 const opSchema = z.object({
-  op: z.enum(["add", "update", "remove", "kit-update", "check", "merge"]),
+  op: z.enum([
+    "add",
+    "update",
+    "remove",
+    "kit-update",
+    "check",
+    "merge",
+    "queue",
+  ]),
   /** add: dream:<slug>[@x.y.z]. update: optional dream:<slug> to switch to. */
   source: z.string().regex(DREAM_SOURCE).optional(),
   /** add: several catalog modules installed together (one run, one PR). */
@@ -43,6 +51,8 @@ const opSchema = z.object({
   keepData: z.boolean().optional(),
   /** merge: the PR an admin chose with "Merge now". */
   pr: z.number().int().positive().optional(),
+  /** queue: modules to update (`kit` for the kit), started in order. */
+  then: z.array(z.string().regex(SLUG)).min(1).max(50).optional(),
 });
 
 export async function POST(req: Request) {
@@ -53,7 +63,11 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return Response.json({ error: "Invalid op" }, { status: 400 });
   }
-  const { op, source, sources, slug, version, keepData, pr } = parsed.data;
+  const { op, source, sources, slug, version, keepData, pr, then } =
+    parsed.data;
+  if (op === "queue" && !then) {
+    return Response.json({ error: "Nothing to update." }, { status: 400 });
+  }
   const addSources = op === "add" ? (sources ?? (source ? [source] : [])) : [];
   if (op === "add" && addSources.length === 0) {
     return Response.json(
@@ -64,7 +78,9 @@ export async function POST(req: Request) {
   if (
     (addSources.length > 0
       ? addSources.some((s) => isPaidOp({ op, source: s, slug }))
-      : isPaidOp({ op, source, slug })) &&
+      : op === "queue"
+        ? (then ?? []).some((s) => isPaidOp({ op: "update", slug: s }))
+        : isPaidOp({ op, source, slug })) &&
     !(await paidModulesEnabled())
   ) {
     return Response.json(PAID_MODULES_DISABLED, { status: 403 });
@@ -109,6 +125,7 @@ export async function POST(req: Request) {
           version,
           keepData,
           pr,
+          ...(then ? { then } : {}),
           approved: true,
         },
         defaultBranch,

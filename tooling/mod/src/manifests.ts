@@ -109,6 +109,40 @@ export class ModValidationError extends Error {
 }
 
 /**
+ * `requireVersions` against what's installed: a module whose release needs a
+ * newer required module (client-portal 0.3 needs crm ≥ 1.4) can't be synced
+ * next to an older one — the error names the update to run first. Missing
+ * modules are `validateManifestSet`'s error, not repeated here.
+ */
+export function checkRequireVersions(
+  manifests: readonly Pick<
+    ModuleManifest,
+    "slug" | "version" | "requireVersions"
+  >[],
+): string[] {
+  const errors: string[] = [];
+  const versions = new Map(manifests.map((m) => [m.slug, m.version]));
+  for (const m of manifests) {
+    for (const [dep, range] of Object.entries(m.requireVersions)) {
+      if (!semver.validRange(range)) {
+        errors.push(
+          `[${m.slug}] requireVersions.${dep} "${range}" isn't a valid semver range`,
+        );
+        continue;
+      }
+      const installed = versions.get(dep);
+      if (!installed) continue;
+      if (!semver.satisfies(installed, range, { includePrerelease: true })) {
+        errors.push(
+          `[${m.slug}] needs ${dep} ${range}; ${dep} ${installed} is installed — update ${dep} first (pnpm mod update ${dep})`,
+        );
+      }
+    }
+  }
+  return errors;
+}
+
+/**
  * Discover, load and validate every module under modules/*. Throws
  * ModValidationError with ALL problems aggregated. Returns modules sorted
  * by slug (the deterministic order every generated registry uses).
@@ -279,6 +313,7 @@ export async function loadModules(repoRoot: string): Promise<LoadedModule[]> {
 
   const manifests = loaded.map((l) => l.manifest);
   errors.push(...validateManifestSet(manifests));
+  errors.push(...checkRequireVersions(manifests));
 
   // SQL ownership lint over each module's migrations + drop.sql.
   for (const mod of loaded) {

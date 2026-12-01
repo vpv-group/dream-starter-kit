@@ -12,6 +12,7 @@ import {
   payloadMigrate,
   remove,
   status,
+  statusRows,
   update,
 } from "./lifecycle";
 import { readLock } from "./lock";
@@ -25,6 +26,7 @@ import {
   toGithubOutput,
 } from "./ops/kit-update";
 import { runMerge, watchDeployment } from "./ops/merge";
+import { queueAfterMerge, runQueue } from "./ops/queue";
 import { reporter } from "./ops/report";
 import { resolveGeneratedConflicts } from "./ops/resolve-generated";
 import { verifyRouteStubs } from "./ops/route-stubs";
@@ -112,6 +114,12 @@ Commands:
   ops merge [--approve <pr>] Merge the update PRs that are ready (decideMerge),
                              one per run; label the rest for review; watch
                              the production deploy and report to Meet Dream.
+  ops queue [--then "<slug|kit…>"] [--all] [--after-merge <pr>] [--approved]
+                             Updates in dependency order: start the ones that
+                             can go now, queue the rest on update PRs (their
+                             marker's then), started as those merge
+                             (ops/queue.ts). --all queues every outdated
+                             module; --after-merge hands on a merged PR's queue.
 `;
 
 async function main(): Promise<void> {
@@ -290,8 +298,57 @@ async function main(): Promise<void> {
           readLock(root).modules,
           flagValue("--slug"),
           (flagValue("--requested") ?? "").split(/\s+/).filter(Boolean),
+          (flagValue("--then") ?? "").split(/\s+/).filter(Boolean),
         );
         process.stdout.write(describeOutput(meta));
+        return;
+      }
+      if (args[0] === "queue") {
+        const result = await openSession(registryUrl());
+        if (result.status !== "ok") {
+          process.stdout.write(sessionOutputs(result).log);
+          return;
+        }
+        const { session } = result;
+        process.stdout.write(`::add-mask::${session.githubToken}\n`);
+        const gh = githubClient({
+          repo: session.repo,
+          token: session.githubToken,
+        });
+        const rows = await statusRows(root, { checkUpstream: true });
+        let queued = (flagValue("--then") ?? "").split(/\s+/).filter(Boolean);
+        let approved = flags.has("--approved");
+        const afterMerge = Number(flagValue("--after-merge") ?? "");
+        if (Number.isInteger(afterMerge) && afterMerge > 0) {
+          const handed = queueAfterMerge(await gh.getPull(afterMerge));
+          queued = [...queued, ...handed.queued];
+          approved = approved || handed.approved;
+        }
+        if (flags.has("--all")) {
+          queued = [
+            ...queued,
+            ...rows.filter((r) => r.updateAvailable).map((r) => r.slug),
+          ];
+        }
+        if (queued.length === 0) {
+          console.log("Nothing queued.");
+          return;
+        }
+        // This run's own id, so it isn't counted as an update in flight.
+        // eslint-disable-next-line turbo/no-undeclared-env-vars
+        const selfRunId = Number(process.env.GITHUB_RUN_ID ?? "");
+        const plan = await runQueue({
+          gh,
+          rows,
+          settings: session.settings,
+          queued,
+          approved,
+          ...(Number.isInteger(selfRunId) && selfRunId > 0
+            ? { selfRunId }
+            : {}),
+          log: (line) => process.stdout.write(`${line}\n`),
+        });
+        process.stdout.write(`${JSON.stringify(plan)}\n`);
         return;
       }
       if (args[0] === "merge") {

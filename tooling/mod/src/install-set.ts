@@ -23,6 +23,21 @@ export function readRequiresFromConfig(configText: string): string[] {
     .filter(Boolean);
 }
 
+/** `requireVersions: { crm: ">=1.4.0" }` in a module.config.ts, read the same way. */
+const REQUIRE_VERSIONS_FROM_CONFIG = /\brequireVersions:\s*\{([^}]*)\}/;
+
+export function readRequireVersionsFromConfig(
+  configText: string,
+): Record<string, string> {
+  const body = REQUIRE_VERSIONS_FROM_CONFIG.exec(configText)?.[1];
+  if (!body) return {};
+  return Object.fromEntries(
+    [
+      ...body.matchAll(/["']?([a-z][a-z0-9-]*)["']?\s*:\s*["']([^"'\n]+)["']/g),
+    ].map((m) => [m[1] ?? "", m[2] ?? ""]),
+  );
+}
+
 export interface FetchedModule<T> {
   slug: string;
   requires: string[];

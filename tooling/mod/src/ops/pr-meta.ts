@@ -46,6 +46,15 @@ const metaSchema = z.object({
     .array(z.string().regex(/^[a-z][a-z0-9-]{0,63}$/))
     .max(20)
     .optional(),
+  /**
+   * Updates queued behind this one (`pnpm mod ops queue`, queue.ts): when
+   * this PR merges, module-ops.yml's `after-merge` job starts the ones it
+   * unblocked and passes the rest on. Set by "Update all" in /admin.
+   */
+  then: z
+    .array(z.string().regex(/^[a-z][a-z0-9-]{0,63}$/))
+    .max(50)
+    .optional(),
 });
 
 export type PrMeta = z.infer<typeof metaSchema>;
@@ -65,6 +74,19 @@ export function parsePrMeta(body: string | null): PrMeta | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * `body` with `then` added to its marker (a queued update attaching itself to
+ * an open PR). Null when the body has no valid marker.
+ */
+export function withThen(body: string | null, then: string[]): string | null {
+  const meta = parsePrMeta(body);
+  if (!meta || body === null) return null;
+  const merged = [...new Set([...(meta.then ?? []), ...then])];
+  if (merged.length === (meta.then ?? []).length) return body;
+  const marker = prMarker({ ...meta, then: merged });
+  return body.replace(MARKER, () => marker);
 }
 
 /** PRs opened by the old workflow: `mod/<op>-<slug>-<run>`, `sync/upstream-*`. */

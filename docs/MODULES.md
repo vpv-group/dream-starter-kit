@@ -696,11 +696,46 @@ merges first and the install PR stops merging cleanly, the merge job starts
 the same install again from the latest code and closes the stale PR
 (`refreshable` in `ops/merge.ts`; registry installs only).
 
-**Install order across dependent modules.** `requires` names a slug, not a
-version, so a module that uses tables a dependency added in a later release
-(e.g. client-portal → CRM Cases, `crm` ≥ 1.2.0) fails validation with
-"… the installed crm@1.1.1 doesn't have it; update crm …". Update the
-dependency first, then add/update the dependent module.
+**Versions of required modules (kit ≥ 2.11.2).** `requires` names a slug;
+`requireVersions` adds the release a module needs, when it uses something a
+dependency added later:
+
+```ts
+requires: ["crm"],
+requireVersions: { crm: ">=1.4.0" }, // each key must be in requires
+```
+
+`mod add`, `mod update` and `mod sync` check it against what's installed and
+stop with the update to run first, before copying or merging anything:
+"[client-portal] needs crm >=1.4.0; crm 1.2.1 is installed — update crm
+first (pnpm mod update crm)". Kits older than 2.11.2 ignore the field (they
+still catch a missing table or column at validation, less clearly).
+
+### Updating modules in order
+
+Each update runs on its own branch from the default branch, so a dependent
+built while its dependency's update is still unmerged is built against the
+old dependency. Updates therefore go **dependencies first**, from one click:
+
+- `mod status` marks a module whose required module has an update of its
+  own with `waitsFor` (`updateWaitsFor` in `@acme/mod-kit`); the Updates bar
+  and the Modules screen show it as "after CRM", or "after the kit update"
+  when its newest release needs the newer kit.
+- **Update all** (and a waiting module's **Update to x after CRM**) sends
+  one `queue` run. `pnpm mod ops queue` (`tooling/mod/src/ops/queue.ts`)
+  starts what can go now — the kit, and modules whose required modules are
+  current — and adds what it needs first when you update one module. The
+  waiting slugs ride in the hidden marker (`then`) of the PRs it starts and
+  of the open PRs they wait for.
+- When one of those PRs merges (by the merge job or by you), the
+  `after-merge` job runs the queue again with that PR's `then`: the modules
+  it unblocked start, with the same approval (`dream-approved`), and the
+  rest ride on. A chain (adapter → projects → …) goes one step per merge.
+- The daily check queues every outdated module the same way. Paused modules
+  and skipped versions neither start nor hold anything up.
+- A queued module only waits for PRs that eventually merge: if its
+  dependency's PR is closed or stays red, it starts with the next daily
+  check after the dependency is current, or with **Update** again.
 `remove` refuses while another installed module `requires` the target,
 generates the drop migrations (Supabase + a best-effort cms scaffold), and
 tombstones the lock (pinned migration versions are never reused).
@@ -714,9 +749,10 @@ Four places in `/admin`, all admin-only:
   component `payload/components/updates/UpdatesAlert.tsx`, data from
   `GET /api/modules/outdated`, rules in `lib/mod/outdated-core.ts`). It
   lists each one (`2.5.0 → 2.6.0`, with its PR when one is open) and offers
-  **Update** (one item) or **Update all**, which sends one `module-ops.yml`
-  dispatch per item without an open PR, the kit first. As with Update on
-  the Modules screen, the click approves the module PRs; the kit PR follows
+  **Update** (one item) or **Update all**, which sends one `queue` run for
+  every item without an open PR: dependencies first, the rest started as
+  they merge (→ Updating modules in order). As with Update on the Modules
+  screen, the click approves the module PRs; the kit PR follows
   **Merge updates automatically**. The kit counts as behind when GitHub's
   latest `dream-starter-kit` release (cached for an hour) is newer than
   `KIT_VERSION`, which is the release `kit-update` would merge. Modules count
@@ -724,7 +760,8 @@ Four places in `/admin`, all admin-only:
   covers them, and the catalog's `latest` is newer. Bundled and pinned
   modules, paused slugs and skipped versions are left out. A module whose
   newest release needs a newer kit (`kitCompat`) shows "after the kit
-  update" and waits for the kit PR. Dismissing hides the bar until a newer
+  update", and one whose required module has an update shows "after CRM";
+  both start by themselves once that PR merges. Dismissing hides the bar until a newer
   version appears.
 - **Updates** (`/admin/updates`, under System in the sidebar): the starter kit and module
   updates in one list, two switches, the GitHub connection and the license.

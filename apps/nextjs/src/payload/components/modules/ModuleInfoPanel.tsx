@@ -16,6 +16,8 @@ import {
 import {
   dispatchModuleOp,
   sourceLabel,
+  updateLabel,
+  updateRequest,
   useModulesAdmin,
 } from "./use-modules-admin";
 
@@ -102,11 +104,9 @@ export function ModuleInfoPanel() {
           margin={false}
           disabled={busy}
           className="kit-module-info__button"
-          onClick={() => void dispatchModuleOp({ op: "update", slug })}
+          onClick={() => void dispatchModuleOp(updateRequest(slug, status))}
         >
-          {status.updateTo
-            ? `Update to ${status.updateTo}`
-            : "Check for updates"}
+          {updateLabel(status)}
         </Button>
       ) : null}
 

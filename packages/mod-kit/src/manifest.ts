@@ -85,6 +85,16 @@ export const moduleManifestSchema = z.object({
   description: z.string().optional(),
   /** Slugs of modules this one depends on (service imports + DML access). */
   requires: z.array(z.string().regex(SLUG_RE)).default([]),
+  /**
+   * The versions of required modules this release needs (kit ≥ 2.11.2), e.g.
+   * `{ crm: ">=1.4.0" }` when it uses a column crm 1.4 added. Each key must
+   * be in `requires`. `mod add`/`update`/`sync` refuse an install whose
+   * required module is older, naming the update to run first, and the
+   * Updates bar updates required modules first. Older kits ignore the field.
+   */
+  requireVersions: z
+    .record(z.string().regex(SLUG_RE), z.string().min(1))
+    .default({}),
   platforms: z
     .object({
       web: z.boolean().default(true),

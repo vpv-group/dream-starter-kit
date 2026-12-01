@@ -4,8 +4,69 @@ import type { FetchedModule } from "./install-set";
 import {
   DependencyError,
   readRequiresFromConfig,
+  readRequireVersionsFromConfig,
   resolveInstallSet,
 } from "./install-set";
+import { checkRequireVersions } from "./manifests";
+
+describe("requireVersions", () => {
+  it("reads the ranges from a module.config.ts", () => {
+    expect(
+      readRequireVersionsFromConfig(
+        `requires: ["crm", "projects"],\n  requireVersions: {\n    crm: ">=1.4.0",\n    "projects": "^0.2.0",\n  },`,
+      ),
+    ).toEqual({ crm: ">=1.4.0", projects: "^0.2.0" });
+    expect(readRequireVersionsFromConfig(`requires: ["crm"],`)).toEqual({});
+  });
+
+  it("names the update to run first when a required module is too old", () => {
+    const portal = {
+      slug: "client-portal",
+      version: "0.3.1",
+      requireVersions: { crm: ">=1.4.0" },
+    };
+    expect(
+      checkRequireVersions([
+        { slug: "crm", version: "1.2.1", requireVersions: {} },
+        portal,
+      ]),
+    ).toEqual([
+      "[client-portal] needs crm >=1.4.0; crm 1.2.1 is installed — update crm first (pnpm mod update crm)",
+    ]);
+    expect(
+      checkRequireVersions([
+        { slug: "crm", version: "1.4.1", requireVersions: {} },
+        portal,
+      ]),
+    ).toEqual([]);
+    // Missing modules are validateManifestSet's error, not repeated here.
+    expect(checkRequireVersions([portal])).toEqual([]);
+  });
+
+  it("counts a release candidate and rejects a bad range", () => {
+    expect(
+      checkRequireVersions([
+        { slug: "crm", version: "1.4.0-rc.1", requireVersions: {} },
+        {
+          slug: "client-portal",
+          version: "0.3.1",
+          requireVersions: { crm: ">=1.4.0-rc.1" },
+        },
+      ]),
+    ).toEqual([]);
+    expect(
+      checkRequireVersions([
+        {
+          slug: "client-portal",
+          version: "0.3.1",
+          requireVersions: { crm: "newest" },
+        },
+      ]),
+    ).toEqual([
+      `[client-portal] requireVersions.crm "newest" isn't a valid semver range`,
+    ]);
+  });
+});
 
 describe("readRequiresFromConfig", () => {
   it("reads a one-line and a multi-line requires", () => {

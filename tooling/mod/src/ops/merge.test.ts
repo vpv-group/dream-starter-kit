@@ -123,6 +123,9 @@ function fakeGitHub(prs: FakePr[]) {
       dispatched.push({ ref, inputs });
       return Promise.resolve();
     },
+    updatePullBody: () => Promise.resolve(),
+    activeModuleOpsRuns: () => Promise.resolve([]),
+    defaultBranch: () => Promise.resolve("main"),
   };
   return { gh, merged, labeled, comments, closed, dispatched };
 }

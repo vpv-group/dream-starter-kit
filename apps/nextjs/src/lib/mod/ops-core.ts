@@ -136,7 +136,7 @@ export function toOpsPrs(prs: GithubPr[]): OpsPr[] {
 }
 
 export type OpName =
-  "add" | "update" | "remove" | "kit-update" | "check" | "merge";
+  "add" | "update" | "remove" | "kit-update" | "check" | "merge" | "queue";
 
 export interface OpInput {
   op: OpName;
@@ -151,6 +151,11 @@ export interface OpInput {
   approved?: boolean;
   /** merge: the PR an admin chose with "Merge now". */
   pr?: number;
+  /**
+   * queue: what to update, in any order (`kit` for the kit); module-ops.yml
+   * starts them dependencies first (tooling/mod/src/ops/queue.ts).
+   */
+  then?: string[];
 }
 
 const MODULE_OPS = new Set<OpName>(["add", "update", "remove"]);
@@ -175,10 +180,14 @@ export function dispatchBody(input: OpInput, defaultBranch: string | null) {
       version: mod ? (input.version ?? "") : "",
       keep_data: mod && input.keepData ? "true" : "false",
       approved:
-        input.approved && (input.op === "add" || input.op === "update")
+        input.approved &&
+        (input.op === "add" || input.op === "update" || input.op === "queue")
           ? "true"
           : "false",
       pr: input.op === "merge" && input.pr ? String(input.pr) : "",
+      ...(input.op === "queue"
+        ? { then: [...new Set(input.then ?? [])].join(" ") }
+        : {}),
     },
   };
 }
