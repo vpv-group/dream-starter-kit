@@ -15,6 +15,15 @@ test.use({
   viewport: { width: 393, height: 852 },
 });
 
+/**
+ * A click that changes page waits for `next dev` to render the next admin
+ * page on the server. With the suite's workers sharing one dev server in CI,
+ * that render can take longer than Playwright's 5s default (the trace shows
+ * the click landing and the dev indicator on "Rendering…" until the expect
+ * gives up), so these waits get the same headroom as the other admin specs.
+ */
+const NAVIGATION = { timeout: 30_000 };
+
 test("the phone bar has the main tabs, the menu, search and the assistant", async ({
   page,
 }) => {
@@ -29,7 +38,7 @@ test("the phone bar has the main tabs, the menu, search and the assistant", asyn
 
   // Content opens Posts and lights up.
   await bar.getByRole("link", { name: "Content" }).click();
-  await expect(page).toHaveURL(/\/admin\/collections\/posts/);
+  await expect(page).toHaveURL(/\/admin\/collections\/posts/, NAVIGATION);
   await expect(bar.getByRole("link", { name: "Content" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -56,7 +65,7 @@ test("the phone bar has the main tabs, the menu, search and the assistant", asyn
     .getByRole("link", { name: "Users", exact: true });
   await expect(result).toBeVisible();
   await result.click();
-  await expect(page).toHaveURL(/\/admin\/collections\/users/);
+  await expect(page).toHaveURL(/\/admin\/collections\/users/, NAVIGATION);
 
   // The assistant opens full screen; the bar steps aside.
   await bar.getByRole("button", { name: "Assistant", exact: true }).click();
@@ -91,7 +100,10 @@ test("a list's header is its title, Create New and a ⋯ menu", async ({
   await header.locator(".kit-list-actions__more").click();
   await expect(page.getByRole("button", { name: "Bulk Upload" })).toBeVisible();
   await page.getByRole("button", { name: "Trash", exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/collections\/media\/trash/);
+  await expect(page).toHaveURL(
+    /\/admin\/collections\/media\/trash/,
+    NAVIGATION,
+  );
   // In Trash, emptying it is never the primary button.
   await expect(
     header.locator(".kit-list-actions .btn--style-primary"),
