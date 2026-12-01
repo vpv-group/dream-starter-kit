@@ -40,6 +40,10 @@ on:
         description: The kit repository (owner/name).
         type: string
         default: vpv-group/dream-starter-kit
+      tooling-ref:
+        description: The kit ref whose `pnpm mod ci-plan` picks the kits to test.
+        type: string
+        default: main
     secrets:
       modules-token:
         description: Read access to private module repos (required modules).
@@ -79,7 +83,7 @@ jobs:
         if: env.OVERRIDE == '' && env.EVENT != 'schedule'
         with:
           repository: ${{ inputs.kit-repo }}
-          ref: main
+          ref: ${{ inputs.tooling-ref }}
           path: kit
       - uses: pnpm/action-setup@v6
         if: env.OVERRIDE == '' && env.EVENT != 'schedule'
@@ -165,7 +169,8 @@ jobs:
           rsync -a --exclude .git ../module/ "modules/$SLUG/"
           dirs=("modules/$SLUG")
           # Required modules (one level): --with, else the kit's official list.
-          curl -fsSL "https://raw.githubusercontent.com/$KIT_REPO/main/tooling/mod/official-modules.json" -o ../official-modules.json
+          curl -fsSL "https://raw.githubusercontent.com/$KIT_REPO/main/tooling/mod/official-modules.json" -o ../official-modules.json \
+            || echo '{"modules":[]}' > ../official-modules.json
           deps=$(grep -oP 'requires:\s*\[\K[^\]]*' ../module/module.config.ts | grep -oP '"\K[a-z0-9-]+' || true)
           for dep in $deps; do
             if [ -d "modules/$dep" ]; then continue; fi
