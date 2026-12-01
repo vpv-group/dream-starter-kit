@@ -55,13 +55,17 @@ interface Row {
 }
 
 /** An in-memory Payload with just what the reconcile calls. */
-function fakePayload(seed: Record<string, Row[]> = {}) {
+function fakePayload(
+  seed: Record<string, Row[]> = {},
+  opts: { failModuleUpdates?: boolean } = {},
+) {
   const db: Record<string, Row[]> = {
     "kit-modules": [],
     "nav-items": [],
     ...seed,
   };
   let nextId = 100;
+  let updateOne: ReturnType<typeof vi.fn> | undefined;
   const payload = {
     find: vi.fn(({ collection }: { collection: string }) =>
       Promise.resolve({ docs: [...(db[collection] ?? [])] }),
@@ -81,6 +85,11 @@ function fakePayload(seed: Record<string, Row[]> = {}) {
         id: number;
         data: Row;
       }) => {
+        // A full update re-validates the module's saved settings, which can
+        // fail for reasons unrelated to the version (a deleted featured plan).
+        if (opts.failModuleUpdates && collection === "kit-modules") {
+          return Promise.reject(new Error("The following field is invalid"));
+        }
         const row = db[collection]?.find((r) => r.id === id);
         Object.assign(row ?? {}, data);
         return Promise.resolve(row);
@@ -91,9 +100,26 @@ function fakePayload(seed: Record<string, Row[]> = {}) {
       return Promise.resolve({});
     }),
     findGlobal: vi.fn(() => Promise.resolve({})),
-    logger: { debug: vi.fn() },
+    db: {
+      updateOne: (updateOne = vi.fn(
+        ({
+          collection,
+          id,
+          data,
+        }: {
+          collection: string;
+          id: number;
+          data: Row;
+        }) => {
+          const row = db[collection]?.find((r) => r.id === id);
+          Object.assign(row ?? {}, data);
+          return Promise.resolve(row);
+        },
+      )),
+    },
+    logger: { debug: vi.fn(), warn: vi.fn(), error: vi.fn() },
   } as unknown as Payload;
-  return { payload, db };
+  return { payload, db, updateOne };
 }
 
 const navRow = (db: Record<string, Row[]>, key: string) =>
@@ -159,5 +185,25 @@ describe("reconcileModules: nav groups", () => {
     await reconcileModules(payload);
     expect(navRow(db, "group:abc")).toBeDefined();
     expect(navRow(db, "mod:gone:/a/gone")).toBeUndefined();
+  });
+
+  it("still records a new version when the row's saved settings don't validate", async () => {
+    const { payload, db, updateOne } = fakePayload(
+      {
+        "kit-modules": [
+          { id: 7, slug: "crm", name: "CRM", version: "1.2.1", system: false },
+        ],
+      },
+      { failModuleUpdates: true },
+    );
+    await reconcileModules(payload);
+    expect(db["kit-modules"]?.[0]?.version).toBe("1.3.0");
+    expect(updateOne.mock.calls[0]?.[0]).toMatchObject({
+      collection: "kit-modules",
+      id: 7,
+      data: { version: "1.3.0", name: "CRM" },
+    });
+    // The menu is still reconciled after it.
+    expect(navRow(db, "mod:crm:/a/crm")).toBeDefined();
   });
 });

@@ -66,6 +66,15 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.11.4 — the Modules screen's versions stay current.** At boot the
+app copies each module's version into its Modules row. That copy re-validated
+the module's whole row, saved settings included, so one setting that no
+longer validated (say, a featured plan that was since deleted) stopped the
+copy for that module and every one after it: the screen kept showing old
+versions after an update had shipped. Now a row that won't validate gets
+just its version written, one failing row no longer stops the others, and
+failures are logged (`[reconcile-modules]`).
+
 **New in 2.11.3 — one Update button reacts at a time.** On the Modules
 screen, clicking **Update to x** on one module no longer greys out every
 other Update button (they shared one "busy" flag, so it looked as if all of

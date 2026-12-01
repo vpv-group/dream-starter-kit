@@ -70,9 +70,14 @@ export async function register() {
   if (!result.cmsWarmed && !failed) {
     try {
       await warmCms();
-    } catch {
+    } catch (err) {
       // CMS unreachable (e.g. local Postgres not running) — fine: the public
-      // pages' fetchers (lib/payload.ts) degrade to built-in defaults on their own.
+      // pages' fetchers (lib/payload.ts) degrade to built-in defaults on their
+      // own. Logged, so a failing module reconcile isn't silent.
+      console.warn(
+        "[instrumentation] CMS warm-up / module reconcile failed:",
+        err instanceof Error ? err.message : err,
+      );
     }
   }
 }

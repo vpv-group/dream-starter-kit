@@ -89,22 +89,38 @@ export async function reconcileModules(payload: Payload): Promise<void> {
   });
   const modRowBySlug = new Map(existingMods.docs.map((d) => [d.slug, d]));
 
+  // One module's row failing (e.g. its staff-saved settings no longer
+  // validate) must not stop the rest: each row is its own try, logged.
+  const failed: string[] = [];
+  const logFailure = (slug: string, what: string, err: unknown) => {
+    failed.push(slug);
+    payload.logger.error(
+      { err, module: slug },
+      `[reconcile-modules] couldn't ${what} the ${slug} row`,
+    );
+  };
+
   for (const mod of modInstalled) {
     const row = modRowBySlug.get(mod.slug);
     if (!row) {
-      const created = await payload.create({
-        collection: "kit-modules",
-        data: {
-          slug: mod.slug,
-          name: mod.name,
-          version: mod.version,
-          system: mod.system,
-          accessCheck: mod.accessCheck ?? null,
-          enabled: true,
-        },
-        overrideAccess: true,
-      });
-      modRowBySlug.set(mod.slug, created);
+      try {
+        const created = await payload.create({
+          collection: "kit-modules",
+          data: {
+            slug: mod.slug,
+            name: mod.name,
+            version: mod.version,
+            system: mod.system,
+            accessCheck: mod.accessCheck ?? null,
+            enabled: true,
+          },
+          overrideAccess: true,
+        });
+        modRowBySlug.set(mod.slug, created);
+      } catch (err) {
+        // Unique-key violation = a concurrent cold start created it first.
+        logFailure(mod.slug, "create", err);
+      }
     } else if (
       row.version !== mod.version ||
       row.name !== mod.name ||
@@ -112,29 +128,56 @@ export async function reconcileModules(payload: Payload): Promise<void> {
       (row.accessCheck ?? null) !== (mod.accessCheck ?? null)
     ) {
       // Framework-owned metadata only — `enabled` is staff-owned.
-      const updated = await payload.update({
-        collection: "kit-modules",
-        id: row.id,
-        data: {
-          version: mod.version,
-          name: mod.name,
-          system: mod.system,
-          accessCheck: mod.accessCheck ?? null,
-        },
-        overrideAccess: true,
-        context: { skipModuleSettingsHooks: true },
-      });
-      modRowBySlug.set(mod.slug, updated);
+      const data = {
+        version: mod.version,
+        name: mod.name,
+        system: mod.system,
+        accessCheck: mod.accessCheck ?? null,
+      };
+      try {
+        const updated = await payload.update({
+          collection: "kit-modules",
+          id: row.id,
+          data,
+          overrideAccess: true,
+          context: { skipModuleSettingsHooks: true },
+        });
+        modRowBySlug.set(mod.slug, updated);
+      } catch (err) {
+        // A full update re-validates the whole row, the module's saved
+        // settings included (e.g. a featured plan that was deleted since).
+        // That must not freeze the version the Modules screen shows: write
+        // just these framework-owned columns, without validation.
+        payload.logger.warn(
+          { err, module: mod.slug },
+          `[reconcile-modules] ${mod.slug}: full update failed; writing its version metadata only`,
+        );
+        try {
+          await payload.db.updateOne({
+            collection: "kit-modules",
+            id: row.id,
+            data,
+            returning: false,
+          });
+          modRowBySlug.set(mod.slug, { ...row, ...data });
+        } catch (dbErr) {
+          logFailure(mod.slug, "update", dbErr);
+        }
+      }
     }
   }
   for (const row of existingMods.docs) {
     if (!modInstalled.some((e) => e.slug === row.slug)) {
-      await payload.delete({
-        collection: "kit-modules",
-        id: row.id,
-        overrideAccess: true,
-      });
-      modRowBySlug.delete(row.slug);
+      try {
+        await payload.delete({
+          collection: "kit-modules",
+          id: row.id,
+          overrideAccess: true,
+        });
+        modRowBySlug.delete(row.slug);
+      } catch (err) {
+        logFailure(row.slug ?? `#${row.id}`, "remove", err);
+      }
     }
   }
 
@@ -157,17 +200,26 @@ export async function reconcileModules(payload: Payload): Promise<void> {
     } catch {
       values = null;
     }
-    const updated = await payload.update({
-      collection: "kit-modules",
-      id: row.id,
-      data: {
-        settingsCopied: true,
-        ...(values ? { [settings.groupName]: values } : {}),
-      },
-      overrideAccess: true,
-      context: { skipModuleSettingsHooks: true },
-    });
-    modRowBySlug.set(settings.slug, updated);
+    try {
+      const updated = await payload.update({
+        collection: "kit-modules",
+        id: row.id,
+        data: {
+          settingsCopied: true,
+          ...(values ? { [settings.groupName]: values } : {}),
+        },
+        overrideAccess: true,
+        context: { skipModuleSettingsHooks: true },
+      });
+      modRowBySlug.set(settings.slug, updated);
+    } catch (err) {
+      logFailure(settings.slug, "copy settings onto", err);
+    }
+  }
+  if (failed.length > 0) {
+    payload.logger.error(
+      `[reconcile-modules] ${failed.length} module row(s) not reconciled: ${[...new Set(failed)].join(", ")} — the Modules screen may show their old version until the next boot`,
+    );
   }
 
   // --- nav-items rows ------------------------------------------------------
