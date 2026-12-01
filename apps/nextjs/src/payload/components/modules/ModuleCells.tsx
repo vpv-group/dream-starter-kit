@@ -3,6 +3,7 @@
 import type { DefaultCellComponentProps } from "payload";
 import { Button, Pill } from "@payloadcms/ui";
 
+import type { UpdateProgress } from "./use-modules-admin";
 import {
   dispatchModuleOp,
   sourceLabel,
@@ -31,26 +32,31 @@ export function ModuleVersionCell({
   cellData,
   rowData,
 }: DefaultCellComponentProps) {
-  const { statusFor, busy } = useModulesAdmin();
+  const { statusFor, opBusy, updateProgress } = useModulesAdmin();
   const slug = rowSlug(rowData);
   const status = statusFor(slug);
+  const request = status ? updateRequest(slug, status) : null;
+  // Only this row reacts to its own click; other rows keep their buttons.
+  const progress = status?.updateTo ? updateProgress(slug) : null;
   return (
     <span className="kit-modules-cell">
       <span>{typeof cellData === "string" ? cellData : ""}</span>
-      {status?.updateTo && status.canUpdate ? (
+      {progress ? (
+        <UpdateProgressPill progress={progress} />
+      ) : status?.updateTo && status.canUpdate && request ? (
         <Button
           buttonStyle="primary"
           size="xsmall"
           margin={false}
-          disabled={busy}
+          disabled={opBusy(request)}
           tooltip={
             status.waitsFor.length > 0
               ? `Updates ${status.waitsFor.join(" and ")} first; this one starts by itself once that merges`
               : "Opens a pull request that updates this module"
           }
-          onClick={() => void dispatchModuleOp(updateRequest(slug, status))}
+          onClick={() => void dispatchModuleOp(request)}
         >
-          {updateLabel(status)}
+          {opBusy(request) ? "Starting…" : updateLabel(status)}
         </Button>
       ) : status?.updateTo ? (
         <Pill pillStyle="warning" size="small">
@@ -58,6 +64,27 @@ export function ModuleVersionCell({
         </Pill>
       ) : null}
     </span>
+  );
+}
+
+/** "Update started" → "Updating" (the run) → "Update PR open" (the PR). */
+export function UpdateProgressPill({ progress }: { progress: UpdateProgress }) {
+  const label =
+    progress.stage === "pr"
+      ? "Update PR open"
+      : progress.stage === "running"
+        ? "Updating…"
+        : "Update started";
+  return progress.url ? (
+    <a href={progress.url} target="_blank" rel="noreferrer">
+      <Pill pillStyle="light-gray" size="small">
+        {label}
+      </Pill>
+    </a>
+  ) : (
+    <Pill pillStyle="light-gray" size="small">
+      {label}
+    </Pill>
   );
 }
 

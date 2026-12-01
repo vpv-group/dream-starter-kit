@@ -121,8 +121,13 @@ interface State {
   catalog: CatalogEntry[];
   entitlements: EntitlementsState | null;
   ops: OpsResponse | null;
-  /** An update/remove/merge request is on its way (installs don't block). */
-  busy: boolean;
+  /**
+   * Requests on their way, by `opKey` ("update:crm", "remove:crm", …), so
+   * only the button that was pressed shows it (installs don't use this).
+   */
+  busyOps: ReadonlySet<string>;
+  /** Updates this browser started: slug → when (ms), until GitHub shows them. */
+  updating: ReadonlyMap<string, number>;
   /** Installs this browser asked for: slug → when (ms). */
   pending: Map<string, number>;
 }
@@ -203,7 +208,8 @@ let state: State = {
   catalog: [],
   entitlements: null,
   ops: null,
-  busy: false,
+  busyOps: new Set(),
+  updating: new Map(),
   pending: readPending(),
 };
 let inflight: Promise<void> | null = null;
@@ -379,7 +385,10 @@ function anyInFlight(): boolean {
     ),
   ]);
   slugs.delete("");
-  return [...slugs].some((s) => isBusy(moduleInstallState(s)));
+  return (
+    [...slugs].some((s) => isBusy(moduleInstallState(s))) ||
+    [...state.updating.keys()].some((s) => updateProgress(s) !== null)
+  );
 }
 
 function startPolling(): void {
@@ -466,9 +475,50 @@ export function updateLabel(
   return `Update to ${status.updateTo}${after}`;
 }
 
+/** One button's request: "update:crm", "queue:client-portal", "merge". */
+export function opKey(body: ModuleOp): string {
+  if ("slug" in body) return `${body.op}:${body.slug}`;
+  if (body.op === "queue") return `queue:${body.then.join(",")}`;
+  if (body.op === "add") return `add:${body.source}`;
+  return body.op;
+}
+
+/** How long a started update shows as started before GitHub reports it. */
+const UPDATE_GRACE_MS = 3 * 60_000;
+
+/**
+ * Where an update of `slug` is, once one was started: its open PR, a run
+ * that names it, or "started" right after the click. Null when none.
+ */
+export interface UpdateProgress {
+  stage: "started" | "running" | "pr";
+  /** The run or the PR, once GitHub has one. */
+  url: string | null;
+}
+
+export function updateProgress(slug: string): UpdateProgress | null {
+  const pr = (state.ops?.prs ?? []).find(
+    (p) => p.kind === "module" && p.slug === slug,
+  );
+  if (pr) return { stage: "pr", url: pr.url };
+  const run = (state.ops?.runs ?? []).find(
+    (r) =>
+      r.status !== "completed" &&
+      (r.target?.op === "update" || r.target?.op === "queue") &&
+      r.target.slugs.includes(slug),
+  );
+  if (run) return { stage: "running", url: run.url };
+  const at = state.updating.get(slug);
+  if (at !== undefined && Date.now() - at < UPDATE_GRACE_MS) {
+    return { stage: "started", url: null };
+  }
+  return null;
+}
+
 /** Dispatch a module op (module-ops.yml → PR). Resolves true on success. */
 export async function dispatchModuleOp(body: ModuleOp): Promise<boolean> {
-  setState({ busy: true });
+  const key = opKey(body);
+  setState({ busyOps: new Set([...state.busyOps, key]) });
   try {
     const res = await fetch("/api/modules/ops", {
       method: "POST",
@@ -481,13 +531,24 @@ export async function dispatchModuleOp(body: ModuleOp): Promise<boolean> {
       return false;
     }
     toast.success(DISPATCHED[body.op]);
+    // Only the module that was updated shows it (and the ones it queued).
+    const started =
+      body.op === "update" ? [body.slug] : body.op === "queue" ? body.then : [];
+    if (started.length > 0) {
+      const updating = new Map(state.updating);
+      for (const slug of started) updating.set(slug, Date.now());
+      setState({ updating });
+    }
     await refreshModulesAdmin(true);
+    startPolling();
     return true;
   } catch {
     toast.error("Request failed. Check your connection and try again.");
     return false;
   } finally {
-    setState({ busy: false });
+    const busyOps = new Set(state.busyOps);
+    busyOps.delete(key);
+    setState({ busyOps });
   }
 }
 
@@ -603,6 +664,9 @@ export function useModulesAdmin() {
     isEntitled,
     statusFor,
     installState: moduleInstallState,
+    /** Is this exact request (this button's) on its way? */
+    opBusy: (body: ModuleOp) => snap.busyOps.has(opKey(body)),
+    updateProgress,
     nameOf,
   };
 }
