@@ -56,6 +56,9 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       e2e_server: prod
+      # A stable release waits for the official modules; a release
+      # candidate is how they get a kit to test against first.
+      official_modules_blocking: ${{ needs.version.outputs.prerelease != 'true' }}
     secrets: inherit
 
   publish:

@@ -1,7 +1,10 @@
+import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
+import path from "node:path";
 
 import type { ModulesLock } from "./lock";
 import { applyLocal } from "./apply";
+import { ci, planKitRefs, readModuleBasics } from "./ci";
 import { create } from "./create";
 import {
   add,
@@ -35,6 +38,8 @@ import { sync } from "./sync";
  * two front doors: developers run `pnpm mod <cmd>`, the admin panel's GitHub
  * Actions workflow (module-ops.yml) runs the same commands with --json.
  */
+const KIT_REPO = "https://github.com/vpv-group/dream-starter-kit.git";
+
 const HELP = `Usage: pnpm mod <command>
 
 Commands:
@@ -63,6 +68,17 @@ Commands:
   list | status [--json] [--check]
                              Installed modules, local modifications, and
                              (--check) upstream update availability.
+  ci <module-dir|repo-url[#ref]> [--with <slug>=<source>]… [--no-gates]
+                             A module repo's CI, from a kit checkout: install
+                             the module as \`mod add\` does (aligned versions,
+                             kitCompat, required modules from --with, the
+                             kit's official-modules.json, then the registry;
+                             newest tags incl. release candidates), then
+                             typecheck, its lint + format, and the tests.
+  ci-plan <module-dir> [--kit-repo <url>] [--github-output]
+                             The kit tags a module's CI runs on: the oldest
+                             release and the newest version (RCs included)
+                             its kitCompat allows.
   eject <slug> --repo <url> [--resume <dir>]
                              Publish a local module to its own GitHub repo.
                              --resume pushes the repo a failed eject kept.
@@ -144,6 +160,60 @@ async function main(): Promise<void> {
         checkUpstream: flags.has("--check") || flags.has("--json"),
       });
       return;
+    case "ci": {
+      if (!args[0])
+        throw new Error(
+          "usage: pnpm mod ci <module-dir|repo-url[#ref]> [--with <slug>=<source>]… [--no-gates]",
+        );
+      // --with takes a value: collect every one.
+      const withArgs = rest.flatMap((a, i) =>
+        a === "--with" && rest[i + 1] ? [rest[i + 1] ?? ""] : [],
+      );
+      const dir = args.find((a) => !withArgs.includes(a)) ?? args[0];
+      await ci(root, dir, {
+        with: withArgs,
+        gates: !flags.has("--no-gates"),
+      });
+      return;
+    }
+    case "ci-plan": {
+      const kitRepo = flagValue("--kit-repo") ?? KIT_REPO;
+      const positional = args.filter((a) => a !== kitRepo);
+      if (!positional[0])
+        throw new Error(
+          "usage: pnpm mod ci-plan <module-dir> [--kit-repo <url>] [--github-output]",
+        );
+      // eslint-disable-next-line turbo/no-undeclared-env-vars
+      const base = process.env.INIT_CWD ?? process.cwd();
+      const { slug, kitCompat } = readModuleBasics(
+        readFileSync(
+          path.join(path.resolve(base, positional[0]), "module.config.ts"),
+          "utf8",
+        ),
+      );
+      if (!kitCompat)
+        throw new Error(`${slug}: module.config.ts has no kitCompat`);
+      const tags = execFileSync(
+        "git",
+        ["ls-remote", "--tags", "--refs", kitRepo],
+        { encoding: "utf8" },
+      )
+        .split("\n")
+        .map((l) => l.split("\t")[1] ?? "")
+        .filter(Boolean);
+      const refs = planKitRefs(tags, kitCompat);
+      if (refs.length === 0) {
+        throw new Error(
+          `${slug}: no kit release matches kitCompat "${kitCompat}" — tag a release (or vX.Y.Z-rc.N) first`,
+        );
+      }
+      process.stdout.write(
+        flags.has("--github-output")
+          ? `kit-refs=${JSON.stringify(refs)}\nslug=${slug}\n`
+          : `${JSON.stringify({ slug, kitCompat, refs })}\n`,
+      );
+      return;
+    }
     case "eject": {
       const repo = flagValue("--repo");
       if (!args[0] || !repo)

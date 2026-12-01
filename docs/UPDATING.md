@@ -66,6 +66,20 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.11.1 — module CI runs in the kit.** Tooling, CI and docs; no app
+behaviour changes:
+
+- **`pnpm mod ci`** installs a module repo the way an app does and runs the
+  gates; the reusable `.github/workflows/module-ci.yml` tests the oldest and
+  newest kit a module's kitCompat allows, plus kit main nightly
+  (docs/MODULES.md → Module CI). Module repos switch their `ci.yml` to the
+  short caller in `tooling/mod/templates/module-ci.yml`.
+- **`mod add`/`mod update` pick the newest release tag**, never a release
+  candidate.
+- **This update changes `.github/workflows/`** (a new reusable workflow, a
+  kit-repo-only job in `ci.yml`, an input in `release.yml`), so its kit-update
+  PR waits for a person's review. Nothing new runs in an app's CI.
+
 **New in 2.11.0 — client workspaces.** For apps that run workspaces
 (docs/WORKSPACES.md):
 

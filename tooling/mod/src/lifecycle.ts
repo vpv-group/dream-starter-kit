@@ -104,12 +104,39 @@ function unzipToTemp(zipPath: string): string {
 }
 
 /**
+ * The newest semver tag among `tags` (`v1.2.0`, `1.2.0`; other names are
+ * ignored), returned as `vX.Y.Z`. Pre-releases (`v1.3.0-rc.1`) only count
+ * with `prerelease`: apps install releases, while module CI (`mod ci`) tests
+ * the newest candidate so a change spanning repos can be tested before it
+ * ships.
+ */
+export function latestTag(
+  tags: string[],
+  opts: { prerelease?: boolean } = {},
+): string | null {
+  const versions = tags
+    .map((t) => (t.startsWith("v") ? t.slice(1) : t))
+    .filter((t) => semver.valid(t) !== null)
+    .filter((t) => opts.prerelease === true || semver.prerelease(t) === null)
+    .sort(semver.compare);
+  const latest = versions.at(-1);
+  return latest ? `v${latest}` : null;
+}
+
+/** Options shared by `add` and the fetches it makes. */
+export interface FetchOptions {
+  /** Let "latest tag" pick a pre-release (module CI only). */
+  prerelease?: boolean;
+}
+
+/**
  * Clone (github), unzip (zip) or download from the Dream registry
  * (registry) into a temp dir whose root is the package root.
  */
 async function fetchSource(
   repoRoot: string,
   src: Source,
+  opts: FetchOptions = {},
 ): Promise<{
   dir: string;
   commit?: string;
@@ -150,7 +177,7 @@ async function fetchSource(
 
   let ref = src.ref;
   if (!ref) {
-    // Latest semver tag.
+    // Latest semver tag (releases only, unless opts.prerelease).
     const out = execFileSync(
       "git",
       ["ls-remote", "--tags", "--refs", src.location],
@@ -158,13 +185,10 @@ async function fetchSource(
     );
     const tags = out
       .split("\n")
-      .map((l) => l.split("\t")[1]?.replace("refs/tags/", "") ?? "")
-      .map((t) => (t.startsWith("v") ? t.slice(1) : t))
-      .filter((t) => semver.valid(t))
-      .sort(semver.compare);
-    const latest = tags.at(-1);
+      .map((l) => l.split("\t")[1]?.replace("refs/tags/", "") ?? "");
+    const latest = latestTag(tags, opts);
     if (!latest) throw new Error(`no semver tags found at ${src.location}`);
-    ref = `v${latest}`;
+    ref = latest;
   }
   execFileSync(
     "git",
@@ -177,6 +201,18 @@ async function fetchSource(
   }).trim();
   rmSync(path.join(tmp, ".git"), { recursive: true, force: true });
   return { dir: tmp, commit, ref };
+}
+
+/**
+ * Fetch a module source (GitHub url[#ref], .zip or dream:<slug>) into a temp
+ * dir and return it. `mod ci` uses it to test a module repo by URL.
+ */
+export async function fetchModuleDir(
+  repoRoot: string,
+  sourceArg: string,
+  opts: FetchOptions = {},
+): Promise<string> {
+  return (await fetchSource(repoRoot, parseSource(sourceArg), opts)).dir;
 }
 
 /** The registry catalog, or null when it's unreachable (fetched once). */
@@ -193,10 +229,11 @@ function registryCatalog(): Promise<CatalogModule[] | null> {
 async function fetchPlanned(
   repoRoot: string,
   plan: SourcePlan,
+  opts: FetchOptions = {},
 ): Promise<{ fetched: Awaited<ReturnType<typeof fetchSource>>; used: Source }> {
   try {
     return {
-      fetched: await fetchSource(repoRoot, plan.primary),
+      fetched: await fetchSource(repoRoot, plan.primary, opts),
       used: plan.primary,
     };
   } catch (err) {
@@ -206,7 +243,7 @@ async function fetchPlanned(
       `mod: ${plan.primary.location} unavailable (${why}) — falling back to ${plan.fallback.location}`,
     );
     return {
-      fetched: await fetchSource(repoRoot, plan.fallback),
+      fetched: await fetchSource(repoRoot, plan.fallback, opts),
       used: plan.fallback,
     };
   }
@@ -269,10 +306,22 @@ async function validateAndSync(repoRoot: string): Promise<void> {
  * fetched from the Dream catalog and installed in the same run, first
  * (install-set.ts). If one can't be (not in the plan, no release for this
  * kit), nothing is copied and the error names it.
+ *
+ * `opts` is for `mod ci` (ci.ts): it names where required modules come from
+ * (`dependencySource`, instead of the registry), skips the registry lookup
+ * for GitHub sources and lets "latest tag" pick a pre-release.
  */
+export interface AddOptions extends FetchOptions {
+  /** The source to fetch a required module from, instead of `dream:<slug>`. */
+  dependencySource?: (slug: string) => string | undefined;
+  /** Prefer the registry for GitHub sources it lists (default true). */
+  registryFirst?: boolean;
+}
+
 export async function add(
   repoRoot: string,
   sources: string | string[],
+  opts: AddOptions = {},
 ): Promise<{ added: string[] }> {
   const list = [...new Set(typeof sources === "string" ? [sources] : sources)];
   if (list.length === 0) throw new Error("nothing to add");
@@ -284,11 +333,18 @@ export async function add(
     catalog: CatalogModule[] | null;
     version: string;
   }
-  const fetchOne = async (sourceArg: string) => {
-    const src = parseSource(sourceArg);
-    const catalog = src.kind === "zip" ? null : await registryCatalog();
-    const plan = planAdd(src, catalog, { registryFirst: true });
-    const { fetched, used } = await fetchPlanned(repoRoot, plan);
+  const registryFirst = opts.registryFirst ?? true;
+  const fetchOne = async (requested: string) => {
+    const dep = isDreamSource(requested)
+      ? opts.dependencySource?.(parseDreamSource(requested).slug)
+      : undefined;
+    const src = parseSource(dep ?? requested);
+    const catalog =
+      src.kind === "zip" || (src.kind === "github" && !registryFirst)
+        ? null
+        : await registryCatalog();
+    const plan = planAdd(src, catalog, { registryFirst });
+    const { fetched, used } = await fetchPlanned(repoRoot, plan, opts);
     const { slug, version } = readManifestBasics(fetched.dir);
     if (fetched.registry && fetched.registry.slug !== slug) {
       throw new Error(

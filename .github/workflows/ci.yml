@@ -14,6 +14,10 @@ on:
         description: "dev (next dev) or prod (next build && next start)"
         type: string
         default: dev
+      official_modules_blocking:
+        description: "Fail the run when an official module breaks (stable releases)"
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -174,3 +178,58 @@ jobs:
       - name: Stop Supabase
         if: always()
         run: supabase stop --no-backup
+
+  # The official modules that live in their own repos
+  # (tooling/mod/official-modules.json), each installed into this kit the way
+  # an app installs it (`pnpm mod ci`, newest tag incl. release candidates).
+  # A kit change that breaks one shows up here, not in the module's repo
+  # weeks later. Advisory on pull requests (a module may need a release
+  # first); release.yml makes it blocking for stable releases. Kit repo only:
+  # apps cloned from the kit don't run it.
+  official-modules-plan:
+    if: github.repository == 'vpv-group/dream-starter-kit'
+    runs-on: ubuntu-latest
+    outputs:
+      slugs: ${{ steps.plan.outputs.slugs }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: plan
+        env:
+          TOKEN: ${{ secrets.DREAM_MODULES_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::warning title=Official modules not tested::DREAM_MODULES_TOKEN isn't available to this run (a fork, or the secret isn't set), so the official module repos can't be read."
+            echo 'slugs=[]' >> "$GITHUB_OUTPUT"
+          else
+            echo "slugs=$(jq -c '[.modules[].slug]' tooling/mod/official-modules.json)" >> "$GITHUB_OUTPUT"
+          fi
+
+  official-modules:
+    needs: official-modules-plan
+    if: needs.official-modules-plan.outputs.slugs != '[]'
+    name: module ${{ matrix.slug }}
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ !inputs.official_modules_blocking }}
+    strategy:
+      fail-fast: false
+      matrix:
+        slug: ${{ fromJSON(needs.official-modules-plan.outputs.slugs) }}
+    steps:
+      # No stored job token: git would send it to every github.com URL and
+      # ignore DREAM_MODULES_TOKEN, so the private module repos would be
+      # "not found".
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Setup
+        uses: ./tooling/github/setup
+
+      - name: Install into this kit and run the gates
+        env:
+          TOKEN: ${{ secrets.DREAM_MODULES_TOKEN }}
+          SLUG: ${{ matrix.slug }}
+        run: |
+          git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
+          REPO=$(jq -r --arg s "$SLUG" '.modules[] | select(.slug == $s) | .repo' tooling/mod/official-modules.json)
+          pnpm mod ci "$REPO"

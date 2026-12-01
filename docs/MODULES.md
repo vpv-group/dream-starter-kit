@@ -1188,9 +1188,60 @@ brakes.
 
 `KIT_VERSION` (`@acme/config`, = root package.json version, unit-tested)
 anchors `kitCompat` ranges, checked at add/update/sync. Module version =
-git tag = package.json (the template module CI enforces it). Incompatible
+git tag = package.json (module CI enforces it). Incompatible
 after a kit upgrade = a warning state, not a kill switch — vendored code keeps
 running until updated.
+
+`mod add` and `mod update` take a module's newest **release** tag; release
+candidates (`v1.4.0-rc.1`) are for module CI only (below).
+
+## Module CI
+
+A module that lives in its own repo is tested the way an app installs it, so
+"passes CI" means "installs and passes in an app on this kit". The steps live
+in the kit, not in the module repo:
+
+- **`pnpm mod ci <module-dir|repo-url[#ref]> [--with <slug>=<source>]…`**,
+  run from a kit checkout, installs the module through the same code as
+  `mod add` (shared package versions aligned to the kit's, kitCompat checked,
+  the modules it `requires` installed first, one `pnpm install` + `mod sync`),
+  then runs `pnpm typecheck`, the module's own `lint` and `format`, and
+  `pnpm test`. A required module comes from `--with` (a GitHub url[#ref], a
+  local checkout, a zip or `dream:<slug>`), else the kit's
+  `tooling/mod/official-modules.json`, else the Dream registry; without a
+  `#ref` it is the newest tag, **release candidates included**. Run it
+  locally before you push a module:
+
+  ```bash
+  cd ~/dream-starter-kit
+  pnpm mod ci ../dream-mod-client-portal --with crm=../dream-mod-crm
+  ```
+
+  It installs into that checkout's `modules/`; use a clean clone of the kit,
+  not your app.
+- **`pnpm mod ci-plan <module-dir>`** lists the kit tags a module is tested
+  on: the **oldest release** its kitCompat allows (the lower bound is a tested
+  claim) and the **newest version** it allows, release candidates included.
+- **The workflow** is the kit's reusable
+  `.github/workflows/module-ci.yml`. A module repo's own workflow (what
+  `pnpm mod eject` drops in, `tooling/mod/templates/module-ci.yml`) only
+  calls it, so each kit release brings module CI up to date with no change in
+  the module repo. Pull requests and tags run the `ci-plan` matrix; a nightly
+  run tests kit `main` and opens (or comments on) one "Breaks on Dream Starter
+  Kit main" issue when it fails, before the kit releases. Kits older than 2.11
+  in the matrix (no `mod ci` there) get the equivalent steps inline. Pass
+  `secrets.modules-token` (read access) when the module requires private
+  modules.
+- **Changes that span repos** (a kit change a module needs, or a module
+  another one requires): tag a release candidate (`vX.Y.Z-rc.N`) of the
+  dependency; module CI picks it up as the newest version. Until then, the
+  caller can pass `kit-refs: '["<branch>"]'` and `with: <slug>=<url>#<branch>`,
+  and must remove them before merging.
+- **The kit tests its official modules.** The kit's CI installs each module
+  in `official-modules.json` at its newest tag with `pnpm mod ci` (needs a
+  `DREAM_MODULES_TOKEN` secret in the kit repo for private modules). It is
+  advisory on pull requests and blocks stable kit releases, so a kit change
+  that breaks a released module is fixed, or the module released, first.
 
 ## Upgrading from extensions
 
