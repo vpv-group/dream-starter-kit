@@ -562,6 +562,11 @@ bodies in its paywall (`components/content/post-detail.tsx`); Projects fills
 importing Projects. Web slots come from the generated `modSlots` (enabled
 modules); native ones from `modNativeSlots` (`apps/expo/src/app/(app)/_layout.tsx`).
 
+**Rich text** (kit ≥ 2.11): render a Payload rich-text field with `RichText`
+from `@acme/ui/rich-text`, the renderer the kit's own pages use, and pass your
+collections' pages with `paths` so internal links to them resolve
+(docs/DESIGN-SYSTEM.md §4.12). It works in server and client components.
+
 **Host components** (kit ≥ 2.6): the inverse — core UI a module may embed.
 The host registers them by name (`HostComponentsProvider`,
 `components/mod-widgets-provider.tsx`; today `"auth-flow"`, the sign-in/sign-up

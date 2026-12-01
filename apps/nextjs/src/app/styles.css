@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@acme/tailwind-config/theme";
+@import "@acme/tailwind-config/rich-text";
 @import "./launch-ui.css";
 
 @source "../../../../packages/ui/src/*.{ts,tsx}";

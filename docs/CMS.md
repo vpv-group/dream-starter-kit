@@ -120,6 +120,20 @@ caller's Supabase session and JIT-provisions a `cms.users` row (linked by
 | `linkField(name?, opts?)`        | Group: `url` + `newTab` (± `label`, `appearance`)                                                              |
 | `destinationField(name?)`        | Deep-link group: internal doc (pages/posts/videos/audio/series/events/locations) \| app screen \| external URL |
 
+## Rich text on the site
+
+Every `richText` field is rendered by one component, `RichText` from
+`@acme/ui/rich-text` (the kit's article pages use it through `CmsRichText`),
+so a post, an event, a legal document, a docs page and a module's own content
+all show the formatting written in the editor: headings, lists, check lists,
+quotes, dividers, links, alignment, indents and uploads. Internal links and
+relationships point at the linked document's page (`CONTENT_PATHS`). See
+`docs/DESIGN-SYSTEM.md` §4.12.
+
+If you add editor **blocks** to a field (`BlocksFeature`), add a converter for
+each block to `richTextConverters` in `packages/ui/src/rich-text.tsx`; a block
+without one is left out of the page.
+
 ## Shared collection hooks (`payload/hooks/`)
 
 | Hook                            | Effect                                                                                                                                                                                                                                                                                                                                                                                    |

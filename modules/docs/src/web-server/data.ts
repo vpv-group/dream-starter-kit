@@ -47,7 +47,9 @@ export async function getDocPage(slug: string): Promise<ModDocsPage | null> {
     collection: "mod-docs-pages",
     where: { slug: { equals: slug } },
     limit: 1,
-    depth: 0,
+    // 1, not 0: loads the images, linked pages and relationships placed in
+    // the body, which the renderer can't draw from an id alone.
+    depth: 1,
   });
   return res.docs[0] ?? null;
 }

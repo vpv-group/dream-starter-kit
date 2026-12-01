@@ -374,6 +374,37 @@ name. Stacks use `-space-x-2` with `border-2 border-background` and end with a
 "+N" avatar. Owner columns show avatar + name. On boards, the avatar alone with a
 tooltip.
 
+### 4.12 Rich text (CMS content)
+
+Text written in a Payload rich-text field is rendered with **`RichText` from
+`@acme/ui/rich-text`**, in the kit's pages and in modules alike:
+
+```tsx
+import { RichText } from "@acme/ui/rich-text";
+
+<RichText data={post.body} size="lg" />;
+```
+
+- It shows what the editor's toolbar can make: headings, bulleted / numbered /
+  check lists (nested too), quotes, dividers, links, bold / italic / underline /
+  strikethrough / code / sub- and superscript, alignment, indents and uploads
+  (images, with a player for video and audio).
+- `size` is the body text: `sm` (14px, dense surfaces such as a changelog),
+  `base` (16px) or `lg` (18px, article pages). Everything else scales from it.
+- An **internal link** or a **relationship** goes to the linked document's page.
+  The kit's collections are mapped in `CONTENT_PATHS`; a module passes its own
+  with `paths={{ "mod-docs-pages": "/docs/{slug}" }}`. A link that can't be
+  resolved keeps its text and drops the link.
+- The look is Tailwind Typography (`prose`), loaded and bound to the theme
+  tokens in `tooling/tailwind/rich-text.css` (web only). Rich text follows the
+  site theme and dark mode by itself, so don't add `prose-neutral` or
+  `dark:prose-invert`.
+
+Don't render Payload's `RichText` bare or write per-page `[&_ul]:…` rules.
+Tailwind's reset removes list markers, heading sizes and quote styles, so
+unstyled rich text comes out as plain lines. `prose` is also the class for
+other long-form HTML (rendered Markdown, an editor surface).
+
 ---
 
 ## 5. Status tones
@@ -420,6 +451,7 @@ tone is used consistently as a **dot** (tables, filters, board columns), a **bad
 | Tokens            | `tooling/tailwind/theme.css` | colours, status tones, radius, shadows (BRAND.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Primitives        | `@acme/ui`                   | button, badge (tones `neutral` / `info` / `success` / `warning` / `danger`), card (`variant="framed"`, `size="sm"`), input, select, field, dropdown-menu, separator, dialog, alert-dialog, sheet, tabs (`variant="line"`), popover, command (cmdk), checkbox, avatar, tooltip, skeleton, progress, textarea, switch, table, toggle, toggle-group, radio-group, scroll-area, alert, kbd, empty, status-dot (`Tone`), calendar, date-picker (`yyyy-MM-dd` values), chart (`ChartContainer` over Recharts, §4.8). Not in the kit yet: combobox (compose popover + command) |
 | Generic blocks    | `@acme/ui`                   | **Shipped (kit 2.6):** `data-table` (toolbar / selection bar / sortable headers / Columns menu / groups / pagination, client or server), `filters` + `filters-query` (chips builder; pure matcher and URL encoding), `board` (kanban shell: columns, sortable cards, keyboard dragging), status dot + tone map type, empty state. **Not yet:** page header, stat tile, timeline                                                                                                                                                                                         |
+| Rich text         | `@acme/ui/rich-text`         | `RichText` for Payload rich-text fields (§4.12); its typography is `tooling/tailwind/rich-text.css` (`@acme/tailwind-config/rich-text`, Tailwind Typography bound to the theme)                                                                                                                                                                                                                                                                                                                                                                                         |
 | Domain composites | the owning module            | e.g. the CRM's record form, path, related lists and pipeline board, all built from the blocks above                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 Existing pages keep the current card look. The framed variant is opt-in
