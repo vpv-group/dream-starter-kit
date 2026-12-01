@@ -77,7 +77,7 @@ export default defineModule({
     "@acme/ui-native": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "expo-router": "~58.0.30",
-    "server-only": "catalog:",
+    "server-only": "^0.0.1",
     "zod": "catalog:"
   },
   "peerDependencies": {

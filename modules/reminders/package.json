@@ -29,7 +29,7 @@
     "@tanstack/react-query": "catalog:",
     "expo-router": "~58.0.33",
     "react-hook-form": "catalog:",
-    "server-only": "catalog:",
+    "server-only": "^0.0.1",
     "zod": "catalog:"
   },
   "peerDependencies": {

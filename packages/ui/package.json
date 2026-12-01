@@ -61,14 +61,14 @@
     "@dnd-kit/utilities": "catalog:",
     "@radix-ui/react-icons": "^1.3.2",
     "@tanstack/react-table": "catalog:",
-    "class-variance-authority": "catalog:",
-    "cmdk": "catalog:",
+    "class-variance-authority": "^0.7.1",
+    "cmdk": "^1.1.1",
     "date-fns": "catalog:",
-    "lucide-react": "catalog:",
-    "radix-ui": "catalog:",
+    "lucide-react": "^1.82.0",
+    "radix-ui": "^1.8.1",
     "recharts": "^3.11.2",
-    "sonner": "catalog:",
-    "tailwind-merge": "catalog:"
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.1"
   },
   "devDependencies": {
     "@acme/eslint-config": "workspace:*",

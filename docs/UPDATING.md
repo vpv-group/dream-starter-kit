@@ -76,11 +76,6 @@ behaviour changes:
   short caller in `tooling/mod/templates/module-ci.yml`.
 - **`mod add`/`mod update` pick the newest release tag**, never a release
   candidate.
-- **More shared packages in the pnpm catalog** (`next`, `lucide-react`,
-  `radix-ui`, `server-only` and others used by several packages), same
-  versions as 2.11.0. Installed modules follow automatically (`mod:align`
-  rewrites them to `catalog:`). Expo and React Native packages stay pinned in
-  `package.json`.
 - **This update changes `.github/workflows/`** (a new reusable workflow, a
   kit-repo-only job in `ci.yml`, an input in `release.yml`), so its kit-update
   PR waits for a person's review. Nothing new runs in an app's CI.
