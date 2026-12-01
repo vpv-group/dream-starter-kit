@@ -56,6 +56,9 @@ export const Media: CollectionConfig = {
       "required: it's what screen readers say.",
   },
   defaultPopulate: {
+    // The storage plugin builds `url` from `filename` after the read: without
+    // it every populated image (rich text, hero images) gets `url: null`.
+    filename: true,
     url: true,
     alt: true,
     sizes: true,
