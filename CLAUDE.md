@@ -771,6 +771,10 @@ for its tokens, fonts, logo files and how to swap in your own brand.
   (`req.payload.find({ ..., req })`). A req-less call runs outside the
   operation's transaction and checks out a second pool connection — with the
   small serverless pool that can deadlock saves (300s 504s on Vercel).
+- **Rich text renders through `RichText`** from `@acme/ui/rich-text` (kit pages
+  and modules), never Payload's bare `RichText`: Tailwind's reset strips list,
+  heading and quote styles, and the shared renderer puts them back and resolves
+  internal links (docs/DESIGN-SYSTEM.md §4.12).
 - **Commits:** Conventional Commits, one per phase/feature
   (`feat(backend): ...`, `fix(auth): ...`).
 - **Keep it buildable.** typecheck + lint must pass at every checkpoint.
