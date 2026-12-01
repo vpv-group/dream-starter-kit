@@ -52,6 +52,26 @@ describe("isAiGatewayConfigured", () => {
   it("is true on Vercel via the injected OIDC token (no API key)", () => {
     expect(isAiGatewayConfigured({ VERCEL_OIDC_TOKEN: "oidc" })).toBe(true);
   });
+
+  it("is true at runtime on a Vercel deployment (OIDC arrives as a request header, not an env var)", () => {
+    expect(isAiGatewayConfigured({ VERCEL: "1" })).toBe(true);
+  });
+
+  // A deployed Vercel Function gets the token as a request header (exposed
+  // through the @vercel/request-context global), not in process.env.
+  it("is true on a deployed Vercel Function via the request's OIDC header", () => {
+    const key = Symbol.for("@vercel/request-context");
+    const g = globalThis as Record<symbol, unknown>;
+    const headers: Record<string, string> = {};
+    g[key] = { get: () => ({ headers }) };
+    try {
+      expect(isAiGatewayConfigured({})).toBe(false);
+      headers["x-vercel-oidc-token"] = "oidc";
+      expect(isAiGatewayConfigured({})).toBe(true);
+    } finally {
+      delete g[key];
+    }
+  });
 });
 
 describe("clientEnvSchema", () => {
