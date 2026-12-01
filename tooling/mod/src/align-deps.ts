@@ -227,6 +227,7 @@ export function logAlignment(
   results: { slug: string; changes: string[] }[],
 ): void {
   for (const r of results) {
+    if (r.changes.length === 0) continue;
     console.log(
       `Aligned ${r.slug} to the app's shared versions: ${r.changes.join(", ")}`,
     );
