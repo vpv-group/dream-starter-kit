@@ -179,7 +179,7 @@ export function WorkspaceSwitcher({
         }
       : null;
 
-  async function switchTo(id: string) {
+  async function switchTo(id: string, name?: string) {
     if (!isStaff && id === activeId) return;
     try {
       await setActive.mutateAsync(id);
@@ -189,15 +189,15 @@ export function WorkspaceSwitcher({
     }
     rememberActiveOrg(id);
     if (isStaff) {
-      await viewClient(id);
+      await viewClient(id, name);
       return;
     }
     router.refresh();
   }
 
-  async function viewClient(id: string | null) {
+  async function viewClient(id: string | null, name?: string) {
     try {
-      await setView(id);
+      await setView(id, name);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't switch.");
     }
@@ -255,7 +255,7 @@ export function WorkspaceSwitcher({
                 <DropdownMenuItem
                   key={w.id}
                   className="gap-2 p-2"
-                  onSelect={() => void switchTo(w.id)}
+                  onSelect={() => void switchTo(w.id, w.name)}
                 >
                   <WorkspaceMark
                     name={w.name}
@@ -353,9 +353,9 @@ export function WorkspaceSwitcher({
               onOpenChange={setFinding}
               workspaceLabel={workspaceLabel}
               selectedId={view.orgId}
-              onPick={(id) => {
+              onPick={(id, name) => {
                 setFinding(false);
-                void viewClient(id);
+                void viewClient(id, name);
               }}
             />
             <NewClientWorkspaceDialog
@@ -387,7 +387,7 @@ function FindWorkspaceDialog({
   onOpenChange: (open: boolean) => void;
   workspaceLabel: string;
   selectedId: string | null;
-  onPick: (id: string) => void;
+  onPick: (id: string, name: string) => void;
 }) {
   const [q, setQ] = useState("");
   const { data, isLoading, isError } = useStaffWorkspaces(q.trim(), {
@@ -426,7 +426,7 @@ function FindWorkspaceDialog({
                 <CommandItem
                   key={w.id}
                   value={`${w.name} ${w.slug} ${w.id}`}
-                  onSelect={() => onPick(w.id)}
+                  onSelect={() => onPick(w.id, w.name)}
                   className="gap-3"
                 >
                   <WorkspaceMark

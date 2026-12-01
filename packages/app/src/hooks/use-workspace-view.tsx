@@ -27,8 +27,17 @@ export interface WorkspaceView {
   isStaffView: boolean;
 }
 
+/**
+ * Change the scope. `name` (when the caller knows it) lets the host show the
+ * new scope at once, before the server confirms it.
+ */
+export type SetWorkspaceView = (
+  orgId: string | null,
+  name?: string,
+) => Promise<void>;
+
 interface WorkspaceViewContextValue extends WorkspaceView {
-  setView: (orgId: string | null) => Promise<void>;
+  setView: SetWorkspaceView;
 }
 
 const UNSCOPED: WorkspaceViewContextValue = {
@@ -46,7 +55,7 @@ export function WorkspaceViewProvider({
   children,
 }: {
   value: WorkspaceView;
-  setView: (orgId: string | null) => Promise<void>;
+  setView: SetWorkspaceView;
   children: ReactNode;
 }) {
   return (
@@ -74,7 +83,7 @@ export function useCurrentWorkspace(): WorkspaceView {
 }
 
 /** Change the scope (staff). Pass null for "all workspaces". */
-export function useSetWorkspaceView(): (orgId: string | null) => Promise<void> {
+export function useSetWorkspaceView(): SetWorkspaceView {
   return useContext(WorkspaceViewContext).setView;
 }
 

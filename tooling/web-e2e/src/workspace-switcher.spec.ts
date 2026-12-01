@@ -105,14 +105,24 @@ test.describe("staff, afterwards", () => {
     await asStaff(page);
     const switcher = page.getByRole("button", { name: /switch workspace/i });
     await switcher.click();
+    const cleared = page.waitForResponse(
+      (r) => r.url().endsWith("/api/workspaces/view") && r.ok(),
+    );
     await page.getByRole("menuitem", { name: "All workspaces" }).click();
     await expect(switcher).toContainText("All workspaces");
+    await cleared;
 
     await switcher.click();
     await page.getByRole("menuitem", { name: "Find a workspace…" }).click();
     await page.getByPlaceholder("Search workspaces…").fill(clientName);
+    // The switcher shows the pick at once; the view cookie is stored by the
+    // POST, which /workspace below needs.
+    const stored = page.waitForResponse(
+      (r) => r.url().endsWith("/api/workspaces/view") && r.ok(),
+    );
     await page.getByRole("option", { name: new RegExp(clientName) }).click();
     await expect(switcher).toContainText(clientName);
+    await stored;
 
     await page.goto("/workspace");
     await expect(page.getByRole("heading", { name: clientName })).toBeVisible();

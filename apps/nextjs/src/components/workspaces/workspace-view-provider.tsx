@@ -21,26 +21,45 @@ export function WorkspaceViewClientProvider({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  // The scope just picked, shown until the server-rendered value changes (a
+  // refresh can take seconds on a cold server). `from` is the server value it
+  // was picked over: once that changes, the server has answered.
+  const [pending, setPending] = React.useState<{
+    view: WorkspaceView;
+    from: string | null;
+  } | null>(null);
+  const shown = pending?.from === value.orgId ? pending.view : value;
+
   const setView = React.useCallback(
-    async (orgId: string | null) => {
+    async (orgId: string | null, name?: string) => {
+      setPending({
+        view: {
+          orgId,
+          name: orgId ? (name ?? null) : null,
+          isStaffView: orgId !== null,
+        },
+        from: value.orgId,
+      });
       const res = await fetch("/api/workspaces/view", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ orgId }),
       });
       if (!res.ok) {
+        setPending(null);
         const body = (await res.json().catch(() => ({}))) as {
           error?: string;
         };
         throw new Error(body.error ?? "Couldn't switch.");
       }
-      await queryClient.invalidateQueries();
+      // Module data refetches under the new scope; the shell re-renders.
+      void queryClient.invalidateQueries();
       router.refresh();
     },
-    [router, queryClient],
+    [router, queryClient, value.orgId],
   );
   return (
-    <WorkspaceViewProvider value={value} setView={setView}>
+    <WorkspaceViewProvider value={shown} setView={setView}>
       {children}
     </WorkspaceViewProvider>
   );
