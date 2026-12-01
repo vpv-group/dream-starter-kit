@@ -65,10 +65,10 @@
     margin-bottom: calc(var(--base) * 0.25);
   }
 
-  /* Fit the sidebar under a bar above the admin (critical alert, Updates
-     available, theme preview): NavViewportFit sets --kit-nav-offset to the
-     part of that bar still on screen, so Sign out stays in view. */
+  /* Fit the sidebar under the bars above the admin (critical alert, Updates
+     available, theme preview): HeaderBarsFit sets --kit-bars-offset to the
+     part of them still on screen, so Sign out stays in view. */
   .template-default .nav {
-    height: calc(100vh - var(--kit-nav-offset, 0px));
+    height: calc(100vh - var(--kit-bars-offset, 0px));
   }
 }

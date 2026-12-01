@@ -582,6 +582,39 @@ seams, then AI Chat's panel.
 - **Not built:** Sidekick's Memory setting, voice mode, and attachments
   from the Home composer (the panel's composer has them).
 
+## Bars above the page and the assistant (after 2.11.5)
+
+Reported by Vincent (Dec 1, 2026): the expanded assistant covered the
+Updates bar, and on phones the bar didn't show above the assistant at all.
+
+- **Cause:** the bars are in the page's flow above Payload's layout; the
+  assistant is `position: fixed` from the top of the screen.
+- **Built:**
+  - the bars (theme preview, then the critical alert or Updates) are one
+    `header` component in one wrapper, `alerts/HeaderBars.tsx`;
+  - `alerts/HeaderBarsFit.tsx` writes the part of that wrapper still on
+    screen to `--kit-bars-offset` on `<html>`;
+  - the assistant starts below it when expanded and as a sheet (1024 px and
+    under). Docked, the page narrows and the bars with it, as before.
+- **Fixed along the way:**
+  - the sidebar's foot (settings, Sign out) fell off the screen under the
+    Updates bar. The old fit (`NavViewportFit`) watched `<body>` for the bar
+    appearing, but Payload gives `<body>` the screen's height, so a bar that
+    loads after the page was missed until the next scroll. The sidebar now
+    uses `--kit-bars-offset`;
+  - from 769 px up, a short page scrolled by the bar's height: Payload's
+    layout is at least a screen tall. A recorded exception to "don't restyle
+    Payload classes": `alerts.css` takes the bars off `.template-default`'s
+    minimum height.
+- **Verified:** 22 admin pages at phone, tablet, laptop and desktop widths
+  with the bar showing, at the top, part-scrolled and scrolled, with the
+  assistant docked and expanded: nothing fixed or sticky crosses the bar, no
+  sideways scroll, the sidebar ends on screen. `admin-assistant.spec.ts`
+  covers the expanded panel, the phone sheet and dismissing the bar.
+- **Found, not part of this:** the Account page scrolls sideways by 12 px
+  between 769 and 1024 px, and on phones the end of Home sits under the
+  bottom bar. Both happen without a bar.
+
 ## PLAN.md items checked after 2.9.0 (Nov 29, 2026)
 
 A second pass over PLAN.md §1–§29, against this log and the code, found

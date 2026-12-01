@@ -66,6 +66,16 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.11.6 — the assistant no longer covers the bar above /admin.** The
+bar above every admin page (a critical alert, or Updates available) is part
+of the page, and the assistant sat on top of it: across most of it when
+expanded, and all of it on phones and tablets. The assistant now starts
+below the bar and takes the room back when the bar is dismissed or scrolled
+away. Two more fixes for the same bar: the sidebar's settings menu and Sign
+out no longer drop off the bottom of the screen while Updates available is
+showing, and from 769 px up a short admin page no longer scrolls by the
+bar's height. Nothing to do after updating.
+
 **New in 2.11.4 — the Modules screen's versions stay current.** At boot the
 app copies each module's version into its Modules row. That copy re-validated
 the module's whole row, saved settings included, so one setting that no

@@ -736,17 +736,18 @@ old dependency. Updates therefore go **dependencies first**, from one click:
 - A queued module only waits for PRs that eventually merge: if its
   dependency's PR is closed or stays red, it starts with the next daily
   check after the dependency is current, or with **Update** again.
-`remove` refuses while another installed module `requires` the target,
-generates the drop migrations (Supabase + a best-effort cms scaffold), and
-tombstones the lock (pinned migration versions are never reused).
+  `remove` refuses while another installed module `requires` the target,
+  generates the drop migrations (Supabase + a best-effort cms scaffold), and
+  tombstones the lock (pinned migration versions are never reused).
 
 ## Admin panel + automatic updates
 
 Four places in `/admin`, all admin-only:
 
 - **Updates available**, a bar above every admin page while the starter
-  kit or an installed module is behind its newest release (`header`
-  component `payload/components/updates/UpdatesAlert.tsx`, data from
+  kit or an installed module is behind its newest release
+  (`payload/components/updates/UpdatesAlert.tsx`, one of the `header` bars
+  in `alerts/HeaderBars.tsx`; data from
   `GET /api/modules/outdated`, rules in `lib/mod/outdated-core.ts`). It
   lists each one (`2.5.0 → 2.6.0`, with its PR when one is open) and offers
   **Update** (one item) or **Update all**, which sends one `queue` run for
@@ -1256,6 +1257,7 @@ in the kit, not in the module repo:
 
   It installs into that checkout's `modules/`; use a clean clone of the kit,
   not your app.
+
 - **`pnpm mod ci-plan <module-dir>`** lists the kit tags a module is tested
   on: the **oldest release** its kitCompat allows (the lower bound is a tested
   claim) and the **newest version** it allows, release candidates included.

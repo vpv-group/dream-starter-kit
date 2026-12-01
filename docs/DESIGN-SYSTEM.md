@@ -478,4 +478,10 @@ from the same theme (`lib/theme/payload-theme.ts`; see
 - The only Payload class the kit restyles is `.btn--style-primary`, through
   Payload's own button variables (PLAN §13.2).
 - Which overlay to use (toast, popup, modal, drawer, page) is in PLAN §12.
+- Bars can sit above the page (a critical alert, Updates available, the
+  theme preview). Anything placed against the screen instead of in the page
+  (`position: fixed`, or `sticky` with a full-screen height) starts below
+  `var(--kit-bars-offset, 0px)`, the part of those bars still on screen, as
+  the sidebar and the assistant do (`payload/components/alerts/HeaderBarsFit.tsx`).
+  A modal or drawer covers the whole screen and needs nothing.
 - Labels are Title Case; sentences are sentence case.
