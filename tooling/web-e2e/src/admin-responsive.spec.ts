@@ -7,8 +7,9 @@ import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
  * Responsive and accessibility pass over the admin screens the kit builds
  * (docs/design/admin-navigation/PLAN.md §15): at phone, tablet and desktop
  * widths, in light and dark, every screen renders its heading, fits the
- * width without sideways scrolling, and logs no page error; at desktop width
- * the kit's own parts of each screen pass axe's WCAG A/AA checks.
+ * width without sideways scrolling, and logs no page error; on phones its end
+ * scrolls clear of the bottom bar; at desktop width the kit's own parts of
+ * each screen pass axe's WCAG A/AA checks.
  *
  * One spec with a width matrix, in the Chromium project: the kit's setup
  * installs Chromium only, so there are no separate device projects.
@@ -23,7 +24,7 @@ const WIDTHS = [
 ] as const;
 
 /** The screens built in this run, and the heading each one shows. */
-const SCREENS: { path: string; heading: string }[] = [
+const SCREENS: { path: string; heading: string | RegExp }[] = [
   { path: "/admin", heading: "Home" },
   { path: "/admin/alerts", heading: "Alerts" },
   { path: "/admin/settings", heading: "All Settings" },
@@ -36,7 +37,39 @@ const SCREENS: { path: string; heading: string }[] = [
     path: "/admin/collections/mod-billing-subscriptions",
     heading: "Subscriptions",
   },
+  // Payload's own page (its heading is the person's name). Its Payload
+  // Settings lines once ran past the screen's edge at 1024px and under.
+  { path: "/admin/account", heading: /\S/ },
 ];
+
+/**
+ * Phones: scroll to the end of the page, then how far its end reaches under
+ * the bottom bar (0 or less: clear of it). The page's end is the lowest
+ * in-flow child of Payload's page wrapper. Poll it: a page can still be
+ * growing (Payload's code editor mounts late on the account page), and each
+ * try scrolls to the new end.
+ * (Evaluated as a string: this package compiles without DOM types.)
+ */
+const END_UNDER_BOTTOM_BAR = `(async () => {
+  const frame = () => new Promise((done) => requestAnimationFrame(done));
+  window.scrollTo(0, document.documentElement.scrollHeight);
+  // The bar above the page scrolling away can change the layout.
+  await frame();
+  await frame();
+  const inFlow = (node) =>
+    !["absolute", "fixed"].includes(getComputedStyle(node).position);
+  const page = [
+    ...document.querySelector(".template-default__wrap").children,
+  ].filter(inFlow);
+  const bar = [...document.querySelector(".kit-admin-tabbar__bar").children];
+  const end = Math.max(
+    ...page.map((node) => node.getBoundingClientRect().bottom),
+  );
+  const barTop = Math.min(
+    ...bar.map((node) => node.getBoundingClientRect().top),
+  );
+  return end - barTop;
+})()`;
 
 /** The kit's own regions on those screens (Payload's chrome is Payload's). */
 const KIT_REGIONS = [
@@ -101,6 +134,14 @@ for (const size of WIDTHS) {
           overflow,
           `${screen.path} fits ${size.width}px`,
         ).toBeLessThanOrEqual(1);
+
+        if (size.name === "phone") {
+          await expect
+            .poll(() => page.evaluate<number>(END_UNDER_BOTTOM_BAR), {
+              message: `${screen.path} ends above the bottom bar`,
+            })
+            .toBeLessThanOrEqual(0);
+        }
       }
       expect(errors, "no page errors").toEqual([]);
     });

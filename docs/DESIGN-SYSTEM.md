@@ -140,6 +140,8 @@ content column next to the expanded sidebar.
 ☰ · Assistant, below 769px, with 56px rounds and icon-only tabs. Its
 adjustments (`admin-tab-bar.css`) stay outside a cascade layer, because the
 module's styles aren't layered (docs/design/admin-navigation/PLAN.md §15.3).
+The same file pads Payload's page wrapper for the bar, so every admin page
+ends above it: an admin screen adds no bottom spacing of its own.
 
 ### Page header
 

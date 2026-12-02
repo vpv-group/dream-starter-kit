@@ -1497,8 +1497,16 @@ colors:
     Trash). Each item clicks Payload's own button, which stays hidden.
 - **Kit page headers** (`SettingsShell` actions, such as a module's Pin to
   Sidebar and Settings) fold into a ⋯ beside the title.
-- **No sideways scrolling:** the page wrapper clips horizontal overflow
-  (Payload's full-width section lines on the account page).
+- **Room for the bar:** the page wrapper (`.template-default__wrap`) has
+  bottom padding for the bar: its 52px, the gap under it and 24px of air.
+  Every page's end scrolls clear of the bar, and a short page doesn't
+  scroll. The padding can't go on `<body>`, which Payload keeps one screen
+  tall.
+- **No sideways scrolling:** the page wrapper clips horizontal overflow.
+  With ☰ open, Payload squeezes the page into a 0px column beside the menu
+  and its content would spill past the screen. The account page's
+  full-width section lines are cut to the page's width where they start
+  (1024px and under), not clipped.
 
 ## 16. URL slugs that match names
 

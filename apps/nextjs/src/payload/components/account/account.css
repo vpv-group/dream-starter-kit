@@ -1,4 +1,7 @@
-/* The admin header's account picture. Payload's variables only. */
+/*
+ * The admin header's account picture, and the account page's section lines.
+ * Payload's variables and breakpoints.
+ */
 @layer payload-default {
   .kit-avatar {
     display: inline-flex;
@@ -14,5 +17,20 @@
     color: var(--theme-elevation-800);
     font-size: 0.7em;
     font-weight: 600;
+  }
+
+  /* The lines above and below Payload Settings on the account page. Payload
+     starts them at the left gutter and makes them 5 × --base wider than the
+     fields, which suits the desktop gutter. From 1024px down the fields span
+     the page and the gutter is narrower, so the lines ran past the screen's
+     edge and the page scrolled sideways (12px on tablets, 52px on phones).
+     Gutter to gutter instead, like Payload's own tables. A recorded
+     exception to "don't restyle Payload classes"
+     (docs/design/admin-navigation/BUILD.md → Phone bottom bar). */
+  @media (max-width: 1024px) {
+    .template-default .payload-settings::before,
+    .template-default .payload-settings::after {
+      width: calc(100% + var(--gutter-h) * 2);
+    }
   }
 }

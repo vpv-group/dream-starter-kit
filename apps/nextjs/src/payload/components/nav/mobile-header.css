@@ -34,8 +34,11 @@
       display: none;
     }
 
-    /* Payload's full-width section lines (Payload Settings on the account
-       page) reach past the gutter and let the page pan sideways. */
+    /* With ☰ open, Payload leaves the page a 0px column beside the menu and
+       its content spills past the screen's edge; anything else of Payload's
+       that reaches past the gutter would do the same. Clipped, so the page
+       can't pan sideways. (The account page's section lines, which did, are
+       fixed where they start: account/account.css.) */
     .template-default__wrap {
       overflow-x: clip;
     }

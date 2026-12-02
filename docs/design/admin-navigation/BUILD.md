@@ -542,6 +542,12 @@ built in phases 10, 11 and 9. The AI Assistant is built (below).
     hides its own list buttons and clips `.template-default__wrap`
     sideways. Payload has no slot in the list header, so the kit's buttons
     are portalled into it.
+  - On phones, `admin-tab-bar.css` pads `.template-default__wrap` at the
+    bottom: the bar's room has to be part of Payload's page ("Room for the
+    phone bar", below).
+  - At 1024 px and under, `account/account.css` sets the width of the two
+    lines around Payload Settings on the account page
+    (`.payload-settings::before` and `::after`; same section below).
 
 ## AI Assistant (PLAN §18.4, after 2.9.0)
 
@@ -611,9 +617,72 @@ Updates bar, and on phones the bar didn't show above the assistant at all.
   assistant docked and expanded: nothing fixed or sticky crosses the bar, no
   sideways scroll, the sidebar ends on screen. `admin-assistant.spec.ts`
   covers the expanded panel, the phone sheet and dismissing the bar.
-- **Found, not part of this:** the Account page scrolls sideways by 12 px
-  between 769 and 1024 px, and on phones the end of Home sits under the
-  bottom bar. Both happen without a bar.
+- **Found, fixed next (below):** the Account page scrolled sideways by
+  12 px between 769 and 1024 px, and on phones the end of Home sat under the
+  bottom bar. Both happened without a bar.
+
+## Room for the phone bar and the Account page's lines (after 2.11.6)
+
+The two layout bugs found while checking the bars above the page. Neither
+needs a bar above the page to show.
+
+- **Phones: the end of a long page sat under the bottom bar.**
+  - **Cause:** the bar's room was `padding-bottom: 96px` on `<body>`.
+    Payload gives `<html>`, `<body>` and `#app` the screen's height, so the
+    page overflows `<body>` and that padding added nothing to scroll into.
+    At 390 × 844 Home's last card ended 66 px below the bar's top edge, All
+    Settings 40 px, Navigation 16 px. Short pages only fitted because
+    Payload's layout is one screen tall.
+  - **Built:** the room is bottom padding on `.template-default__wrap`
+    (`nav/admin-tab-bar.css`): the bar's 52 px, the gap under it (20 px, or
+    the phone's safe area) and 24 px of air, 96 px on most phones. A page
+    that fits the screen with that room doesn't grow: the wrapper stretches
+    to the layout's height, padding included.
+  - **Side effect:** the room comes after a page's own bottom spacing
+    (Payload leaves 80 px under a list). A list whose rows end in the last
+    176 px of the screen now scrolls a little, where it used to fit with its
+    end already above the bar: Navigation Items scrolls 38 px at 390 × 844.
+  - **With a bar above the page:** `alerts.css` takes the bars off the
+    layout's minimum height at every width now. It was 769 px and up,
+    because on phones that extra scroll was what brought a page's end out
+    from under the bottom bar. A short page no longer scrolls by the bar's
+    height on phones either.
+- **Tablets: the Account page scrolled sideways by 12 px (769–1024 px).**
+  - **Cause:** Payload draws the lines above and below Payload Settings
+    from the left gutter and makes them `100% + 5 × --base` wide. From
+    1024 px down the fields span the page and the gutter is narrower, so the
+    lines ended past the screen's edge: 12 px on tablets, 52 px on phones.
+  - **Built:** `account/account.css` makes them `100% + 2 × --gutter-h` wide
+    at 1024 px and under: gutter to gutter, like Payload's own tables. Fixed
+    where it starts, not by clipping the page on tablets as on phones, so
+    the sideways check in `admin-responsive.spec.ts` still sees what a
+    screen does at tablet width.
+  - **The phone clip stays** (`mobile-header.css`). It isn't only for these
+    lines: with ☰ open Payload leaves the page a 0 px column beside the
+    menu, and without the clip its content spills 232 px past the screen.
+- **Checked, unchanged:** Payload's own pieces at the bottom of the screen
+  (the selection bar on a list, the bulk-edit drawer's buttons) are
+  `position: fixed`, so the page's room doesn't move them. The assistant
+  sheet still runs from under the bars above the page to the bottom of the
+  screen, with the bottom bar hidden.
+- **Verified:**
+  - at 390 × 844, with and without Updates available, 48 pages (every
+    sidebar link, Account, Alerts, All Settings, Connections, Updates and a
+    new post): every page's end is 24 px or more above the bar, and a page
+    that fits the screen with the room doesn't scroll;
+  - `/admin/account` has no sideways scroll at 769, 800, 900 and 1024 px (it
+    was 12 px);
+  - with the phone clip switched off, 90 pages (every sidebar link, plus a
+    Create New page and a record for each collection) at 360, 390, 768, 769,
+    810, 900 and 1024 px: none scrolls sideways.
+- **Tests:** `admin-responsive.spec.ts` adds `/admin/account` and, on
+  phones, checks that each screen's end clears the bottom bar (under Updates
+  available). `admin-tab-bar.spec.ts` checks Home's last card, and that a
+  short list doesn't scroll under Updates available.
+- **Found, not part of this:** on phones the bottom bar draws over Payload's
+  selection bar (a list with rows ticked) and over Save and Publish in the
+  bulk-edit drawer, and takes their taps. Payload pins both to the bottom of
+  the screen; this was so before.
 
 ## PLAN.md items checked after 2.9.0 (Nov 29, 2026)
 
