@@ -18,9 +18,17 @@ html[data-kit-assistant] .kit-admin-tabbar {
 }
 
 @media (max-width: 768px) {
-  /* Room under the page for the bar. */
-  html:has(.kit-admin-tabbar) body {
-    padding-bottom: 96px;
+  /* Room under the page for the bar: its 52px, the gap it floats above the
+     screen's edge (--tb-bottom in glass-tab-bar.module.css) and 24px of air,
+     96px on most phones. It goes on Payload's page wrapper, not <body>:
+     Payload gives <html>, <body> and #app the screen's height, so the page
+     overflows <body> and padding there adds nothing to scroll into. A page
+     that fits the screen with this room doesn't grow (the wrapper stretches
+     to the layout's height, padding included). A recorded exception to
+     "don't restyle Payload classes"
+     (docs/design/admin-navigation/BUILD.md → Phone bottom bar). */
+  html:has(.kit-admin-tabbar) .template-default__wrap {
+    padding-bottom: calc(52px + max(20px, env(safe-area-inset-bottom)) + 24px);
   }
   /* ☰ in the bar opens the sidebar, so Payload's header buttons go. */
   html:has(.kit-admin-tabbar) .app-header__mobile-nav-toggler,

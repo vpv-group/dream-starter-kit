@@ -119,6 +119,54 @@ test("a module page's buttons fold into ⋯ on phones", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("a page's end scrolls clear of the bar", async ({ page }) => {
+  test.setTimeout(120_000);
+  // Home is longer than the screen: its last card must come out from under
+  // the bar. (Payload makes <body> one screen tall, so the bar's room has to
+  // be part of the page, or the page ends behind the bar.)
+  await page.goto("/admin", { waitUntil: "networkidle" });
+  const bar = page.getByRole("navigation", { name: "Admin" });
+  await expect(bar).toBeVisible();
+  const lastCard = page.locator(".template-default__wrap .card").last();
+  await expect(lastCard).toBeAttached();
+  await expect
+    .poll(async () => {
+      // Each try scrolls: Home can still be growing as its widgets load.
+      await page.evaluate(
+        "window.scrollTo(0, document.documentElement.scrollHeight)",
+      );
+      const card = await lastCard.boundingBox();
+      const top = (await bar.boundingBox())?.y;
+      return card && top !== undefined ? card.y + card.height - top : null;
+    })
+    .toBeLessThanOrEqual(0);
+
+  // A page shorter than the screen stays put, also under "Updates
+  // available": the bar's room and the bar above the page add no scroll.
+  await page.route("**/api/modules/outdated", (route) =>
+    route.fulfill({
+      json: {
+        kit: { from: "2.0.0", to: "2.0.1", pr: null },
+        modules: [],
+        running: false,
+        githubConnected: false,
+        ops: [],
+      },
+    }),
+  );
+  await page.goto("/admin/collections/categories?search=no-such-category", {
+    waitUntil: "networkidle",
+  });
+  await expect(page.locator(".kit-updates-alert")).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate<number>(
+        "document.documentElement.scrollHeight - window.innerHeight",
+      ),
+    )
+    .toBeLessThanOrEqual(1);
+});
+
 test("desktop keeps the header and sidebar, no bar", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/admin", { waitUntil: "networkidle" });
