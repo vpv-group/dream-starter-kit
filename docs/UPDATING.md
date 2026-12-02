@@ -66,6 +66,13 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.11.7 — admin pages end above the phone's bottom bar.** On phones
+the last lines of a long admin page (Home's last card, the end of All
+Settings) sat behind the bottom bar and couldn't be scrolled into view.
+Every page now ends above the bar, and a short page no longer scrolls under
+Updates available on phones either. On tablets the Account page no longer
+scrolls sideways. Nothing to do after updating.
+
 **New in 2.11.6 — the assistant no longer covers the bar above /admin.** The
 bar above every admin page (a critical alert, or Updates available) is part
 of the page, and the assistant sat on top of it: across most of it when
