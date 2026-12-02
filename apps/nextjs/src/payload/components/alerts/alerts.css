@@ -133,6 +133,18 @@
     margin: 0;
   }
 
+  /* The bars above every admin page (HeaderBars). Payload's layout is at
+     least a screen tall, so under a bar even a short page scrolled by the
+     bar's height: take the part of the bars on screen (--kit-bars-offset,
+     from HeaderBarsFit) off that minimum. Not on phones: there that scroll
+     is what brings the end of a page out from under the bottom bar
+     (nav/AdminTabBar). */
+  @media (min-width: 769px) {
+    .kit-header-bars ~ div > .template-default {
+      min-height: calc(100vh - var(--kit-bars-offset, 0px));
+    }
+  }
+
   .kit-critical-bar.banner {
     display: flex;
     align-items: center;

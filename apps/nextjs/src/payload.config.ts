@@ -348,16 +348,15 @@ export default buildConfig({
       // readable. Groups are an accordion. See payload/components/AdminNav.tsx
       // and docs/design/admin-navigation/PLAN.md §5.
       Nav: "~/payload/components/AdminNav#AdminNav",
-      // One bar above every admin page: the most urgent critical alert, or
-      // else "Updates available" with Update / Update all when the kit or a
-      // module is behind (admins only; payload/components/alerts/
-      // AdminHeaderBar.tsx, updates/UpdatesAlert.tsx).
-      // Also the "Previewing draft theme" bar, for the person previewing a
-      // draft from Theme Settings → Admin (payload/components/theme/).
-      header: [
-        "~/payload/components/theme/ThemePreviewBar#ThemePreviewBar",
-        "~/payload/components/alerts/AdminHeaderBar#AdminHeaderBar",
-      ],
+      // The bars above every admin page, in one wrapper (payload/components/
+      // alerts/HeaderBars.tsx) that the sidebar and the assistant make room
+      // for:
+      // - the "Previewing draft theme" bar, for the person previewing a draft
+      //   from Theme Settings → Admin (payload/components/theme/);
+      // - the most urgent critical alert, or else "Updates available" with
+      //   Update / Update all when the kit or a module is behind (admins
+      //   only; alerts/AdminHeaderBar.tsx, updates/UpdatesAlert.tsx).
+      header: ["~/payload/components/alerts/HeaderBars#HeaderBars"],
       // The gear menu at the foot of the sidebar: Modules, Updates and Your
       // Account (payload/components/nav/SettingsMenu.tsx). "Updates" itself
       // is a System link in the sidebar (AdminNav).

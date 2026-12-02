@@ -193,3 +193,77 @@ test("members can't use the assistant route", async ({ browser }) => {
     await deleteAuthUser(id);
   }
 });
+
+test("the assistant starts below the bar above the admin", async ({ page }) => {
+  test.setTimeout(180_000);
+  // Show "Update available", as an app behind the kit's newest release sees
+  // it (the kit's own CI never is). It loads after the page does.
+  await page.route("**/api/modules/outdated", (route) =>
+    route.fulfill({
+      json: {
+        kit: { from: "2.0.0", to: "2.0.1", pr: null },
+        modules: [],
+        running: false,
+        githubConnected: false,
+        ops: [],
+      },
+    }),
+  );
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.goto("/admin");
+  await page.evaluate(() => {
+    localStorage.removeItem("dream:updates-alert-dismissed");
+    localStorage.setItem(
+      "kit-assistant",
+      JSON.stringify({ open: true, expanded: true }),
+    );
+  });
+  await page.reload();
+
+  const bars = page.locator(".kit-header-bars");
+  const dock = page.locator(".kit-assistant-dock");
+  await expect(page.locator(".kit-updates-alert")).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(dock).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-kit-assistant",
+    "expanded",
+  );
+
+  /** How far the panel starts below the bars (negative: it covers them). */
+  const clearance = async () => {
+    const [bar, panel] = await Promise.all([
+      bars.boundingBox(),
+      dock.boundingBox(),
+    ]);
+    return bar && panel ? panel.y - (bar.y + bar.height) : Number.NaN;
+  };
+  /** How far a box reaches past the bottom of the screen. */
+  const below = async (selector: string) => {
+    const box = await page.locator(selector).boundingBox();
+    const height = page.viewportSize()?.height ?? 0;
+    return box ? box.y + box.height - height : 0;
+  };
+
+  // Expanded: across the content area, under the bar.
+  expect((await bars.boundingBox())?.height).toBeGreaterThan(0);
+  await expect.poll(clearance).toBeGreaterThanOrEqual(0);
+  // The sidebar's foot (settings, Sign out) stays on screen too.
+  await expect.poll(() => below("aside.nav")).toBeLessThanOrEqual(1);
+
+  // Phones: a sheet over the page, still under the bar, down to the bottom.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(clearance).toBeGreaterThanOrEqual(0);
+  await expect.poll(clearance).toBeLessThanOrEqual(1);
+  await expect
+    .poll(async () => Math.abs(await below(".kit-assistant-dock")))
+    .toBeLessThanOrEqual(1);
+
+  // Dismissing the bar gives its room to the sheet.
+  await page
+    .getByRole("button", { name: "Dismiss until the next update" })
+    .click();
+  await expect(page.locator(".kit-updates-alert")).toBeHidden();
+  await expect.poll(async () => (await dock.boundingBox())?.y).toBe(0);
+});

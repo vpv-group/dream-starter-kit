@@ -1950,7 +1950,8 @@ changing module exports. Pin Payload's minor version and keep an E2E on Home.
 ## 19. Alerts: header bar, bell, Alerts page
 
 - **Header bar** (`admin.components.header`): at most one critical item, else
-  today's Updates bar. `Banner` with one action button.
+  today's Updates bar. `Banner` with one action button. The sidebar and the
+  assistant start below it; nothing covers it except a modal or drawer.
 - **Alerts bell** (`admin.components.actions`): `Button` with a `Pill` count
   of undismissed critical and warning items; opens a `Popup` list of up to 8
   (severity pill, title, Review) and "View All Alerts". Empty: "Nothing needs

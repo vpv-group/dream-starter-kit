@@ -31,7 +31,7 @@
     outline-offset: 2px;
   }
 
-  /* Docked: the page narrows to make room. */
+  /* Docked: the page narrows to make room, and so do the bars above it. */
   html[data-kit-assistant="docked"] body {
     padding-right: calc(var(--kit-assistant-width) + var(--kit-assistant-gap));
   }
@@ -55,8 +55,11 @@
     box-shadow: 0 4px 24px rgb(0 0 0 / 8%);
   }
 
-  /* Expanded: across the content area; the sidebar stays when it's open. */
+  /* Expanded: across the content area; the sidebar stays when it's open.
+     The bars above the admin stay too: the panel starts under the part of
+     them on screen (--kit-bars-offset, from alerts/HeaderBarsFit). */
   html[data-kit-assistant="expanded"] .kit-assistant-dock {
+    top: calc(var(--kit-bars-offset, 0px) + var(--kit-assistant-gap));
     left: var(--kit-assistant-gap);
     width: auto;
   }
@@ -65,7 +68,8 @@
     left: calc(var(--nav-width) + var(--kit-assistant-gap));
   }
 
-  /* Phones and tablets: a full-screen sheet either way. */
+  /* Phones and tablets: a sheet over the whole page either way, under the
+     bars above the admin. */
   @media (max-width: 1024px) {
     html[data-kit-assistant="docked"] body {
       padding-right: 0;
@@ -75,7 +79,7 @@
     html[data-kit-assistant="expanded"] .kit-assistant-dock,
     html[data-kit-assistant="expanded"]:has(.template-default--nav-open)
       .kit-assistant-dock {
-      inset: 0;
+      inset: var(--kit-bars-offset, 0px) 0 0;
       width: auto;
       border: 0;
       border-radius: 0;

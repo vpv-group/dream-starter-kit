@@ -88,8 +88,7 @@ import { DreamSiteStatus as DreamSiteStatus_8fdc7ad44850bf64e6cb11d7cb127820 } f
 import { DreamSiteRegister as DreamSiteRegister_8fdc7ad44850bf64e6cb11d7cb127820 } from '~/payload/components/DreamSiteRegister'
 import { ProfileAvatar as ProfileAvatar_e5703c2b9dce964047b2dfaf5c056677 } from '~/payload/components/account/ProfileAvatar'
 import { AdminNav as AdminNav_5ba77d1ae4e48f9dcf3743b1eca31611 } from '~/payload/components/AdminNav'
-import { ThemePreviewBar as ThemePreviewBar_c4dd2cdb35507a409dc50b8d460c0e31 } from '~/payload/components/theme/ThemePreviewBar'
-import { AdminHeaderBar as AdminHeaderBar_1171013312ab59b65979fa43e4689cb4 } from '~/payload/components/alerts/AdminHeaderBar'
+import { HeaderBars as HeaderBars_af3d0e4677c9a4b095ef5da0a2027bdf } from '~/payload/components/alerts/HeaderBars'
 import { LogoutButton as LogoutButton_6c9a924bbf94f383766dffe3be60632c } from '~/payload/components/LogoutButton'
 import { SettingsMenu as SettingsMenu_c06b31af76929e9af5bfd327f8c8a95b } from '~/payload/components/nav/SettingsMenu'
 import { BrandIcon as BrandIcon_7f003298658d3b7c758be66cf37cc99a } from '~/payload/components/BrandIcon'
@@ -216,8 +215,7 @@ export const importMap = {
   "~/payload/components/DreamSiteRegister#DreamSiteRegister": DreamSiteRegister_8fdc7ad44850bf64e6cb11d7cb127820,
   "~/payload/components/account/ProfileAvatar#ProfileAvatar": ProfileAvatar_e5703c2b9dce964047b2dfaf5c056677,
   "~/payload/components/AdminNav#AdminNav": AdminNav_5ba77d1ae4e48f9dcf3743b1eca31611,
-  "~/payload/components/theme/ThemePreviewBar#ThemePreviewBar": ThemePreviewBar_c4dd2cdb35507a409dc50b8d460c0e31,
-  "~/payload/components/alerts/AdminHeaderBar#AdminHeaderBar": AdminHeaderBar_1171013312ab59b65979fa43e4689cb4,
+  "~/payload/components/alerts/HeaderBars#HeaderBars": HeaderBars_af3d0e4677c9a4b095ef5da0a2027bdf,
   "~/payload/components/LogoutButton#LogoutButton": LogoutButton_6c9a924bbf94f383766dffe3be60632c,
   "~/payload/components/nav/SettingsMenu#SettingsMenu": SettingsMenu_c06b31af76929e9af5bfd327f8c8a95b,
   "~/payload/components/BrandIcon#BrandIcon": BrandIcon_7f003298658d3b7c758be66cf37cc99a,
