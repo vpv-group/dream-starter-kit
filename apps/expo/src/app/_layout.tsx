@@ -3,13 +3,20 @@ import { Slot, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
 import { SupabaseProvider, useSession } from "@acme/api";
+import { ModSlot, ModSlotsProvider } from "@acme/mod-kit/react";
 
 import { supabase } from "~/lib/supabase";
 
 import "../styles.css";
-// Side-effect: installed modules register their native boot handlers
-// (e.g. notifications' foreground handler) via the generated registry.
-import "~/mod/registry.generated";
+
+// Importing the generated registry also runs installed modules' native boot
+// handlers (e.g. notifications' foreground handler).
+import { modNativeSlots } from "~/mod/registry.generated";
+
+// Slot name → the module component filling it (manifest slots.native).
+const nativeSlots = Object.fromEntries(
+  modNativeSlots.map((s) => [s.name, s.Component]),
+);
 
 /**
  * Redirects between the (auth) and (app) route groups based on session state.
@@ -33,11 +40,24 @@ function AuthGate() {
   return <Slot />;
 }
 
+/**
+ * `app.launch`: a module may stand in for the whole app at start — the
+ * webview module shows a staff-chosen web app full screen there, with its
+ * own sign-in and menus, and the kit's sign-in and tab bar never mount. It
+ * gets the app as `children` and renders it when it has nothing to show.
+ * With no module filling the slot, the app renders as usual.
+ */
 export default function RootLayout() {
+  const app = <AuthGate />;
   return (
     <SupabaseProvider client={supabase}>
-      <AuthGate />
+      {/* Before the slot, so a launch page's own StatusBar style wins. */}
       <StatusBar />
+      <ModSlotsProvider slots={nativeSlots}>
+        <ModSlot name="app.launch" fallback={app}>
+          {app}
+        </ModSlot>
+      </ModSlotsProvider>
     </SupabaseProvider>
   );
 }

@@ -561,6 +561,10 @@ bodies in its paywall (`components/content/post-detail.tsx`); Projects fills
 `client-portal.projects` so the client portal shows a Projects tab without
 importing Projects. Web slots come from the generated `modSlots` (enabled
 modules); native ones from `modNativeSlots` (`apps/expo/src/app/(app)/_layout.tsx`).
+The native root layout (`apps/expo/src/app/_layout.tsx`) also renders
+`app.launch` around the whole app, before sign-in: the module filling it gets
+the app as `children` and may show something else in its place (the webview
+module's launch page — a web app with its own sign-in and menus).
 
 **Rich text** (kit ≥ 2.11): render a Payload rich-text field with `RichText`
 from `@acme/ui/rich-text`, the renderer the kit's own pages use, and pass your
