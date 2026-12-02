@@ -17,6 +17,7 @@ import {
   deregisterHostMigration,
   eject,
   EJECT_GITIGNORE,
+  ensureDevDependency,
   ensureEjectGitignore,
   mergeUpstream,
   parseSource,
@@ -320,6 +321,58 @@ describe("ensureEjectGitignore", () => {
     expect(readFileSync(path.join(dir, ".gitignore"), "utf8")).toBe(
       ["node_modules/", ".env", ...EJECT_GITIGNORE.slice(1)].join("\n") + "\n",
     );
+  });
+});
+
+describe("ensureDevDependency", () => {
+  const manifest = (body: object) => `${JSON.stringify(body, null, 2)}\n`;
+  const devDeps = (text: string | null) =>
+    (JSON.parse(text ?? "{}") as { devDependencies?: Record<string, string> })
+      .devDependencies;
+
+  it("adds the package to devDependencies, sorted", () => {
+    const out = ensureDevDependency(
+      manifest({
+        name: "@acme/mod-x",
+        devDependencies: {
+          eslint: "catalog:",
+          "@acme/tsconfig": "workspace:*",
+        },
+      }),
+      "@payloadcms/db-postgres",
+      "catalog:",
+    );
+    expect(out).not.toBeNull();
+    expect(Object.keys(devDeps(out) ?? {})).toEqual([
+      "@acme/tsconfig",
+      "@payloadcms/db-postgres",
+      "eslint",
+    ]);
+    expect(out?.endsWith("}\n")).toBe(true);
+  });
+
+  it("creates devDependencies when missing and keeps tab indentation", () => {
+    const out = ensureDevDependency(
+      '{\n\t"name": "@acme/mod-x"\n}\n',
+      "@payloadcms/db-postgres",
+      "catalog:",
+    );
+    expect(out).toContain('\t"devDependencies"');
+    expect(devDeps(out)).toEqual({
+      "@payloadcms/db-postgres": "catalog:",
+    });
+  });
+
+  it("leaves a module that already depends on it alone", () => {
+    for (const field of ["dependencies", "devDependencies"]) {
+      expect(
+        ensureDevDependency(
+          manifest({ [field]: { "@payloadcms/db-postgres": "3.94.2" } }),
+          "@payloadcms/db-postgres",
+          "catalog:",
+        ),
+      ).toBeNull();
+    }
   });
 });
 
