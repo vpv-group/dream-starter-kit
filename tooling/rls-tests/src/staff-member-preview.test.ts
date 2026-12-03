@@ -95,11 +95,19 @@ describe("staff member preview", () => {
     const readAsMember = await member.rpc("staff_member_preview_org");
     expect(readAsMember.data ?? null).toBeNull();
 
-    const anonymous = await anonymousUser();
-    const asAnonymous = await anonymous.rpc("set_staff_member_preview", {
-      _org: orgId,
+    // Apps that turn anonymous sign-ins off have no anonymous session to
+    // probe with: the refusal itself is the protection. The full check still
+    // runs where they are on.
+    const anonymous = await anonymousUser().catch((e: unknown) => {
+      expect((e as { code?: string }).code).toBe("anonymous_provider_disabled");
+      return null;
     });
-    expect(asAnonymous.error?.code).toBe("42501");
+    if (anonymous) {
+      const asAnonymous = await anonymous.rpc("set_staff_member_preview", {
+        _org: orgId,
+      });
+      expect(asAnonymous.error?.code).toBe("42501");
+    }
 
     const asAnon = await anonClient().rpc("set_staff_member_preview", {
       _org: orgId,
