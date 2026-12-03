@@ -18,10 +18,6 @@
       "repo": "https://github.com/vpv-group/dream-mod-projects-adapter-github"
     },
     {
-      "slug": "feedback",
-      "repo": "https://github.com/vpv-group/dream-mod-feedback"
-    },
-    {
       "slug": "intercom",
       "repo": "https://github.com/vpv-group/dream-mod-intercom"
     }
