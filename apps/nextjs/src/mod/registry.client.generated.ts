@@ -19,11 +19,11 @@ export * from "./registry.data.generated";
 
 /** Member dashboard widgets declared by installed modules (web components). */
 export const modWidgets: ModWidgetEntry[] = [
-  { slug: "billing", id: "main", key: "billing:main", title: "Billing", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, Widget: widget_billing_main },
-  { slug: "chat", id: "main", key: "chat:main", title: "AI Chat", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, Widget: widget_chat_main },
+  { slug: "billing", id: "main", key: "billing:main", title: "Plan", description: "Your plan, with Upgrade or Manage billing.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 10, Widget: widget_billing_main },
+  { slug: "chat", id: "main", key: "chat:main", title: "AI Chat", description: "Your chats with the assistant; wide shows the latest.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 30, Widget: widget_chat_main },
   { slug: "dashboard", id: "welcome", key: "dashboard:welcome", title: "Welcome", description: "A short welcome with a link to the public content.", sizes: ["1x1", "2x1"], defaultSize: "2x1", audience: "everyone", defaultOrder: 90, Widget: widget_dashboard_welcome },
-  { slug: "notifications", id: "main", key: "notifications:main", title: "Notifications", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, Widget: widget_notifications_main },
-  { slug: "reminders", id: "main", key: "reminders:main", title: "Reminders", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, Widget: widget_reminders_main },
+  { slug: "notifications", id: "main", key: "notifications:main", title: "Notifications", description: "Unread count; wide shows the latest five.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 20, Widget: widget_notifications_main },
+  { slug: "reminders", id: "main", key: "reminders:main", title: "Reminders", description: "How many reminders are coming up, and when.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 40, Widget: widget_reminders_main },
 ];
 
 /** Icon names referenced by module nav defaults → components. */

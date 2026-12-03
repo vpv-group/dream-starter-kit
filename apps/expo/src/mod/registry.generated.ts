@@ -46,15 +46,15 @@ export interface ModNavDefault {
 }
 
 export const modInstalled: ModInstalled[] = [
-  { slug: "billing", name: "Billing", version: "2.6.2", system: true, tables: ["mod_billing_customers", "mod_billing_customer_links", "mod_billing_org_customer_links", "mod_billing_webhook_events", "mod_billing_products", "mod_billing_prices", "mod_billing_subscriptions", "mod_billing_managed_tags"] },
+  { slug: "billing", name: "Billing", version: "2.7.0", system: true, tables: ["mod_billing_customers", "mod_billing_customer_links", "mod_billing_org_customer_links", "mod_billing_webhook_events", "mod_billing_products", "mod_billing_prices", "mod_billing_subscriptions", "mod_billing_managed_tags"] },
   { slug: "billing-adapter-stripe", name: "Stripe", version: "1.3.2", system: false, requires: ["billing"] },
-  { slug: "chat", name: "AI Chat", version: "1.4.0", system: false, tables: ["mod_chat_threads", "mod_chat_messages", "mod_chat_documents", "mod_chat_suggestions", "mod_chat_votes", "mod_chat_channel_contacts", "mod_chat_channel_threads", "mod_chat_processed_inbound", "mod_chat_outbound_counters", "mod_chat_content_chunks", "mod_chat_paywall_events"] },
+  { slug: "chat", name: "AI Chat", version: "1.5.0", system: false, tables: ["mod_chat_threads", "mod_chat_messages", "mod_chat_documents", "mod_chat_suggestions", "mod_chat_votes", "mod_chat_channel_contacts", "mod_chat_channel_threads", "mod_chat_processed_inbound", "mod_chat_outbound_counters", "mod_chat_content_chunks", "mod_chat_paywall_events"] },
   { slug: "chat-adapter-sendblue", name: "Sendblue Adapter", version: "1.0.0", system: false, requires: ["chat"] },
   { slug: "chat-adapter-slack", name: "Slack Adapter", version: "1.0.0", system: false, requires: ["chat"] },
   { slug: "dashboard", name: "Dashboard", version: "1.1.0", system: true, tables: ["mod_dashboard_layouts", "mod_dashboard_defaults"] },
   { slug: "docs", name: "Docs", version: "1.0.3", system: true },
-  { slug: "notifications", name: "Notifications", version: "1.4.1", system: false, tables: ["mod_notifications", "mod_notifications_push_tokens", "mod_notifications_push_tickets", "mod_notifications_categories"] },
-  { slug: "reminders", name: "Reminders", version: "1.2.2", system: false, tables: ["mod_reminders"], requires: ["notifications"] },
+  { slug: "notifications", name: "Notifications", version: "1.5.0", system: false, tables: ["mod_notifications", "mod_notifications_push_tokens", "mod_notifications_push_tickets", "mod_notifications_categories"] },
+  { slug: "reminders", name: "Reminders", version: "1.3.0", system: false, tables: ["mod_reminders"], requires: ["notifications"] },
 ];
 
 /** Native nav defaults — the bundled first-launch menu (useNativeNav fallback). */
@@ -82,10 +82,10 @@ export const modNativeScreens: Record<string, React.ComponentType> = {
 
 /** Home-screen widgets declared by installed modules (native components). */
 export const modWidgets: ModWidgetEntry[] = [
-  { slug: "billing", id: "main", key: "billing:main", title: "Billing", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, Widget: widget_billing_main },
-  { slug: "chat", id: "main", key: "chat:main", title: "AI Chat", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, Widget: widget_chat_main },
-  { slug: "notifications", id: "main", key: "notifications:main", title: "Notifications", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, Widget: widget_notifications_main },
-  { slug: "reminders", id: "main", key: "reminders:main", title: "Reminders", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, Widget: widget_reminders_main },
+  { slug: "billing", id: "main", key: "billing:main", title: "Plan", description: "Your plan, with Upgrade or Manage billing.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 10, Widget: widget_billing_main },
+  { slug: "chat", id: "main", key: "chat:main", title: "AI Chat", description: "Your chats with the assistant; wide shows the latest.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 30, Widget: widget_chat_main },
+  { slug: "notifications", id: "main", key: "notifications:main", title: "Notifications", description: "Unread count; wide shows the latest five.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 20, Widget: widget_notifications_main },
+  { slug: "reminders", id: "main", key: "reminders:main", title: "Reminders", description: "How many reminders are coming up, and when.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 40, Widget: widget_reminders_main },
 ];
 
 /** Native adapters (manifest adapter.native) — for ModAdaptersProvider. */

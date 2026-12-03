@@ -114,8 +114,9 @@ the gateway privacy options. Env (core schema, `packages/config/src/env.ts`):
 
 ## Widgets
 
-- Member `/a` and native home: `ChatWidget`, 1x1: "AI Chat", thread count or
-  "Start a chat", Open.
+- Member `/a`: `chat:main` (`dashboard.member`, default order 30),
+  `ChatWidget`. 1x1: "AI Chat", thread count or "Start a chat", Open. 2x1
+  adds links to the three latest threads. Native home: the 1x1 form.
 - /admin Home: stat tile "Chat Conversations" (threads updated this week) and
   a card (count plus gateway key state). "Messages This Week", "Skills" and
   "Channel Contacts" tiles are on the module page and in Add Widget.

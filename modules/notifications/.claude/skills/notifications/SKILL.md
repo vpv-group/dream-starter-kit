@@ -87,8 +87,12 @@ which also stores push tickets. The `push-receipts` job removes dead tokens.
 
 ## Widgets
 
-`NotificationsWidget` on web `/a` and native Home: the unread count ("All
-caught up" or "N unread") and an Open button. No sizes; it takes one grid cell.
+`notifications:main` (`dashboard.member`, default order 20),
+`NotificationsWidget`:
+
+- 1x1: "Notifications", "All caught up" or "N unread", Open.
+- 2x1: the same, plus the latest five titles (unread in bold).
+- Native Home: the 1x1 form.
 
 ## What it offers other modules, and what it uses
 

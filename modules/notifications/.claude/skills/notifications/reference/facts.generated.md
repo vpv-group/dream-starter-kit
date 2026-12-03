@@ -7,8 +7,8 @@
 | Field           | Value                                |
 | --------------- | ------------------------------------ |
 | Package         | `@acme/mod-notifications`            |
-| Version         | 1.4.1                                |
-| kitCompat       | `>=2.3.0 <3`                         |
+| Version         | 1.5.0                                |
+| kitCompat       | `>=2.13.0 <3`                        |
 | Requires        | none                                 |
 | Adapter for     | not an adapter                       |
 | Platforms       | web, native                          |
@@ -104,12 +104,12 @@ _None._
 
 ## Widgets, slots and admin Home
 
-| Item                   | Value                 |
-| ---------------------- | --------------------- |
-| Member widget (web)    | `NotificationsWidget` |
-| Member widget (native) | `NotificationsWidget` |
-| Web slots filled       | none                  |
-| Native slots filled    | none                  |
-| Admin Home stats       | none                  |
-| Admin Home card        | no                    |
-| Admin providers        | none                  |
+| Item                   | Value |
+| ---------------------- | ----- |
+| Member widget (web)    | none  |
+| Member widget (native) | none  |
+| Web slots filled       | none  |
+| Native slots filled    | none  |
+| Admin Home stats       | none  |
+| Admin Home card        | no    |
+| Admin providers        | none  |

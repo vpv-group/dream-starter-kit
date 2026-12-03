@@ -7,8 +7,8 @@
 | Field           | Value                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------- |
 | Package         | `@acme/mod-billing`                                                                            |
-| Version         | 2.6.2                                                                                          |
-| kitCompat       | `>=2.9.0 <3`                                                                                   |
+| Version         | 2.7.0                                                                                          |
+| kitCompat       | `>=2.13.0 <3`                                                                                  |
 | Requires        | none                                                                                           |
 | Adapter for     | not an adapter                                                                                 |
 | Platforms       | web, native                                                                                    |
@@ -160,8 +160,8 @@ Settings fields in `src/payload/settings.ts` (names found, best effort): `plan`,
 
 | Item                   | Value                                                           |
 | ---------------------- | --------------------------------------------------------------- |
-| Member widget (web)    | `BillingWidget`                                                 |
-| Member widget (native) | `BillingWidget`                                                 |
+| Member widget (web)    | none                                                            |
+| Member widget (native) | none                                                            |
 | Web slots filled       | `premium-content` → `PremiumContent`                            |
 | Native slots filled    | none                                                            |
 | Admin Home stats       | `subscriptions` Active Subscriptions, `revenue` Monthly Revenue |

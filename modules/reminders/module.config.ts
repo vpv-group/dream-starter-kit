@@ -10,8 +10,8 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "reminders",
   name: "Reminders",
-  version: "1.2.2",
-  kitCompat: ">=2.0.0 <3",
+  version: "1.3.0",
+  kitCompat: ">=2.13.0 <3",
   description: "Scheduled reminders with push + in-app delivery.",
   requires: ["notifications"],
   nav: {
@@ -40,7 +40,19 @@ export default defineModule({
     tables: ["mod_reminders"],
     dml: ["mod_notifications", "mod_notifications_push_tokens"],
   },
-  widgets: { web: "RemindersWidget", native: "RemindersWidget" },
+  dashboard: {
+    member: [
+      {
+        id: "main",
+        title: "Reminders",
+        description: "How many reminders are coming up, and when.",
+        web: "RemindersWidget",
+        native: "RemindersWidget",
+        sizes: ["1x1", "2x1"],
+        default: { order: 40 },
+      },
+    ],
+  },
   server: {
     publicRoutes: true,
   },

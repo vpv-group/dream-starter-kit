@@ -16,8 +16,8 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "notifications",
   name: "Notifications",
-  version: "1.4.1",
-  kitCompat: ">=2.3.0 <3",
+  version: "1.5.0",
+  kitCompat: ">=2.13.0 <3",
   description:
     "In-app notification feed and Expo push delivery — the shared service other modules build on.",
   // Web: no menu item, the header bell links the feed. Native keeps its tab.
@@ -35,7 +35,19 @@ export default defineModule({
     web: [{ path: "", component: "NotificationsPage" }],
     native: [{ path: "", component: "NotificationsScreen" }],
   },
-  widgets: { web: "NotificationsWidget", native: "NotificationsWidget" },
+  dashboard: {
+    member: [
+      {
+        id: "main",
+        title: "Notifications",
+        description: "Unread count; wide shows the latest five.",
+        web: "NotificationsWidget",
+        native: "NotificationsWidget",
+        sizes: ["1x1", "2x1"],
+        default: { order: 20 },
+      },
+    ],
+  },
   server: {
     routes: true,
   },

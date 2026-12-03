@@ -7,8 +7,8 @@
 | Field           | Value                                |
 | --------------- | ------------------------------------ |
 | Package         | `@acme/mod-reminders`                |
-| Version         | 1.2.2                                |
-| kitCompat       | `>=2.0.0 <3`                         |
+| Version         | 1.3.0                                |
+| kitCompat       | `>=2.13.0 <3`                        |
 | Requires        | `notifications`                      |
 | Adapter for     | not an adapter                       |
 | Platforms       | web, native                          |
@@ -83,12 +83,12 @@ Manifest: routes off, publicRoutes on, mcp off, services off. Keys found in `src
 
 ## Widgets, slots and admin Home
 
-| Item                   | Value             |
-| ---------------------- | ----------------- |
-| Member widget (web)    | `RemindersWidget` |
-| Member widget (native) | `RemindersWidget` |
-| Web slots filled       | none              |
-| Native slots filled    | none              |
-| Admin Home stats       | none              |
-| Admin Home card        | no                |
-| Admin providers        | none              |
+| Item                   | Value |
+| ---------------------- | ----- |
+| Member widget (web)    | none  |
+| Member widget (native) | none  |
+| Web slots filled       | none  |
+| Native slots filled    | none  |
+| Admin Home stats       | none  |
+| Admin Home card        | no    |
+| Admin providers        | none  |

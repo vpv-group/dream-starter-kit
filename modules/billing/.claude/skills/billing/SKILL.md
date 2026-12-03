@@ -113,8 +113,10 @@ warning.
 
 ## Widgets
 
-- Web `/a`, 1x1: "Plan" with Free/Pro and Upgrade or Manage billing; shows
-  the `?checkout=success|cancelled` toast.
+- Web `/a`: `billing:main` (`dashboard.member`, default order 10),
+  `BillingWidget`. 1x1: "Plan" with Free/Pro and Upgrade or Manage billing;
+  shows the `?checkout=success|cancelled` toast. 2x1 adds one line about
+  what the plan gives.
 - Native home, 1x1: "Plan" with "Free — see plans" or "Pro 🎉", opens
   `/a/billing`.
 - /admin Home: "Active Subscriptions" and "Monthly Revenue" tiles, a

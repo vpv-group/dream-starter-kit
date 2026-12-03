@@ -85,8 +85,11 @@ None of its own. Push goes out through `notify()` to Expo.
 
 ## Widgets
 
-`RemindersWidget` on web `/a` and native Home: the number of pending
-reminders ("Nothing scheduled" or "N upcoming"). No sizes; one grid cell.
+`reminders:main` (`dashboard.member`, default order 40), `RemindersWidget`:
+
+- 1x1: "Reminders", "Nothing scheduled" or "N upcoming", Open.
+- 2x1: the same, plus the due times of the next three.
+- Native Home: the 1x1 form.
 
 ## What it offers other modules, and what it uses
 

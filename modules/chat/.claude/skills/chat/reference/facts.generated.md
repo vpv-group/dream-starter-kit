@@ -7,8 +7,8 @@
 | Field           | Value                                                                          |
 | --------------- | ------------------------------------------------------------------------------ |
 | Package         | `@acme/mod-chat`                                                               |
-| Version         | 1.4.0                                                                          |
-| kitCompat       | `>=2.10.0 <3`                                                                  |
+| Version         | 1.5.0                                                                          |
+| kitCompat       | `>=2.13.0 <3`                                                                  |
 | Requires        | none                                                                           |
 | Adapter for     | not an adapter                                                                 |
 | Platforms       | web, native                                                                    |
@@ -160,8 +160,8 @@ Settings fields in `src/payload/settings.ts` (names found, best effort): `models
 
 | Item                   | Value                                                                                                                   |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Member widget (web)    | `ChatWidget`                                                                                                            |
-| Member widget (native) | `ChatWidget`                                                                                                            |
+| Member widget (web)    | none                                                                                                                    |
+| Member widget (native) | none                                                                                                                    |
 | Web slots filled       | none                                                                                                                    |
 | Native slots filled    | none                                                                                                                    |
 | Admin Home stats       | `conversations` Chat Conversations, `messages` Messages This Week, `skills` Skills, `channel-contacts` Channel Contacts |
