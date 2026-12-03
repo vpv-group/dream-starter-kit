@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { slugToSnake } from "@acme/mod-kit";
 
+import { alignModuleDir, logAlignment, readAlignTargets } from "./align-deps";
 import { installWorkspace } from "./install";
 import { toAbs } from "./paths";
 import { sync } from "./sync";
@@ -88,6 +89,7 @@ export default defineModule({
     "@acme/eslint-config": "workspace:*",
     "@acme/prettier-config": "workspace:*",
     "@acme/tsconfig": "workspace:*",
+    "@payloadcms/db-postgres": "catalog:",
     "@types/react": "catalog:react19",
     "eslint": "catalog:",
     "payload": "catalog:",
@@ -393,6 +395,16 @@ describe("createItemSchema", () => {
     mkdirSync(path.dirname(abs), { recursive: true });
     writeFileSync(abs, content);
   }
+
+  // The template's versions (expo-router, react-native, …) go stale as the
+  // app moves on, and a mismatch fails the postinstall check. Move every
+  // package the app also declares to the app's own spec first.
+  logAlignment([
+    {
+      slug,
+      changes: alignModuleDir(dir, readAlignTargets(repoRoot, { [slug]: dir })),
+    },
+  ]);
 
   // Link the new workspace package BEFORE sync — loading the manifest needs
   // @acme/mod-kit resolvable from the new package.

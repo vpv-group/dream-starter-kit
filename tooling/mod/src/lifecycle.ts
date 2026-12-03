@@ -1057,11 +1057,59 @@ export async function payloadMigrate(
     deregisterHostMigration(readFileSync(indexFile, "utf8"), migName),
   );
 
+  // The migration imports @payloadcms/db-postgres, so the module must depend
+  // on it: without it `pnpm db:reset` (cms:migrate) can't resolve the import.
+  const pkgFile = toAbs(repoRoot, `modules/${slug}/package.json`);
+  const updated = ensureDevDependency(
+    readFileSync(pkgFile, "utf8"),
+    PAYLOAD_MIGRATION_DEP,
+    "catalog:",
+  );
+  if (updated !== null) {
+    writeFileSync(pkgFile, updated);
+    console.log(
+      `Added ${PAYLOAD_MIGRATION_DEP} to modules/${slug} devDependencies.`,
+    );
+    installWorkspace(repoRoot);
+  }
+
   console.log(
     `Created modules/${slug}/src/payload/migrations/${created}.\n` +
       `Export it from the module's ./payload \`migrations\` array, set ` +
       `cms.hasMigrations: true in its manifest, then run pnpm mod sync.`,
   );
+}
+
+/** The package every generated Payload migration imports (`sql`, arg types). */
+export const PAYLOAD_MIGRATION_DEP = "@payloadcms/db-postgres";
+
+/**
+ * A package.json text with `name` added to devDependencies (sorted, same
+ * indentation), or null when it is already a dependency of any kind.
+ */
+export function ensureDevDependency(
+  manifestText: string,
+  name: string,
+  spec: string,
+): string | null {
+  const manifest = JSON.parse(manifestText) as Record<
+    string,
+    Record<string, string> | undefined
+  >;
+  const fields = [
+    "dependencies",
+    "devDependencies",
+    "peerDependencies",
+    "optionalDependencies",
+  ];
+  if (fields.some((f) => manifest[f]?.[name] !== undefined)) return null;
+  manifest.devDependencies = Object.fromEntries(
+    Object.entries({ ...manifest.devDependencies, [name]: spec }).sort(
+      ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0),
+    ),
+  );
+  const indent = /^\{\n( +|\t)"/.exec(manifestText)?.[1] ?? "  ";
+  return `${JSON.stringify(manifest, null, indent)}\n`;
 }
 
 /** What an ejected module repo never commits (merged into its .gitignore). */
