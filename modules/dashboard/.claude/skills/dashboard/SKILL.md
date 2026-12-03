@@ -155,7 +155,6 @@ pnpm -F @acme/expo smoke:export  # after native changes
 - Staff defaults are site-wide only (`org_id` null). The table allows one
   per workspace, but no screen edits those yet.
 - The /admin editor moves rows with Up/Down buttons, not drag and drop.
-- RLS cases for the two tables are not in `tooling/rls-tests` yet.
 - Native Home shows "Signed in as" with an empty email for anonymous users.
 - The native mount is `index`, but the screen is served at `/home`, and `/`
   redirects to the first tab, not to Home.
