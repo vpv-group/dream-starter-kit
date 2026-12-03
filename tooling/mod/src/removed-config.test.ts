@@ -46,5 +46,6 @@ describe("removed configuration", () => {
       .filter(Boolean)
       .filter((file) => !ALLOWED.has(file));
     expect(offenders).toEqual([]);
-  });
+    // git grep over the whole repo can pass 5 s under a full turbo run.
+  }, 30_000);
 });
