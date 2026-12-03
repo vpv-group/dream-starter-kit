@@ -834,7 +834,8 @@ export function unresolvedNativeNav(
   const out: { slug: string; href: string }[] = [];
   for (const e of mods) {
     for (const n of e.manifest.nav.native) {
-      if (!screens.has(n.href)) out.push({ slug: e.manifest.slug, href: n.href });
+      if (!screens.has(n.href))
+        out.push({ slug: e.manifest.slug, href: n.href });
     }
   }
   return out;

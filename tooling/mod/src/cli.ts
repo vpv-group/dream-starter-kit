@@ -6,6 +6,7 @@ import type { ModulesLock } from "./lock";
 import { applyLocal } from "./apply";
 import { ci, planKitRefs, readModuleBasics } from "./ci";
 import { create } from "./create";
+import { docs } from "./docs";
 import {
   add,
   eject,
@@ -48,6 +49,9 @@ Commands:
   sync                       Regenerate registries, stubs, migrations and env
                              from modules/* (run after any change there).
   create <slug>              Scaffold a new local module.
+  docs [slug] [--check]      Write each module skill's generated facts
+                             (.claude/skills/<slug>/reference/
+                             facts.generated.md); --check fails when stale.
   add <source>…              Vendor modules (each url[#vX.Y.Z] | .zip |
                              dream:<slug>[@x.y.z] | <slug>) from GitHub, a
                              zip, or the Dream registry (paid modules: set
@@ -135,6 +139,12 @@ async function main(): Promise<void> {
   switch (command) {
     case "sync":
       await sync(root);
+      return;
+    case "docs":
+      await docs(root, {
+        slug: args.find((a) => !a.startsWith("--")),
+        check: args.includes("--check"),
+      });
       return;
     case "create":
       if (!args[0]) throw new Error("usage: pnpm mod create <slug>");
