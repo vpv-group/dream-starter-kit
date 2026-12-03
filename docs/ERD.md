@@ -275,6 +275,11 @@ erDiagram
 - `mod_chat_content_chunks` — the chat's **knowledge index**: embedded passages (pgvector, `vector(1536)`) of the CMS content staff choose on Modules → AI Chat → Knowledge, each with its item's `access_level` (`public`/`members`/`premium`). **Server-only, deny-all**: RLS on with no policies; the indexer and retrieval use the service-role client, and `mod_chat_match_content()` (cosine search, `security invoker`) returns nothing to API callers. Retrieval gates passages per viewer in the server (full text only for content they can open; the soft paywall decides what locked matches contribute).
 - `mod_chat_paywall_events` — what the chat paywall did (`blocked_hard`, `blocked_metered`, `gated_answer`, `cta_click`, `converted`), for the Activity numbers on the module page. **Insert/read-own** (`user_id = (select auth.uid())`), no update/delete, RESTRICTIVE `no anon`; staff totals are service-role counts.
 
+**Dashboard** _(the dashboard module, kit 2.13)_
+
+- `mod_dashboard_layouts` — each person's `/a` widget layout, one row per (user, workspace; `org_id` null = Personal), `unique nulls not distinct`. `layout` is `{ v: 1, items: [{ w: "<slug>:<id>", size }] }` (size ≤ 16 KB). **Own rows only** for every action (`user_id = (select auth.uid())`), RESTRICTIVE `no anon`. Cascades with the profile and the workspace.
+- `mod_dashboard_defaults` — the staff default layout (`org_id` null = site-wide, the only one edited today). Read: the site row by any signed-in user, a workspace row by its members (`private.user_org_ids()`); insert/update/delete by staff only (`private.is_staff_caller()`).
+
 **Remote MCP server** _(OAuth state — server-only)_
 
 - `mcp_oauth_clients` / `mcp_authorization_codes` / `mcp_refresh_tokens` — OAuth 2.1 state for the remote MCP server (`packages/mcp`, mounted at `/mcp`). Unlike every other `public` table these are **deny-all**: RLS is enabled with **no policies**, and privileges are revoked from `anon`/`authenticated`/`payload_cms`. Only the service-role client (BYPASSRLS) touches them — never an RLS browser/mobile client. Access tokens are stateless signed JWTs (no table). The RLS suite asserts the deny-all stance.

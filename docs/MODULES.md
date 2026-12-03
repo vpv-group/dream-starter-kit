@@ -626,9 +626,82 @@ the channels it supports today (in-app, Expo push) and picks up email and web
 push when those ship, with no producer change. See
 `modules/notifications/README.md` → Producer contract.
 
-**Widgets**: declare `widgets: { web, native }` (export names). The host wires
-its generated widget registry through `@acme/mod-kit/react`'s
-`ModWidgetsProvider`; the dashboard module renders `useModWidgets()`.
+### Dashboard widgets (kit 2.13)
+
+A module puts widgets on the member dashboard (`/a`) and on the `/admin`
+Home from its manifest. Full contract, with examples:
+`.claude/skills/build-module/reference/dashboard-widgets.md`.
+
+```ts
+dashboard: {
+  member: [{                       // /a, owned by the dashboard module
+    id: "upcoming", title: "Upcoming reminders",
+    description: "Your next reminders.",
+    web: "UpcomingWidget", native: "UpcomingWidget",
+    sizes: ["1x1", "2x1", "2x2"], defaultSize: "1x1",
+    audience: "everyone",          // | "staff" | "members"
+    default: { order: 30 },        // false: Add widget only
+  }],
+  admin: [{                        // /admin Home (Payload's dashboard)
+    id: "revenue-trend", title: "Revenue Trend",
+    component: "RevenueTrendWidget",   // in ./admin `adminComponents`
+    width: { default: "medium", min: "small" },
+    audience: "admin", default: { order: 55 },
+  }],
+},
+```
+
+- **`/a`** is a grid each person arranges per workspace (drag, resize, add,
+  remove, reset). Sizes: `1x1`, `2x1` (two columns), `2x2` (two columns, two
+  rows). A person with no saved layout gets the staff default (Modules →
+  Dashboard), else every widget with `default.order`. Saved layouts never
+  gain widgets by themselves; new ones show in Add widget, marked New.
+- A widget gets `ModWidgetProps { size, editing, workspaceId }`, frames
+  itself with `DashboardWidgetCard` (`@acme/ui/dashboard-widget`) and fetches
+  its own data under RLS. The layout key is `<slug>:<id>`: never rename an id.
+- The host drops widgets of disabled modules, of modules whose `access.check`
+  denies the person, and whose `audience` doesn't fit (staff previewing as a
+  member count as members).
+- **`/admin` Home** widgets are Payload widgets: width only, saved per person
+  by Payload. The kit renders a module's component through `ModComponent`;
+  it uses `@payloadcms/ui` only. The data-only `admin.home.stats`/`card`
+  (below) stay the zero-code option.
+- The old `widgets: { web, native }` still works as one 1x1 widget, id
+  `main`, order 100. Deprecated; removed in kit 3.
+
+The host wires the generated widget registry through `@acme/mod-kit/react`'s
+`ModWidgetsProvider`; the dashboard module renders `useModWidgets()`. /admin
+gets the metadata-only `modDashboardCatalog` through
+`ModDashboardCatalogProvider`.
+
+### Validation
+
+`pnpm mod sync` validates every module before it writes anything
+(`tooling/mod/src/manifests.ts`, `packages/mod-kit/src/validate.ts`) and
+lists every problem it finds. Besides the zod schema (`manifest.ts`):
+
+- **Package:** `package.json` name is `@acme/mod-<slug>` and its version
+  matches the manifest's; `kitCompat` includes the kit's version;
+  `native.plugin` needs `app.plugin.js` and its export.
+- **Env:** `env.hasServer`/`hasClient` need a `src/env.ts` exporting that
+  shape, with keys under the module's prefix.
+- **Names:** tables `mod_<slug>[_*]`, access functions `mod_<slug>_*`, edge
+  functions `<slug>-*`; no two modules claim the same table, app path,
+  mount, slot, edge function, CMS slug or module slug.
+- **Dependencies:** everything in `requires` is installed;
+  `database.dml` and `database.triggersOn` name only tables of required
+  modules or the core whitelist.
+- **SQL** (migrations and `drop.sql`): DDL only on `database.tables`, DML
+  only on own or whitelisted tables, triggers on foreign tables declared and
+  named `mod_<slug>_*`, never DDL on the kit's own tables.
+- **Dashboard widgets:** unique ids, `defaultSize` in `sizes`, no repeated
+  size, a component for an enabled platform, not both `widgets` and
+  `dashboard.member`; admin widgets need `admin.components`, can't reuse a
+  stat id, and their default width sits within `min`/`max`.
+
+Definer-function guards are checked by `pnpm test:rls`, not by sync.
+The `build-module` skill's `reference/manifest.md` lists every field with its
+default and the kit version that added it.
 
 ## Lifecycle
 
@@ -888,8 +961,10 @@ also show in the **Alerts** button at the top right of every page and on
 `/admin/alerts`, where anything but a critical alert can be snoozed (kept in
 that person's Payload preferences).
 
-A module joins in with **data, not components**: the kit draws every widget
-with Payload's components, so all modules look the same. Turn each on in the
+A module joins in with **data** first: the kit draws these widgets with
+Payload's components, so all modules look the same. (For a chart or list the
+data providers can't draw, ship a widget component: `dashboard.admin`, see
+Dashboard widgets above.) Turn each on in the
 manifest and export it from the server-only `./admin-server` entry
 (`@acme/mod-kit/admin` has the types):
 

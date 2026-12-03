@@ -147,8 +147,10 @@ module).
   listed in its manifest (`admin.home`) and filled from `./admin-server`
   (`homeStats`, `homeCard`), next to `attention` and `setupSteps`. No module
   ships React or CSS into the admin, so nothing but Payload's components can
-  reach it. PLAN §18.2 had modules registering widget components; a module
-  that needs its own widget can still get that later.
+  reach it. PLAN §18.2 had modules registering widget components; that
+  arrived in kit 2.13 as manifest `dashboard.admin` (a Payload widget whose
+  component comes from the module's `./admin` through `ModComponent`;
+  `moduleWidget()` in `lib/admin/home-widgets.ts`).
 - **Alerts** are gathered in `lib/admin/attention-server.ts` (the kit's own
   plus `modAttention`), as the signed-in person, cached a minute. Snoozing is
   per person, in Payload preferences; a critical alert can't be snoozed.

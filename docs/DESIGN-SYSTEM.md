@@ -167,12 +167,13 @@ CRM's Leads, Accounts, Contacts, …).
 
 ### Responsive grid recipes
 
-| Recipe           | Classes                                                                  |
-| ---------------- | ------------------------------------------------------------------------ |
-| KPI row          | `grid gap-4 lg:gap-6 md:grid-cols-2 xl:grid-cols-4`                      |
-| Dashboard row    | `grid gap-4 lg:gap-6 xl:grid-cols-3` (a wide card can `xl:col-span-2`)   |
-| Record body      | `grid gap-4 lg:gap-6 lg:grid-cols-3` (main `lg:col-span-2`, side rail 1) |
-| Two equal panels | `grid gap-4 lg:gap-6 md:grid-cols-2`                                     |
+| Recipe           | Classes                                                                                                                                            |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| KPI row          | `grid gap-4 lg:gap-6 md:grid-cols-2 xl:grid-cols-4`                                                                                                |
+| Dashboard row    | `grid gap-4 lg:gap-6 xl:grid-cols-3` (a wide card can `xl:col-span-2`)                                                                             |
+| Member dashboard | `grid grid-flow-row-dense auto-rows-[minmax(11rem,auto)] gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4` (the dashboard module owns it; see 4.13) |
+| Record body      | `grid gap-4 lg:gap-6 lg:grid-cols-3` (main `lg:col-span-2`, side rail 1)                                                                           |
+| Two equal panels | `grid gap-4 lg:gap-6 md:grid-cols-2`                                                                                                               |
 
 ---
 
@@ -408,6 +409,34 @@ unstyled rich text comes out as plain lines. `prose` is also the class for
 other long-form HTML (rendered Markdown, an editor surface).
 
 ---
+
+### 4.13 Dashboard widgets (`/a`)
+
+Module widgets on the member dashboard sit in cells of a dense grid: `1x1`
+(one cell), `2x1` (two columns), `2x2` (two columns, two rows); below `sm`
+every widget is full width. Build each one on **`DashboardWidgetCard`**
+(`@acme/ui/dashboard-widget`): a quiet label, an optional headline value
+(KPI type), one small action (usually **Open**), then the body.
+
+```
+1x1                         2x1
+╭──────────────────────╮    ╭──────────────────────────────────────────────╮
+│ Reminders     [Open] │    │ Reminders                             [Open] │
+│ 3 upcoming           │    │ 3 upcoming                                   │
+╰──────────────────────╯    │ Tue 9:00 · Wed 14:30 · Fri 8:15              │
+                            ╰──────────────────────────────────────────────╯
+```
+
+- Fill the cell; never set a height. The body scrolls inside the card.
+- Lay out for each size you declare. 1x1 is the number and the action; wider
+  sizes add a short list (3–5 rows) or a small chart, never a second action
+  row.
+- Loading shows "—" as the value; an empty state is one plain sentence
+  ("Nothing scheduled").
+- While `editing` is true the dashboard blocks clicks; don't animate or
+  auto-refresh then.
+- In `/admin`, widgets are Payload widgets built from `@payloadcms/ui`, not
+  this card (see The admin panel).
 
 ## 5. Status tones
 

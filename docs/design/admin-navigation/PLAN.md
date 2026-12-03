@@ -1836,7 +1836,18 @@ alerts (`defaultLayout({ req })` branches on permissions).
 Rules: each widget checks permissions itself and renders nothing if not
 allowed; errors render a small `Banner type="error"` inside the widget; a
 disabled module's widgets render nothing; module widgets are registered at
-build time by `mod sync` (`modDashboardWidgets`).
+build time by `mod sync` (`modHomeWidgets`).
+
+Modules join Home two ways (kit 2.13):
+
+- **Data** (`admin.home.stats` / `card`, filled from `./admin-server`): the kit
+  draws them with Payload's components. The default; no React from the module.
+- **Widget components** (manifest `dashboard.admin`): a client component from
+  the module's `./admin` `adminComponents`, built only from `@payloadcms/ui`
+  and the `kit-panel` classes, rendered through `ModComponent` so the import
+  map never changes. The manifest sets its width (`default`, `min`, `max`;
+  Payload sizes widgets by width only), audience and default order. Payload's
+  Edit Dashboard, Add Widget and Reset Layout work as for core widgets.
 
 ### 18.3 Attention API
 
