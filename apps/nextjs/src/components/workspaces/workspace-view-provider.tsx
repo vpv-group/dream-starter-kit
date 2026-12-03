@@ -23,27 +23,35 @@ export function WorkspaceViewClientProvider({
   const queryClient = useQueryClient();
   // The scope just picked, shown until the server-rendered value changes (a
   // refresh can take seconds on a cold server). `from` is the server value it
-  // was picked over: once that changes, the server has answered.
+  // was picked over (workspace and preview flag, see viewKey): once that
+  // changes, the server has answered.
   const [pending, setPending] = React.useState<{
     view: WorkspaceView;
-    from: string | null;
+    from: string;
   } | null>(null);
-  const shown = pending?.from === value.orgId ? pending.view : value;
+  const serverKey = viewKey(value);
+  const shown = pending?.from === serverKey ? pending.view : value;
 
   const setView = React.useCallback(
-    async (orgId: string | null, name?: string) => {
+    async (
+      orgId: string | null,
+      name?: string,
+      opts?: { preview?: boolean },
+    ) => {
+      const preview = opts?.preview === true && orgId !== null;
       setPending({
         view: {
           orgId,
           name: orgId ? (name ?? null) : null,
           isStaffView: orgId !== null,
+          previewAsMember: preview,
         },
-        from: value.orgId,
+        from: serverKey,
       });
       const res = await fetch("/api/workspaces/view", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ orgId }),
+        body: JSON.stringify({ orgId, preview }),
       });
       if (!res.ok) {
         setPending(null);
@@ -56,11 +64,16 @@ export function WorkspaceViewClientProvider({
       void queryClient.invalidateQueries();
       router.refresh();
     },
-    [router, queryClient, value.orgId],
+    [router, queryClient, serverKey],
   );
   return (
     <WorkspaceViewProvider value={shown} setView={setView}>
       {children}
     </WorkspaceViewProvider>
   );
+}
+
+/** What the server has answered: the workspace and whether it's a preview. */
+function viewKey(view: WorkspaceView): string {
+  return `${view.orgId ?? ""}|${view.previewAsMember ? "preview" : ""}`;
 }

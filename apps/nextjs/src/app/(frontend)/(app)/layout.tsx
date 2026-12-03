@@ -12,6 +12,7 @@ import { ReloadOnBfcacheRestore } from "~/components/reload-on-bfcache-restore";
 import { SiteHeader } from "~/components/site-header";
 import { SidebarInset, SidebarProvider } from "~/components/ui/sidebar";
 import { HomeGettingStarted } from "~/components/workspaces/home-getting-started";
+import { MemberPreviewBanner } from "~/components/workspaces/member-preview-banner";
 import { WorkspaceViewClientProvider } from "~/components/workspaces/workspace-view-provider";
 import { disabledModuleSlugs } from "~/lib/mod/enabled";
 import { getWebNavItems } from "~/lib/mod/nav";
@@ -82,6 +83,7 @@ export default async function AppLayout({
           slug: null,
           logoUrl: null,
           isStaffView: false,
+          previewAsMember: false,
         };
 
   if ((workspaceMode || isStaff) && !user.is_anonymous) {
@@ -114,7 +116,6 @@ export default async function AppLayout({
         email: ctx.profile.email,
         workspaceLabel: settings.workspaceLabel,
         pendingInvites: ctx.pendingInvites,
-        workspaceMode,
         isStaff,
         staffViewLogoUrl: view.logoUrl,
       };
@@ -140,6 +141,7 @@ export default async function AppLayout({
           orgId: view.orgId,
           name: view.name,
           isStaffView: view.isStaffView,
+          previewAsMember: view.previewAsMember,
         }}
       >
         <SidebarProvider
@@ -159,6 +161,7 @@ export default async function AppLayout({
             (62px bar + its bottom offset + a 12px gap); 0 on desktop.
             Full-height screens (chat) subtract it. */}
           <SidebarInset className="[--app-bottom-inset:calc(62px_+_max(20px,env(safe-area-inset-bottom))_+_12px)] lg:[--app-bottom-inset:0px]">
+            <MemberPreviewBanner />
             <SiteHeader isStaff={isStaff} navItems={flatNav} />
             <AppModWidgetsProvider disabledSlugs={disabledSlugs}>
               {gettingStarted ? (

@@ -201,32 +201,39 @@ export interface ServerWorkspaceView {
   slug: string | null;
   logoUrl: string | null;
   isStaffView: boolean;
+  /**
+   * Staff previewing `orgId` as its members see it (header Account
+   * switcher). Read from `staff_member_preview_org()`, which is tied to this
+   * browser session; it must match the `view_org` workspace.
+   */
+  previewAsMember: boolean;
 }
+
+const UNSCOPED_STAFF_VIEW: ServerWorkspaceView = {
+  orgId: null,
+  name: null,
+  slug: null,
+  logoUrl: null,
+  isStaffView: true,
+  previewAsMember: false,
+};
 
 /**
  * The workspace the current user is looking at: for staff, the `view_org`
  * cookie (re-validated through `staff_workspaces`, so a forged or stale id
- * falls back to "all workspaces"); for members, their active workspace.
- * Cached per request.
+ * falls back to "all workspaces"), plus whether they're previewing it as a
+ * member; for members, their active workspace. Cached per request.
  */
 export const getWorkspaceView = cache(
   async (isStaff: boolean): Promise<ServerWorkspaceView> => {
     if (isStaff) {
       const id = (await cookies()).get(VIEW_ORG_COOKIE)?.value;
-      if (!id || !/^[0-9a-f-]{36}$/i.test(id)) {
-        return {
-          orgId: null,
-          name: null,
-          slug: null,
-          logoUrl: null,
-          isStaffView: true,
-        };
-      }
+      if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return UNSCOPED_STAFF_VIEW;
       const supabase = await createClient();
-      const { data } = await supabase.rpc("staff_workspaces", {
-        _ids: [id],
-        _limit: 1,
-      });
+      const [{ data }, preview] = await Promise.all([
+        supabase.rpc("staff_workspaces", { _ids: [id], _limit: 1 }),
+        supabase.rpc("staff_member_preview_org"),
+      ]);
       const row = data?.[0];
       return row
         ? {
@@ -235,14 +242,10 @@ export const getWorkspaceView = cache(
             slug: row.slug,
             logoUrl: row.logo_url,
             isStaffView: true,
+            // An error (e.g. a kit DB not migrated yet) means no preview.
+            previewAsMember: !preview.error && preview.data === row.id,
           }
-        : {
-            orgId: null,
-            name: null,
-            slug: null,
-            logoUrl: null,
-            isStaffView: true,
-          };
+        : UNSCOPED_STAFF_VIEW;
     }
     const active = await getActiveOrg();
     return {
@@ -251,6 +254,7 @@ export const getWorkspaceView = cache(
       slug: active?.slug ?? null,
       logoUrl: active?.logoUrl ?? null,
       isStaffView: false,
+      previewAsMember: false,
     };
   },
 );

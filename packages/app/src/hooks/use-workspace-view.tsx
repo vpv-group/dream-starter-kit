@@ -25,15 +25,25 @@ export interface WorkspaceView {
   name: string | null;
   /** True when a staff user picked this scope (not their own membership). */
   isStaffView: boolean;
+  /**
+   * Kit ≥ 2.12, web: staff are previewing this workspace as its members see
+   * it (the header's Account switcher). Show the member-facing screens for
+   * `orgId`, read-only. In SQL, `public.staff_member_preview_org()` gives the
+   * same workspace for the session. Always false for members and on native.
+   */
+  previewAsMember?: boolean;
 }
 
 /**
  * Change the scope. `name` (when the caller knows it) lets the host show the
- * new scope at once, before the server confirms it.
+ * new scope at once, before the server confirms it. `preview: true` (staff,
+ * with a workspace) previews it as its members see it; any other change ends
+ * a preview.
  */
 export type SetWorkspaceView = (
   orgId: string | null,
   name?: string,
+  opts?: { preview?: boolean },
 ) => Promise<void>;
 
 interface WorkspaceViewContextValue extends WorkspaceView {
@@ -44,6 +54,7 @@ const UNSCOPED: WorkspaceViewContextValue = {
   orgId: null,
   name: null,
   isStaffView: false,
+  previewAsMember: false,
   setView: () => Promise.resolve(),
 };
 
@@ -67,8 +78,14 @@ export function WorkspaceViewProvider({
 
 /** The current workspace scope. Unscoped (orgId null) outside a provider. */
 export function useWorkspaceView(): WorkspaceView {
-  const { orgId, name, isStaffView } = useContext(WorkspaceViewContext);
-  return { orgId, name, isStaffView };
+  const { orgId, name, isStaffView, previewAsMember } =
+    useContext(WorkspaceViewContext);
+  return {
+    orgId,
+    name,
+    isStaffView,
+    previewAsMember: previewAsMember ?? false,
+  };
 }
 
 /**

@@ -63,6 +63,26 @@ describe("buildNavTree", () => {
     expect(tree[0]).toMatchObject({ label: "Support", href: "" });
     expect(tree[0]?.items?.[0]?.href).toBe("/a/inbox");
   });
+
+  it("marks top-level staff-only entries, which keep their submenus", () => {
+    const tree = buildNavTree([
+      row(1, "home"),
+      row(2, "crm", { audience: "staff" }),
+      row(3, "leads", { parent: 2 }),
+      row(4, "inbox", { audience: "staff" }),
+      row(5, "chat", { audience: "everyone" }),
+      // A staff-only item inside an everyone group stays in its group.
+      row(6, "notes", { parent: 5, audience: "staff" }),
+    ]);
+    expect(tree.map((i) => [i.key, i.staffOnly ?? false])).toEqual([
+      ["home", false],
+      ["crm", true],
+      ["inbox", true],
+      ["chat", false],
+    ]);
+    expect(tree[1]?.items?.map((i) => i.key)).toEqual(["leads"]);
+    expect(tree[3]?.items?.map((i) => i.key)).toEqual(["notes"]);
+  });
 });
 
 describe("flattenNav / isNavHrefActive", () => {

@@ -3,7 +3,7 @@
 // Recomputed from modules/*/module.config.ts; a stale copy fails
 // `pnpm test` via apps/nextjs/src/mod/registry-drift.test.ts.
 import type * as React from "react";
-import { IconBell, IconClock, IconCreditCard, IconDashboard, IconMessageCircle } from "@tabler/icons-react";
+import { IconClock, IconDashboard, IconMessageCircle } from "@tabler/icons-react";
 import { BillingWidget as widget_billing } from "@acme/mod-billing/web";
 import { ChatWidget as widget_chat } from "@acme/mod-chat/web";
 import { NotificationsWidget as widget_notifications } from "@acme/mod-notifications/web";
@@ -25,9 +25,7 @@ export const modWidgets: { slug: string; Widget: React.ComponentType }[] = [
 
 /** Icon names referenced by module nav defaults → components. */
 export const modIcons: Record<string, React.ComponentType<{ className?: string }>> = {
-  IconBell: IconBell,
   IconClock: IconClock,
-  IconCreditCard: IconCreditCard,
   IconDashboard: IconDashboard,
   IconMessageCircle: IconMessageCircle,
 };

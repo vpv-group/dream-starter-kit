@@ -16,19 +16,12 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "notifications",
   name: "Notifications",
-  version: "1.4.0",
+  version: "1.4.1",
   kitCompat: ">=2.3.0 <3",
   description:
     "In-app notification feed and Expo push delivery — the shared service other modules build on.",
+  // Web: no menu item, the header bell links the feed. Native keeps its tab.
   nav: {
-    web: [
-      {
-        title: "Notifications",
-        href: "/a/notifications",
-        icon: "IconBell",
-        order: 40,
-      },
-    ],
     native: [
       {
         title: "Notifications",

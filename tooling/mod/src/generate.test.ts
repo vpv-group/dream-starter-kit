@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
 import { defineModule } from "@acme/mod-kit";
@@ -167,6 +168,18 @@ describe("generated registries", () => {
   });
 });
 
+/** Runs the `movedTarget` a generated redirect stub inlines. */
+function movedTargetOf(stub: string): (path: string) => string {
+  const start = stub.indexOf("const MOVED");
+  const end = stub.indexOf("\n}\n", stub.indexOf("function movedTarget")) + 2;
+  // The inlined code is TypeScript; strip its two annotations to run it.
+  const js = stub
+    .slice(start, end)
+    .replace(": [string, string][]", "")
+    .replace("(path: string): string", "(path)");
+  return runInNewContext(`${js}; movedTarget`) as (path: string) => string;
+}
+
 describe("buildStubs", () => {
   it("generates default-mount stubs with an enabled-gating layout", () => {
     const paths = buildStubs([chat]).map((f) => f.path);
@@ -180,6 +193,110 @@ describe("buildStubs", () => {
       "apps/nextjs/src/app/(frontend)/(app)/a/chat/layout.tsx",
     );
     expect(paths).toContain("apps/expo/src/app/(app)/a/chat/index.tsx");
+  });
+
+  it("mounts at routes.base and redirects the old /a/<slug> paths", () => {
+    const portal = loaded({
+      slug: "client-portal",
+      name: "Client portal",
+      version: "1.0.0",
+      kitCompat: ">=2.12.0 <3",
+      routes: {
+        base: "portal",
+        web: [
+          { path: "", component: "Home" },
+          { path: "tickets/[id]", component: "Ticket" },
+        ],
+        native: [{ path: "", component: "HomeScreen" }],
+      },
+    });
+    const files = buildStubs([portal]);
+    const paths = files.map((f) => f.path);
+    const app = "apps/nextjs/src/app/(frontend)/(app)";
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        `${app}/a/portal/page.tsx`,
+        `${app}/a/portal/tickets/[id]/page.tsx`,
+        `${app}/a/portal/layout.tsx`,
+        `${app}/a/client-portal/[[...rest]]/page.tsx`,
+        "apps/expo/src/app/(app)/a/portal/index.tsx",
+        "apps/expo/src/app/(app)/a/client-portal/index.tsx",
+        "apps/expo/src/app/(app)/a/client-portal/[...rest].tsx",
+      ]),
+    );
+    expect(paths).not.toContain(`${app}/a/client-portal/page.tsx`);
+    expect(paths).not.toContain(`${app}/a/client-portal/layout.tsx`);
+    const moved = files.find((f) => f.path.includes("[[...rest]]"));
+    const target = movedTargetOf(moved?.content ?? "");
+    expect(target("")).toBe("portal");
+    expect(target("tickets/42")).toBe("portal/tickets/42");
+    // Every stub is the module's, so the next sync removes it.
+    expect(files.every((f) => f.slug === "client-portal")).toBe(true);
+    // No base: nothing moves.
+    expect(buildStubs([chat]).some((f) => f.path.includes("...rest"))).toBe(
+      false,
+    );
+  });
+
+  it('mounts each page at /a/<path> with routes.base ""', () => {
+    const portal = loaded({
+      slug: "client-portal",
+      name: "Client portal",
+      version: "1.0.0",
+      kitCompat: ">=2.12.0 <3",
+      routes: {
+        base: "",
+        moved: {
+          "": "portal",
+          staff: "inbox",
+          "staff/quotes": "portal/quotes",
+        },
+        web: [
+          { path: "portal", component: "Home" },
+          { path: "tickets", component: "Tickets" },
+          { path: "tickets/[id]", component: "Ticket" },
+          { path: "inbox/[threadId]", component: "Thread" },
+          { path: "portal/quotes/[id]", component: "StaffQuote" },
+        ],
+        native: [
+          { path: "portal/index", component: "HomeScreen" },
+          { path: "tickets/[id]", component: "TicketScreen" },
+        ],
+      },
+    });
+    const files = buildStubs([portal]);
+    const paths = files.map((f) => f.path);
+    const app = "apps/nextjs/src/app/(frontend)/(app)";
+    const expo = "apps/expo/src/app/(app)";
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        `${app}/a/portal/page.tsx`,
+        `${app}/a/portal/quotes/[id]/page.tsx`,
+        `${app}/a/tickets/page.tsx`,
+        `${app}/a/tickets/[id]/page.tsx`,
+        `${app}/a/inbox/[threadId]/page.tsx`,
+        `${app}/a/client-portal/[[...rest]]/page.tsx`,
+        `${expo}/a/portal/index.tsx`,
+        `${expo}/a/tickets/[id].tsx`,
+        `${expo}/a/client-portal/[...rest].tsx`,
+      ]),
+    );
+    // One enabled/access gate per top-level page, none over the whole of /a.
+    expect(paths.filter((p) => p.endsWith("layout.tsx")).sort()).toEqual([
+      `${app}/a/inbox/layout.tsx`,
+      `${app}/a/portal/layout.tsx`,
+      `${app}/a/tickets/layout.tsx`,
+    ]);
+    const moved = files.find((f) => f.path.includes("[[...rest]]"));
+    const target = movedTargetOf(moved?.content ?? "");
+    expect(target("")).toBe("portal");
+    expect(target("tickets/42")).toBe("tickets/42");
+    expect(target("staff")).toBe("inbox");
+    expect(target("staff/7")).toBe("inbox/7");
+    // The longest match wins.
+    expect(target("staff/quotes/9")).toBe("portal/quotes/9");
+    // Whole segments only.
+    expect(target("staffing")).toBe("staffing");
   });
 
   it("generates mount-override stubs in the right layout groups", () => {

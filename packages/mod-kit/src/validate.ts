@@ -63,6 +63,36 @@ export const RESERVED_MOUNTS = [
   "/join",
 ] as const;
 
+/**
+ * Where a module's pages mount: /a/<base>/<path> (web and native).
+ * `routes.base` when set, else the slug; "" means each page at /a/<path>.
+ */
+export function routeBase(m: Pick<ModuleManifest, "slug" | "routes">): string {
+  return m.routes.base ?? m.slug;
+}
+
+/**
+ * The /a/<segment> URLs a module occupies: its base, or with `base: ""`
+ * the first segment of each page; plus /a/<slug> when the pages moved
+ * (sync redirects it).
+ */
+export function appSegments(
+  m: Pick<ModuleManifest, "slug" | "routes">,
+): string[] {
+  const base = routeBase(m);
+  const segs = new Set<string>();
+  if (base) segs.add(base);
+  else {
+    for (const r of [...m.routes.web, ...m.routes.native]) {
+      if (r.mount !== undefined || r.area !== "app") continue;
+      const first = r.path.split("/")[0];
+      if (first) segs.add(first);
+    }
+  }
+  if (base !== m.slug) segs.add(m.slug);
+  return [...segs];
+}
+
 /** Native mounts are screen names, not paths; only the home screen is claimable. */
 export const NATIVE_MOUNTS = ["index"] as const;
 
@@ -240,6 +270,33 @@ export function validateManifest(m: ModuleManifest): string[] {
       );
   }
 
+  // routes.base "": every page sits at /a/<path>, so each needs a path whose
+  // first segment is a plain name (not the slug: old links redirect there).
+  if (m.routes.base === "") {
+    for (const r of [...m.routes.web, ...m.routes.native]) {
+      if (r.mount !== undefined || r.area !== "app") continue;
+      const first = r.path.split("/")[0] ?? "";
+      if (!/^[a-z][a-z0-9-]*$/.test(first)) {
+        errors.push(
+          `[${m.slug}] with routes.base "", route "${r.path}" needs a path starting with a plain segment (it mounts at /a/<path>)`,
+        );
+      } else if (first === m.slug) {
+        errors.push(
+          `[${m.slug}] route "${r.path}" can't start with the slug: /a/${m.slug}/… redirects old links`,
+        );
+      }
+    }
+  }
+  const movedKeys = Object.keys(m.routes.moved);
+  if (movedKeys.length > 0 && routeBase(m) === m.slug)
+    errors.push(`[${m.slug}] routes.moved needs a routes.base`);
+  for (const [from, to] of Object.entries(m.routes.moved)) {
+    if ([from, to].some((p) => p.startsWith("/") || p.endsWith("/")))
+      errors.push(
+        `[${m.slug}] routes.moved "${from}" → "${to}": paths are relative, without a leading or trailing "/"`,
+      );
+  }
+
   // Mount overrides: web mounts are absolute paths outside the reserved list;
   // native mounts come from the short NATIVE_MOUNTS list.
   for (const r of m.routes.web) {
@@ -325,6 +382,9 @@ export function validateManifestSet(manifests: ModuleManifest[]): string[] {
   const webSlots = new Map<string, string>();
   const nativeSlots = new Map<string, string>();
   const assistants = new Map<string, string>();
+  // /a/<segment> URLs: each module's base, plus its slug when the base moved
+  // (sync redirects the old /a/<slug>/… there).
+  const appPaths = new Map<string, string>();
 
   for (const m of manifests) {
     if (slugs.has(m.slug)) {
@@ -342,6 +402,8 @@ export function validateManifestSet(manifests: ModuleManifest[]): string[] {
       claim("cms slug", c, m.slug, cmsSlugs);
     if (m.admin.assistant)
       claim("admin assistant", "admin.assistant", m.slug, assistants);
+    for (const seg of appSegments(m))
+      claim("app path", `/a/${seg}`, m.slug, appPaths);
     for (const r of m.routes.web)
       if (r.mount) claim("web mount", r.mount, m.slug, webMounts);
     for (const r of m.routes.native)

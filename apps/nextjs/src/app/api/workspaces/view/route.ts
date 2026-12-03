@@ -5,10 +5,16 @@ import { getRequestClient } from "~/lib/supabase/request-client";
 import { VIEW_ORG_COOKIE } from "~/lib/workspaces/server";
 
 /**
- * POST /api/workspaces/view — staff pick the workspace the sidebar switcher
- * scopes to: `{ orgId: string | null }` (null = all workspaces). The id is
- * checked through `staff_workspaces` (staff only; refuses everyone else), then
- * stored in the httpOnly `view_org` cookie that `getWorkspaceView()` reads.
+ * POST /api/workspaces/view — staff pick the workspace the switchers scope
+ * to: `{ orgId: string | null, preview?: boolean }` (null = all workspaces).
+ * The id is checked through `staff_workspaces` (staff only; refuses everyone
+ * else), then stored in the httpOnly `view_org` cookie that
+ * `getWorkspaceView()` reads.
+ *
+ * `preview: true` (header Account switcher) also previews that workspace as
+ * its members see it, for this browser session only
+ * (`set_staff_member_preview`, docs/WORKSPACES.md → Previewing an account);
+ * any other call ends a preview.
  */
 export const dynamic = "force-dynamic";
 
@@ -20,9 +26,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   let orgId: string | null;
+  let preview: boolean;
   try {
-    const body = (await req.json()) as { orgId?: unknown };
+    const body = (await req.json()) as { orgId?: unknown; preview?: unknown };
     orgId = typeof body.orgId === "string" && body.orgId ? body.orgId : null;
+    preview = body.preview === true && orgId !== null;
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
@@ -42,7 +50,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const res = NextResponse.json({ orgId });
+  // Start the preview for this session, or end any preview (null).
+  // The generated type omits null; the function takes it to end a preview.
+  const previewArgs = { _org: preview ? orgId : null } as unknown as {
+    _org: string;
+  };
+  const { error: previewError } = await auth.supabase.rpc(
+    "set_staff_member_preview",
+    previewArgs,
+  );
+  if (previewError && preview) {
+    return NextResponse.json(
+      { error: "Couldn't start the preview." },
+      { status: 400 },
+    );
+  }
+
+  const res = NextResponse.json({ orgId, preview });
   if (orgId) {
     res.cookies.set(VIEW_ORG_COOKIE, orgId, {
       httpOnly: true,

@@ -1,9 +1,12 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 
 import { useSession } from "@acme/api";
+import { useWorkspaceView } from "@acme/app";
 
+import type { NavMainItem } from "~/components/nav-main";
 import type { SwitcherWorkspace } from "~/components/workspaces/workspace-switcher";
 import type { NavMenuItem } from "~/lib/mod/nav-types";
 import { useBranding } from "~/components/branding-provider";
@@ -20,6 +23,7 @@ import {
   SidebarMenuItem,
 } from "~/components/ui/sidebar";
 import { WorkspaceSwitcher } from "~/components/workspaces/workspace-switcher";
+import { activeNavHref } from "~/lib/mod/nav-tree";
 
 /**
  * Teams/Both mode, and staff in any mode: the workspace switcher replaces
@@ -31,8 +35,6 @@ export interface SidebarWorkspaces {
   email: string;
   workspaceLabel: string;
   pendingInvites?: { invitationId: string; orgName: string }[];
-  /** Teams/Both: members create and switch workspaces. */
-  workspaceMode?: boolean;
   /** Staff: find, create and view client workspaces. */
   isStaff?: boolean;
   /** Logo of the workspace staff are viewing. */
@@ -49,11 +51,19 @@ export function AppSidebar({
   workspaces?: SidebarWorkspaces;
 }) {
   const { user } = useSession();
+  const view = useWorkspaceView();
+  // "{Workspace} settings" (user menu) when a workspace is current: staff's
+  // picked one, or the member's active one.
+  const settingsLabel =
+    workspaces && (workspaces.isStaff ? view.orgId : workspaces.activeId)
+      ? workspaces.workspaceLabel
+      : undefined;
   const branding = useBranding();
+  const pathname = usePathname();
   // The menu is CMS-driven (nav-items collection, staff-edited in /admin) and
   // resolved server-side by the (app) layout; icon names map through the
   // core + generated icon registry with a default fallback.
-  const navMain = navItems.map((item) => ({
+  const toNavMain = (item: NavMenuItem): NavMainItem => ({
     key: item.key,
     title: item.label,
     url: item.href,
@@ -63,7 +73,20 @@ export function AppSidebar({
       title: sub.label,
       url: sub.href,
     })),
-  }));
+  });
+  // "Staff only" entries sit in their own group at the bottom, just above
+  // the user menu; everything else keeps its CMS order at the top.
+  const navMain = navItems.filter((i) => !i.staffOnly).map(toNavMain);
+  const navStaff = navItems.filter((i) => i.staffOnly).map(toNavMain);
+  // One active entry across both groups, submenu items included, so a staff
+  // page under a member page's path (/a/client-portal/staff) marks only itself.
+  const activeUrl = activeNavHref(
+    [...navMain, ...navStaff].flatMap((i) => [
+      i.url,
+      ...(i.items ?? []).map((s) => s.url),
+    ]),
+    pathname,
+  );
   const sidebarUser = {
     name:
       (user?.user_metadata?.display_name as string | undefined) ??
@@ -127,10 +150,18 @@ export function AppSidebar({
         )}
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={navMain} />
+        <NavMain items={navMain} activeUrl={activeUrl} />
+        {navStaff.length > 0 && (
+          <NavMain
+            items={navStaff}
+            activeUrl={activeUrl}
+            label="Staff"
+            className="mt-auto"
+          />
+        )}
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={sidebarUser} />
+        <NavUser user={sidebarUser} workspaceLabel={settingsLabel} />
       </SidebarFooter>
     </Sidebar>
   );

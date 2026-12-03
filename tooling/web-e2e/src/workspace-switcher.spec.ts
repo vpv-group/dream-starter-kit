@@ -56,7 +56,8 @@ test.describe("staff", () => {
     ).toHaveCount(0);
     const switcher = page.getByRole("button", { name: /switch workspace/i });
     await switcher.click();
-    await page.getByRole("menuitem", { name: "New client workspace…" }).click();
+    // Staff's Create a workspace makes one with no owner (they don't join).
+    await page.getByRole("menuitem", { name: "Create a workspace" }).click();
     await page.getByLabel("Name").fill(clientName);
     await page.getByRole("button", { name: "Create workspace" }).click();
 
@@ -108,12 +109,13 @@ test.describe("staff, afterwards", () => {
     const cleared = page.waitForResponse(
       (r) => r.url().endsWith("/api/workspaces/view") && r.ok(),
     );
-    await page.getByRole("menuitem", { name: "All workspaces" }).click();
+    // All workspaces heads the search list (an option, not a menu item).
+    await page.getByRole("option", { name: "All workspaces" }).click();
     await expect(switcher).toContainText("All workspaces");
     await cleared;
 
     await switcher.click();
-    await page.getByRole("menuitem", { name: "Find a workspace…" }).click();
+    // The menu's search box looks through every workspace.
     await page.getByPlaceholder("Search workspaces…").fill(clientName);
     // The switcher shows the pick at once; the view cookie is stored by the
     // POST, which /workspace below needs.

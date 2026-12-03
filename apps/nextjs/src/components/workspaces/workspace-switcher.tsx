@@ -1,17 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Check,
-  ChevronsUpDown,
-  Eye,
-  Layers,
-  Mail,
-  Plus,
-  Search,
-  Settings,
-} from "lucide-react";
+import { Check, ChevronsUpDown, Eye, Layers, Mail, Plus } from "lucide-react";
 
 import {
   labelLower,
@@ -25,7 +16,7 @@ import {
   workspaceErrorMessage,
 } from "@acme/app";
 import {
-  CommandDialog,
+  Command,
   CommandEmpty,
   CommandGroup,
   CommandInput,
@@ -61,6 +52,7 @@ import {
   useSidebar,
 } from "~/components/ui/sidebar";
 import { Spinner } from "~/components/ui/spinner";
+import { Switch } from "~/components/ui/switch";
 
 export interface SwitcherWorkspace {
   id: string;
@@ -110,17 +102,37 @@ function WorkspaceMark({
 }
 
 /**
+ * A row's 16px icon in a 20px box, the size of a row's workspace mark, so
+ * every label in the menu starts at the same x.
+ */
+function RowIcon({ children }: { children: React.ReactNode }) {
+  return (
+    <span
+      aria-hidden
+      className="flex size-5 shrink-0 items-center justify-center"
+    >
+      {children}
+    </span>
+  );
+}
+
+/**
  * The ONE workspace switcher (docs/WORKSPACES.md → The workspace switcher):
  * shadcn "team switcher" (SidebarMenu + DropdownMenu) at the top of the app
  * sidebar.
  *
- * - Everyone (Teams/Both): their workspaces, pending invitations, Create a
- *   workspace, and Workspace settings (Settings → Members at /workspace).
- * - Staff (any account model) also get **Find a client…** (every workspace,
- *   searchable — `staff_workspaces`), **New client workspace…**
- *   (`staff_create_workspace`) and **All {plural}**. What staff pick is the
- *   staff workspace view (`view_org`), which modules read with
- *   `useCurrentWorkspace()`; it scopes the UI only — RLS still decides.
+ * - Everyone: their workspaces, pending invitations and **Create a
+ *   workspace**. Members create one they own (/onboarding/workspace); staff
+ *   create one with no owner that they don't join (`staff_create_workspace`).
+ *   Workspace settings (/workspace) are in the user menu (nav-user.tsx).
+ * - Staff (any account model) also get a search box over every workspace
+ *   (`staff_workspaces`, **All {plural}** first, a few rows that scroll),
+ *   and a **Staff** section at the bottom with Create a workspace and
+ *   **Preview as member** (a toggle, off = staff view; docs/WORKSPACES.md →
+ *   Previewing a workspace). Members get Create a workspace on its own. What staff pick is the staff workspace view
+ *   (`view_org`), which modules read with `useCurrentWorkspace()`; it scopes
+ *   the UI only — RLS still decides. Switching workspace keeps the preview
+ *   toggle as it is.
  */
 export function WorkspaceSwitcher({
   workspaces,
@@ -128,7 +140,6 @@ export function WorkspaceSwitcher({
   email,
   workspaceLabel,
   pendingInvites = [],
-  workspaceMode = true,
   isStaff = false,
   staffViewLogoUrl = null,
 }: {
@@ -138,8 +149,6 @@ export function WorkspaceSwitcher({
   workspaceLabel: string;
   /** Invites to my email I haven't joined — "Join {name}" items. */
   pendingInvites?: { invitationId: string; orgName: string }[];
-  /** Teams/Both: members create and switch workspaces. */
-  workspaceMode?: boolean;
   /** Staff: the client sections (any account model). */
   isStaff?: boolean;
   /** Logo of the workspace staff are viewing (server-provided). */
@@ -150,7 +159,7 @@ export function WorkspaceSwitcher({
   const setActive = useSetActiveOrg();
   const view = useWorkspaceView();
   const setView = useSetWorkspaceView();
-  const [finding, setFinding] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const lower = labelLower(workspaceLabel);
   const plural = labelPlural(workspaceLabel);
@@ -158,6 +167,8 @@ export function WorkspaceSwitcher({
   // Members: their active workspace. Staff: what they're viewing (null =
   // all), which follows their own workspaces too when they pick one.
   const active = workspaces.find((w) => w.id === activeId) ?? null;
+  // My own workspaces or invitations head the menu (none for most staff).
+  const hasMine = workspaces.length > 0 || pendingInvites.length > 0;
   const viewedMine = workspaces.find((w) => w.id === view.orgId) ?? null;
   const current = isStaff
     ? view.orgId
@@ -165,9 +176,11 @@ export function WorkspaceSwitcher({
           id: view.orgId,
           name: view.name ?? "",
           logoUrl: viewedMine?.logoUrl ?? staffViewLogoUrl,
-          subtitle: viewedMine
-            ? ROLE_LABEL[viewedMine.role]
-            : "Viewing as staff",
+          subtitle: view.previewAsMember
+            ? "Previewing as a member"
+            : viewedMine
+              ? ROLE_LABEL[viewedMine.role]
+              : "Viewing as staff",
         }
       : null
     : active
@@ -189,15 +202,15 @@ export function WorkspaceSwitcher({
     }
     rememberActiveOrg(id);
     if (isStaff) {
-      await viewClient(id, name);
+      await viewClient(id, name, view.previewAsMember);
       return;
     }
     router.refresh();
   }
 
-  async function viewClient(id: string | null, name?: string) {
+  async function viewClient(id: string | null, name?: string, preview = false) {
     try {
-      await setView(id, name);
+      await setView(id, name, { preview: preview && id !== null });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't switch.");
     }
@@ -206,7 +219,10 @@ export function WorkspaceSwitcher({
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <DropdownMenu>
+        {/* Not modal: staff's Create opens a dialog from this menu, and a modal
+            menu closing under a dialog can leave the page unclickable (body
+            pointer-events stuck at none). */}
+        <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
@@ -244,9 +260,6 @@ export function WorkspaceSwitcher({
             side={isMobile ? "bottom" : "right"}
             sideOffset={4}
           >
-            <DropdownMenuLabel className="text-muted-foreground truncate font-mono text-xs uppercase">
-              {email}
-            </DropdownMenuLabel>
             {workspaces.map((w) => {
               const selected = isStaff
                 ? view.orgId === w.id
@@ -254,13 +267,12 @@ export function WorkspaceSwitcher({
               return (
                 <DropdownMenuItem
                   key={w.id}
-                  className="gap-2 p-2"
                   onSelect={() => void switchTo(w.id, w.name)}
                 >
                   <WorkspaceMark
                     name={w.name}
                     logoUrl={w.logoUrl}
-                    className="size-6"
+                    className="size-5 text-xs"
                   />
                   <span className="truncate">{w.name}</span>
                   {selected ? (
@@ -271,18 +283,16 @@ export function WorkspaceSwitcher({
             })}
             {pendingInvites.length > 0 ? (
               <>
-                <DropdownMenuSeparator />
+                {workspaces.length > 0 ? <DropdownMenuSeparator /> : null}
                 <DropdownMenuLabel className="text-muted-foreground text-xs">
                   Invitations
                 </DropdownMenuLabel>
                 {pendingInvites.map((invite) => (
-                  <DropdownMenuItem
-                    key={invite.invitationId}
-                    className="gap-2 p-2"
-                    asChild
-                  >
+                  <DropdownMenuItem key={invite.invitationId} asChild>
                     <a href="/onboarding/invites">
-                      <Mail className="size-4" />
+                      <RowIcon>
+                        <Mail />
+                      </RowIcon>
                       <span className="truncate">Join {invite.orgName}</span>
                     </a>
                   </DropdownMenuItem>
@@ -291,73 +301,74 @@ export function WorkspaceSwitcher({
             ) : null}
             {isStaff ? (
               <>
+                {hasMine ? <DropdownMenuSeparator /> : null}
+                <StaffWorkspaceSearch
+                  enabled={menuOpen}
+                  workspaceLabel={workspaceLabel}
+                  selectedId={view.orgId}
+                  onPick={(id, name) => {
+                    setMenuOpen(false);
+                    void viewClient(id, name, view.previewAsMember);
+                  }}
+                />
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel className="text-muted-foreground text-xs">
                   Staff
                 </DropdownMenuLabel>
-                {view.orgId && !viewedMine ? (
-                  <DropdownMenuItem className="gap-2 p-2" disabled>
-                    <Eye className="size-4" />
-                    <span className="truncate">Viewing {view.name}</span>
-                  </DropdownMenuItem>
-                ) : null}
-                <DropdownMenuItem
-                  className="gap-2 p-2"
-                  onSelect={() => setFinding(true)}
-                >
-                  <Search className="size-4" />
-                  Find {labelWithArticle(lower)}…
+                {/* Staff set one up with no owner (they don't join it). */}
+                <DropdownMenuItem onSelect={() => setCreating(true)}>
+                  <RowIcon>
+                    <Plus />
+                  </RowIcon>
+                  Create {labelWithArticle(lower)}
                 </DropdownMenuItem>
+                {/* Staff view by default; on, the picked workspace is seen
+                    as its members see it (docs/WORKSPACES.md → Previewing
+                    a workspace). Needs a workspace picked. */}
                 <DropdownMenuItem
-                  className="gap-2 p-2"
-                  onSelect={() => setCreating(true)}
+                  role="menuitemcheckbox"
+                  aria-checked={view.previewAsMember}
+                  disabled={!view.orgId}
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    if (view.orgId)
+                      void viewClient(
+                        view.orgId,
+                        view.name ?? "",
+                        !view.previewAsMember,
+                      );
+                  }}
                 >
-                  <Plus className="size-4" />
-                  New client {lower}…
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="gap-2 p-2"
-                  onSelect={() => void viewClient(null)}
-                >
-                  <Layers className="size-4" />
-                  All {labelLower(plural)}
-                  {view.orgId === null ? (
-                    <Check className="ml-auto size-4" aria-label="Active" />
-                  ) : null}
+                  <RowIcon>
+                    <Eye />
+                  </RowIcon>
+                  Preview as member
+                  <Switch
+                    checked={view.previewAsMember}
+                    tabIndex={-1}
+                    aria-hidden
+                    className="pointer-events-none ml-auto"
+                  />
                 </DropdownMenuItem>
               </>
-            ) : null}
-            {workspaceMode || current ? <DropdownMenuSeparator /> : null}
-            {workspaceMode ? (
-              <DropdownMenuItem className="gap-2 p-2" asChild>
-                <a href="/onboarding/workspace">
-                  <Plus className="size-4" />
-                  Create {labelWithArticle(lower)}
-                </a>
-              </DropdownMenuItem>
-            ) : null}
-            {current ? (
-              <DropdownMenuItem className="gap-2 p-2" asChild>
-                <a href="/workspace">
-                  <Settings className="size-4" />
-                  {workspaceLabel} settings
-                </a>
-              </DropdownMenuItem>
-            ) : null}
+            ) : (
+              <>
+                {/* Members make one they own. */}
+                {hasMine ? <DropdownMenuSeparator /> : null}
+                <DropdownMenuItem asChild>
+                  <a href="/onboarding/workspace">
+                    <RowIcon>
+                      <Plus />
+                    </RowIcon>
+                    Create {labelWithArticle(lower)}
+                  </a>
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
         {isStaff ? (
           <>
-            <FindWorkspaceDialog
-              open={finding}
-              onOpenChange={setFinding}
-              workspaceLabel={workspaceLabel}
-              selectedId={view.orgId}
-              onPick={(id, name) => {
-                setFinding(false);
-                void viewClient(id, name);
-              }}
-            />
             <NewClientWorkspaceDialog
               open={creating}
               onOpenChange={setCreating}
@@ -375,87 +386,127 @@ export function WorkspaceSwitcher({
   );
 }
 
-/** Staff: search every workspace and view one (`staff_workspaces`). */
-function FindWorkspaceDialog({
-  open,
-  onOpenChange,
+/** Workspace rows the staff search shows before it scrolls. */
+const SEARCH_ROWS = 3;
+/** The "All workspaces" row's value (never a workspace id). */
+const ALL = "__all__";
+
+/**
+ * Staff: a shadcn combobox (Command) inside the switcher menu: **All
+ * {plural}** first (until you type), then every workspace matching the
+ * search (`staff_workspaces`, server-side, debounced). Shows three
+ * workspaces and scrolls for the rest. Picking one views it; All views none.
+ */
+function StaffWorkspaceSearch({
+  enabled,
   workspaceLabel,
   selectedId,
   onPick,
 }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  enabled: boolean;
   workspaceLabel: string;
   selectedId: string | null;
-  onPick: (id: string, name: string) => void;
+  onPick: (id: string | null, name?: string) => void;
 }) {
   const [q, setQ] = useState("");
-  const { data, isLoading, isError } = useStaffWorkspaces(q.trim(), {
-    enabled: open,
-  });
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(q.trim()), 200);
+    return () => clearTimeout(t);
+  }, [q]);
+  const { data, isLoading, isError } = useStaffWorkspaces(query, { enabled });
   const plural = labelLower(labelPlural(workspaceLabel));
+  const showAll = q.trim() === "";
+  const values = [...(showAll ? [ALL] : []), ...(data ?? []).map((w) => w.id)];
+  // Results arrive after typing, so keep a row highlighted for Enter: the
+  // one under the pointer/arrows while it's still listed, else the first.
+  const [highlighted, setHighlighted] = useState("");
+  const value = values.includes(highlighted) ? highlighted : (values[0] ?? "");
+  const rows = SEARCH_ROWS + (showAll ? 1 : 0);
   return (
-    <CommandDialog
-      open={open}
-      onOpenChange={(next) => {
-        onOpenChange(next);
-        if (!next) setQ("");
+    <Command
+      shouldFilter={false}
+      value={value}
+      onValueChange={setHighlighted}
+      // -mx-1 -mt-1 cancel the menu's p-1: the search box spans the menu
+      // edge to edge (like a shadcn combobox) and the rows line up with the
+      // menu's own items.
+      className="-mx-1 -mt-1 w-auto bg-transparent"
+      // The menu's typeahead and arrow keys would take focus from the search
+      // box; the combobox handles its own keys (Escape still closes the menu).
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") e.stopPropagation();
       }}
-      title={`Find ${labelWithArticle(labelLower(workspaceLabel))}`}
-      description={`Search every ${labelLower(workspaceLabel)} by name or URL.`}
     >
       <CommandInput
         placeholder={`Search ${plural}…`}
+        aria-label={`Search ${plural}`}
         value={q}
         onValueChange={setQ}
       />
-      <CommandList>
+      <CommandList
+        className="max-h-(--search-max-h) scroll-py-1"
+        style={
+          {
+            // Each row is 2rem (shadcn's py-1.5 item), plus the group's pt-1.
+            "--search-max-h": `calc(${rows} * 2rem + 0.25rem)`,
+          } as React.CSSProperties
+        }
+      >
         {isLoading ? (
-          <div className="text-muted-foreground px-3 py-4 text-sm">
+          <div className="text-muted-foreground px-2 py-2 text-sm">
             Loading…
           </div>
         ) : isError ? (
-          <div className="text-destructive px-3 py-4 text-sm">
+          <div className="text-destructive px-2 py-2 text-sm">
             Couldn't load {plural}.
           </div>
         ) : (
           <>
-            <CommandEmpty>No {plural} found.</CommandEmpty>
-            <CommandGroup>
+            <CommandEmpty className="py-3 text-center text-sm">
+              No {plural} found.
+            </CommandEmpty>
+            {/* No bottom padding: the separator's my-1 is the gap below. */}
+            <CommandGroup className="pb-0">
+              {showAll ? (
+                <CommandItem value={ALL} onSelect={() => onPick(null)}>
+                  <RowIcon>
+                    <Layers />
+                  </RowIcon>
+                  <span className="truncate">All {plural}</span>
+                  {selectedId === null ? (
+                    <Check className="ml-auto size-4" aria-label="Viewing" />
+                  ) : null}
+                </CommandItem>
+              ) : null}
               {(data ?? []).map((w) => (
                 <CommandItem
                   key={w.id}
-                  value={`${w.name} ${w.slug} ${w.id}`}
+                  value={w.id}
+                  keywords={[w.name, w.slug]}
                   onSelect={() => onPick(w.id, w.name)}
-                  className="gap-3"
                 >
                   <WorkspaceMark
                     name={w.name}
                     logoUrl={w.logoUrl}
-                    className="size-6"
+                    className="size-5 text-xs"
                   />
-                  <div className="flex min-w-0 flex-col">
-                    <span className="truncate text-sm font-medium">
-                      {w.name}
-                    </span>
-                    <span className="text-muted-foreground truncate text-xs tabular-nums">
-                      {w.slug} · {w.memberCount}{" "}
-                      {w.memberCount === 1 ? "member" : "members"}
-                    </span>
-                  </div>
-                  {selectedId === w.id ? <Check className="ml-auto" /> : null}
+                  <span className="truncate">{w.name}</span>
+                  {selectedId === w.id ? (
+                    <Check className="ml-auto size-4" aria-label="Viewing" />
+                  ) : null}
                 </CommandItem>
               ))}
             </CommandGroup>
           </>
         )}
       </CommandList>
-    </CommandDialog>
+    </Command>
   );
 }
 
 /**
- * Staff: set a workspace up for a client (`staff_create_workspace`). It has
+ * Staff's Create a workspace: set one up for a client (`staff_create_workspace`). It has
  * no owner and staff don't join it; Members (opened next) invites people.
  */
 function NewClientWorkspaceDialog({
@@ -492,11 +543,10 @@ function NewClientWorkspaceDialog({
       <DialogContent>
         <form onSubmit={(e) => void onSubmit(e)}>
           <DialogHeader>
-            <DialogTitle>New client {lower}</DialogTitle>
+            <DialogTitle>Create {labelWithArticle(lower)}</DialogTitle>
             <DialogDescription>
-              Set up a {lower} for a client before anyone from it has an
-              account. You won’t be a member; invite its people next and pick
-              who owns it.
+              As staff, you set it up without joining it: it has no owner until
+              you invite its people and pick who owns it.
             </DialogDescription>
           </DialogHeader>
           <Field className="my-4">

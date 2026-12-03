@@ -114,7 +114,7 @@ check names it.
 | slug / package  | `^[a-z][a-z0-9-]{1,30}$` / `@acme/mod-<slug>`                                   | `chat`                      |
 | Supabase tables | `mod_<slug_snake>` or `mod_<slug_snake>_*`, RLS required                        | `mod_chat_threads`          |
 | Payload slugs   | `mod-<slug>-*` (labels stay clean)                                              | `mod-billing-plans`         |
-| Web routes      | `/a/<slug>/…` default; validated `mount` overrides                              | billing mounts `/billing`   |
+| Web routes      | `/a/<slug>/…` default (or per `routes.base`); validated `mount` overrides       | billing mounts `/billing`   |
 | Server API      | `/api/mod/<slug>/…`                                                             | `POST /api/mod/chat/stream` |
 | Edge functions  | `<slug>-*` (prefer a cron route + `kit_register_app_schedule`)                  | `chat-adapter-sendblue-*`   |
 | Env vars        | `MOD_<SLUG>_*` (client keys get `NEXT_PUBLIC_`/`EXPO_PUBLIC_` added by codegen) | `MOD_CHAT_MAX_TOKENS`       |
@@ -223,6 +223,8 @@ its own `process.env.MOD_<SLUG>_*` keys without tripping
   `native.generated.json`);
 - **route stubs**: two-line `page.tsx`/screen files under `/a/<slug>` (or the
   mount override), plus a per-module `layout.tsx` that 404s when disabled;
+  with `routes.base` (below) they go under `/a/<base>`, and `/a/<slug>/…`
+  becomes a redirect to it;
 - **migrations**: module SQL is version-pinned (`modules/.mod-lock.json`)
   and copied into `supabase/migrations/`; Payload migrations are copied into
   the host migrationDir (local CLI) _and_ merged into `prodMigrations` (prod);
@@ -256,6 +258,30 @@ function of the request (say, a hash of an API key the handler checks).
 `withRateLimit(handler, false)` turns the dispatcher's limit off; use it only
 for callers the handler verifies before doing any work, like a signed webhook
 (the Stripe adapter's `POST /webhook` does).
+
+**Other URLs than the slug (`routes.base`, kit ≥ 2.12).** A module whose
+slug is long or internal can mount its pages elsewhere under `/a`, on web
+and native. Only the URL changes: tables, settings, `/api/mod/<slug>` and
+the module's identity keep the slug.
+
+- `base: "portal"` mounts every page under `/a/portal/…`.
+- `base: ""` mounts each page at `/a/<path>`, so one module can have several
+  top-level pages: the client portal has `/a/tickets`, `/a/quotes`,
+  `/a/inbox` and `/a/portal`. Every route then needs a path that starts with
+  a plain segment, and each first segment gets its own enable/access gate.
+
+Sync writes a redirect from the old `/a/<slug>/…` (path and query kept), so
+links already sent in emails and notifications keep working. It goes to the
+same path under the base, unless `routes.moved` maps it elsewhere:
+`moved: { "": "portal", staff: "inbox" }` sends `/a/client-portal` to
+`/a/portal` and `/a/client-portal/staff/7` to `/a/inbox/7` (a key matches
+that path and those below it; the longest key wins). Every segment a module
+occupies under `/a`, its old slug included, may not be another module's
+(`app path` collision). Write the new paths in the module's nav `href`s and
+links. Nav rows are keyed by `href`, so on the next boot a changed one
+replaces its row with the manifest's defaults (label, order, audience).
+Older kits ignore `base` and mount at `/a/<slug>`, so a module that sets it
+needs `kitCompat: ">=2.12.0"`.
 
 **Embeddable pages.** A web route with `area: "embed"` mounts at
 `/embed/<slug>/…` in the bare `(frontend)/(embed)` group: no site header or

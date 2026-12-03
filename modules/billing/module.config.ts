@@ -20,14 +20,12 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "billing",
   name: "Billing",
-  version: "2.6.1",
+  version: "2.6.2",
   kitCompat: ">=2.9.0 <3",
   description:
     "Plans, purchases and entitlements, with pluggable payment providers.",
+  // Web: no menu item, the user menu (sidebar footer) links /billing.
   nav: {
-    web: [
-      { title: "Billing", href: "/billing", icon: "IconCreditCard", order: 50 },
-    ],
     native: [
       {
         title: "Pricing",
