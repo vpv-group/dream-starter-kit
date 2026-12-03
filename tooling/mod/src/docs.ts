@@ -592,7 +592,7 @@ export function buildModuleFacts(mod: LoadedModule): string {
   return out.join("\n");
 }
 
-async function prettyMarkdown(text: string, file: string): Promise<string> {
+export async function prettyMarkdown(text: string, file: string): Promise<string> {
   const config = (await resolveConfig(file)) ?? {};
   return format(text, { ...config, parser: "markdown", filepath: file });
 }
@@ -610,14 +610,14 @@ export async function docs(
     (e) => !opts.slug || e.manifest.slug === opts.slug,
   );
   if (opts.slug && mods.length === 0) {
-    throw new Error(`mod docs: no installed module "${opts.slug}"`);
+    throw new Error(`no installed module "${opts.slug}"`);
   }
   const stale: string[] = [];
   for (const mod of mods) {
     if (!hasSkill(mod)) {
       if (opts.slug) {
         throw new Error(
-          `mod docs: modules/${mod.manifest.slug} has no .claude/skills/${mod.manifest.slug}/SKILL.md yet (see the build-module skill's template).`,
+          `modules/${mod.manifest.slug} has no .claude/skills/${mod.manifest.slug}/SKILL.md yet (see the build-module skill's template).`,
         );
       }
       continue;
@@ -636,7 +636,7 @@ export async function docs(
   }
   if (stale.length > 0) {
     throw new Error(
-      `mod docs: stale facts, run \`pnpm mod docs\`:\n  ${stale.join("\n  ")}`,
+      `stale facts, run \`pnpm mod docs\`:\n  ${stale.join("\n  ")}`,
     );
   }
 }
