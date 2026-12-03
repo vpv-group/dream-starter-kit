@@ -17,7 +17,7 @@ create table if not exists public.mod_dashboard_layouts (
   updated_at timestamptz not null default now(),
   constraint mod_dashboard_layouts_one_per_scope unique nulls not distinct (user_id, org_id),
   constraint mod_dashboard_layouts_shape check (
-    jsonb_typeof(layout -> 'items') = 'array'
+    coalesce(jsonb_typeof(layout -> 'items') = 'array', false)
     and pg_column_size(layout) <= 16384
   )
 );
@@ -48,7 +48,7 @@ create table if not exists public.mod_dashboard_defaults (
   updated_at timestamptz not null default now(),
   constraint mod_dashboard_defaults_one_per_scope unique nulls not distinct (org_id),
   constraint mod_dashboard_defaults_shape check (
-    jsonb_typeof(layout -> 'items') = 'array'
+    coalesce(jsonb_typeof(layout -> 'items') = 'array', false)
     and pg_column_size(layout) <= 16384
   )
 );

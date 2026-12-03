@@ -41,7 +41,9 @@
   "devDependencies": {
     "@acme/eslint-config": "workspace:*",
     "@acme/prettier-config": "workspace:*",
+    "@acme/rls-tests": "workspace:*",
     "@acme/tsconfig": "workspace:*",
+    "@supabase/supabase-js": "catalog:",
     "@types/react": "catalog:react19",
     "eslint": "catalog:",
     "prettier": "catalog:",

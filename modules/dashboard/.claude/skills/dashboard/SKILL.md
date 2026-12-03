@@ -76,6 +76,7 @@ Reference files (read the one you need):
 | `supabase/migrations/001_layouts.sql` | Tables + RLS                              |
 | `supabase/drop.sql`                   | Removal                                   |
 | `tests/layout.test.ts`                | Layout logic tests                        |
+| `tests/rls/layouts.test.ts`           | RLS suite (run by `pnpm test:rls`)        |
 
 ## Rules that must hold
 

@@ -77,7 +77,7 @@
     },
     "dashboard/001_layouts.sql": {
       "version": "20261203184505",
-      "sha256": "faa626e628f938b9858a3aaf2ee85de8f1931cf126d66ca34b748709becd9ff2",
+      "sha256": "c5963403e5e6a89f052e1a07d97fce85a7e3308798afa2284a3ea66f0f381e59",
       "target": "20261203184505_mod_dashboard_001_layouts.sql"
     },
     "demo/001_initial.sql": {
