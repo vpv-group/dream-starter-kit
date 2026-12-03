@@ -17,6 +17,7 @@ import {
   buildAllGeneratedFiles,
   buildEnvExampleBlock,
   buildLockModule,
+  unresolvedNativeNav,
 } from "./generate";
 import { installWorkspace } from "./install";
 import { readLock, readPins, writeLock, writePins } from "./lock";
@@ -141,6 +142,12 @@ export async function sync(repoRoot: string): Promise<void> {
       "\n⚠️  Native code changed (apps/expo/src/mod/native.generated.json): " +
         "iOS and Android need a new native build (EAS) for this change. " +
         "An over-the-air update isn't enough. See docs/NATIVE.md.",
+    );
+  }
+  for (const { slug, href } of unresolvedNativeNav(mods)) {
+    console.log(
+      `\n⚠️  [${slug}] native menu entry ${href} matches no static native screen, ` +
+        "so the app drops it from the menu. Point it at a route the module ships.",
     );
   }
   console.log(

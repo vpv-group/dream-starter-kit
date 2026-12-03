@@ -76,6 +76,74 @@ const routeEntrySchema = z.object({
   metadata: z.string().min(1).optional(),
 });
 
+/** Dashboard widget sizes: columns x rows of the /a grid. */
+export const WIDGET_SIZES = ["1x1", "2x1", "2x2"] as const;
+export type WidgetSize = (typeof WIDGET_SIZES)[number];
+const widgetSizeSchema = z.enum(WIDGET_SIZES);
+
+/** Payload's dashboard widths (the /admin Home sizes widgets by width only). */
+export const ADMIN_WIDGET_WIDTHS = [
+  "x-small",
+  "small",
+  "medium",
+  "large",
+  "x-large",
+  "full",
+] as const;
+export type AdminWidgetWidth = (typeof ADMIN_WIDGET_WIDTHS)[number];
+const adminWidthSchema = z.enum(ADMIN_WIDGET_WIDTHS);
+
+const widgetIdSchema = z
+  .string()
+  .regex(/^[a-z][a-z0-9-]*$/, "kebab-case, e.g. upcoming");
+
+/** Whether a widget is in the default layout, and where. */
+const widgetDefaultSchema = z
+  .union([z.object({ order: z.number().int().default(100) }), z.literal(false)])
+  .default({ order: 100 });
+
+const memberWidgetSchema = z.object({
+  /** Unique within the module; the layout stores it as `<slug>:<id>`. */
+  id: widgetIdSchema,
+  /** Shown in the Add widget list and as the widget's label, Title Case. */
+  title: z.string().min(1),
+  /** One line for the Add widget list. */
+  description: z.string().optional(),
+  /** Named export of `./web` (gets `ModWidgetProps`). */
+  web: z.string().min(1).optional(),
+  /** Named export of `./native`. */
+  native: z.string().min(1).optional(),
+  /** The sizes it can be shown at: columns x rows of the grid. */
+  sizes: z.array(widgetSizeSchema).min(1).default(["1x1"]),
+  /** Its size in the default layout; the first of `sizes` when unset. */
+  defaultSize: widgetSizeSchema.optional(),
+  /** Who may add it: everyone signed in, staff only, or non-staff only. */
+  audience: z.enum(["everyone", "staff", "members"]).default("everyone"),
+  /** In the default layout at `order` (lower first), or `false`: Add widget only. */
+  default: widgetDefaultSchema,
+});
+
+const adminWidgetSchema = z.object({
+  /** Unique within the module; the Payload widget slug is `<slug>-<id>`. */
+  id: widgetIdSchema,
+  /** The widget's heading and its name in Add Widget, Title Case. */
+  title: z.string().min(1),
+  description: z.string().optional(),
+  /** Named export of `./admin` (a client component, Payload components only). */
+  component: z.string().min(1),
+  /** Payload widths: its default, and the range people can resize it to. */
+  width: z
+    .object({
+      default: adminWidthSchema.default("small"),
+      min: adminWidthSchema.optional(),
+      max: adminWidthSchema.optional(),
+    })
+    .prefault({}),
+  /** Who gets it: admins only, or all staff. */
+  audience: z.enum(["admin", "staff"]).default("staff"),
+  default: widgetDefaultSchema,
+});
+
 export const moduleManifestSchema = z.object({
   slug: z.string().regex(SLUG_RE, "slug must match ^[a-z][a-z0-9-]{1,30}$"),
   name: z.string().min(1),
@@ -145,11 +213,27 @@ export const moduleManifestSchema = z.object({
       native: z.array(routeEntrySchema).default([]),
     })
     .prefault({}),
-  /** Optional dashboard widget — export names from ./web and ./native. */
+  /**
+   * Deprecated (kit 2.13): one 1x1 widget per platform. Use
+   * `dashboard.member` instead; a module may not set both.
+   */
   widgets: z
     .object({
       web: z.string().min(1).optional(),
       native: z.string().min(1).optional(),
+    })
+    .prefault({}),
+  /**
+   * Dashboard widgets (kit 2.13). `member`: widgets for the member dashboard
+   * at /a, in 1x1 / 2x1 / 2x2 sizes; people arrange their own layout per
+   * workspace. `admin`: widgets for the /admin Home (Payload's dashboard,
+   * sized by width), components from `./admin`. See
+   * .claude/skills/build-module/reference/dashboard-widgets.md.
+   */
+  dashboard: z
+    .object({
+      member: z.array(memberWidgetSchema).default([]),
+      admin: z.array(adminWidgetSchema).default([]),
     })
     .prefault({}),
   server: z
@@ -428,6 +512,42 @@ export type ModuleManifestInput = z.input<typeof moduleManifestSchema>;
 export type ModuleManifest = z.output<typeof moduleManifestSchema>;
 export type ModNavEntry = ModuleManifest["nav"]["web"][number];
 export type ModRouteEntry = ModuleManifest["routes"]["web"][number];
+export type ModMemberWidget = ModuleManifest["dashboard"]["member"][number];
+export type ModAdminWidget = ModuleManifest["dashboard"]["admin"][number];
+
+/** A member widget with its size settled and its global key. */
+export type ResolvedMemberWidget = ModMemberWidget & {
+  key: string;
+  defaultSize: WidgetSize;
+};
+
+/**
+ * A module's member dashboard widgets. A module still on the deprecated
+ * `widgets` field gets one 1x1 widget, id "main", titled after the module.
+ */
+export function memberWidgets(m: ModuleManifest): ResolvedMemberWidget[] {
+  const list: ModMemberWidget[] =
+    m.dashboard.member.length > 0
+      ? m.dashboard.member
+      : m.widgets.web || m.widgets.native
+        ? [
+            {
+              id: "main",
+              title: m.name,
+              web: m.widgets.web,
+              native: m.widgets.native,
+              sizes: ["1x1"],
+              audience: "everyone",
+              default: { order: 100 },
+            },
+          ]
+        : [];
+  return list.map((w) => ({
+    ...w,
+    key: `${m.slug}:${w.id}`,
+    defaultSize: w.defaultSize ?? w.sizes[0] ?? "1x1",
+  }));
+}
 
 /**
  * Define a module manifest (the default export of

@@ -1,4 +1,5 @@
 import { execFileSync, execSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   cpSync,
   existsSync,
@@ -473,9 +474,9 @@ export async function add(
   return { added };
 }
 
+// node:crypto, not `sha256sum`: macOS doesn't ship it.
 function sha256File(file: string): string {
-  const out = execFileSync("sha256sum", [file], { encoding: "utf8" });
-  return out.split(" ")[0] ?? "";
+  return createHash("sha256").update(readFileSync(file)).digest("hex");
 }
 
 /**

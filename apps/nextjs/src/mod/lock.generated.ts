@@ -12,8 +12,8 @@ export const modulesLock = {
   },
   "modules": {
     "billing": {
-      "version": "2.6.2",
-      "kitCompat": ">=2.9.0 <3",
+      "version": "2.7.0",
+      "kitCompat": ">=2.13.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
       "stubs": [
@@ -40,8 +40,8 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "chat": {
-      "version": "1.4.0",
-      "kitCompat": ">=2.10.0 <3",
+      "version": "1.5.0",
+      "kitCompat": ">=2.13.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
       "stubs": [
@@ -79,8 +79,8 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "dashboard": {
-      "version": "1.0.0",
-      "kitCompat": ">=2.0.0 <3",
+      "version": "1.1.0",
+      "kitCompat": ">=2.13.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
       "stubs": [
@@ -105,8 +105,8 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "notifications": {
-      "version": "1.4.1",
-      "kitCompat": ">=2.3.0 <3",
+      "version": "1.5.0",
+      "kitCompat": ">=2.13.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
       "stubs": [
@@ -117,8 +117,8 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "reminders": {
-      "version": "1.2.1",
-      "kitCompat": ">=2.0.0 <3",
+      "version": "1.3.0",
+      "kitCompat": ">=2.13.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
       "stubs": [

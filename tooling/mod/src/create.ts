@@ -1,9 +1,17 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
-import { slugToSnake } from "@acme/mod-kit";
+import { KIT_VERSION } from "@acme/config";
+import { SLUG_RE, slugToSnake } from "@acme/mod-kit";
 
 import { alignModuleDir, logAlignment, readAlignTargets } from "./align-deps";
+import { docs, prettyMarkdown } from "./docs";
 import { installWorkspace } from "./install";
 import { toAbs } from "./paths";
 import { sync } from "./sync";
@@ -15,7 +23,17 @@ import { sync } from "./sync";
  * test). Lock entry stays `source: "local"` (excluded from update checks).
  */
 export async function create(repoRoot: string, slug: string): Promise<void> {
+  if (!SLUG_RE.test(slug)) {
+    throw new Error(
+      `"${slug}" isn't a valid slug (lowercase letters, digits and dashes; 2-31 characters; starts with a letter).`,
+    );
+  }
   const dir = toAbs(repoRoot, `modules/${slug}`);
+  if (existsSync(dir)) {
+    throw new Error(
+      `modules/${slug} already exists. Pick another slug, or remove the folder first.`,
+    );
+  }
   const snake = slugToSnake(slug);
   const table = `mod_${snake}_items`;
   const title = slug
@@ -31,7 +49,7 @@ export default defineModule({
   slug: "${slug}",
   name: "${title}",
   version: "1.0.0",
-  kitCompat: ">=2.0.0 <3",
+  kitCompat: ">=${KIT_VERSION} <3",
   description: "TODO: describe ${title}.",
   nav: {
     web: [{ title: "${title}", href: "/a/${slug}", order: 100 }],
@@ -390,6 +408,29 @@ describe("createItemSchema", () => {
 `,
   };
 
+  // The module's own skill, from the build-module skill's template.
+  const template = toAbs(
+    repoRoot,
+    ".claude/skills/build-module/reference/module-skill-template",
+  );
+  for (const rel of listFiles(template)) {
+    files[`.claude/skills/${slug}/${rel}`] = readFileSync(
+      path.join(template, rel),
+      "utf8",
+    )
+      .replaceAll("{{SLUG}}", slug)
+      .replaceAll("{{NAME}}", title)
+      .replaceAll("{{SNAKE_UPPER}}", snake.toUpperCase())
+      .replaceAll("{{SNAKE}}", snake);
+  }
+
+  // Placeholders change line lengths, so re-format the skill's markdown.
+  for (const rel of Object.keys(files)) {
+    if (rel.startsWith(".claude/") && rel.endsWith(".md")) {
+      files[rel] = await prettyMarkdown(files[rel] ?? "", path.join(dir, rel));
+    }
+  }
+
   for (const [rel, content] of Object.entries(files)) {
     const abs = path.join(dir, rel);
     mkdirSync(path.dirname(abs), { recursive: true });
@@ -410,8 +451,24 @@ describe("createItemSchema", () => {
   // @acme/mod-kit resolvable from the new package.
   installWorkspace(repoRoot);
   await sync(repoRoot);
+  await docs(repoRoot, { slug });
   console.log(
     `\nScaffolded modules/${slug}. Next: pnpm db:reset && ` +
-      `pnpm db:gen-types && pnpm cms:gen-types, then pnpm typecheck.`,
+      `pnpm db:gen-types && pnpm cms:gen-types, then pnpm typecheck. ` +
+      `Fill in its skill: modules/${slug}/.claude/skills/${slug}/.`,
   );
+}
+
+/** Files under `dir`, relative, sorted ([] when it doesn't exist). */
+function listFiles(dir: string, prefix = ""): string[] {
+  if (!existsSync(dir)) return [];
+  const out: string[] = [];
+  for (const ent of readdirSync(path.join(dir, prefix), {
+    withFileTypes: true,
+  })) {
+    const rel = prefix ? `${prefix}/${ent.name}` : ent.name;
+    if (ent.isDirectory()) out.push(...listFiles(dir, rel));
+    else out.push(rel);
+  }
+  return out.sort();
 }

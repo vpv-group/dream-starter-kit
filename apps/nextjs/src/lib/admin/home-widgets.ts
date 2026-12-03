@@ -100,7 +100,33 @@ const CORE_WIDGETS: HomeWidget[] = [
 /** Payload's built-in list of every collection, kept at the foot of Home. */
 const COLLECTIONS_WIDGET = "collections";
 
+/**
+ * A module's own widget component (manifest `dashboard.admin`, kit 2.13),
+ * rendered through the kit's ModComponent wrapper so Payload's import map
+ * never changes when modules come and go (same path as `modAdminComponent`
+ * in @acme/mod-kit/payload; kept literal so this file stays pure config).
+ */
+const MOD_COMPONENT_PATH = "~/payload/components/ModComponent#ModComponent";
+
 function moduleWidget(widget: ModHomeWidget, index: number): HomeWidget {
+  if (widget.kind === "component") {
+    return {
+      slug: widget.slug,
+      label: widget.label,
+      Component: {
+        path: MOD_COMPONENT_PATH,
+        clientProps: { module: widget.module, name: widget.component ?? "" },
+      },
+      ...(widget.minWidth ? { minWidth: widget.minWidth } : {}),
+      ...(widget.maxWidth ? { maxWidth: widget.maxWidth } : {}),
+      audience: widget.audience,
+      module: widget.module,
+      notByDefault: widget.home === false,
+      width: widget.width ?? "small",
+      // Manifest order, ties in registry order.
+      order: (widget.order ?? 100) + index / 1000,
+    };
+  }
   return widget.kind === "stat"
     ? {
         slug: widget.slug,
@@ -129,7 +155,8 @@ function moduleWidget(widget: ModHomeWidget, index: number): HomeWidget {
 
 /**
  * `admin.dashboard` for the Payload config: the kit's widgets plus the
- * installed modules' tiles and cards (the generated `modHomeWidgets`).
+ * installed modules' tiles, cards and widget components (the generated
+ * `modHomeWidgets`).
  */
 export function buildHomeDashboard(modWidgets: ModHomeWidget[]): {
   widgets: Widget[];

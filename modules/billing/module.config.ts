@@ -20,8 +20,8 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "billing",
   name: "Billing",
-  version: "2.6.2",
-  kitCompat: ">=2.9.0 <3",
+  version: "2.7.0",
+  kitCompat: ">=2.13.0 <3",
   description:
     "Plans, purchases and entitlements, with pluggable payment providers.",
   // Web: no menu item, the user menu (sidebar footer) links /billing.
@@ -65,7 +65,19 @@ export default defineModule({
     ],
     native: [{ path: "", component: "PricingScreen" }],
   },
-  widgets: { web: "BillingWidget", native: "BillingWidget" },
+  dashboard: {
+    member: [
+      {
+        id: "main",
+        title: "Plan",
+        description: "Your plan, with Upgrade or Manage billing.",
+        web: "BillingWidget",
+        native: "BillingWidget",
+        sizes: ["1x1", "2x1"],
+        default: { order: 10 },
+      },
+    ],
+  },
   /** The host wraps premium post bodies in this slot (paywall + gate). */
   slots: { web: { "premium-content": "PremiumContent" } },
   server: {

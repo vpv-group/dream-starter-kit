@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 
+import type { ModWidgetProps } from "@acme/mod-kit/react";
 import { Button } from "@acme/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@acme/ui/card";
+import { DashboardWidgetCard } from "@acme/ui/dashboard-widget";
 import { toast } from "@acme/ui/toast";
 
 import { usePremium } from "../index";
 
-function BillingWidgetInner() {
+function BillingWidgetInner({ size }: { size: ModWidgetProps["size"] }) {
   const premium = usePremium();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -27,35 +28,41 @@ function BillingWidgetInner() {
     }
   }, [checkout, queryClient]);
 
+  const action = premium.isLoading ? undefined : premium.isPremium ? (
+    <Button asChild variant="outline" size="sm">
+      <Link href="/billing">Manage billing</Link>
+    </Button>
+  ) : (
+    <Button asChild size="sm">
+      <Link href="/pricing">Upgrade</Link>
+    </Button>
+  );
+
   return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between">
-        <div className="flex flex-col gap-1">
-          <CardDescription>Plan</CardDescription>
-          <CardTitle className="text-xl">
-            {premium.isLoading ? "—" : premium.isPremium ? "Pro" : "Free"}
-          </CardTitle>
-        </div>
-        {!premium.isLoading &&
-          (premium.isPremium ? (
-            <Button asChild variant="outline" size="sm">
-              <Link href="/billing">Manage billing</Link>
-            </Button>
-          ) : (
-            <Button asChild size="sm">
-              <Link href="/pricing">Upgrade</Link>
-            </Button>
-          ))}
-      </CardHeader>
-    </Card>
+    <DashboardWidgetCard
+      label="Plan"
+      value={premium.isLoading ? "—" : premium.isPremium ? "Pro" : "Free"}
+      action={action}
+    >
+      {size !== "1x1" && !premium.isLoading ? (
+        <p className="text-muted-foreground text-sm">
+          {premium.isPremium
+            ? "You have full access. Change your plan, payment method or invoices in Billing."
+            : "Upgrade for full access to premium content and features."}
+        </p>
+      ) : undefined}
+    </DashboardWidgetCard>
   );
 }
 
-/** Dashboard widget: plan status + upgrade/manage CTA (+ checkout toast). */
-export function BillingWidget() {
+/**
+ * Dashboard widget: plan status + upgrade/manage CTA (+ checkout toast).
+ * 2x1 adds a line about what the plan gives.
+ */
+export function BillingWidget({ size = "1x1" }: Partial<ModWidgetProps>) {
   return (
     <Suspense>
-      <BillingWidgetInner />
+      <BillingWidgetInner size={size} />
     </Suspense>
   );
 }

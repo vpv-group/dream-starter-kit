@@ -10,8 +10,8 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "chat",
   name: "AI Chat",
-  version: "1.4.0",
-  kitCompat: ">=2.10.0 <3",
+  version: "1.5.0",
+  kitCompat: ">=2.13.0 <3",
   description: "AI assistant with persisted chat threads.",
   nav: {
     web: [
@@ -31,7 +31,19 @@ export default defineModule({
       { path: "[threadId]", component: "ChatThreadScreen" },
     ],
   },
-  widgets: { web: "ChatWidget", native: "ChatWidget" },
+  dashboard: {
+    member: [
+      {
+        id: "main",
+        title: "AI Chat",
+        description: "Your chats with the assistant; wide shows the latest.",
+        web: "ChatWidget",
+        native: "ChatWidget",
+        sizes: ["1x1", "2x1"],
+        default: { order: 30 },
+      },
+    ],
+  },
   // /admin: an alert and a setup step while no AI Gateway key is set, and
   // the week's conversations on Home (src/admin-server).
   admin: {

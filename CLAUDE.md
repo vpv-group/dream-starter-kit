@@ -367,15 +367,31 @@ package at `modules/<slug>/` that owns its tables (`mod_<slug>_*`, RLS
 required), validators + hooks (client barrel, shared web + native), screens
 (`./web`, `./native` — RSC pages in `./web-server`), API routes (`./server`,
 served authed + rate-limited at `/api/mod/<slug>/…`), Payload
-collections/settings (`./payload`), edge functions, and tests. The in-repo
-reference is **`modules/reminders`**; the five first-party modules
-(dashboard, notifications, reminders, chat, billing) are all built this way,
-plus their adapters (`chat-adapter-*`, `billing-adapter-stripe` — modules that
-plug into another module's extension point, docs/MODULES.md → Adapters).
+collections/settings (`./payload`), edge functions, and tests.
+
+**Load the `build-module` skill** (`.claude/skills/build-module/`) before
+building or changing a module: the step-by-step flow, every manifest field
+(`reference/manifest.md`), which module shows each extension point
+(`reference/seams.md`), the catalog of bundled and registry modules, and the
+dashboard widget contract. **Every module carries its own skill** at
+`modules/<slug>/.claude/skills/<slug>/` (SKILL.md, ERD, wireframes,
+extending recipes and a generated `facts.generated.md`, kept current by
+`pnpm mod docs`; drift fails `pnpm test`). Read it before touching that
+module, and update it with the module.
+
+The smallest in-repo reference is **`modules/reminders`**. Nine modules ship
+preinstalled: dashboard, notifications, reminders, chat, billing and docs, plus
+the adapters `chat-adapter-slack`, `chat-adapter-sendblue` and
+`billing-adapter-stripe` (modules that plug into another module's extension
+point, docs/MODULES.md → Adapters). The fullest examples are the Dream
+registry modules **crm**, **client-portal** and **projects** (`pnpm mod add
+dream:<slug>`).
 
 ```bash
 pnpm mod create <slug>   # working scaffold: table+RLS, hooks, both screens,
-                         #   widget, settings screen, authed ping route, tests
+                         #   widget, settings screen, authed ping route,
+                         #   tests and the module's own skill
+pnpm mod docs [slug]     # regenerate the skills' facts.generated.md
 pnpm mod sync            # after ANY change under modules/ — regenerates
                          #   registries/stubs/migrations; drift fails pnpm test
 pnpm mod add|update|remove|status|eject|payload-migrate   # lifecycle (§docs)
@@ -879,7 +895,7 @@ ship as pre-installed modules under `modules/` with the full lifecycle
 (create/add/update/remove, CMS-driven menus, per-module settings screens,
 the /admin Modules screen + module-ops workflow). The test/CI suite is
 green end to end. Known follow-ups: opening the CMS API bridge to member
-sessions; publishing the five first-party modules to their own repos +
+sessions; publishing the first-party modules to their own repos +
 the official catalog repo (`pnpm mod eject`); per-module RLS test
 relocation (the central suite still covers all tables). Extend the kit with
 `pnpm mod create`, keep every checkpoint green

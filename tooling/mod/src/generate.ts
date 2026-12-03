@@ -1,4 +1,4 @@
-import { routeBase } from "@acme/mod-kit";
+import { memberWidgets, routeBase } from "@acme/mod-kit";
 
 import type { ModulesLock } from "./lock";
 import type { LoadedModule } from "./manifests";
@@ -165,16 +165,102 @@ export const modNavDefaults: { web: ModNavDefault[]; native: ModNavDefault[] } =
   native: ${renderNav(navLiterals(mods, "native"), "  ")},
 };
 
+/**
+ * Member dashboard widgets (metadata only, kit 2.13): the /a layout and the
+ * staff default editor in /admin read this; components live in the client
+ * registry. \`accessCheck\` is the owning module's access check.
+ */
+export interface ModDashboardCatalogEntry {
+  slug: string;
+  id: string;
+  key: string;
+  title: string;
+  description?: string;
+  sizes: ("1x1" | "2x1" | "2x2")[];
+  defaultSize: "1x1" | "2x1" | "2x2";
+  audience: "everyone" | "staff" | "members";
+  defaultOrder: number | null;
+  accessCheck: string | null;
+  platforms: ("web" | "native")[];
+}
+
+export const modDashboardCatalog: ModDashboardCatalogEntry[] = ${renderCatalog(mods)};
+
 export function hasModule(slug: string): boolean {
   return modInstalled.some((e) => e.slug === slug);
 }
 `;
 }
 
+function renderCatalog(mods: LoadedModule[]): string {
+  const rows: string[] = [];
+  for (const e of mods) {
+    const m = e.manifest;
+    for (const w of memberWidgets(m)) {
+      const platforms = [
+        w.web && m.platforms.web ? "web" : "",
+        w.native && m.platforms.native ? "native" : "",
+      ].filter(Boolean);
+      const fields = [
+        `slug: ${quote(m.slug)}`,
+        `id: ${quote(w.id)}`,
+        `key: ${quote(w.key)}`,
+        `title: ${quote(w.title)}`,
+        ...(w.description ? [`description: ${quote(w.description)}`] : []),
+        `sizes: [${w.sizes.map(quote).join(", ")}]`,
+        `defaultSize: ${quote(w.defaultSize)}`,
+        `audience: ${quote(w.audience)}`,
+        `defaultOrder: ${w.default === false ? "null" : String(w.default.order)}`,
+        `accessCheck: ${m.access.check ? quote(m.access.check) : "null"}`,
+        `platforms: [${platforms.map(quote).join(", ")}]`,
+      ];
+      rows.push(`  { ${fields.join(", ")} },`);
+    }
+  }
+  return rows.length === 0 ? "[]" : `[\n${rows.join("\n")}\n]`;
+}
+
+/**
+ * Member dashboard widgets for one platform: component imports plus the
+ * `modWidgets` rows (metadata baked in as literals, kit 2.13). Modules still
+ * on the deprecated `widgets` field get one 1x1 widget (memberWidgets()).
+ */
+function widgetRegistry(
+  mods: LoadedModule[],
+  platform: "web" | "native",
+): { imports: string[]; rows: string[] } {
+  const imports: string[] = [];
+  const rows: string[] = [];
+  for (const e of mods) {
+    for (const w of memberWidgets(e.manifest)) {
+      const component = w[platform];
+      if (!component) continue;
+      const local = `widget_${ident(e.manifest.slug)}_${ident(w.id)}`;
+      imports.push(
+        `import { ${component} as ${local} } from "${e.packageName}/${platform}";`,
+      );
+      const fields = [
+        `slug: ${quote(e.manifest.slug)}`,
+        `id: ${quote(w.id)}`,
+        `key: ${quote(w.key)}`,
+        `title: ${quote(w.title)}`,
+        ...(w.description ? [`description: ${quote(w.description)}`] : []),
+        `sizes: [${w.sizes.map(quote).join(", ")}]`,
+        `defaultSize: ${quote(w.defaultSize)}`,
+        `audience: ${quote(w.audience)}`,
+        `defaultOrder: ${w.default === false ? "null" : String(w.default.order)}`,
+        `Widget: ${local}`,
+      ];
+      rows.push(`  { ${fields.join(", ")} },`);
+    }
+  }
+  return { imports, rows };
+}
+
 /** apps/nextjs/src/mod/registry.client.generated.ts */
 export function buildNextClientRegistry(mods: LoadedModule[]): string {
   const webMods = mods.filter((e) => e.manifest.platforms.web);
-  const widgetMods = webMods.filter((e) => e.manifest.widgets.web);
+  const webWidgets = widgetRegistry(webMods, "web");
   const iconNames = [
     ...new Set(
       webMods.flatMap((e) =>
@@ -191,11 +277,8 @@ export function buildNextClientRegistry(mods: LoadedModule[]): string {
       `import { ${iconNames.join(", ")} } from "@tabler/icons-react";`,
     );
   }
-  for (const e of widgetMods) {
-    imports.push(
-      `import { ${e.manifest.widgets.web} as widget_${ident(e.manifest.slug)} } from "${e.packageName}/web";`,
-    );
-  }
+  imports.push('import type { ModWidgetEntry } from "@acme/mod-kit/react";');
+  imports.push(...webWidgets.imports);
   const adapterMods = webMods.filter((e) => e.manifest.adapter?.web);
   for (const e of adapterMods) {
     imports.push(
@@ -228,14 +311,7 @@ export function buildNextClientRegistry(mods: LoadedModule[]): string {
   const slots = slotRows.length === 0 ? "[]" : `[\n${slotRows.join("\n")}\n]`;
 
   const widgets =
-    widgetMods.length === 0
-      ? "[]"
-      : `[\n${widgetMods
-          .map(
-            (e) =>
-              `  { slug: ${quote(e.manifest.slug)}, Widget: widget_${ident(e.manifest.slug)} },`,
-          )
-          .join("\n")}\n]`;
+    webWidgets.rows.length === 0 ? "[]" : `[\n${webWidgets.rows.join("\n")}\n]`;
 
   const icons =
     iconNames.length === 0
@@ -248,8 +324,8 @@ export function buildNextClientRegistry(mods: LoadedModule[]): string {
 // registry so server code can import it without the web UI below.
 export * from "./registry.data.generated";
 
-/** Dashboard widgets declared by installed modules (web components). */
-export const modWidgets: { slug: string; Widget: React.ComponentType }[] = ${widgets};
+/** Member dashboard widgets declared by installed modules (web components). */
+export const modWidgets: ModWidgetEntry[] = ${widgets};
 
 /** Icon names referenced by module nav defaults → components. */
 export const modIcons: Record<string, React.ComponentType<{ className?: string }>> = ${icons};
@@ -490,6 +566,25 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
             `  { slug: ${quote(`module-${m.slug}`)}, module: ${quote(m.slug)}, kind: "card", id: "card", label: ${quote(m.name)}, audience: "admin" },`,
           ]
         : []),
+      // Widgets with the module's own component (dashboard.admin, kit 2.13).
+      ...m.dashboard.admin.map((w) => {
+        const bits = [
+          `slug: ${quote(`${m.slug}-${w.id}`)}`,
+          `module: ${quote(m.slug)}`,
+          `kind: "component"`,
+          `id: ${quote(w.id)}`,
+          `label: ${quote(w.title)}`,
+          `audience: ${quote(w.audience)}`,
+          ...(w.default === false
+            ? ["home: false"]
+            : [`order: ${w.default.order}`]),
+          `component: ${quote(w.component)}`,
+          `width: ${quote(w.width.default)}`,
+          ...(w.width.min ? [`minWidth: ${quote(w.width.min)}`] : []),
+          ...(w.width.max ? [`maxWidth: ${quote(w.width.max)}`] : []),
+        ];
+        return `  { ${bits.join(", ")} },`;
+      }),
     ];
   });
   // The admin assistant (one module at most; validateManifestSet).
@@ -594,12 +689,21 @@ export interface ModHomeWidget {
   /** The dashboard widget's slug: \`<module>-<id>\` or \`module-<module>\`. */
   slug: string;
   module: string;
-  kind: "stat" | "card";
+  /** stat/card: the kit draws it from \`./admin-server\` data; component: the module's \`./admin\` export (dashboard.admin). */
+  kind: "stat" | "card" | "component";
   id: string;
   label: string;
   audience: "admin" | "staff";
   /** \`false\`: on the module's page and in Add Widget, not on Home by default. */
   home?: boolean;
+  /** component: position in the default layout (lower first). */
+  order?: number;
+  /** component: the \`./admin\` export rendered through ModComponent. */
+  component?: string;
+  /** component: Payload widths. */
+  width?: "x-small" | "small" | "medium" | "large" | "x-large" | "full";
+  minWidth?: "x-small" | "small" | "medium" | "large" | "x-large" | "full";
+  maxWidth?: "x-small" | "small" | "medium" | "large" | "x-large" | "full";
 }
 
 export const modHomeWidgets: ModHomeWidget[] = ${arr(homeWidgets)};
@@ -808,7 +912,37 @@ function nativeRouteHref(
   r: LoadedModule["manifest"]["routes"]["native"][number],
 ): string {
   if (r.mount === "index") return "/home";
-  return `/a/${[base, r.path].filter(Boolean).join("/")}`;
+  // Expo Router serves `…/index.tsx` at its folder's URL, so a route path of
+  // "portal/index" is the screen menus link to as `/a/portal`.
+  const path = r.path === "index" ? "" : r.path.replace(/\/index$/, "");
+  return `/a/${[base, path].filter(Boolean).join("/")}`;
+}
+
+/**
+ * Native menu entries whose href is no installed module's static screen (nor a
+ * host screen). The tab bar drops those rows, so sync warns about them.
+ */
+export function unresolvedNativeNav(
+  mods: LoadedModule[],
+  hostHrefs: readonly string[] = ["/content/posts", "/profile"],
+): { slug: string; href: string }[] {
+  const screens = new Set(hostHrefs);
+  for (const e of mods) {
+    if (!e.manifest.platforms.native) continue;
+    for (const r of e.manifest.routes.native) {
+      if (!r.path.includes("[")) {
+        screens.add(nativeRouteHref(routeBase(e.manifest), r));
+      }
+    }
+  }
+  const out: { slug: string; href: string }[] = [];
+  for (const e of mods) {
+    for (const n of e.manifest.nav.native) {
+      if (!screens.has(n.href))
+        out.push({ slug: e.manifest.slug, href: n.href });
+    }
+  }
+  return out;
 }
 
 /** base "": `tickets/[id]` → [`a/tickets`, `/[id]`] (mount dir, rest). */
@@ -820,22 +954,23 @@ function splitFirstSegment(path: string): [string, string] {
 /** apps/expo/src/mod/registry.generated.ts */
 export function buildExpoRegistry(mods: LoadedModule[]): string {
   const nativeMods = mods.filter((e) => e.manifest.platforms.native);
-  const widgetMods = nativeMods.filter((e) => e.manifest.widgets.native);
+  const nativeWidgets = widgetRegistry(nativeMods, "native");
+  const hasNativeWidget = (e: LoadedModule) =>
+    memberWidgets(e.manifest).some((w) => w.native);
 
-  const imports: string[] = ['import type * as React from "react";'];
+  const imports: string[] = [
+    'import type * as React from "react";',
+    'import type { ModWidgetEntry } from "@acme/mod-kit/react";',
+  ];
   // Side-effect imports: each native module's ./native entry loads at app
   // start (the root _layout imports this registry), so modules can register
   // native handlers on boot — e.g. notifications' setNotificationHandler.
   for (const e of nativeMods) {
-    if (e.manifest.widgets.native) continue; // imported by name below
+    if (hasNativeWidget(e)) continue; // imported by name below
     if (e.manifest.routes.native.length === 0) continue; // no native entry
     imports.push(`import "${e.packageName}/native";`);
   }
-  for (const e of widgetMods) {
-    imports.push(
-      `import { ${e.manifest.widgets.native} as widget_${ident(e.manifest.slug)} } from "${e.packageName}/native";`,
-    );
-  }
+  imports.push(...nativeWidgets.imports);
 
   // Menu-addressable screens (static routes only), keyed by URL href, so the
   // native tab bar can render whichever module staff put in each tab slot.
@@ -899,14 +1034,9 @@ export function buildExpoRegistry(mods: LoadedModule[]): string {
     screenRows.length === 0 ? "{}" : `{\n${screenRows.join("\n")}\n}`;
 
   const widgets =
-    widgetMods.length === 0
+    nativeWidgets.rows.length === 0
       ? "[]"
-      : `[\n${widgetMods
-          .map(
-            (e) =>
-              `  { slug: ${quote(e.manifest.slug)}, Widget: widget_${ident(e.manifest.slug)} },`,
-          )
-          .join("\n")}\n]`;
+      : `[\n${nativeWidgets.rows.join("\n")}\n]`;
 
   return `${ESLINT_OFF}${HEADER}${imports.join("\n")}
 
@@ -925,7 +1055,7 @@ export const modNavDefaults: { native: ModNavDefault[] } = {
 export const modNativeScreens: Record<string, React.ComponentType> = ${screens};
 
 /** Home-screen widgets declared by installed modules (native components). */
-export const modWidgets: { slug: string; Widget: React.ComponentType }[] = ${widgets};
+export const modWidgets: ModWidgetEntry[] = ${widgets};
 
 /** Native adapters (manifest adapter.native) — for ModAdaptersProvider. */
 export const modClientAdapters: { slug: string; target: string; adapter: unknown }[] = ${nativeAdapters};

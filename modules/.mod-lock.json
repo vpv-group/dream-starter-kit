@@ -75,6 +75,11 @@
       "sha256": "0c32eb4ce77c007e56673a4a17a49df3320c83b712c02a59c9ffb2cf506216e8",
       "target": "20261129190855_mod_chat_008_knowledge_and_paywall.sql"
     },
+    "dashboard/001_layouts.sql": {
+      "version": "20261203184505",
+      "sha256": "c5963403e5e6a89f052e1a07d97fce85a7e3308798afa2284a3ea66f0f381e59",
+      "target": "20261203184505_mod_dashboard_001_layouts.sql"
+    },
     "demo/001_initial.sql": {
       "version": "20260612100001",
       "sha256": "3d92502cfbf0b105901f6b6beb517f30f6ace3c7f2d3a304d923a0bd2e2bed7e",
@@ -139,6 +144,11 @@
       "version": "20261126002841",
       "sha256": "8575d6d1c8768fbc2a0d0fd117276c82d9040b12afd84204235b204f33d544a3",
       "target": "20261126002841_mod_reminders_005_retire_legacy_schedule.sql"
+    },
+    "reminders/006_notification_category.sql": {
+      "version": "20261203182645",
+      "sha256": "4a39c8bea3a48763a69d67dc14930f4f461fe356b5d718d49506d254212202e1",
+      "target": "20261203182645_mod_reminders_006_notification_category.sql"
     }
   }
 }

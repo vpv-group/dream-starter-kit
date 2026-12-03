@@ -1,10 +1,11 @@
 {
   "name": "@acme/mod-dashboard",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./admin": "./src/admin/index.tsx",
     "./native": "./src/native/index.ts",
     "./web": "./src/web/index.ts"
   },
@@ -13,7 +14,9 @@
     "clean": "git clean -xdf .cache .turbo node_modules",
     "format": "prettier --check . --ignore-path ../../.gitignore",
     "lint": "eslint --flag unstable_native_nodejs_ts_config",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@acme/api": "workspace:*",
@@ -22,6 +25,11 @@
     "@acme/mod-kit": "workspace:*",
     "@acme/ui": "workspace:*",
     "@acme/ui-native": "workspace:*",
+    "@dnd-kit/core": "catalog:",
+    "@dnd-kit/sortable": "catalog:",
+    "@dnd-kit/utilities": "catalog:",
+    "@payloadcms/ui": "catalog:",
+    "@tabler/icons-react": "^3.53.0",
     "@tanstack/react-query": "catalog:",
     "expo-router": "~58.0.33",
     "next": "^16.4.6"
@@ -33,14 +41,17 @@
   "devDependencies": {
     "@acme/eslint-config": "workspace:*",
     "@acme/prettier-config": "workspace:*",
+    "@acme/rls-tests": "workspace:*",
     "@acme/tsconfig": "workspace:*",
+    "@supabase/supabase-js": "catalog:",
     "@types/react": "catalog:react19",
     "eslint": "catalog:",
     "prettier": "catalog:",
     "react": "catalog:react19",
     "react-native": "0.88.1",
     "react-native-css": "3.0.7",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "prettier": "@acme/prettier-config"
 }

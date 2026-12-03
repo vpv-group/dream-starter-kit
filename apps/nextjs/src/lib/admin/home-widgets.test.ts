@@ -122,4 +122,48 @@ describe("home dashboard", () => {
       ),
     ).toEqual(["attention", "collections"]);
   });
+
+  it("renders a module's widget component through ModComponent, at its width", () => {
+    const component: ModHomeWidget = {
+      slug: "billing-revenue-trend",
+      module: "billing",
+      kind: "component",
+      id: "revenue-trend",
+      label: "Revenue Trend",
+      audience: "staff",
+      order: 55,
+      component: "RevenueTrendWidget",
+      width: "medium",
+      minWidth: "small",
+    };
+    const built = buildHomeDashboard([component]);
+    const widget = built.widgets.find(
+      (w) => w.slug === "billing-revenue-trend",
+    );
+    expect(widget).toMatchObject({
+      label: "Revenue Trend",
+      minWidth: "small",
+      Component: {
+        path: "~/payload/components/ModComponent#ModComponent",
+        clientProps: { module: "billing", name: "RevenueTrendWidget" },
+      },
+    });
+    expect(widget).not.toHaveProperty("maxWidth");
+    const layout = defaultHomeLayout(
+      [
+        { slug: "recent-drafts", audience: "staff", width: "medium" },
+        {
+          slug: "billing-revenue-trend",
+          audience: "staff",
+          width: "medium",
+          module: "billing",
+        },
+      ],
+      { admin: false },
+    );
+    expect(layout).toContainEqual({
+      widgetSlug: "billing-revenue-trend",
+      width: "medium",
+    });
+  });
 });
