@@ -139,6 +139,11 @@
       "version": "20261126002841",
       "sha256": "8575d6d1c8768fbc2a0d0fd117276c82d9040b12afd84204235b204f33d544a3",
       "target": "20261126002841_mod_reminders_005_retire_legacy_schedule.sql"
+    },
+    "reminders/006_notification_category.sql": {
+      "version": "20261203182645",
+      "sha256": "4a39c8bea3a48763a69d67dc14930f4f461fe356b5d718d49506d254212202e1",
+      "target": "20261203182645_mod_reminders_006_notification_category.sql"
     }
   }
 }

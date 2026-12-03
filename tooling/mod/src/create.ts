@@ -1,7 +1,8 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { slugToSnake } from "@acme/mod-kit";
+import { KIT_VERSION } from "@acme/config";
+import { SLUG_RE, slugToSnake } from "@acme/mod-kit";
 
 import { alignModuleDir, logAlignment, readAlignTargets } from "./align-deps";
 import { installWorkspace } from "./install";
@@ -15,7 +16,17 @@ import { sync } from "./sync";
  * test). Lock entry stays `source: "local"` (excluded from update checks).
  */
 export async function create(repoRoot: string, slug: string): Promise<void> {
+  if (!SLUG_RE.test(slug)) {
+    throw new Error(
+      `mod create: "${slug}" isn't a valid slug (lowercase letters, digits and dashes; 2-31 characters; starts with a letter).`,
+    );
+  }
   const dir = toAbs(repoRoot, `modules/${slug}`);
+  if (existsSync(dir)) {
+    throw new Error(
+      `mod create: modules/${slug} already exists. Pick another slug, or remove the folder first.`,
+    );
+  }
   const snake = slugToSnake(slug);
   const table = `mod_${snake}_items`;
   const title = slug
@@ -31,7 +42,7 @@ export default defineModule({
   slug: "${slug}",
   name: "${title}",
   version: "1.0.0",
-  kitCompat: ">=2.0.0 <3",
+  kitCompat: ">=${KIT_VERSION} <3",
   description: "TODO: describe ${title}.",
   nav: {
     web: [{ title: "${title}", href: "/a/${slug}", order: 100 }],

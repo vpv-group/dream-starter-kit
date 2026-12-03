@@ -117,7 +117,7 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "reminders": {
-      "version": "1.2.1",
+      "version": "1.2.2",
       "kitCompat": ">=2.0.0 <3",
       "source": "local",
       "installedVia": "preinstalled",

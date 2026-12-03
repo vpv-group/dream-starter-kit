@@ -808,7 +808,36 @@ function nativeRouteHref(
   r: LoadedModule["manifest"]["routes"]["native"][number],
 ): string {
   if (r.mount === "index") return "/home";
-  return `/a/${[base, r.path].filter(Boolean).join("/")}`;
+  // Expo Router serves `…/index.tsx` at its folder's URL, so a route path of
+  // "portal/index" is the screen menus link to as `/a/portal`.
+  const path = r.path === "index" ? "" : r.path.replace(/\/index$/, "");
+  return `/a/${[base, path].filter(Boolean).join("/")}`;
+}
+
+/**
+ * Native menu entries whose href is no installed module's static screen (nor a
+ * host screen). The tab bar drops those rows, so sync warns about them.
+ */
+export function unresolvedNativeNav(
+  mods: LoadedModule[],
+  hostHrefs: readonly string[] = ["/content/posts", "/profile"],
+): { slug: string; href: string }[] {
+  const screens = new Set(hostHrefs);
+  for (const e of mods) {
+    if (!e.manifest.platforms.native) continue;
+    for (const r of e.manifest.routes.native) {
+      if (!r.path.includes("[")) {
+        screens.add(nativeRouteHref(routeBase(e.manifest), r));
+      }
+    }
+  }
+  const out: { slug: string; href: string }[] = [];
+  for (const e of mods) {
+    for (const n of e.manifest.nav.native) {
+      if (!screens.has(n.href)) out.push({ slug: e.manifest.slug, href: n.href });
+    }
+  }
+  return out;
 }
 
 /** base "": `tickets/[id]` → [`a/tickets`, `/[id]`] (mount dir, rest). */

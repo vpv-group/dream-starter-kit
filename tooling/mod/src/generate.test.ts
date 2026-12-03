@@ -20,6 +20,7 @@ import {
   buildStubs,
   buildTranspileJson,
   gatedDefaultExport,
+  unresolvedNativeNav,
 } from "./generate";
 import { bumpVersion, dependencyOrder, nextVersion } from "./migrations";
 
@@ -538,6 +539,38 @@ describe("module access + admin settings", () => {
     // Native stays flat, and child icons reach the web icon map.
     expect(buildExpoRegistry([grouped])).not.toContain("/a/crm/leads");
     expect(buildNextClientRegistry([grouped])).toContain("IconUserPlus");
+  });
+
+  it("keys native screens by the URL Expo serves, without a trailing /index", () => {
+    const portal = loaded({
+      slug: "client-portal",
+      name: "Client portal",
+      version: "0.4.0",
+      kitCompat: ">=2.12.0 <3",
+      nav: { native: [{ title: "Support", href: "/a/portal", order: 15 }] },
+      routes: {
+        base: "",
+        native: [
+          { path: "portal/index", component: "PortalScreen" },
+          { path: "tickets/[id]", component: "TicketScreen" },
+        ],
+      },
+    });
+    const expo = buildExpoRegistry([portal]);
+    expect(expo).toContain('"/a/portal": screen_client_portal_0,');
+    expect(expo).not.toContain("/a/portal/index");
+    expect(unresolvedNativeNav([portal])).toEqual([]);
+    const broken = loaded({
+      slug: "broken",
+      name: "Broken",
+      version: "1.0.0",
+      kitCompat: ">=2.0.0 <3",
+      nav: { native: [{ title: "Gone", href: "/a/gone", order: 1 }] },
+      routes: { native: [{ path: "", component: "BrokenScreen" }] },
+    });
+    expect(unresolvedNativeNav([broken])).toEqual([
+      { slug: "broken", href: "/a/gone" },
+    ]);
   });
 
   it("lists ./admin settings components for the module page", () => {
