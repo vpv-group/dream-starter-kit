@@ -1,3 +1,5 @@
+import { routeBase } from "@acme/mod-kit";
+
 import type { ModulesLock } from "./lock";
 import type { LoadedModule } from "./manifests";
 import { MOD_PATHS } from "./paths";
@@ -802,11 +804,17 @@ export const modClientRuntimeEnv = ${obj(runtimeRows)};
 
 /** The URL a native module route is served at (see buildStubs). */
 function nativeRouteHref(
-  slug: string,
+  base: string,
   r: LoadedModule["manifest"]["routes"]["native"][number],
 ): string {
   if (r.mount === "index") return "/home";
-  return r.path === "" ? `/a/${slug}` : `/a/${slug}/${r.path}`;
+  return `/a/${[base, r.path].filter(Boolean).join("/")}`;
+}
+
+/** base "": `tickets/[id]` → [`a/tickets`, `/[id]`] (mount dir, rest). */
+function splitFirstSegment(path: string): [string, string] {
+  const [first = "", ...rest] = path.split("/");
+  return [`a/${first}`, rest.length > 0 ? `/${rest.join("/")}` : ""];
 }
 
 /** apps/expo/src/mod/registry.generated.ts */
@@ -841,7 +849,7 @@ export function buildExpoRegistry(mods: LoadedModule[]): string {
       imports.push(
         `import { ${r.component} as ${local} } from "${e.packageName}/native";`,
       );
-      const href = nativeRouteHref(m.slug, r);
+      const href = nativeRouteHref(routeBase(m), r);
       if (m.access.check) {
         needsGate = true;
         screenRows.push(
@@ -1034,6 +1042,11 @@ export function buildStubs(mods: LoadedModule[]): GeneratedFile[] {
   for (const e of mods) {
     const m = e.manifest;
     const slug = m.slug;
+    // Pages mount at /a/<base> (base "": /a/<path>); a moved base leaves
+    // /a/<slug> redirecting.
+    const base = routeBase(m);
+    const moved = base !== slug;
+    const movedMap = m.routes.moved;
 
     if (m.platforms.web) {
       // One enabled-gating layout per distinct (group, mount base).
@@ -1045,13 +1058,16 @@ export function buildStubs(mods: LoadedModule[]): GeneratedFile[] {
             : r.area === "embed"
               ? MOD_PATHS.nextEmbedGroup
               : MOD_PATHS.nextAppGroup;
-        const base = r.mount
-          ? r.mount.replace(/^\//, "")
+        // `dir` gets the gating layout; `seg` is the rest of the page path.
+        // With base "", each page's first segment is its own mount.
+        const [dir, seg] = r.mount
+          ? [r.mount.replace(/^\//, ""), r.path ? `/${r.path}` : ""]
           : r.area === "embed"
-            ? `embed/${slug}`
-            : `a/${slug}`;
-        bases.add(`${group}/${base}`);
-        const seg = r.path ? `/${r.path}` : "";
+            ? [`embed/${slug}`, r.path ? `/${r.path}` : ""]
+            : base
+              ? [`a/${base}`, r.path ? `/${r.path}` : ""]
+              : splitFirstSegment(r.path);
+        bases.add(`${group}/${dir}`);
         const entry = r.rsc ? "web-server" : "web";
         // rsc pages read live data via the Payload Local API — they must never
         // be prerendered at build time (no DB/secret exists yet on a fresh
@@ -1064,7 +1080,7 @@ export function buildStubs(mods: LoadedModule[]): GeneratedFile[] {
             ? `export { ${r.metadata} as metadata } from "${e.packageName}/web-server";\n`
             : "";
         files.push({
-          path: `${group}/${base}${seg}/page.tsx`,
+          path: `${group}/${dir}${seg}/page.tsx`,
           slug,
           content: `${ESLINT_OFF}${HEADER}export { ${r.component} as default } from "${e.packageName}/${entry}";\n${metadata}${dynamic}`,
         });
@@ -1101,6 +1117,13 @@ export default async function ModuleLayout({
 `,
         });
       }
+      if (moved && m.routes.web.some((r) => !r.mount && r.area === "app")) {
+        files.push({
+          path: `${MOD_PATHS.nextAppGroup}/a/${slug}/[[...rest]]/page.tsx`,
+          slug,
+          content: webMovedStub(slug, base, movedMap),
+        });
+      }
     }
 
     if (m.platforms.native) {
@@ -1112,7 +1135,9 @@ export default async function ModuleLayout({
         const file =
           r.mount === "index"
             ? "home"
-            : `a/${slug}/${r.path === "" ? "index" : r.path}`;
+            : base
+              ? `a/${base}/${r.path === "" ? "index" : r.path}`
+              : `a/${r.path}`;
         files.push({
           path: `${MOD_PATHS.expoAppGroup}/${file}.tsx`,
           slug,
@@ -1127,10 +1152,102 @@ ${gatedDefaultExport(quote(m.access.check), r.component)}
             : `${ESLINT_OFF}${HEADER}export { ${r.component} as default } from "${e.packageName}/native";\n`,
         });
       }
+      // Expo Router has no optional catch-all: the bare path and the rest.
+      if (moved && m.routes.native.some((r) => !r.mount)) {
+        for (const file of ["index", "[...rest]"]) {
+          files.push({
+            path: `${MOD_PATHS.expoAppGroup}/a/${slug}/${file}.tsx`,
+            slug,
+            content: nativeMovedStub(slug, base, movedMap),
+          });
+        }
+      }
     }
   }
 
   return files.sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/**
+ * The new path (under /a) for an old /a/<slug>/<path>: the longest
+ * `routes.moved` match, else the same path under the base. Inlined into the
+ * redirect stubs, so they need nothing at runtime.
+ */
+function movedTargetSource(
+  slug: string,
+  base: string,
+  moved: Record<string, string>,
+): string {
+  const table = Object.entries(moved).sort((a, b) => b[0].length - a[0].length);
+  return `const MOVED: [string, string][] = ${JSON.stringify(table)};
+
+/** /a/${slug}/<path> → its new path under /a (manifest routes.moved, routes.base). */
+function movedTarget(path: string): string {
+  for (const [from, to] of MOVED) {
+    const hit =
+      from === "" ? path === "" : path === from || path.startsWith(\`\${from}/\`);
+    if (hit) return [to, path.slice(from.length).replace(/^\\//, "")].filter(Boolean).join("/");
+  }
+  return [${quote(base)}, path].filter(Boolean).join("/");
+}
+`;
+}
+
+/**
+ * Web: /a/<slug>/… redirects to the page's new path (manifest
+ * `routes.base` / `routes.moved`), query string kept, so links already sent
+ * (emails, notifications) keep working.
+ */
+function webMovedStub(
+  slug: string,
+  base: string,
+  moved: Record<string, string>,
+): string {
+  return `${ESLINT_OFF}${HEADER}import { redirect } from "next/navigation";
+
+${movedTargetSource(slug, base, moved)}
+/** /a/${slug}/… moved (manifest routes.base). */
+export default async function MovedPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ rest?: string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { rest = [] } = await params;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    for (const v of Array.isArray(value) ? value : value ? [value] : [])
+      query.append(key, v);
+  }
+  const target = movedTarget(rest.map(encodeURIComponent).join("/"));
+  const qs = query.toString();
+  redirect(\`/a\${target ? \`/\${target}\` : ""}\${qs ? \`?\${qs}\` : ""}\`);
+}
+`;
+}
+
+/** Native: the same redirect for deep links and notification taps. */
+function nativeMovedStub(
+  slug: string,
+  base: string,
+  moved: Record<string, string>,
+): string {
+  return `${ESLINT_OFF}${HEADER}import type { Href } from "expo-router";
+import { Redirect, useLocalSearchParams } from "expo-router";
+
+${movedTargetSource(slug, base, moved)}
+/** /a/${slug}/… moved (manifest routes.base). */
+export default function MovedScreen() {
+  const { rest, ...params } = useLocalSearchParams<{
+    rest?: string | string[];
+  }>();
+  const segs = rest === undefined ? [] : Array.isArray(rest) ? rest : [rest];
+  const target = movedTarget(segs.join("/"));
+  const pathname = \`/a\${target ? \`/\${target}\` : ""}\`;
+  return <Redirect href={{ pathname, params } as Href} />;
+}
+`;
 }
 
 /**

@@ -34,14 +34,14 @@ export interface ModNavDefault {
 
 /** Every installed module (from the vendored manifests). */
 export const modInstalled: ModInstalled[] = [
-  { slug: "billing", name: "Billing", version: "2.6.1", system: true, tables: ["mod_billing_customers", "mod_billing_customer_links", "mod_billing_org_customer_links", "mod_billing_webhook_events", "mod_billing_products", "mod_billing_prices", "mod_billing_subscriptions", "mod_billing_managed_tags"] },
+  { slug: "billing", name: "Billing", version: "2.6.2", system: true, tables: ["mod_billing_customers", "mod_billing_customer_links", "mod_billing_org_customer_links", "mod_billing_webhook_events", "mod_billing_products", "mod_billing_prices", "mod_billing_subscriptions", "mod_billing_managed_tags"] },
   { slug: "billing-adapter-stripe", name: "Stripe", version: "1.3.2", system: false, requires: ["billing"] },
   { slug: "chat", name: "AI Chat", version: "1.4.0", system: false, tables: ["mod_chat_threads", "mod_chat_messages", "mod_chat_documents", "mod_chat_suggestions", "mod_chat_votes", "mod_chat_channel_contacts", "mod_chat_channel_threads", "mod_chat_processed_inbound", "mod_chat_outbound_counters", "mod_chat_content_chunks", "mod_chat_paywall_events"] },
   { slug: "chat-adapter-sendblue", name: "Sendblue Adapter", version: "1.0.0", system: false, requires: ["chat"] },
   { slug: "chat-adapter-slack", name: "Slack Adapter", version: "1.0.0", system: false, requires: ["chat"] },
   { slug: "dashboard", name: "Dashboard", version: "1.0.0", system: true },
   { slug: "docs", name: "Docs", version: "1.0.3", system: true },
-  { slug: "notifications", name: "Notifications", version: "1.4.0", system: false, tables: ["mod_notifications", "mod_notifications_push_tokens", "mod_notifications_push_tickets", "mod_notifications_categories"] },
+  { slug: "notifications", name: "Notifications", version: "1.4.1", system: false, tables: ["mod_notifications", "mod_notifications_push_tokens", "mod_notifications_push_tickets", "mod_notifications_categories"] },
   { slug: "reminders", name: "Reminders", version: "1.2.1", system: false, tables: ["mod_reminders"], requires: ["notifications"] },
 ];
 
@@ -51,10 +51,8 @@ export const modInstalled: ModInstalled[] = [
  */
 export const modNavDefaults: { web: ModNavDefault[]; native: ModNavDefault[] } = {
   web: [
-    { key: "mod:billing:/billing", module: "billing", title: "Billing", href: "/billing", icon: "IconCreditCard", order: 50 },
     { key: "mod:chat:/a/chat", module: "chat", title: "Chat", href: "/a/chat", icon: "IconMessageCircle", order: 20 },
     { key: "mod:dashboard:/a", module: "dashboard", title: "Dashboard", href: "/a", icon: "IconDashboard", order: 10 },
-    { key: "mod:notifications:/a/notifications", module: "notifications", title: "Notifications", href: "/a/notifications", icon: "IconBell", order: 40 },
     { key: "mod:reminders:/a/reminders", module: "reminders", title: "Reminders", href: "/a/reminders", icon: "IconClock", order: 30 },
   ],
   native: [

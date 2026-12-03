@@ -2,7 +2,6 @@
 
 import type { Icon } from "@tabler/icons-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
 import {
@@ -13,6 +12,7 @@ import {
 import {
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -20,7 +20,6 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from "~/components/ui/sidebar";
-import { activeNavHref } from "~/lib/mod/nav-tree";
 
 export interface NavMainItem {
   key: string;
@@ -31,16 +30,25 @@ export interface NavMainItem {
   items?: { key: string; title: string; url: string }[];
 }
 
-export function NavMain({ items }: { items: NavMainItem[] }) {
-  const pathname = usePathname();
-  // One active entry across the whole menu, groups' items included.
-  const activeUrl = activeNavHref(
-    items.flatMap((i) => [i.url, ...(i.items ?? []).map((s) => s.url)]),
-    pathname,
-  );
-
+/**
+ * One group of sidebar links. `activeUrl` is worked out by the caller across
+ * every group, so only one entry in the whole sidebar is ever marked active.
+ */
+export function NavMain({
+  items,
+  activeUrl,
+  label,
+  className,
+}: {
+  items: NavMainItem[];
+  activeUrl: string | undefined;
+  /** A small heading above the group (e.g. "Staff"). */
+  label?: string;
+  className?: string;
+}) {
   return (
-    <SidebarGroup>
+    <SidebarGroup className={className}>
+      {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
       <SidebarGroupContent className="flex flex-col gap-2">
         <SidebarMenu>
           {items.map((item) =>

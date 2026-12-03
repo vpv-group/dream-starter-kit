@@ -2,11 +2,12 @@ import "server-only";
 
 import { cache } from "react";
 
-import { navAudienceAllows } from "@acme/app";
-
+import type { WebNavViewer } from "./nav-audience";
 import type { NavMenuItem } from "./nav-types";
+import { getWorkspaceView } from "~/lib/workspaces/server";
 import { modInstalled } from "~/mod/registry.data.generated";
 import { hasModuleAccess, isCurrentUserStaff } from "./access";
+import { webNavAudienceAllows } from "./nav-audience";
 import { buildNavTree } from "./nav-tree";
 import { desiredNavItems } from "./reconcile-nav";
 
@@ -17,8 +18,9 @@ export type { NavMenuItem } from "./nav-types";
  * collection (staff-edited: rename/reorder/re-icon/toggle/group — live
  * without a redeploy), filtered to enabled items of enabled modules and
  * sorted by Payload's drag order, with submenu rows nested under their group
- * (lib/mod/nav-tree.ts). Per user: "Staff only" items are dropped for
- * non-staff, "Non-staff only" items for staff, and a module's items are dropped when its access check
+ * (lib/mod/nav-tree.ts). Per user (lib/mod/nav-audience.ts): "Staff only"
+ * items are dropped for non-staff; staff see every item, and exactly the
+ * member menu while previewing an account; a module's items are dropped when its access check
  * (manifest `access.check`) denies the current user — filtered here on the
  * server, so they never reach the browser. Falls back to the generated defaults when the CMS is
  * unreachable (fresh deploy before bootstrap, local Postgres down) so the app
@@ -44,12 +46,12 @@ export const getWebNavItems = cache(async (): Promise<NavMenuItem[]> => {
     const allowed = await allowedModules(
       mods.map((d) => ({ slug: d.slug, accessCheck: d.accessCheck })),
     );
-    const isStaff = await isCurrentUserStaff();
+    const viewer = await currentViewer();
     const items = buildNavTree(
       navRes.docs
         .filter((d) => d.enabled !== false)
         .filter((d) => (d.platforms ?? []).includes("web"))
-        .filter((d) => navAudienceAllows(d, isStaff))
+        .filter((d) => webNavAudienceAllows(d, viewer))
         .filter((d) => {
           const mod = typeof d.module === "object" ? d.module?.slug : undefined;
           return !mod || (!disabled.has(mod) && allowed(mod));
@@ -82,16 +84,24 @@ async function allowedModules(
 
 /** The generated defaults (core + manifests) — the no-CMS fallback menu. */
 export async function defaultWebNavItems(): Promise<NavMenuItem[]> {
-  const [isStaff, allowed] = await Promise.all([
-    isCurrentUserStaff(),
+  const [viewer, allowed] = await Promise.all([
+    currentViewer(),
     allowedModules(modInstalled),
   ]);
   return buildNavTree(
     desiredNavItems()
       .filter((d) => d.platforms.includes("web"))
-      .filter((d) => navAudienceAllows(d, isStaff))
+      .filter((d) => webNavAudienceAllows(d, viewer))
       .filter((d) => !d.module || allowed(d.module))
       // The defaults have no ids yet: the key stands in for one.
       .map((d) => ({ ...d, id: d.key, parent: d.parentKey ?? null })),
   );
+}
+
+/** Staff flag, and whether staff are previewing an account as a member. */
+async function currentViewer(): Promise<WebNavViewer> {
+  const isStaff = await isCurrentUserStaff();
+  if (!isStaff) return { isStaff, previewAsMember: false };
+  const view = await getWorkspaceView(true);
+  return { isStaff, previewAsMember: view.previewAsMember };
 }

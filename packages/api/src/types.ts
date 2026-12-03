@@ -1396,6 +1396,35 @@ export type Database = {
           },
         ];
       };
+      staff_member_previews: {
+        Row: {
+          org_id: string;
+          session_id: string;
+          started_at: string;
+          user_id: string;
+        };
+        Insert: {
+          org_id: string;
+          session_id: string;
+          started_at?: string;
+          user_id: string;
+        };
+        Update: {
+          org_id?: string;
+          session_id?: string;
+          started_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_member_previews_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       tags: {
         Row: {
           color: string | null;
@@ -1962,6 +1991,7 @@ export type Database = {
         Args: { _allowed_domains?: string[]; _enabled: boolean; _org: string };
         Returns: undefined;
       };
+      set_staff_member_preview: { Args: { _org: string }; Returns: undefined };
       set_workspace_member_role: {
         Args: { _org: string; _role: string; _user: string };
         Returns: undefined;
@@ -1989,6 +2019,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      staff_member_preview_org: { Args: never; Returns: string };
       staff_rename_workspace: {
         Args: { _name: string; _org: string };
         Returns: undefined;

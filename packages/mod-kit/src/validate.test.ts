@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { defineModule } from "./manifest";
 import {
+  appSegments,
   lintModuleSql,
+  routeBase,
   slugToSnake,
   tablePrefix,
   validateManifest,
@@ -237,6 +239,82 @@ describe("validateManifestSet", () => {
     const errors = validateManifestSet([a, b]);
     expect(errors.some((e) => e.includes('table "mod_alpha"'))).toBe(true);
     expect(errors.some((e) => e.includes('web mount "/shared"'))).toBe(true);
+  });
+
+  it("claims a moved routes.base and the old /a/<slug> path", () => {
+    const portal = defineModule({
+      ...base,
+      slug: "client-portal",
+      routes: { base: "portal", web: [{ path: "", component: "Home" }] },
+    });
+    expect(routeBase(portal)).toBe("portal");
+    expect(routeBase(defineModule({ ...base, slug: "alpha" }))).toBe("alpha");
+    // A module whose slug is another's base collides with it…
+    const other = defineModule({ ...base, slug: "portal" });
+    expect(
+      validateManifestSet([portal, other]).some((e) =>
+        e.includes('app path "/a/portal"'),
+      ),
+    ).toBe(true);
+    // …and so does one moving onto the old path, which now redirects.
+    const onOld = defineModule({
+      ...base,
+      slug: "beta",
+      routes: { base: "client-portal" },
+    });
+    expect(
+      validateManifestSet([portal, onOld]).some((e) =>
+        e.includes('app path "/a/client-portal"'),
+      ),
+    ).toBe(true);
+    expect(validateManifestSet([portal])).toEqual([]);
+  });
+
+  it('claims each top-level page with routes.base ""', () => {
+    const portal = defineModule({
+      ...base,
+      slug: "client-portal",
+      routes: {
+        base: "",
+        moved: { staff: "inbox" },
+        web: [
+          { path: "tickets/[id]", component: "Ticket" },
+          { path: "inbox", component: "Inbox" },
+        ],
+      },
+    });
+    expect(appSegments(portal).sort()).toEqual([
+      "client-portal",
+      "inbox",
+      "tickets",
+    ]);
+    expect(validateManifest(portal)).toEqual([]);
+    const tickets = defineModule({ ...base, slug: "tickets" });
+    expect(
+      validateManifestSet([portal, tickets]).some((e) =>
+        e.includes('app path "/a/tickets"'),
+      ),
+    ).toBe(true);
+    // Every page needs a plain first segment, and not the slug.
+    const bad = defineModule({
+      ...base,
+      slug: "client-portal",
+      routes: {
+        base: "",
+        web: [
+          { path: "", component: "Home" },
+          { path: "[id]", component: "Thing" },
+          { path: "client-portal/x", component: "X" },
+        ],
+      },
+    });
+    expect(validateManifest(bad)).toHaveLength(3);
+    // `moved` only means something with a base.
+    expect(
+      validateManifest(
+        defineModule({ ...base, slug: "alpha", routes: { moved: { a: "b" } } }),
+      ),
+    ).toEqual(["[alpha] routes.moved needs a routes.base"]);
   });
 
   it("allows one admin assistant per site", () => {

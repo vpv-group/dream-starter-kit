@@ -62,11 +62,11 @@ flowchart TD
 Two founder options (Authentication settings → Account model) and one
 per-workspace option let people land in a workspace without any screens:
 
-| Option | Where | Effect |
-| --- | --- | --- |
-| **Without a workspace: Create one automatically** (`workspaceOnSignup: "auto"`, default `ask`) | Account model | Someone who wants a team (Teams, or Both → With my team) and has none gets a workspace of their own, named after their company email domain ("ana@acme-robotics.com" → "Acme Robotics"), else "Ana’s workspace" (`defaultWorkspaceName`). They own it and walk the owner steps. |
-| **Accept invitations automatically** (`autoAcceptInvites`, default off) | Account model | Pending invites to their confirmed email are joined without the "You've been invited" step. |
-| **Anyone at these domains joins automatically** (`organizations.auto_join`) | Members → Invite link | Someone who signs up with a verified email at one of the workspace's allowed domains joins it as a member. Owners/admins may only turn it on for **their own** email domain (`domain_not_yours`); staff for any. Free-mail domains never auto-join, and when two workspaces claim the same domain, nobody is auto-joined. |
+| Option                                                                                         | Where                 | Effect                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Without a workspace: Create one automatically** (`workspaceOnSignup: "auto"`, default `ask`) | Account model         | Someone who wants a team (Teams, or Both → With my team) and has none gets a workspace of their own, named after their company email domain ("ana@acme-robotics.com" → "Acme Robotics"), else "Ana’s workspace" (`defaultWorkspaceName`). They own it and walk the owner steps.                                           |
+| **Accept invitations automatically** (`autoAcceptInvites`, default off)                        | Account model         | Pending invites to their confirmed email are joined without the "You've been invited" step.                                                                                                                                                                                                                               |
+| **Anyone at these domains joins automatically** (`organizations.auto_join`)                    | Members → Invite link | Someone who signs up with a verified email at one of the workspace's allowed domains joins it as a member. Owners/admins may only turn it on for **their own** email domain (`domain_not_yours`); staff for any. Free-mail domains never auto-join, and when two workspaces claim the same domain, nobody is auto-joined. |
 
 `ensure_my_workspace(_accept_invites, _join_by_domain, _create, _name)`
 (security definer, signed-in and confirmed only) does it, in that order:
@@ -80,6 +80,7 @@ above. Domain auto-join is tried even when creation is off.
 Files: `supabase/migrations/20261201000100_workspace_on_signup.sql`,
 `app/welcome/route.ts`, `packages/app/src/post-auth.ts`,
 `tooling/rls-tests/src/workspace-on-signup.test.ts`.
+
 - Invite and join-link tokens reach `/welcome` as `?invite=` / `?join=`, or via
   the httpOnly `pending_workspace_token` cookie that `/invite/[token]/continue`
   and `/join/[token]/continue` set, so they survive sign-up and the emailed
@@ -229,17 +230,25 @@ touch every module and `proxy.ts`.
 There is **one** switcher, at the top of the app sidebar
 (`components/workspaces/workspace-switcher.tsx`, shadcn's team switcher).
 
-- **Everyone (Teams/Both):** your workspaces, pending invitations, Create a
-  workspace, and Workspace settings (Members at `/workspace`).
-- **Staff (any account model)** also get a **Staff** section:
-  - **Find a workspace…**: every workspace, searchable
-    (`staff_workspaces(_q, _limit, _ids)`: security definer, staff only;
-    anon, anonymous and member sessions get 42501; id, name, slug, logo and
-    member count, nothing else);
-  - **New client workspace…**: `staff_create_workspace` (below), then
-    Members to invite its people;
-  - **All {workspaces}**: no workspace picked.
+- **Everyone (Teams/Both, and staff in any account model):** your
+  workspaces, pending invitations and **Create a workspace**. Members create
+  one they own (`/onboarding/workspace`); staff create one with **no owner**
+  that they don't join (`staff_create_workspace`, below), then invite its
+  people on Members.
+- **Workspace settings** (Members at `/workspace`) are in the user menu at
+  the bottom of the sidebar, shown when a workspace is current.
+- **Staff** also get, in this order:
+  - **Search workspaces…**: a combobox in the menu. Its list starts with
+    **All {workspaces}** (no workspace picked; hidden while you type), then
+    every workspace matching the search by name or URL, three at a time
+    with the rest scrolling (`staff_workspaces(_q, _limit, _ids)`: security
+    definer, staff only; anon, anonymous and member sessions get 42501; id,
+    name, slug, logo and member count, nothing else);
+  - a **Staff** section at the bottom: **Create a workspace** (no owner, as
+    above), then **Preview as member**, a toggle, off (staff view) by
+    default; needs a workspace picked (below, Previewing a workspace).
 
+  Members see **Create a workspace** on its own, with no Staff section.
   Picking one of your own workspaces as staff also picks it here.
 
 ## The current workspace
@@ -252,11 +261,12 @@ What a screen is about is the **current workspace**:
 
 Modules read it with `useCurrentWorkspace()` (client, `@acme/app`) or
 `getCurrentWorkspace()` (server, `lib/workspaces/server.ts`). Both return
-`{ orgId, name, isStaffView }`. `useWorkspaceView()` / `getWorkspaceView()`
+`{ orgId, name, isStaffView, previewAsMember }`. `useWorkspaceView()` / `getWorkspaceView()`
 are the same value under their older names.
 
 - **Staff state:** the httpOnly `view_org` cookie, set by
-  `POST /api/workspaces/view` `{ orgId | null }` after the same staff check.
+  `POST /api/workspaces/view` `{ orgId | null, preview? }` after the same
+  staff check (`preview`: below, Previewing a workspace).
   It is separate from a member's `active_org` and re-validated on every
   request, so a stale id falls back to "all workspaces".
 - **Switching** (either kind) refetches every query, so module data follows.
@@ -272,6 +282,46 @@ are the same value under their older names.
   - `supabase/migrations/20261126120000_staff_workspaces.sql`;
   - `tooling/rls-tests/src/staff-workspaces.test.ts`;
   - `tooling/web-e2e/src/workspace-switcher.spec.ts`.
+
+## Previewing a workspace
+
+Staff can see the app the way a workspace's members see it. With a
+workspace picked in the sidebar switcher, turn on **Preview as member** in
+its Staff section (off is the normal staff view). Picking another workspace
+(in your list or the search) keeps the toggle as it is; **All {workspaces}**
+ends the preview.
+
+While previewing:
+
+- the current workspace is the previewed one, with `previewAsMember: true`
+  on `useCurrentWorkspace()` / `getCurrentWorkspace()`;
+- the sidebar shows the member menu: staff-only entries are hidden, and
+  entries for members only are shown (outside a preview, staff see every
+  entry, members-only ones included; `lib/mod/nav-audience.ts`);
+- a banner above the header says whose view this is and offers **Exit
+  preview** (`components/workspaces/member-preview-banner.tsx`).
+
+It is a preview, not impersonation: the browser keeps the staff member's own
+session, because the app reads Supabase from the browser with it. Modules
+that want the member view read the preview in SQL:
+
+- `POST /api/workspaces/view` `{ orgId, preview: true }` calls
+  `set_staff_member_preview(_org)` (staff only; `null` ends it) after the
+  usual staff check, and sets the `view_org` cookie.
+- `staff_member_preview_org()` returns the previewed workspace for the
+  calling session, or null. It is bound to the JWT's `session_id` (another
+  device or tab signed in separately stays in staff mode), lasts 12 hours at
+  most, and answers only staff.
+- A module makes its staff check false while it is set and treats the caller
+  as a member of that workspace, read-only. The client portal (0.4) and
+  Projects (0.3) do this: no writes, no internal notes, no drafts.
+- The kit's own pages don't change their data: what staff can read through
+  RLS stays the same. Only the menu and the modules that read the preview
+  change.
+
+Files: `supabase/migrations/20261202180000_staff_member_preview.sql`,
+`app/api/workspaces/view/route.ts`, `lib/workspaces/server.ts`,
+`tooling/rls-tests/src/staff-member-preview.test.ts`.
 
 ## Staff-managed workspaces
 

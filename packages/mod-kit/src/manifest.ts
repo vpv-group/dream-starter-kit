@@ -111,6 +111,36 @@ export const moduleManifestSchema = z.object({
     .prefault({}),
   routes: z
     .object({
+      /**
+       * Where the module's pages mount (web and native), instead of
+       * /a/<slug>. Only the URL changes: tables, settings and
+       * /api/mod/<slug> keep the slug. Routes with a `mount` ignore it.
+       *
+       * - A segment, e.g. "portal": pages at /a/portal/<path>.
+       * - "" (empty): each page at /a/<path>, so a module can have several
+       *   top-level pages (/a/tickets, /a/quotes…). Every route then needs a
+       *   path, and each path's first segment is claimed like a slug.
+       *
+       * Sync redirects the old /a/<slug>/… paths (path and query kept), so
+       * links already sent in emails and notifications keep working: to the
+       * same path under the new base, or as `moved` says.
+       * Needs kit ≥ 2.12; older kits ignore it and mount at /a/<slug>.
+       */
+      base: z
+        .string()
+        .regex(
+          /^$|^[a-z][a-z0-9-]{1,30}$/,
+          'routes.base must be "" or match ^[a-z][a-z0-9-]{1,30}$',
+        )
+        .optional(),
+      /**
+       * With `base`: old paths under /a/<slug> that now live elsewhere, as
+       * { "<old path>": "<new path under /a>" }, e.g.
+       * { "": "portal", "staff": "inbox" }. A key matches that path and the
+       * paths below it ("" only the bare /a/<slug>); the longest match wins.
+       * Anything else redirects to the same path under the base.
+       */
+      moved: z.record(z.string(), z.string()).default({}),
       web: z.array(routeEntrySchema).default([]),
       native: z.array(routeEntrySchema).default([]),
     })

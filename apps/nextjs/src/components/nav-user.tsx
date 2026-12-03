@@ -17,12 +17,15 @@ import { UserMenuContent } from "~/components/user-menu-content";
 
 export function NavUser({
   user,
+  workspaceLabel,
 }: {
   user: {
     name: string;
     email: string;
     avatar: string;
   };
+  /** Shows "{label} settings" in the menu (a workspace is current). */
+  workspaceLabel?: string;
 }) {
   const { isMobile } = useSidebar();
 
@@ -57,6 +60,7 @@ export function NavUser({
             sideOffset={4}
             className="w-(--radix-dropdown-menu-trigger-width)"
             signOutRedirect="/sign-in"
+            workspaceLabel={workspaceLabel}
           />
         </DropdownMenu>
       </SidebarMenuItem>

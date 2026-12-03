@@ -10,6 +10,7 @@ import {
   IconNotification,
   IconSun,
   IconUserCircle,
+  IconUsers,
 } from "@tabler/icons-react";
 
 import type { ThemeMode } from "@acme/ui/theme";
@@ -57,6 +58,7 @@ export function UserMenuContent({
   /** When set, navigate to this path after sign-out (e.g. the app sidebar →
    *  /sign-in). Omitted on public pages, which hard-reload and stay put. */
   signOutRedirect,
+  workspaceLabel,
 }: {
   user: UserMenuUser;
   side?: "top" | "right" | "bottom" | "left";
@@ -64,6 +66,9 @@ export function UserMenuContent({
   sideOffset?: number;
   className?: string;
   signOutRedirect?: string;
+  /** When set, a "{label} settings" item opens /workspace (app sidebar,
+   *  when a workspace is current). */
+  workspaceLabel?: string;
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -110,6 +115,12 @@ export function UserMenuContent({
           <IconUserCircle />
           Account
         </DropdownMenuItem>
+        {workspaceLabel ? (
+          <DropdownMenuItem onClick={() => router.push("/workspace")}>
+            <IconUsers />
+            {workspaceLabel} settings
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem onClick={() => router.push("/billing")}>
           <IconCreditCard />
           Billing

@@ -11,4 +11,9 @@ export interface NavMenuItem {
   icon?: string;
   /** Web sidebar submenu (one level deep). Present only on groups. */
   items?: NavMenuItem[];
+  /**
+   * A top-level entry whose audience is "Staff only": the web sidebar lists
+   * these in their own group at the bottom, above the user menu.
+   */
+  staffOnly?: boolean;
 }
