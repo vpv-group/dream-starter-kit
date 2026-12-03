@@ -46,7 +46,8 @@ function walk(dir: string, exts: string[]): string[] {
   return out.sort();
 }
 
-const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
+const cell = (s: string) =>
+  s.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\n/g, " ");
 const code = (s: string) => "`" + s + "`";
 
 function table(head: string[], rows: string[][]): string {
