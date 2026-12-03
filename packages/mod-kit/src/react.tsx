@@ -12,9 +12,41 @@ import { createContext, useContext } from "react";
  * module renders whatever it finds via `useModWidgets()`. Cross-platform:
  * pure React context, no DOM/RN imports.
  */
-export interface ModWidgetEntry {
+/** Grid sizes: columns x rows (kit 2.13). */
+export type WidgetSize = "1x1" | "2x1" | "2x2";
+
+/**
+ * Props the dashboard passes every member widget (kit 2.13). Widgets written
+ * for older kits take no props and keep working: they render at 1x1.
+ */
+export interface ModWidgetProps {
+  /** The size it's shown at; lay the content out for it. */
+  size: WidgetSize;
+  /** The person is arranging the dashboard: don't navigate or start work. */
+  editing: boolean;
+  /** The workspace the dashboard is showing (null: Personal). */
+  workspaceId: string | null;
+}
+
+/** What the dashboard needs to know about a widget, without its component. */
+export interface ModWidgetMeta {
+  /** Owning module. */
   slug: string;
-  Widget: ComponentType;
+  /** Unique within the module. */
+  id: string;
+  /** `<slug>:<id>`, the key saved in layouts. */
+  key: string;
+  title: string;
+  description?: string;
+  sizes: WidgetSize[];
+  defaultSize: WidgetSize;
+  audience: "everyone" | "staff" | "members";
+  /** Position in the default layout, or null when it's Add widget only. */
+  defaultOrder: number | null;
+}
+
+export interface ModWidgetEntry extends ModWidgetMeta {
+  Widget: ComponentType<ModWidgetProps>;
 }
 
 const ModWidgetsContext = createContext<ModWidgetEntry[]>([]);
@@ -36,6 +68,31 @@ export function ModWidgetsProvider({
 /** The installed-and-enabled modules' dashboard widgets, host-provided. */
 export function useModWidgets(): ModWidgetEntry[] {
   return useContext(ModWidgetsContext);
+}
+
+/**
+ * Every installed module's member widgets as metadata only (no components),
+ * for places that edit layouts without rendering widgets: the staff default
+ * editor in /admin. The host provides the generated `modDashboardCatalog`.
+ */
+const ModDashboardCatalogContext = createContext<ModWidgetMeta[]>([]);
+
+export function ModDashboardCatalogProvider({
+  widgets,
+  children,
+}: {
+  widgets: ModWidgetMeta[];
+  children: ReactNode;
+}) {
+  return (
+    <ModDashboardCatalogContext.Provider value={widgets}>
+      {children}
+    </ModDashboardCatalogContext.Provider>
+  );
+}
+
+export function useModDashboardCatalog(): ModWidgetMeta[] {
+  return useContext(ModDashboardCatalogContext);
 }
 
 /* -------------------------------------------------------------------------- */

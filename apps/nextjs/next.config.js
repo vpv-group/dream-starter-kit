@@ -84,6 +84,9 @@ const config = {
         destination: "/a/reminders",
         permanent: true,
       },
+      // The member dashboard lives at /a (dashboard module); /a/dashboard is
+      // the name people guess. Not permanent, so /a can move later.
+      { source: "/a/dashboard", destination: "/a", permanent: false },
       { source: "/chat", destination: "/a/chat", permanent: true },
       {
         source: "/chat/:id",

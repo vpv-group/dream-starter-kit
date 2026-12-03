@@ -29,8 +29,10 @@ export function HomeScreen() {
       {/* Home-screen widgets from installed modules (host-provided). */}
       {widgets.length > 0 && (
         <View className="w-full gap-2">
-          {widgets.map(({ slug, Widget }) => (
-            <Widget key={slug} />
+          {/* Native shows every widget stacked at 1x1 for now; the
+              customizable grid is web-only in kit 2.13. */}
+          {widgets.map(({ key, Widget }) => (
+            <Widget key={key} size="1x1" editing={false} workspaceId={null} />
           ))}
         </View>
       )}

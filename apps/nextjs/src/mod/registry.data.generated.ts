@@ -39,7 +39,7 @@ export const modInstalled: ModInstalled[] = [
   { slug: "chat", name: "AI Chat", version: "1.4.0", system: false, tables: ["mod_chat_threads", "mod_chat_messages", "mod_chat_documents", "mod_chat_suggestions", "mod_chat_votes", "mod_chat_channel_contacts", "mod_chat_channel_threads", "mod_chat_processed_inbound", "mod_chat_outbound_counters", "mod_chat_content_chunks", "mod_chat_paywall_events"] },
   { slug: "chat-adapter-sendblue", name: "Sendblue Adapter", version: "1.0.0", system: false, requires: ["chat"] },
   { slug: "chat-adapter-slack", name: "Slack Adapter", version: "1.0.0", system: false, requires: ["chat"] },
-  { slug: "dashboard", name: "Dashboard", version: "1.0.0", system: true },
+  { slug: "dashboard", name: "Dashboard", version: "1.1.0", system: true, tables: ["mod_dashboard_layouts", "mod_dashboard_defaults"] },
   { slug: "docs", name: "Docs", version: "1.0.3", system: true },
   { slug: "notifications", name: "Notifications", version: "1.4.1", system: false, tables: ["mod_notifications", "mod_notifications_push_tokens", "mod_notifications_push_tickets", "mod_notifications_categories"] },
   { slug: "reminders", name: "Reminders", version: "1.2.2", system: false, tables: ["mod_reminders"], requires: ["notifications"] },
@@ -63,6 +63,33 @@ export const modNavDefaults: { web: ModNavDefault[]; native: ModNavDefault[] } =
     { key: "mod:reminders:/a/reminders", module: "reminders", title: "Reminders", href: "/a/reminders", icon: "IconClock", order: 30 },
   ],
 };
+
+/**
+ * Member dashboard widgets (metadata only, kit 2.13): the /a layout and the
+ * staff default editor in /admin read this; components live in the client
+ * registry. `accessCheck` is the owning module's access check.
+ */
+export interface ModDashboardCatalogEntry {
+  slug: string;
+  id: string;
+  key: string;
+  title: string;
+  description?: string;
+  sizes: ("1x1" | "2x1" | "2x2")[];
+  defaultSize: "1x1" | "2x1" | "2x2";
+  audience: "everyone" | "staff" | "members";
+  defaultOrder: number | null;
+  accessCheck: string | null;
+  platforms: ("web" | "native")[];
+}
+
+export const modDashboardCatalog: ModDashboardCatalogEntry[] = [
+  { slug: "billing", id: "main", key: "billing:main", title: "Billing", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, accessCheck: null, platforms: ["web", "native"] },
+  { slug: "chat", id: "main", key: "chat:main", title: "AI Chat", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, accessCheck: null, platforms: ["web", "native"] },
+  { slug: "dashboard", id: "welcome", key: "dashboard:welcome", title: "Welcome", description: "A short welcome with a link to the public content.", sizes: ["1x1", "2x1"], defaultSize: "2x1", audience: "everyone", defaultOrder: 90, accessCheck: null, platforms: ["web"] },
+  { slug: "notifications", id: "main", key: "notifications:main", title: "Notifications", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, accessCheck: null, platforms: ["web", "native"] },
+  { slug: "reminders", id: "main", key: "reminders:main", title: "Reminders", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, accessCheck: null, platforms: ["web", "native"] },
+];
 
 export function hasModule(slug: string): boolean {
   return modInstalled.some((e) => e.slug === slug);

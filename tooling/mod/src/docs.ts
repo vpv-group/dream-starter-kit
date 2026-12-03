@@ -592,7 +592,10 @@ export function buildModuleFacts(mod: LoadedModule): string {
   return out.join("\n");
 }
 
-export async function prettyMarkdown(text: string, file: string): Promise<string> {
+export async function prettyMarkdown(
+  text: string,
+  file: string,
+): Promise<string> {
   const config = (await resolveConfig(file)) ?? {};
   return format(text, { ...config, parser: "markdown", filepath: file });
 }

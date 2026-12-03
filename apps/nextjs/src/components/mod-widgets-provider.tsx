@@ -61,18 +61,30 @@ export function ModClientProviders({
 }
 
 /**
- * The (app) shell's providers: widgets plus a runtime-filtered copy of the
+ * The (app) shell's providers: the dashboard widgets this person may see
+ * (enabled module, access check passes, audience fits) plus a runtime-filtered copy of the
  * adapters the root layout provides unfiltered (the root stays static,
  * so it can't read kit-modules; the nearest provider wins).
  */
 export function AppModWidgetsProvider({
   disabledSlugs,
+  deniedSlugs = [],
+  viewerIsStaff = false,
   children,
 }: {
   disabledSlugs: string[];
+  /** Modules whose access check denies this person (lib/mod/widgets.ts). */
+  deniedSlugs?: string[];
+  /** Staff not previewing as a member: decides widget `audience`. */
+  viewerIsStaff?: boolean;
   children: ReactNode;
 }) {
-  const widgets = modWidgets.filter((w) => !disabledSlugs.includes(w.slug));
+  const widgets = modWidgets.filter(
+    (w) =>
+      !disabledSlugs.includes(w.slug) &&
+      !deniedSlugs.includes(w.slug) &&
+      (w.audience === "everyone" || (w.audience === "staff") === viewerIsStaff),
+  );
   return (
     <ModClientProviders disabledSlugs={disabledSlugs}>
       <ModWidgetsProvider widgets={widgets}>{children}</ModWidgetsProvider>

@@ -1094,6 +1094,84 @@ export type Database = {
           },
         ];
       };
+      mod_dashboard_defaults: {
+        Row: {
+          id: string;
+          layout: Json;
+          org_id: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          id?: string;
+          layout: Json;
+          org_id?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          layout?: Json;
+          org_id?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_dashboard_defaults_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_dashboard_defaults_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_dashboard_layouts: {
+        Row: {
+          id: string;
+          layout: Json;
+          org_id: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          id?: string;
+          layout: Json;
+          org_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          id?: string;
+          layout?: Json;
+          org_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_dashboard_layouts_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_dashboard_layouts_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       mod_notifications: {
         Row: {
           actor_id: string | null;

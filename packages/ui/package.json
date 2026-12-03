@@ -15,6 +15,7 @@
     "./chart": "./src/chart.tsx",
     "./checkbox": "./src/checkbox.tsx",
     "./command": "./src/command.tsx",
+    "./dashboard-widget": "./src/dashboard-widget.tsx",
     "./data-table": "./src/data-table.tsx",
     "./date-picker": "./src/date-picker.tsx",
     "./dialog": "./src/dialog.tsx",

@@ -92,6 +92,7 @@ export const modSettings: Record<string, ModuleSettings> = {
 export const modAdminSettings: { slug: string; page?: string }[] = [
   { slug: "billing" },
   { slug: "billing-adapter-stripe", page: "billing" },
+  { slug: "dashboard" },
 ];
 
 /**
@@ -130,12 +131,21 @@ export interface ModHomeWidget {
   /** The dashboard widget's slug: `<module>-<id>` or `module-<module>`. */
   slug: string;
   module: string;
-  kind: "stat" | "card";
+  /** stat/card: the kit draws it from `./admin-server` data; component: the module's `./admin` export (dashboard.admin). */
+  kind: "stat" | "card" | "component";
   id: string;
   label: string;
   audience: "admin" | "staff";
   /** `false`: on the module's page and in Add Widget, not on Home by default. */
   home?: boolean;
+  /** component: position in the default layout (lower first). */
+  order?: number;
+  /** component: the `./admin` export rendered through ModComponent. */
+  component?: string;
+  /** component: Payload widths. */
+  width?: "x-small" | "small" | "medium" | "large" | "x-large" | "full";
+  minWidth?: "x-small" | "small" | "medium" | "large" | "x-large" | "full";
+  maxWidth?: "x-small" | "small" | "medium" | "large" | "x-large" | "full";
 }
 
 export const modHomeWidgets: ModHomeWidget[] = [

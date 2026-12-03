@@ -1,4 +1,5 @@
 import type { ModuleManifest } from "./manifest";
+import { ADMIN_WIDGET_WIDTHS } from "./manifest";
 
 /**
  * Pure validation logic for module manifests — namespacing, mount
@@ -267,6 +268,70 @@ export function validateManifest(m: ModuleManifest): string[] {
     if (m.widgets.web)
       errors.push(
         `[${m.slug}] declares a web widget but platforms.web is false`,
+      );
+  }
+
+  // Dashboard widgets (kit 2.13).
+  const member = m.dashboard.member;
+  if (member.length > 0 && (m.widgets.web || m.widgets.native)) {
+    errors.push(
+      `[${m.slug}] sets both dashboard.member and the deprecated widgets field; keep dashboard.member`,
+    );
+  }
+  const memberIds = new Set<string>();
+  for (const w of member) {
+    if (memberIds.has(w.id))
+      errors.push(
+        `[${m.slug}] dashboard.member has two widgets with id "${w.id}"`,
+      );
+    memberIds.add(w.id);
+    if (!w.web && !w.native)
+      errors.push(
+        `[${m.slug}] dashboard.member "${w.id}" names no web or native component`,
+      );
+    if (w.web && !m.platforms.web)
+      errors.push(
+        `[${m.slug}] dashboard.member "${w.id}" has a web component but platforms.web is false`,
+      );
+    if (w.native && !m.platforms.native)
+      errors.push(
+        `[${m.slug}] dashboard.member "${w.id}" has a native component but platforms.native is false`,
+      );
+    if (new Set(w.sizes).size !== w.sizes.length)
+      errors.push(`[${m.slug}] dashboard.member "${w.id}" lists a size twice`);
+    if (w.defaultSize && !w.sizes.includes(w.defaultSize))
+      errors.push(
+        `[${m.slug}] dashboard.member "${w.id}" defaultSize ${w.defaultSize} isn't one of its sizes (${w.sizes.join(", ")})`,
+      );
+  }
+  const adminIds = new Set<string>();
+  for (const w of m.dashboard.admin) {
+    if (adminIds.has(w.id))
+      errors.push(
+        `[${m.slug}] dashboard.admin has two widgets with id "${w.id}"`,
+      );
+    adminIds.add(w.id);
+    if (statIds.includes(w.id))
+      errors.push(
+        `[${m.slug}] dashboard.admin "${w.id}" uses the id of an admin.home stat (both become the widget ${m.slug}-${w.id})`,
+      );
+    if (!m.admin.components)
+      errors.push(
+        `[${m.slug}] dashboard.admin "${w.id}" needs admin.components (its component comes from ./admin)`,
+      );
+    const order = ADMIN_WIDGET_WIDTHS;
+    const at = (x: string) => order.indexOf(x as (typeof order)[number]);
+    const { min, max } = w.width;
+    if (min && max && at(min) > at(max))
+      errors.push(
+        `[${m.slug}] dashboard.admin "${w.id}" width.min is wider than width.max`,
+      );
+    if (
+      (min && at(w.width.default) < at(min)) ||
+      (max && at(w.width.default) > at(max))
+    )
+      errors.push(
+        `[${m.slug}] dashboard.admin "${w.id}" width.default ${w.width.default} is outside its min/max`,
       );
   }
 

@@ -18,6 +18,7 @@ import { disabledModuleSlugs } from "~/lib/mod/enabled";
 import { getWebNavItems } from "~/lib/mod/nav";
 import { flattenNav } from "~/lib/mod/nav-tree";
 import { getWebTabMenu } from "~/lib/mod/web-tab-menu";
+import { deniedWidgetSlugs } from "~/lib/mod/widgets";
 import { getAuthSettings, getBranding } from "~/lib/payload";
 import { createClient } from "~/lib/supabase/server";
 import { buildChecklist } from "~/lib/workspaces/checklist";
@@ -43,7 +44,7 @@ export default async function AppLayout({
 
   if (!user) redirect("/sign-in");
 
-  const [branding, navItems, tabMenu, disabledSlugs, profile] =
+  const [branding, navItems, tabMenu, disabledSlugs, profile, deniedSlugs] =
     await Promise.all([
       getBranding(),
       // CMS-driven menu (nav-items collection) — staff edits in /admin show up
@@ -55,6 +56,8 @@ export default async function AppLayout({
       disabledModuleSlugs(),
       // Staff/admin flag gates the header's CMS settings shortcut (RLS read-own).
       supabase.from("profiles").select("is_staff").eq("id", user.id).single(),
+      // Dashboard widgets of modules whose access check denies this person.
+      deniedWidgetSlugs(),
     ]);
   const isStaff = profile.data?.is_staff ?? false;
   // The header title and the tab bar's active state match the current path
@@ -163,7 +166,11 @@ export default async function AppLayout({
           <SidebarInset className="[--app-bottom-inset:calc(62px_+_max(20px,env(safe-area-inset-bottom))_+_12px)] lg:[--app-bottom-inset:0px]">
             <MemberPreviewBanner />
             <SiteHeader isStaff={isStaff} navItems={flatNav} />
-            <AppModWidgetsProvider disabledSlugs={disabledSlugs}>
+            <AppModWidgetsProvider
+              disabledSlugs={disabledSlugs}
+              deniedSlugs={deniedSlugs}
+              viewerIsStaff={isStaff && !view.previewAsMember}
+            >
               {gettingStarted ? (
                 <HomeGettingStarted data={gettingStarted} />
               ) : null}

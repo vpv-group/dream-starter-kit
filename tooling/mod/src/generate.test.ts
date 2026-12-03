@@ -133,9 +133,14 @@ describe("generated registries", () => {
       'import { IconMessageCircle } from "@tabler/icons-react";',
     );
     expect(out).toContain(
-      'import { ChatWidget as widget_chat } from "@acme/mod-chat/web";',
+      'import { ChatWidget as widget_chat_main } from "@acme/mod-chat/web";',
+    );
+    // A module on the deprecated `widgets` field gets one 1x1 widget, "main".
+    expect(out).toContain(
+      '{ slug: "chat", id: "main", key: "chat:main", title: "AI Chat", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, Widget: widget_chat_main },',
     );
     const data = buildNextDataRegistry([chat]);
+    expect(data).toContain('key: "chat:main"');
     // Same key the boot reconcile gives the nav-items row.
     expect(data).toContain('key: "mod:chat:/a/chat"');
     expect(data).toContain('icon: "IconMessageCircle"');

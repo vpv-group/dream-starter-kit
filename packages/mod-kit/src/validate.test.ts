@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { defineModule } from "./manifest";
+import { defineModule, memberWidgets } from "./manifest";
 import {
   appSegments,
   lintModuleSql,
@@ -610,5 +610,92 @@ describe("admin placement", () => {
         admin: { home: { stats: [{ id: "Not Kebab", label: "X" }] } },
       }),
     ).toThrow();
+  });
+});
+
+describe("dashboard widgets (kit 2.13)", () => {
+  it("accepts sized member widgets and resolves their keys and default size", () => {
+    const m = defineModule({
+      ...base,
+      slug: "demo",
+      dashboard: {
+        member: [
+          {
+            id: "upcoming",
+            title: "Upcoming",
+            web: "UpcomingWidget",
+            sizes: ["1x1", "2x1"],
+          },
+          {
+            id: "all",
+            title: "All",
+            web: "AllWidget",
+            sizes: ["2x1", "2x2"],
+            defaultSize: "2x2",
+            default: false,
+          },
+        ],
+      },
+    });
+    expect(validateManifest(m)).toEqual([]);
+    expect(
+      memberWidgets(m).map((w) => [w.key, w.defaultSize, w.default]),
+    ).toEqual([
+      ["demo:upcoming", "1x1", { order: 100 }],
+      ["demo:all", "2x2", false],
+    ]);
+  });
+
+  it("turns the deprecated widgets field into one 1x1 widget", () => {
+    const m = defineModule({
+      ...base,
+      slug: "demo",
+      widgets: { web: "DemoWidget" },
+    });
+    expect(memberWidgets(m)).toMatchObject([
+      {
+        id: "main",
+        key: "demo:main",
+        title: base.name,
+        web: "DemoWidget",
+        sizes: ["1x1"],
+      },
+    ]);
+  });
+
+  it("rejects bad widget declarations", () => {
+    const m = defineModule({
+      ...base,
+      slug: "demo",
+      platforms: { native: false },
+      widgets: { web: "Old" },
+      dashboard: {
+        member: [
+          { id: "a", title: "A", web: "A", sizes: ["1x1"], defaultSize: "2x2" },
+          { id: "a", title: "A again", native: "A" },
+          { id: "none", title: "None" },
+        ],
+        admin: [
+          {
+            id: "b",
+            title: "B",
+            component: "B",
+            width: { default: "x-small", min: "small" },
+          },
+        ],
+      },
+    });
+    const errors = validateManifest(m).join("\n");
+    expect(errors).toContain(
+      "sets both dashboard.member and the deprecated widgets field",
+    );
+    expect(errors).toContain("defaultSize 2x2 isn't one of its sizes");
+    expect(errors).toContain('two widgets with id "a"');
+    expect(errors).toContain(
+      "has a native component but platforms.native is false",
+    );
+    expect(errors).toContain('"none" names no web or native component');
+    expect(errors).toContain("needs admin.components");
+    expect(errors).toContain("width.default x-small is outside its min/max");
   });
 });

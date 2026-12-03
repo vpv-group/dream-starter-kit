@@ -75,6 +75,11 @@
       "sha256": "0c32eb4ce77c007e56673a4a17a49df3320c83b712c02a59c9ffb2cf506216e8",
       "target": "20261129190855_mod_chat_008_knowledge_and_paywall.sql"
     },
+    "dashboard/001_layouts.sql": {
+      "version": "20261203184505",
+      "sha256": "faa626e628f938b9858a3aaf2ee85de8f1931cf126d66ca34b748709becd9ff2",
+      "target": "20261203184505_mod_dashboard_001_layouts.sql"
+    },
     "demo/001_initial.sql": {
       "version": "20260612100001",
       "sha256": "3d92502cfbf0b105901f6b6beb517f30f6ace3c7f2d3a304d923a0bd2e2bed7e",
