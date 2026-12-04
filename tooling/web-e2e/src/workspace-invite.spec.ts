@@ -104,7 +104,9 @@ test("an invite link lets a new person join the workspace", async ({
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Create invite link" }).click();
   const linkInput = page.getByLabel("Or share an invite link");
-  await expect(linkInput).toHaveValue(/\/join\//, { timeout: 15_000 });
+  // The first POST to /api/workspaces/[id]/join-link compiles the route under
+  // `next dev`, which on a busy CI runner can take well over 15s.
+  await expect(linkInput).toHaveValue(/\/join\//, { timeout: 60_000 });
   const joinUrl = await linkInput.inputValue();
 
   const joinerContext = await browser.newContext();
