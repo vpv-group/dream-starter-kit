@@ -11,7 +11,12 @@ import type { AdminClient, NormalizedSubscription } from "../server/core/types";
  * when it was the newest event, so the copy can't roll back. Upserts are
  * keyed by (provider, providerSubscriptionId).
  */
-export interface CmsSubscriptionInput extends NormalizedSubscription {
+export interface CmsSubscriptionInput extends Omit<
+  NormalizedSubscription,
+  "userId"
+> {
+  /** Null when the buyer deleted their account and a workspace kept the plan. */
+  userId: string | null;
   customerId?: string | null;
   /** The provider customer's email: a fallback to find the member. */
   customerEmail?: string | null;
@@ -78,7 +83,9 @@ export async function projectSubscriptionToCms(
 ): Promise<void> {
   let user: Pick<User, "id"> | null = null;
   try {
-    user = await findMember(payload, sub.userId, sub.customerEmail);
+    if (sub.userId) {
+      user = await findMember(payload, sub.userId, sub.customerEmail);
+    }
   } catch (err) {
     payload.logger.warn({ err }, "billing: member lookup failed");
   }
