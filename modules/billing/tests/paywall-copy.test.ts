@@ -31,6 +31,25 @@ describe("cadence", () => {
     );
     expect(cadence({ id: 1, pricingType: "one_time" })).toBe("");
   });
+
+  it("covers weeks and days and every-N intervals", () => {
+    const plan = (
+      interval: PlanLite["interval"],
+      intervalCount?: number,
+    ): PlanLite => ({
+      id: 1,
+      pricingType: "recurring",
+      interval,
+      intervalCount,
+    });
+    expect(cadence(plan("week"))).toBe("/wk");
+    expect(cadence(plan("day"))).toBe("/day");
+    expect(cadence(plan("month", 3))).toBe("/3 mo");
+    expect(cadence(plan("year", 2))).toBe("/2 yr");
+    expect(cadence(plan("week", 2))).toBe("/2 wk");
+    expect(cadence(plan("day", 10))).toBe("/10 days");
+    expect(cadence(plan("month", 1))).toBe("/mo");
+  });
 });
 
 const introPlan: PlanLite = {
