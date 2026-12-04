@@ -7,7 +7,7 @@
 | Field           | Value                          |
 | --------------- | ------------------------------ |
 | Package         | `@acme/mod-chat-adapter-slack` |
-| Version         | 1.0.0                          |
+| Version         | 1.1.0                          |
 | kitCompat       | `>=2.0.0 <3`                   |
 | Requires        | `chat`                         |
 | Adapter for     | not an adapter                 |
@@ -58,13 +58,13 @@ _None._
 | Module settings          | tab on `chat` |
 | Payload collections      | none          |
 | Payload globals          | none          |
-| Payload migrations       | 1             |
+| Payload migrations       | 2             |
 | Admin settings component | no            |
 | Admin section            | module        |
 | Server env               | none          |
 | Client env               | none          |
 
-Settings fields in `src/payload/settings.ts` (names found, best effort): `Slack`, `enabled`
+Settings fields in `src/payload/settings.ts` (names found, best effort): `Slack`, `enabled`, `dailyOutboundQuota`
 
 ## Widgets, slots and admin Home
 

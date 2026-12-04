@@ -89,6 +89,8 @@ export {
 } from "./channel";
 // Reused by channel adapters for voice-memo transcription.
 export { transcribeAudio } from "./transcribe";
+// Settings staff edit under AI Chat (e.g. the transcription model).
+export { loadChatSettings } from "./settings";
 
 const parseChannel = (channel: string | undefined): ChatChannel =>
   channel && (CHAT_CHANNELS as readonly string[]).includes(channel)

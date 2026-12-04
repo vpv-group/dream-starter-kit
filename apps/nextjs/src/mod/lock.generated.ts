@@ -12,7 +12,7 @@ export const modulesLock = {
   },
   "modules": {
     "billing": {
-      "version": "2.9.0",
+      "version": "2.10.0",
       "kitCompat": ">=2.13.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
@@ -32,7 +32,7 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "billing-adapter-stripe": {
-      "version": "1.3.3",
+      "version": "1.4.0",
       "kitCompat": ">=2.6.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
@@ -40,7 +40,7 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "chat": {
-      "version": "1.6.0",
+      "version": "1.7.0",
       "kitCompat": ">=2.13.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
@@ -59,7 +59,7 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "chat-adapter-sendblue": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "kitCompat": ">=2.0.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
@@ -69,12 +69,13 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "chat-adapter-slack": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "kitCompat": ">=2.0.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
       "stubs": [
-        "apps/nextjs/src/payload/migrations/20260613_025126_ext_chat_adapter_slack_initial.ts"
+        "apps/nextjs/src/payload/migrations/20260613_025126_ext_chat_adapter_slack_initial.ts",
+        "apps/nextjs/src/payload/migrations/20261204_214656_mod_chat_adapter_slack_daily_outbound_quota.ts"
       ],
       "edgeFunctions": []
     },

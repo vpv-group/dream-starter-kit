@@ -16354,13 +16354,6 @@
           "notNull": false,
           "default": "'active'"
         },
-        "role": {
-          "name": "role",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'member'"
-        },
         "last_active_at": {
           "name": "last_active_at",
           "type": "timestamp(3) with time zone",
@@ -16672,21 +16665,6 @@
           "columns": [
             {
               "expression": "avatar_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "users_role_idx": {
-          "name": "users_role_idx",
-          "columns": [
-            {
-              "expression": "role",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -24726,6 +24704,13 @@
           "primaryKey": false,
           "notNull": false,
           "default": true
+        },
+        "mod_chat_adapter_chat_adapter_slack_daily_outbound_quota": {
+          "name": "mod_chat_adapter_chat_adapter_slack_daily_outbound_quota",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 200
         },
         "mod_docs_github_repo": {
           "name": "mod_docs_github_repo",
@@ -38444,6 +38429,13 @@
           "notNull": false,
           "default": true
         },
+        "adapter_chat_adapter_slack_daily_outbound_quota": {
+          "name": "adapter_chat_adapter_slack_daily_outbound_quota",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 200
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -39062,6 +39054,13 @@
           "primaryKey": false,
           "notNull": false,
           "default": true
+        },
+        "version_adapter_chat_adapter_slack_daily_outbound_quota": {
+          "name": "version_adapter_chat_adapter_slack_daily_outbound_quota",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 200
         },
         "version_updated_at": {
           "name": "version_updated_at",
@@ -40508,9 +40507,7 @@
       "values": [
         "everyone",
         "staff",
-        "members",
-        "partners",
-        "staff_partners"
+        "members"
       ]
     },
     "cms.enum_onboarding_cta_destination_type": {
@@ -41446,6 +41443,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "0e625893-e6c1-4030-849a-8929f3d4af8e",
+  "id": "8cd09e5c-3dbd-4b13-a20b-8e1b8ea6f5dd",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -111,7 +111,6 @@ displayName, quotaKey?, dailyQuota? }, messageHandle?)`;
      pass `waitUntil: (task) => after(() => task)`).
 6. Pass the platform's message id as `messageHandle` so
    `mod_chat_processed_inbound` dedupes retries across server instances.
-   The shipped adapters don't, and rely on the SDK's in-memory dedupe.
 7. For SMS-like channels pass `quotaKey` (the sending number) and
    `dailyQuota`. STOP and HELP handling is already in `handleChannelMessage`.
 8. `pnpm mod sync && pnpm mod docs chat-adapter-<channel>`, and write the

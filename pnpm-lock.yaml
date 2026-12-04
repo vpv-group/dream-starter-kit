@@ -1011,9 +1011,6 @@ importers:
       '@chat-adapter/state-memory':
         specifier: ^4.45.0
         version: 4.45.0(ai@7.0.184(zod@4.6.7))(zod@4.6.7)
-      '@chat-adapter/state-pg':
-        specifier: ^4.45.0
-        version: 4.45.0(ai@7.0.184(zod@4.6.7))(zod@4.6.7)
       chat:
         specifier: ^4.45.0
         version: 4.45.0(ai@7.0.184(zod@4.6.7))(zod@4.6.7)
@@ -1079,9 +1076,6 @@ importers:
         specifier: ^4.45.0
         version: 4.45.0(ai@7.0.184(zod@4.6.7))(bufferutil@4.0.8)(zod@4.6.7)
       '@chat-adapter/state-memory':
-        specifier: ^4.45.0
-        version: 4.45.0(ai@7.0.184(zod@4.6.7))(zod@4.6.7)
-      '@chat-adapter/state-pg':
         specifier: ^4.45.0
         version: 4.45.0(ai@7.0.184(zod@4.6.7))(zod@4.6.7)
       chat:
@@ -2903,10 +2897,6 @@ packages:
 
   '@chat-adapter/state-memory@4.45.0':
     resolution: {integrity: sha512-50wq0veX52i5ayyz01coPJI/XRNt/DlncGUFB0MEFqtJVg4qSRLM/W7lCKDj9TCvJeUvyLgkF4yLmmaNEuUB/w==}
-    engines: {node: '>=20'}
-
-  '@chat-adapter/state-pg@4.45.0':
-    resolution: {integrity: sha512-lTmRHtMKql1xp5qZqv8gdvEXqhezaU5XyRP18GFnQ1zu7qGoUSGR950W9JYe4UkGyXggrpCWzEfqPluF3B1W3g==}
     engines: {node: '>=20'}
 
   '@chevrotain/types@11.1.2':
@@ -12845,17 +12835,6 @@ snapshots:
       chat: 4.45.0(ai@7.0.184(zod@4.6.7))(zod@4.6.7)
     transitivePeerDependencies:
       - ai
-      - supports-color
-      - workflow
-      - zod
-
-  '@chat-adapter/state-pg@4.45.0(ai@7.0.184(zod@4.6.7))(zod@4.6.7)':
-    dependencies:
-      chat: 4.45.0(ai@7.0.184(zod@4.6.7))(zod@4.6.7)
-      pg: 8.23.1
-    transitivePeerDependencies:
-      - ai
-      - pg-native
       - supports-color
       - workflow
       - zod

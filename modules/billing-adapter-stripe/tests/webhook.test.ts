@@ -10,6 +10,8 @@
 import Stripe from "stripe";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { CmsSubscriptionInput } from "@acme/mod-billing/server";
+
 import type { FakeAdminOptions } from "./fakes";
 import {
   currentSubscription,
@@ -438,6 +440,8 @@ describe("on-site one-time purchases (payment_intent.succeeded)", () => {
         object: "payment_intent",
         customer: "cus_1",
         status: "succeeded",
+        created: 1_800_000_000,
+        amount_received: 4900,
         metadata,
       },
     },
@@ -478,6 +482,38 @@ describe("on-site one-time purchases (payment_intent.succeeded)", () => {
     );
   });
 
+  it("mirrors the purchase into the CMS with its payment", async () => {
+    const fake = adminWithClaim("claimed");
+    const projected: CmsSubscriptionInput[] = [];
+    await handleStripeWebhook(
+      await signedRequest(
+        piEvent({
+          purchase: "one_time_on_site",
+          supabase_user_id: USER_ID,
+          plan_id: "7",
+          price_id: "price_lifetime",
+        }),
+      ),
+      {
+        admin: fake.admin,
+        projectSubscription: (sub) => {
+          projected.push(sub);
+          return Promise.resolve();
+        },
+      },
+    );
+    expect(projected).toEqual([
+      expect.objectContaining({
+        id: "pi_1",
+        kind: "one_time",
+        status: "active",
+        customerId: "cus_1",
+        lastPaymentAmount: 4900,
+        lastPaymentAt: new Date(1_800_000_000 * 1000).toISOString(),
+      }),
+    ]);
+  });
+
   it("ignores other PaymentIntents (subscription invoices, hosted Checkout)", async () => {
     const fake = adminWithClaim("claimed");
     const res = await handleStripeWebhook(
@@ -498,5 +534,68 @@ describe("on-site one-time purchases (payment_intent.succeeded)", () => {
     );
     expect(res.status).toBe(200);
     expect(appliedRows(fake)).toEqual([]);
+  });
+});
+
+describe("invoice.paid", () => {
+  const invoiceEvent = (parent: unknown) => ({
+    id: "evt_inv_1",
+    object: "event",
+    type: "invoice.paid",
+    created: 1_800_000_000,
+    livemode: false,
+    data: {
+      object: {
+        id: "in_1",
+        object: "invoice",
+        created: 1_800_000_000,
+        amount_paid: 1900,
+        status_transitions: { paid_at: 1_800_000_100 },
+        parent,
+      },
+    },
+  });
+
+  it("records the payment on the subscription's CMS copy", async () => {
+    const fake = adminWithClaim("claimed");
+    const payments: unknown[] = [];
+    const res = await handleStripeWebhook(
+      await signedRequest(
+        invoiceEvent({ subscription_details: { subscription: "sub_1" } }),
+      ),
+      {
+        admin: fake.admin,
+        projectPayment: (p) => {
+          payments.push(p);
+          return Promise.resolve();
+        },
+      },
+    );
+    expect(res.status).toBe(200);
+    expect(payments).toEqual([
+      {
+        provider: "stripe",
+        id: "sub_1",
+        at: new Date(1_800_000_100 * 1000).toISOString(),
+        amount: 1900,
+      },
+    ]);
+  });
+
+  it("ignores invoices that aren't for a subscription", async () => {
+    const fake = adminWithClaim("claimed");
+    const payments: unknown[] = [];
+    const res = await handleStripeWebhook(
+      await signedRequest(invoiceEvent(null)),
+      {
+        admin: fake.admin,
+        projectPayment: (p) => {
+          payments.push(p);
+          return Promise.resolve();
+        },
+      },
+    );
+    expect(res.status).toBe(200);
+    expect(payments).toEqual([]);
   });
 });

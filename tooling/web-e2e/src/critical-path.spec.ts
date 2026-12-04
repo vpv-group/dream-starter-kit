@@ -31,5 +31,7 @@ test("sign up → schedule a reminder", async ({ page }) => {
 
   // The new reminder appears in the list with a Scheduled status (insert →
   // react-query refetch → render; give it room on a loaded CI runner).
-  await expect(page.getByText("Scheduled")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Scheduled", { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
 });

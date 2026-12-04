@@ -7,7 +7,7 @@
 | Field           | Value                             |
 | --------------- | --------------------------------- |
 | Package         | `@acme/mod-chat-adapter-sendblue` |
-| Version         | 1.0.0                             |
+| Version         | 1.0.1                             |
 | kitCompat       | `>=2.0.0 <3`                      |
 | Requires        | `chat`                            |
 | Adapter for     | not an adapter                    |

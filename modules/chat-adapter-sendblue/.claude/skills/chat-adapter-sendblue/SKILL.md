@@ -121,18 +121,6 @@ STOP, then anything: no reply. Text START: replies resume.
 
 - Security reports are tracked privately (GitHub security advisories), not
   in this list.
-- The bot is built once per instance with the first quota it sees
-  (`getBot(dailyQuota)` in `src/server/index.ts`); later changes to Daily
-  Outbound Quota apply only after a restart.
-- Voice memos use a hardcoded `"openai/whisper-1"` instead of AI Chat's
-  Transcription Model setting (golden rule #5).
-- It doesn't pass Sendblue's `message_handle` as `messageHandle`, so
-  retries are deduped only in the SDK's memory.
-- The quota check and the counter bump are separate reads and writes, so
-  parallel messages can go a little over the quota.
-- HELP re-subscribes an opted-out contact, as START does.
-- Channel turns skip chat's paywall, even for linked contacts.
-- `README.md` points to "Modules → Sendblue Adapter Settings" and
-  "Universal Prompt → Channel sub-prompts"; the real places are the Sendblue
-  tab and System Prompts on AI Chat settings.
-- `@chat-adapter/state-pg` is a dependency but unused.
+- Dedupe, replies and conversation memory rely on the SDK's in-memory state
+  and our own `mod_chat_*` tables; `@chat-adapter/state-pg` is not used
+  because it would create tables outside RLS (golden rule #1).

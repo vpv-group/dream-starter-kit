@@ -65,7 +65,13 @@ export interface HandleChannelMessageParams {
 export interface HandleChannelMessageResult {
   replyText: string | null;
   reason?:
-    "duplicate" | "opted-out" | "quota-exceeded" | "stop" | "help" | "paywall";
+    | "duplicate"
+    | "opted-out"
+    | "quota-exceeded"
+    | "stop"
+    | "help"
+    | "start"
+    | "paywall";
 }
 
 export async function handleChannelMessage(
@@ -110,15 +116,19 @@ export async function handleChannelMessage(
     };
   }
   if (contact?.opted_out) {
-    if (keyword === "help" || keyword === "start") {
+    if (keyword === "start") {
       await sb
         .from("mod_chat_channel_contacts")
         .update({ opted_out: false })
         .eq("channel", channel)
         .eq("contact_key", contactKey);
-    } else {
-      return { replyText: null, reason: "opted-out" };
+      return {
+        replyText: "You're subscribed again. Just tell me what you need.",
+        reason: "start",
+      };
     }
+    // HELP is answered, but only START opts a contact back in.
+    if (keyword !== "help") return { replyText: null, reason: "opted-out" };
   }
   if (keyword === "help") {
     return {
@@ -128,18 +138,15 @@ export async function handleChannelMessage(
     };
   }
 
-  // 3. Daily outbound quota (per sender).
+  // 3. Daily outbound quota (per sender): one atomic claim, so parallel
+  // messages can't all pass a check that none has counted yet.
   if (params.dailyQuota && params.dailyQuota > 0 && params.quotaKey) {
-    const day = new Date().toISOString().slice(0, 10);
-    const { data: counter } = await sb
-      .from("mod_chat_outbound_counters")
-      .select("count")
-      .eq("sender", params.quotaKey)
-      .eq("day", day)
-      .maybeSingle();
-    if ((counter?.count ?? 0) >= params.dailyQuota) {
-      return { replyText: null, reason: "quota-exceeded" };
-    }
+    const { data: claimed } = await sb.rpc("mod_chat_claim_outbound", {
+      _sender: params.quotaKey,
+      _day: new Date().toISOString().slice(0, 10),
+      _limit: params.dailyQuota,
+    });
+    if (claimed === false) return { replyText: null, reason: "quota-exceeded" };
   }
 
   // 4. Resolve the unified thread row (shared with web/mobile history).
@@ -276,23 +283,6 @@ export async function handleChannelMessage(
       updated_at: new Date().toISOString(),
     })
     .eq("id", threadId);
-
-  // 8. Bump the outbound counter.
-  if (params.dailyQuota && params.dailyQuota > 0 && params.quotaKey) {
-    const day = new Date().toISOString().slice(0, 10);
-    const { data: counter } = await sb
-      .from("mod_chat_outbound_counters")
-      .select("count")
-      .eq("sender", params.quotaKey)
-      .eq("day", day)
-      .maybeSingle();
-    await sb
-      .from("mod_chat_outbound_counters")
-      .upsert(
-        { sender: params.quotaKey, day, count: (counter?.count ?? 0) + 1 },
-        { onConflict: "sender,day" },
-      );
-  }
 
   return { replyText };
 }
