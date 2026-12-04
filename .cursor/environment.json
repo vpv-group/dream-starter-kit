@@ -1,0 +1,12 @@
+{
+  "name": "Dream Starter Kit",
+  "user": "ubuntu",
+  "install": "[ ! -d '/agent/repos/dream-starter-kit' ] || cd '/agent/repos/dream-starter-kit' || exit $?; bash .cursor/install.sh",
+  "start": "[ ! -d '/agent/repos/dream-starter-kit' ] || cd '/agent/repos/dream-starter-kit' || exit $?; bash .cursor/start.sh",
+  "ports": [
+    { "name": "web app", "port": 3000 },
+    { "name": "Supabase API", "port": 54321 },
+    { "name": "Supabase Studio", "port": 54323 },
+    { "name": "Mailpit", "port": 54324 }
+  ]
+}

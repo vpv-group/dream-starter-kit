@@ -3,6 +3,7 @@ import "server-only";
 import type { McpOAuthConfig, McpStoreClient } from "@acme/mcp";
 
 import { env } from "~/env";
+import { requestOrigin } from "~/lib/mcp/origin";
 import { getSiteUrl } from "~/lib/site-url";
 import { createAdminClient } from "~/lib/supabase/admin";
 
@@ -18,11 +19,24 @@ export function isMcpEnabled(): boolean {
   return Boolean(env.MCP_JWT_SECRET) && env.MCP_ENABLED !== "off";
 }
 
-export function getMcpOAuthConfig(): McpOAuthConfig {
+/**
+ * The origin the MCP client used (see `requestOrigin`): what tokens are issued
+ * for and what discovery documents advertise.
+ */
+export function getMcpOrigin(req: {
+  headers: Pick<Headers, "get">;
+  url?: string;
+}): string {
+  return requestOrigin(req.headers, getSiteUrl(), req.url);
+}
+
+export function getMcpOAuthConfig(
+  origin: string = getSiteUrl(),
+): McpOAuthConfig {
   if (!env.MCP_JWT_SECRET) {
     throw new Error("MCP_JWT_SECRET is not set — the MCP server is disabled.");
   }
-  return { origin: getSiteUrl(), jwtSecret: env.MCP_JWT_SECRET };
+  return { origin, jwtSecret: env.MCP_JWT_SECRET };
 }
 
 /**

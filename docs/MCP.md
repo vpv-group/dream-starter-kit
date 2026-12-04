@@ -70,13 +70,13 @@ already holds is stateless and runs out within an hour.
 The app is its own OAuth 2.1 **authorization server**, implementing the MCP
 authorization spec. Endpoints (all under `apps/nextjs/src/app/`):
 
-| Path                                      | Purpose                                                    |
-| ----------------------------------------- | ---------------------------------------------------------- |
-| `/.well-known/oauth-protected-resource`   | RFC 9728 — advertises `/mcp` + its authorization server    |
-| `/.well-known/oauth-authorization-server` | RFC 8414 — endpoints, PKCE (S256), grant types             |
-| `POST /oauth/register`                    | RFC 7591 dynamic client registration (rate-limited per IP) |
-| `GET /oauth/authorize`                    | Authorization endpoint — reuses Supabase `/sign-in`        |
-| `POST /oauth/token`                       | `authorization_code` + `refresh_token` grants              |
+| Path                                      | Purpose                                                                                            |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `/.well-known/oauth-protected-resource`   | RFC 9728 — advertises `/mcp` + its authorization server (also at `…/oauth-protected-resource/mcp`) |
+| `/.well-known/oauth-authorization-server` | RFC 8414 — endpoints, PKCE (S256), grant types                                                     |
+| `POST /oauth/register`                    | RFC 7591 dynamic client registration (rate-limited per IP)                                         |
+| `GET /oauth/authorize`                    | Authorization endpoint — reuses Supabase `/sign-in`                                                |
+| `POST /oauth/token`                       | `authorization_code` + `refresh_token` grants                                                      |
 
 **Flow:**
 
@@ -374,7 +374,7 @@ Email/SMS channels are a documented follow-up. See [`CMS.md` → `notifications`
   refresh tokens with reuse detection.
 - **Deny-all RLS** on the OAuth tables; service-role key stays server-only (golden rule
   #2). Access-token verification never hits the DB.
-- **Origin is never hardcoded** — issuer/resource/metadata URLs come from `getSiteUrl()`.
+- **Origin is never hardcoded** — issuer/resource/metadata URLs come from the host the client connected to (`getMcpOrigin`, `lib/mcp/origin.ts`: forwarded host first, `getSiteUrl()` only when the request has none), so an app on a subdomain advertises exactly the URL the client typed.
 
 ---
 
@@ -402,8 +402,12 @@ Backend-dependent (need `supabase start` + `.env`):
 ## Troubleshooting
 
 - **Client can't connect / no login prompt** — `MCP_JWT_SECRET` is unset (everything
-  404s), or the `.well-known` URLs don't resolve to your real origin (check
-  `NEXT_PUBLIC_SITE_URL` / Vercel origin so `getSiteUrl()` is correct).
+  404s), or the `.well-known` URLs aren't reachable on the host you typed into
+  the client. The metadata always names the host of the request, so open
+  `https://<your-host>/.well-known/oauth-protected-resource` and check that `resource`
+  is `https://<your-host>/mcp`. (Deployed on a subdomain, versions before this fix
+  advertised `NEXT_PUBLIC_SITE_URL` / Vercel's production domain instead, which the
+  client rejected when it differed.)
 - **401 loop** — the client isn't honoring the `WWW-Authenticate` header; confirm it
   supports OAuth remote MCP servers.
 - **`access_denied` after login** — that account isn't staff (`profiles.is_staff`).

@@ -35,6 +35,11 @@
       "sha256": "0da5311f824de8ea17bb64404e1e50ad5bce2b51bc98184d7865be14ddb389bf",
       "target": "20261126195701_mod_billing_006_workspaces_and_grants.sql"
     },
+    "billing/007_workspace_plan_survives_buyer.sql": {
+      "version": "20261204181820",
+      "sha256": "761765f5f49368d107cf4c5306857fb5376c266632cd90e47f1dea1918f757ad",
+      "target": "20261204181820_mod_billing_007_workspace_plan_survives_buyer.sql"
+    },
     "chat/001_initial.sql": {
       "version": "20260612011539",
       "sha256": "5d8de93e3dd24dbcca2955629de0b89a791e6cd44c1944e4fa3cae5d7cae2d65",
