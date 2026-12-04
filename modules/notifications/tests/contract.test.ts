@@ -86,6 +86,12 @@ describe("wantsPush", () => {
       false,
     );
   });
+  it("falls back to the category's default channels", () => {
+    const input = { userId: USER, category: "a.b" };
+    expect(wantsPush(input, ["in_app"])).toBe(false);
+    expect(wantsPush(input, ["in_app", "push"])).toBe(true);
+    expect(wantsPush({ ...input, channels: ["push"] }, ["in_app"])).toBe(true);
+  });
 });
 
 describe("notificationHref", () => {

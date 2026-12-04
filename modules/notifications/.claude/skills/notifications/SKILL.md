@@ -137,12 +137,11 @@ pnpm test:rls     # after schema or RLS changes
 
 ## Known gaps
 
-- `notify()` ignores the category's `default_channels`. With no `channels`,
-  it sends push anyway (`wantsPush`, `src/server/row.ts:80`). Neither `notify()`
-  nor `emit` checks that the category is registered.
+- `mod_notifications_emit` doesn't check that the category is registered
+  (`notify()` does), so a typo from SQL still saves with default channels.
 - SQL producers get no push: `emit` only inserts the row.
-- `notify()` doesn't check the Expo response or record push tickets, and a
-  network error throws after the row was inserted (`src/server/index.ts:70`).
+- `notify()` doesn't record push tickets, so its pushes aren't covered by the
+  `push-receipts` cleanup.
 - No preferences screen yet, though categories exist for one.
 - On web, the header title on `/a/notifications` is the `/a` menu label
   ("Dashboard"), because the page has no menu entry
