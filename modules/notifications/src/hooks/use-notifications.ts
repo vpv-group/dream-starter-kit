@@ -1,12 +1,17 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { useSession, useSupabase } from "@acme/api";
 
 const notificationsKey = ["notifications"] as const;
 
-/** Newest notifications shown in the feed and the bell. */
+/** Notifications per page (the bell shows the first; the feed loads more). */
 export const NOTIFICATIONS_PAGE = 50;
 
 /**
@@ -31,6 +36,51 @@ export function useNotifications() {
       if (error) throw error;
       return data;
     },
+  });
+}
+
+interface FeedCursor {
+  createdAt: string;
+  id: string;
+}
+
+/**
+ * The full feed for the notifications screens, loaded a page at a time
+ * (`fetchNextPage`, keyset on `(created_at, id)`, so it stays on the same
+ * index however deep the history goes). The bell and widgets keep using
+ * `useNotifications` (newest page only).
+ */
+export function useNotificationFeed() {
+  const supabase = useSupabase();
+  const { user } = useSession();
+
+  return useInfiniteQuery({
+    queryKey: [...notificationsKey, "feed"],
+    enabled: !!user,
+    initialPageParam: null as FeedCursor | null,
+    queryFn: async ({ pageParam }) => {
+      let query = supabase
+        .from("mod_notifications")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(NOTIFICATIONS_PAGE);
+      if (pageParam) {
+        query = query.or(
+          `created_at.lt.${pageParam.createdAt},and(created_at.eq.${pageParam.createdAt},id.lt.${pageParam.id})`,
+        );
+      }
+      const { data, error } = await query;
+      if (error) throw error;
+      return data;
+    },
+    getNextPageParam: (lastPage): FeedCursor | undefined => {
+      const last = lastPage[lastPage.length - 1];
+      return lastPage.length < NOTIFICATIONS_PAGE || !last
+        ? undefined
+        : { createdAt: last.created_at, id: last.id };
+    },
+    select: (data) => data.pages.flat(),
   });
 }
 

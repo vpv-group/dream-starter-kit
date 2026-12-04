@@ -7,11 +7,11 @@ import { Card, CardHeader, CardTitle } from "@acme/ui/card";
 import {
   notificationHref,
   useMarkNotificationRead,
-  useNotifications,
+  useNotificationFeed,
 } from "../index";
 
 export function NotificationsPage() {
-  const notifications = useNotifications();
+  const notifications = useNotificationFeed();
   const markRead = useMarkNotificationRead();
 
   return (
@@ -62,6 +62,17 @@ export function NotificationsPage() {
               </li>
             );
           })}
+          {notifications.hasNextPage && (
+            <li className="flex justify-center">
+              <Button
+                variant="outline"
+                disabled={notifications.isFetchingNextPage}
+                onClick={() => void notifications.fetchNextPage()}
+              >
+                {notifications.isFetchingNextPage ? "Loading…" : "Load more"}
+              </Button>
+            </li>
+          )}
         </ul>
       ) : (
         <p className="text-muted-foreground">No notifications yet.</p>

@@ -63,8 +63,12 @@ await notify(db, {
   `package.json`, and list `mod_notifications` and
   `mod_notifications_push_tokens` in the producer's `database.dml` (reminders
   does).
-- `notify()` sends Expo push unless `channels` leaves out `push` or
-  `push: false`. Returns the id, or `null` for a repeat `dedupeKey`.
+- The category must be registered (`notify()` throws for an unknown key
+  before saving anything). Without `channels`, the category's
+  `default_channels` decide: Expo push goes out only when they include `push`
+  (and `push: false` always skips it). A failed push is logged, never thrown:
+  the in-app row is already saved. Returns the id, or `null` for a repeat
+  `dedupeKey`.
 
 ### Emit from SQL
 

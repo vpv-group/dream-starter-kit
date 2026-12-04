@@ -383,10 +383,14 @@ export const staffRoutes: ModRouteTable = {
       return json(400, { error: "Only staff grants can be revoked here" });
     }
     const row = await revokeGrant(admin, parsed.data.grantId);
-    if (!row) return json(404, { error: "Grant not found" });
-    const subject: BillingSubject = row.orgId
-      ? { orgId: row.orgId }
-      : { userId: row.userId };
+    const subject: BillingSubject | null = !row
+      ? null
+      : row.orgId
+        ? { orgId: row.orgId }
+        : row.userId
+          ? { userId: row.userId }
+          : null;
+    if (!subject) return json(404, { error: "Grant not found" });
     await syncSubjectTags(
       admin,
       subject,

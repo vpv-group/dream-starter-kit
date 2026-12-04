@@ -181,10 +181,6 @@ and `stripe-connect.spec.ts` (`pnpm test:e2e`).
   ("the signup flow uses…") have no writer or reader outside the MCP tools.
 - `billingToggleDefault` is a setting `/pricing` never reads; the page has
   no monthly/annual toggle.
-- A buyer deleting their account deletes their workspace's purchase row
-  (`user_id … on delete cascade`, `001_initial.sql:45`); later Stripe
-  events for it still name the deleted user in metadata and fail on the
-  foreign key.
 - One shared `syncStatus` per plan: with two providers, the last one wins.
 - Provider-specific bits in the core: Plans/Coupons help text names
   Stripe, and the "Open in Stripe" menu item calls the Stripe adapter's
