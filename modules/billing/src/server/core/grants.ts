@@ -141,9 +141,7 @@ export async function revokeGrant(
  */
 export async function expireGrants(
   admin: AdminClient,
-): Promise<
-  { id: string; userId: string | null; orgId: string | null }[]
-> {
+): Promise<{ id: string; userId: string | null; orgId: string | null }[]> {
   const { data, error } = await admin
     .from("mod_billing_subscriptions")
     .update({ status: "canceled", updated_at: new Date().toISOString() })
