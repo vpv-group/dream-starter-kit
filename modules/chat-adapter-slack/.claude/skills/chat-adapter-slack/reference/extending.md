@@ -37,12 +37,6 @@ threads). Add the event to the Slack app's `bot_events` too.
 2. `pnpm mod payload-migrate chat-adapter-slack && pnpm mod docs chat-adapter-slack`.
 3. Read it in the webhook through `getAdapterSettings`.
 
-### Add a daily quota
-
-`handleChannelMessage` already supports one. Pass `quotaKey` (for example
-the team id) and `dailyQuota` from a new setting, as the Sendblue adapter
-does.
-
 ### Link Slack users to accounts
 
 `POST /api/mod/chat/channels/link` with `{ channel: "slack", contactKey:
@@ -52,20 +46,20 @@ route itself checks nothing.
 
 ### Use Postgres state instead of memory
 
-`@chat-adapter/state-pg` is in `package.json`. Swapping it in for
-`createMemoryState()` would need its tables in a module migration, with RLS
-on and no policies (golden rule #1), listed in `database.tables`.
+Add `@chat-adapter/state-pg` to `package.json` and swap it in for
+`createMemoryState()`. It would need its tables in a module migration, with
+RLS on and no policies (golden rule #1), listed in `database.tables`.
 
 ## Traps
 
 - **In-memory state.** The bot and its state live in a module-level
   variable. Each serverless instance has its own copy, and a cold start
-  forgets thread subscriptions and dedupe. History is safe in chat's tables.
+  forgets thread subscriptions. History and dedupe are safe in chat's tables.
 - **Slack retries.** Slack resends an event if it gets no answer in 3
   seconds. The handler answers at once and does the work in `after()`
   (`waitUntil`). Don't await the model before returning.
-- **Retries are only deduped in memory.** Pass the event id as
-  `messageHandle` if you need dedupe across instances.
+- **Dedupe is chat's.** `message.id` goes in as `messageHandle`; don't drop
+  it, or a Slack retry can answer twice.
 - **The model is AI Chat's.** Never pass or hardcode a model id here
   (golden rule #5).
 - **The webhook is public.** It must stay behind the signature check. Don't

@@ -1,6 +1,6 @@
 {
   "name": "@acme/mod-chat-adapter-slack",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -21,7 +21,6 @@
     "@acme/mod-kit": "workspace:*",
     "@chat-adapter/slack": "^4.45.0",
     "@chat-adapter/state-memory": "^4.45.0",
-    "@chat-adapter/state-pg": "^4.45.0",
     "chat": "^4.45.0",
     "next": "^16.4.6",
     "payload": "catalog:",

@@ -13,7 +13,7 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "chat-adapter-slack",
   name: "Slack Adapter",
-  version: "1.0.0",
+  version: "1.1.0",
   kitCompat: ">=2.0.0 <3",
   description: "Answer in Slack with the AI chat bot brain.",
   requires: ["chat"],
