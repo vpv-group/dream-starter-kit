@@ -10,7 +10,6 @@ import { Logout } from "@payloadcms/ui";
 import { RenderServerComponent } from "@payloadcms/ui/elements/RenderServerComponent";
 import { PREFERENCE_KEYS } from "payload/shared";
 
-import type { PermissionSubject } from "@acme/mod-kit/permissions";
 import {
   can,
   CORE_PERMISSIONS,
@@ -140,11 +139,7 @@ export async function AdminNav(props: ServerProps & { req?: PayloadRequest }) {
   ];
 
   const isAdmin = isAdminUser(user);
-  const canManageRoles = can(
-    user as PermissionSubject | null,
-    CORE_PERMISSIONS.rolesManage,
-    "all",
-  );
+  const canManageRoles = can(user, CORE_PERMISSIONS.rolesManage, "all");
   // Custom views that sit in the sidebar. Each view checks access itself too.
   const links: NavLink[] = [
     // Settings → Roles & Permissions (docs/ROLES.md).
@@ -196,7 +191,7 @@ export async function AdminNav(props: ServerProps & { req?: PayloadRequest }) {
     disabledModules,
     badges: req ? await getNavBadges(req, disabledModules) : [],
     isAdmin,
-    permissions: permissionsOf(user as PermissionSubject | null),
+    permissions: permissionsOf(user),
     extraPaths: NAV_EXTRA_PATHS,
     pinned: req
       ? ((

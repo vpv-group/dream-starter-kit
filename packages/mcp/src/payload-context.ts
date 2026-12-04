@@ -109,7 +109,7 @@ export async function resolvePayloadUser(
   const doc = docs[0] as
     { id: number | string; deletedAt?: string | null } | undefined;
   if (!doc || doc.deletedAt) return null;
-  return { ...doc, collection: "users" } as unknown as TypedUser;
+  return { ...doc, collection: "users" };
 }
 
 // --- Access-enforced data helpers ---------------------------------------------

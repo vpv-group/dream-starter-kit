@@ -45,8 +45,7 @@ export const hasStaffRole = (roles?: readonly string[] | null): boolean =>
 
 type ReqUser = PayloadRequest["user"];
 
-const subject = (user: ReqUser): PermissionSubject | null =>
-  (user as PermissionSubject | null | undefined) ?? null;
+const subject = (user: ReqUser): PermissionSubject | null => user ?? null;
 
 /** Whether the user holds a permission (see @acme/mod-kit/permissions). */
 export const userCan = (

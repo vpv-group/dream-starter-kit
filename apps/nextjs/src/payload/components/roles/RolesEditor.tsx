@@ -88,19 +88,35 @@ export function RolesEditor() {
     basedOn: "author",
   });
 
-  const load = useCallback(async () => {
-    const res = await fetch("/api/cms/roles", { credentials: "include" });
-    if (!res.ok) {
-      setError("Couldn't load roles.");
-      return;
-    }
-    setData((await res.json()) as Data);
-    setDraft({});
-  }, []);
+  // Bumped after every write to fetch the roles again.
+  const [version, setVersion] = useState(0);
+  const load = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let live = true;
+    void fetch("/api/cms/roles", { credentials: "include" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Couldn't load roles.");
+        return (await res.json()) as Data;
+      })
+      .then(
+        (next) => {
+          if (!live) return;
+          setData(next);
+          setDraft({});
+        },
+        (err: unknown) => {
+          if (live) {
+            setError(
+              err instanceof Error ? err.message : "Couldn't load roles.",
+            );
+          }
+        },
+      );
+    return () => {
+      live = false;
+    };
+  }, [version]);
 
   const role = data?.roles.find((r) => r.key === selected) ?? null;
   const isOwner = data?.me.role === "owner";
@@ -146,7 +162,7 @@ export function RolesEditor() {
       return;
     }
     toast.success("Permissions saved.");
-    await load();
+    load();
   };
 
   const reset = async () => {
@@ -156,7 +172,7 @@ export function RolesEditor() {
       return;
     }
     toast.success("Permissions reset to the defaults.");
-    await load();
+    load();
   };
 
   const remove = async () => {
@@ -168,7 +184,7 @@ export function RolesEditor() {
     }
     toast.success(`Deleted ${role.label}.`);
     setSelected("admin");
-    await load();
+    load();
   };
 
   const create = async () => {
@@ -191,7 +207,7 @@ export function RolesEditor() {
     toast.success(`Created ${newRole.label}.`);
     setCreating(false);
     setNewRole({ label: "", kind: "staff", basedOn: "author" });
-    await load();
+    load();
     setSelected(key);
   };
 

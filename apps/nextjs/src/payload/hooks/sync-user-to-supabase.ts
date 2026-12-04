@@ -178,10 +178,7 @@ export const syncUserToSupabase: CollectionBeforeChangeHook<User> = async ({
       throw new APIError(error.message, error.code === "42501" ? 403 : 400);
     }
     const roles = await loadRoles(admin);
-    data.roles = legacyRolesForRole(
-      nextRole,
-      builtInBaseOf(roles, nextRole),
-    ) as User["roles"];
+    data.roles = legacyRolesForRole(nextRole, builtInBaseOf(roles, nextRole));
   }
 
   req.payload.logger.info(

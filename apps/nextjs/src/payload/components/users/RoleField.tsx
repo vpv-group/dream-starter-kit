@@ -104,7 +104,7 @@ export function RoleField() {
         path="role"
         readOnly={locked}
         showError={showError}
-        value={value ?? "member"}
+        value={value}
       />
       <FieldDescription
         description={

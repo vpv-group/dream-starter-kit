@@ -107,7 +107,7 @@ export async function buildCallerMcpContext(
   supabaseUserId: string,
 ): Promise<McpToolContext | null> {
   const access = await callerAccess(supabaseUserId);
-  if (!access || !access.mcp) return null;
+  if (!access?.mcp) return null;
   if (access.kind === "staff") return buildStaffMcpContext(supabaseUserId);
   if (access.kind !== "partner") return null;
 

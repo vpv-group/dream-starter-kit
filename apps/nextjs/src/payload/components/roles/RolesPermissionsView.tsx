@@ -1,7 +1,6 @@
 import type { AdminViewServerProps } from "payload";
 import { notFound } from "next/navigation";
 
-import type { PermissionSubject } from "@acme/mod-kit/permissions";
 import { can, CORE_PERMISSIONS } from "@acme/mod-kit/permissions";
 
 import { SettingsShell } from "../settings/SettingsShell";
@@ -18,13 +17,7 @@ import { RolesEditor } from "./RolesEditor";
  */
 export function RolesPermissionsView(view: AdminViewServerProps) {
   const { req } = view.initPageResult;
-  if (
-    !can(
-      req.user as PermissionSubject | null,
-      CORE_PERMISSIONS.rolesManage,
-      "all",
-    )
-  ) {
+  if (!can(req.user, CORE_PERMISSIONS.rolesManage, "all")) {
     notFound();
   }
   return (
