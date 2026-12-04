@@ -20,9 +20,7 @@ export interface BillingHostServices {
     supabase: SupabaseClient<Database>,
     user?: User | null,
   ): Promise<{ isPremium: boolean; isLoggedIn: boolean; email: string | null }>;
-  getUserEntitlement(input: {
-    userId: string;
-  }): Promise<{
+  getUserEntitlement(input: { userId: string }): Promise<{
     isPremium: boolean;
     isLoggedIn: boolean;
     email: string | null;
