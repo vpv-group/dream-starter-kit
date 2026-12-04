@@ -143,6 +143,7 @@ pnpm test:rls     # after schema or RLS changes
 - `notify()` doesn't record push tickets, so its pushes aren't covered by the
   `push-receipts` cleanup.
 - No preferences screen yet, though categories exist for one.
-- Native push is registered only when the user taps "Enable push" on the
-  Notifications screen (a registration the server refuses now surfaces as an
-  alert instead of passing silently).
+- Native push: the home widget re-registers when permission is already
+  granted (no prompt). First-time permission still needs "Enable push" on
+  the Notifications screen. A registration the server refuses surfaces as
+  an alert there instead of passing silently.

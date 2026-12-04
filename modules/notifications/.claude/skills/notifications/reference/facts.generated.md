@@ -7,7 +7,7 @@
 | Field           | Value                                |
 | --------------- | ------------------------------------ |
 | Package         | `@acme/mod-notifications`            |
-| Version         | 1.5.0                                |
+| Version         | 1.6.0                                |
 | kitCompat       | `>=2.13.0 <3`                        |
 | Requires        | none                                 |
 | Adapter for     | not an adapter                       |

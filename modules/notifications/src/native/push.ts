@@ -50,6 +50,22 @@ listenForNotificationTaps();
 let registeredToken: string | null = null;
 
 /**
+ * Re-attach this device's Expo token when permission is already granted.
+ * Never prompts — first-time permission stays behind "Enable push". Called
+ * from the home widget so a returning member gets pushes without visiting
+ * the Notifications screen again.
+ */
+export async function ensurePushRegistered(
+  supabase: AppSupabaseClient,
+): Promise<string | null> {
+  if (!Device.isDevice) return null;
+  if (registeredToken) return registeredToken;
+  const permission = await Notifications.getPermissionsAsync();
+  if (!permission.granted) return null;
+  return registerGrantedToken(supabase);
+}
+
+/**
  * Register for Expo push notifications and persist the token to `mod_notifications_push_tokens`.
  *
  * IMPORTANT: remote push requires a DEV BUILD or a standalone build — Expo Go
@@ -67,7 +83,12 @@ export async function registerForPushNotifications(
     permission = await Notifications.requestPermissionsAsync();
   }
   if (!permission.granted) return null;
+  return registerGrantedToken(supabase);
+}
 
+async function registerGrantedToken(
+  supabase: AppSupabaseClient,
+): Promise<string | null> {
   const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
   const pushToken = await Notifications.getExpoPushTokenAsync(
     projectId ? { projectId } : undefined,
