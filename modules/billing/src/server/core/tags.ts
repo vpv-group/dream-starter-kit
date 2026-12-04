@@ -420,7 +420,7 @@ export async function syncAllBillingTags(
     if (error) throw new Error(error.message);
     for (const { user_id, org_id } of data) {
       if (org_id) orgs.add(org_id);
-      await sync(user_id);
+      if (user_id) await sync(user_id);
       if (opts.maxUsers && seen.size >= opts.maxUsers) return seen.size;
     }
     if (data.length < pageSize) break;

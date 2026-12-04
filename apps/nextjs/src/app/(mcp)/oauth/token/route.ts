@@ -5,6 +5,7 @@ import { handleTokenRequest, OAuthError } from "@acme/mcp";
 
 import {
   getMcpOAuthConfig,
+  getMcpOrigin,
   getMcpStoreClient,
   isMcpEnabled,
 } from "~/lib/mcp/config";
@@ -38,7 +39,7 @@ export async function POST(req: NextRequest) {
   try {
     const tokens = await handleTokenRequest(
       getMcpStoreClient(),
-      getMcpOAuthConfig(),
+      getMcpOAuthConfig(getMcpOrigin(req)),
       form,
     );
     return corsJson(tokens, {

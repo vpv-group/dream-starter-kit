@@ -8,7 +8,7 @@ import { Text } from "@acme/ui-native/text";
 import {
   notificationHref,
   useMarkNotificationRead,
-  useNotifications,
+  useNotificationFeed,
 } from "../index";
 import { openNotificationHref, registerForPushNotifications } from "./push";
 
@@ -18,17 +18,24 @@ const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? "";
 
 export function NotificationsScreen() {
   const supabase = useSupabase();
-  const notifications = useNotifications();
+  const notifications = useNotificationFeed();
   const markRead = useMarkNotificationRead();
 
   async function onEnablePush() {
-    const token = await registerForPushNotifications(supabase);
-    Alert.alert(
-      token ? "Push enabled" : "Push unavailable",
-      token
-        ? "This device is registered for notifications."
-        : "Remote push needs a dev build on a physical device.",
-    );
+    try {
+      const token = await registerForPushNotifications(supabase);
+      Alert.alert(
+        token ? "Push enabled" : "Push unavailable",
+        token
+          ? "This device is registered for notifications."
+          : "Remote push needs a dev build on a physical device.",
+      );
+    } catch (error) {
+      Alert.alert(
+        "Push failed",
+        error instanceof Error ? error.message : "Could not register device.",
+      );
+    }
   }
 
   async function onSendTest() {
@@ -62,6 +69,11 @@ export function NotificationsScreen() {
       <FlatList
         data={notifications.data ?? []}
         keyExtractor={(n) => n.id}
+        onEndReached={() => {
+          if (notifications.hasNextPage && !notifications.isFetchingNextPage)
+            void notifications.fetchNextPage();
+        }}
+        onEndReachedThreshold={0.5}
         ListEmptyComponent={
           <Text className="text-muted-foreground">
             {notifications.isLoading ? "Loading…" : "No notifications yet."}

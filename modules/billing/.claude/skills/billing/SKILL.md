@@ -181,10 +181,6 @@ and `stripe-connect.spec.ts` (`pnpm test:e2e`).
 - `billingToggleDefault` is a setting `/pricing` never reads; the page has
   no monthly/annual toggle. Its `cadence()` shows "/mo" for weekly, daily
   and every-N-months plans, and featured plans aren't filtered by `active`.
-- A buyer deleting their account deletes their workspace's purchase row
-  (`user_id … on delete cascade`, `001_initial.sql:45`); later Stripe
-  events for it still name the deleted user in metadata and fail on the
-  foreign key.
 - A member who leaves a workspace keeps its billing tags until something
   re-syncs them; the daily sweep only visits users with their own rows and
   current members.

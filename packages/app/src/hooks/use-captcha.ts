@@ -23,3 +23,18 @@ export const CaptchaContext = createContext<CaptchaContextValue>({
 export function useCaptcha(): CaptchaContextValue {
   return useContext(CaptchaContext);
 }
+
+/**
+ * Does this session still need CAPTCHA tokens? Only a visitor with no session
+ * or an anonymous one is about to make a gated auth call (anonymous sign-in,
+ * sign-in/up, OTP, reset). A signed-in permanent user never does, so the web
+ * host mounts no widget for them. While the session is still loading nothing
+ * is mounted, which avoids a flash of widget for returning users.
+ */
+export function isCaptchaNeeded(state: {
+  user: { is_anonymous?: boolean } | null;
+  isLoading: boolean;
+}): boolean {
+  if (state.isLoading) return false;
+  return !state.user || state.user.is_anonymous === true;
+}

@@ -28,7 +28,7 @@ shown here. Full background: `docs/BILLING.md` §2 and §10.
 │ mod_billing_subscriptions (ledger)    ├────────►│ organizations      │
 │ id = provider's id: sub_…, cs_…, pi_…,│ cascade │ (core)             │
 │      manual:<uuid> for staff grants   │         │ id, owner_id       │
-│ user_id (buyer, or workspace owner)   │         └────────────────────┘
+│ user_id (buyer; null once they leave) │         └────────────────────┘
 │ org_id (null = personal purchase)     │                   ▲
 │ provider, kind, store, environment    │                   │ org_id
 │ status, entitlement, plan_id (Payload │                   │ cascade
@@ -126,6 +126,10 @@ cms schema (Payload)                      Stripe / public schema
   Subscriptions list is a copy for staff. Only Stripe's
   `customer.subscription.*` events write the copy; one-time purchases and
   staff grants never reach it (see SKILL.md → Known gaps).
+- `user_id` is `on delete set null`: a workspace purchase outlives the member
+  who bought it (null buyer), a personal one is deleted with them (trigger
+  `mod_billing_subscriptions_ownerless`). `mod_billing_apply_subscription`
+  stores a workspace purchase whose buyer is gone with a null `user_id`.
 - The Stripe id columns on Plans and Coupons are created by billing's own
   Payload migrations (they date from billing 1.x). The Stripe adapter only
   adds the tab that shows them.

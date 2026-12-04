@@ -76,8 +76,15 @@ export function toNotificationRow(
   };
 }
 
-/** True when this notification should go out as an Expo push. */
-export function wantsPush(input: NotifyInput): boolean {
+/**
+ * True when this notification should go out as an Expo push: on the channels
+ * the producer named, else on the category's defaults (when known).
+ */
+export function wantsPush(
+  input: NotifyInput,
+  categoryDefaults?: readonly NotificationChannel[],
+): boolean {
   if (input.push === false) return false;
-  return !input.channels || input.channels.includes("push");
+  const channels = input.channels ?? categoryDefaults;
+  return !channels || channels.includes("push");
 }

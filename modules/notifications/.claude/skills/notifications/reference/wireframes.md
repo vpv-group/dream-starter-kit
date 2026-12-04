@@ -8,8 +8,9 @@ the dashboard grid (about 20 columns by 6 lines here).
 ## `/a/notifications`: the feed (web)
 
 `src/web/notifications-page.tsx`. Inside the app shell. The page has no
-heading of its own; the shell header shows the `/a` menu label (see Known
-gaps in SKILL.md). Newest 50 rows. Unread cards have a tinted border and a
+heading of its own; the shell header reads "Notifications" (a fallback title
+in `site-header.tsx`). Newest 50 rows, then a "Load more" button for the
+next 50 (`useNotificationFeed`). Unread cards have a tinted border and a
 "Mark read" button. The title is a link when the row has a safe `url`;
 clicking it marks the row read and navigates. When `title` is empty, the
 category key (`type`) is shown instead.
