@@ -112,6 +112,7 @@
     "customer.subscription.created",
     "customer.subscription.updated",
     "customer.subscription.deleted",
-    "payment_intent.succeeded"
+    "payment_intent.succeeded",
+    "invoice.paid"
   ]
 }

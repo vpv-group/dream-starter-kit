@@ -155,9 +155,6 @@ Before a release that touches billing, run the live check
   that it is `active` (`src/server/routes.ts:141-150`), unlike billing's
   `/checkout`. A one-time on-site charge uses the Payload plan's
   `unitAmount`, not the Stripe price's amount (`routes.ts:160`).
-- One-time purchases (`checkout.session.completed` in payment mode,
-  `payment_intent.succeeded`) are recorded in the ledger but never
-  projected to the CMS Subscriptions list.
 - The Vault secret is cached per server instance, including a `null`
   before the endpoint exists (`src/server/webhook.ts:589`). An instance
   that started before registration answers `500 Webhook not connected`

@@ -6,6 +6,7 @@ import type { Json } from "@acme/api";
 import type { ModRouteContext, ModRouteTable } from "@acme/mod-kit/server";
 
 import type { AdminClient, BillingSubject } from "./core/types";
+import { projectLedgerRowToCms } from "../payload/project";
 import { createAdminClient } from "./admin-client";
 import { grantPlan, revokeGrant } from "./core/grants";
 import { getBillingProviders, invoicesFor } from "./core/providers";
@@ -349,6 +350,9 @@ export const staffRoutes: ModRouteTable = {
         grantedBy: ctx.user.id,
         ...(grantId ? { grantId } : {}),
       });
+      await projectLedgerRowToCms(payload, admin, id).catch((err: unknown) => {
+        console.warn("[billing] CMS copy of a grant failed", err);
+      });
       await syncSubjectTags(
         admin,
         subject,
@@ -384,6 +388,13 @@ export const staffRoutes: ModRouteTable = {
     }
     const row = await revokeGrant(admin, parsed.data.grantId);
     if (!row) return json(404, { error: "Grant not found" });
+    await projectLedgerRowToCms(
+      await ctx.getPayload(),
+      admin,
+      parsed.data.grantId,
+    ).catch((err: unknown) => {
+      console.warn("[billing] CMS copy of a grant failed", err);
+    });
     const subject: BillingSubject = row.orgId
       ? { orgId: row.orgId }
       : { userId: row.userId };

@@ -7,6 +7,7 @@ import type {
 } from "@acme/mod-kit/server";
 import {
   createAdminClient,
+  projectPaymentToCms,
   projectSubscriptionToCms,
 } from "@acme/mod-billing/server";
 
@@ -26,6 +27,9 @@ export const webhookRoute: ModPublicRouteHandler = async (
     getPayload: ctx.getPayload,
     projectSubscription: async (sub) => {
       await projectSubscriptionToCms(await ctx.getPayload(), sub);
+    },
+    projectPayment: async (payment) => {
+      await projectPaymentToCms(await ctx.getPayload(), payment);
     },
   });
 };

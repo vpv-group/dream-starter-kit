@@ -7,6 +7,7 @@ import type {
   AdminClient,
   ClaimResult,
   CmsSubscriptionInput,
+  NormalizedSubscription,
 } from "@acme/mod-billing/server";
 import {
   accountEmailOf,
@@ -186,6 +187,13 @@ export type { ClaimResult };
 export interface StripeWebhookDeps {
   /** Mirror an applied subscription into the CMS (admin read model). */
   projectSubscription?: (sub: CmsSubscriptionInput) => Promise<void>;
+  /** Record a payment on a purchase's CMS copy (Amount, last payment). */
+  projectPayment?: (payment: {
+    provider: string;
+    id: string;
+    at: string;
+    amount: number;
+  }) => Promise<void>;
   /** For billing tag names (Billing → Tags); default names without it. */
   getPayload?: () => Promise<BasePayload>;
   /** Tests: the service-role client (default: createAdminClient()). */
@@ -269,6 +277,7 @@ export async function handleStripeWebhook(
     await applyEvent(admin, stripe, event, {
       liveStripe,
       projectSubscription: deps.projectSubscription,
+      projectPayment: deps.projectPayment,
       getPayload: deps.getPayload,
     });
   } catch (err) {
@@ -290,10 +299,24 @@ async function applyEvent(
   opts: {
     liveStripe: boolean;
     projectSubscription?: StripeWebhookDeps["projectSubscription"];
+    projectPayment?: StripeWebhookDeps["projectPayment"];
     getPayload?: StripeWebhookDeps["getPayload"];
   },
 ): Promise<void> {
   const record = { getPayload: opts.getPayload };
+  // The CMS copy is a read model: a failure must not fail (and re-deliver) the
+  // event whose ledger write already succeeded.
+  const mirror = async (
+    applied: boolean,
+    sub: CmsSubscriptionInput,
+  ): Promise<void> => {
+    if (!applied || !opts.projectSubscription) return;
+    try {
+      await opts.projectSubscription(sub);
+    } catch (err) {
+      console.error("[stripe] CMS subscription projection failed", err);
+    }
+  };
   switch (event.type) {
     case "product.created":
     case "product.updated": {
@@ -364,27 +387,37 @@ async function applyEvent(
         });
         const price = items.data[0]?.price ?? null;
         if (price) {
-          await recordSubscription(
+          const purchase: NormalizedSubscription = {
+            provider: PROVIDER,
+            id: session.id,
+            userId,
+            priceId: price.id,
+            status: "active",
+            quantity: 1,
+            cancelAtPeriodEnd: false,
+            currentPeriodEnd: null,
+            kind: "one_time",
+            planId:
+              session.metadata?.plan_id ?? price.metadata.payloadId ?? null,
+            store: "web",
+            environment: event.livemode ? "live" : "test",
+            orgId,
+          };
+          const applied = await recordSubscription(
             admin,
-            {
-              provider: PROVIDER,
-              id: session.id,
-              userId,
-              priceId: price.id,
-              status: "active",
-              quantity: 1,
-              cancelAtPeriodEnd: false,
-              currentPeriodEnd: null,
-              kind: "one_time",
-              planId:
-                session.metadata?.plan_id ?? price.metadata.payloadId ?? null,
-              store: "web",
-              environment: event.livemode ? "live" : "test",
-              orgId,
-            },
+            purchase,
             null,
             record,
           );
+          const paidAt = isoOrNull(event.created) ?? new Date().toISOString();
+          await mirror(applied, {
+            ...purchase,
+            customerId,
+            customerEmail: email,
+            startedAt: paidAt,
+            lastPaymentAt: paidAt,
+            lastPaymentAmount: session.amount_total ?? null,
+          });
         }
       }
 
@@ -429,26 +462,49 @@ async function applyEvent(
       } else if (customerId) {
         await linkCustomer(admin, { userId, provider: PROVIDER, customerId });
       }
-      await recordSubscription(
-        admin,
-        {
+      const purchase: NormalizedSubscription = {
+        provider: PROVIDER,
+        id: pi.id,
+        userId,
+        priceId,
+        status: "active",
+        quantity: 1,
+        cancelAtPeriodEnd: false,
+        currentPeriodEnd: null,
+        kind: "one_time",
+        planId: pi.metadata.plan_id ?? null,
+        store: "web",
+        environment: event.livemode ? "live" : "test",
+        orgId,
+      };
+      const applied = await recordSubscription(admin, purchase, null, record);
+      const paidAt = isoOrNull(pi.created) ?? new Date().toISOString();
+      await mirror(applied, {
+        ...purchase,
+        customerId,
+        startedAt: paidAt,
+        lastPaymentAt: paidAt,
+        lastPaymentAmount: pi.amount_received,
+      });
+      break;
+    }
+    case "invoice.paid": {
+      const invoice = event.data.object;
+      const ref = invoice.parent?.subscription_details?.subscription;
+      const subscriptionId = typeof ref === "string" ? ref : ref?.id;
+      if (!subscriptionId || !opts.projectPayment) break;
+      try {
+        await opts.projectPayment({
           provider: PROVIDER,
-          id: pi.id,
-          userId,
-          priceId,
-          status: "active",
-          quantity: 1,
-          cancelAtPeriodEnd: false,
-          currentPeriodEnd: null,
-          kind: "one_time",
-          planId: pi.metadata.plan_id ?? null,
-          store: "web",
-          environment: event.livemode ? "live" : "test",
-          orgId,
-        },
-        null,
-        record,
-      );
+          id: subscriptionId,
+          at:
+            isoOrNull(invoice.status_transitions.paid_at ?? invoice.created) ??
+            new Date().toISOString(),
+          amount: invoice.amount_paid,
+        });
+      } catch (err) {
+        console.error("[stripe] CMS payment projection failed", err);
+      }
       break;
     }
     case "customer.subscription.created":
@@ -540,23 +596,17 @@ async function applyEvent(
         // Keep the read-only CMS copy (admin Users / Plans pages) in step —
         // only when this event is the newest, so it can't roll back either.
         // It gets the same (re-fetched) state the row was written from.
-        if (applied && opts.projectSubscription) {
-          const item = sub.items.data[0];
-          try {
-            await opts.projectSubscription({
-              ...normalized,
-              customerId,
-              customerEmail,
-              deleted: event.type === "customer.subscription.deleted",
-              startedAt: isoOrNull(sub.start_date),
-              trialEndsAt: isoOrNull(sub.trial_end),
-              currentPeriodStart: isoOrNull(item?.current_period_start),
-              canceledAt: isoOrNull(sub.canceled_at),
-            });
-          } catch (err) {
-            console.error("[stripe] CMS subscription projection failed", err);
-          }
-        }
+        const item = sub.items.data[0];
+        await mirror(applied, {
+          ...normalized,
+          customerId,
+          customerEmail,
+          deleted: event.type === "customer.subscription.deleted",
+          startedAt: isoOrNull(sub.start_date),
+          trialEndsAt: isoOrNull(sub.trial_end),
+          currentPeriodStart: isoOrNull(item?.current_period_start),
+          canceledAt: isoOrNull(sub.canceled_at),
+        });
         // Embedded checkout has no checkout.session — capture the buyer's
         // identity from the first charge on creation.
         if (event.type === "customer.subscription.created" && !orgId) {

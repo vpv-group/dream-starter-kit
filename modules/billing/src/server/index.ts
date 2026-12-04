@@ -17,6 +17,7 @@ import type {
   BillingSubject,
   NormalizedSubscription,
 } from "./core/types";
+import { projectLedgerRowToCms } from "../payload/project";
 import { resolvePremiumPlan } from "../paywall-copy";
 import { createAdminClient } from "./admin-client";
 import { entitlementFor } from "./core/entitlement";
@@ -94,7 +95,11 @@ export {
 export { billingTagSettings } from "./core/settings";
 export { siteUrl } from "./core/site";
 export { createAdminClient } from "./admin-client";
-export { projectSubscriptionToCms } from "../payload/project";
+export {
+  projectLedgerRowToCms,
+  projectPaymentToCms,
+  projectSubscriptionToCms,
+} from "../payload/project";
 /** Remote MCP tools (manifest `server.mcp`): billing_* plan + coupon tools. */
 export { mcp } from "./mcp";
 export type { CmsSubscriptionInput } from "../payload/project";
@@ -271,10 +276,26 @@ export const publicRoutes: ModPublicRouteTable = {
     const settings = await billingTagSettings(ctx.getPayload);
     // Staff grants whose end date passed stop counting (the view already
     // ignores them); mark them canceled, then re-derive every tag.
-    const expired = await expireGrants(admin).catch((err: unknown) => {
-      console.warn("[billing] expiring grants failed", err);
-      return [];
-    });
+    const expired = await expireGrants(admin)
+      .then(async (grants) => {
+        if (grants.length === 0) return grants;
+        const payload = await ctx.getPayload();
+        for (const grant of grants) {
+          await projectLedgerRowToCms(payload, admin, grant.id).catch(
+            (err: unknown) => {
+              console.warn(
+                "[billing] CMS copy of an expired grant failed",
+                err,
+              );
+            },
+          );
+        }
+        return grants;
+      })
+      .catch((err: unknown) => {
+        console.warn("[billing] expiring grants failed", err);
+        return [];
+      });
     const synced = await syncAllBillingTags(admin, settings);
     return Response.json({ synced, expiredGrants: expired.length });
   },

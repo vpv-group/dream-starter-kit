@@ -171,12 +171,11 @@ and `stripe-connect.spec.ts` (`pnpm test:e2e`).
   Stripe purchases always record `premium`: `normalizeSubscription`
   (`billing-adapter-stripe/src/server/mapping.ts:271`) never sets it. Only
   staff grants copy the plan's value (`src/server/core/grants.ts:111`).
-- The CMS Subscriptions copy is written only from Stripe's
-  `customer.subscription.*` events. One-time purchases and staff grants
-  never appear there, so Home tiles and list stats miss them.
-  `lastPaymentAt`, `lastPaymentAmount` (the Amount column) and `coupon`
-  (the coupon's Redemptions tab) are never written
-  (`src/payload/project.ts:85`).
+- The CMS Subscriptions copy now follows subscriptions, one-time
+  purchases (with Amount and last-payment date) and staff grants, and
+  renewals fill the Amount from `invoice.paid`. A renewal's payment is
+  skipped when `invoice.paid` outruns the first copy (the next payment
+  fills it). `coupon` (the coupon's Redemptions tab) is still never written.
 - `Coupons.timesRedeemed` ("Mirrored from Stripe") and `isWelcomeOffer`
   ("the signup flow uses…") have no writer or reader outside the MCP tools.
 - `billingToggleDefault` is a setting `/pricing` never reads; the page has
