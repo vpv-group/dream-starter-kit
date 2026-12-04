@@ -121,6 +121,9 @@ overrides:
   # cross-spawn <7.1.1 Windows command/argument injection (GHSA-ghv9-86vm-4v8m,
   # GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f; via dotenv-cli).
   'cross-spawn@>=7 <7.1.1': ^7.1.1
+  # postcss-selector-parser <6.1.5 quadratic parsing / CPU exhaustion
+  # (GHSA-rj75-hqrm-r3gf; via @tailwindcss/typography).
+  'postcss-selector-parser@<6.1.5': ^6.1.5
   # These go past what a parent pins or allows: dompurify (monaco-editor pins
   # 3.2.7), fast-xml-parser (@aws-sdk/xml-builder pins 5.7.3), minimatch 10
   # (@expo/fingerprint), happy-dom 20 (@lexical/headless, vitest), katex 0.16
