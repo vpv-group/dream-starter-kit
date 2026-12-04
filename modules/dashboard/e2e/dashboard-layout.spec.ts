@@ -253,19 +253,20 @@ test.describe("per workspace", () => {
 
   /** Staff pick a workspace through the switcher's search (any account model). */
   async function switchTo(page: Page, name: string) {
-    // Right after a switch the server layout is still refreshing and can
-    // swallow the click (the switcher re-renders closed), so retry it.
     const search = page.getByPlaceholder("Search workspaces…");
-    await expect(async () => {
-      if (!(await search.isVisible())) await switcher(page).click();
-      await expect(search).toBeVisible({ timeout: 5_000 });
-    }).toPass({ timeout: 60_000 });
+    await switcher(page).click();
     await search.fill(name);
     const stored = page.waitForResponse(
       (r) => r.url().endsWith("/api/workspaces/view") && r.ok(),
     );
     await page.getByRole("option", { name: new RegExp(name) }).click();
     await expect(switcher(page)).toContainText(name);
+    // Picking closes the menu with a fade-out (~150ms). Until it unmounts,
+    // Playwright still counts the fading search box as visible, and a click
+    // on the switcher lands on the closing menu, which dismisses it again.
+    // A production build finishes the switch inside that window, so wait
+    // for the menu to be gone before the next step opens it.
+    await expect(search).toBeHidden();
     await stored;
     // The switch refreshes the server layout; the grid loads that workspace.
     await page.waitForLoadState("networkidle");
