@@ -11,6 +11,7 @@ import { buttonVariants } from "@acme/ui/button";
 
 import { settings } from "../payload/settings";
 import { cadence } from "../paywall-copy";
+import { applyPricingToggle } from "../pricing-toggle";
 
 export const pricingMetadata: Metadata = {
   title: "Pricing",
@@ -26,6 +27,7 @@ interface TierCard {
 }
 
 interface PricingSettingsData extends Record<string, unknown> {
+  billingToggleDefault?: string | null;
   heading: string;
   subheading: string;
   showFreeTier: boolean;
@@ -173,11 +175,12 @@ function PricingCard({
 export async function PricingPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ workspace?: string }>;
+  searchParams?: Promise<{ workspace?: string; billing?: string }>;
 } = {}) {
   // From a workspace's /billing "Upgrade": checkout bills that workspace
   // (/checkout checks the buyer administers it).
-  const workspace = (await searchParams)?.workspace;
+  const query = await searchParams;
+  const workspace = query?.workspace;
   const forWorkspace =
     workspace && /^[0-9a-f-]{36}$/i.test(workspace)
       ? `&workspace=${encodeURIComponent(workspace)}`
@@ -208,6 +211,17 @@ export async function PricingPage({
     // CMS unreachable — defaults + empty list (matches lib/payload.ts safe()).
   }
 
+  const view = applyPricingToggle(
+    plans,
+    query?.billing,
+    pricing.billingToggleDefault,
+  );
+  const toggleHref = (side: string) => {
+    const qs = new URLSearchParams({ billing: side });
+    if (workspace && forWorkspace) qs.set("workspace", workspace);
+    return `?${qs.toString()}`;
+  };
+
   const freeTier = pricing.showFreeTier ? pricing.freeTier : null;
   const freeHref = freeTier?.link?.url ?? "/sign-up";
   const enterprise = pricing.showEnterpriseTier ? pricing.enterpriseTier : null;
@@ -225,6 +239,30 @@ export async function PricingPage({
           </p>
         )}
       </div>
+
+      {view.selected && (
+        <nav
+          aria-label="Billing period"
+          className="bg-muted inline-flex rounded-full p-1 text-sm"
+        >
+          {(["monthly", "annual"] as const).map((side) => (
+            <Link
+              key={side}
+              href={toggleHref(side)}
+              aria-current={view.selected === side ? "page" : undefined}
+              scroll={false}
+              className={cn(
+                "rounded-full px-4 py-1.5 font-medium capitalize",
+                view.selected === side
+                  ? "bg-background shadow-sm"
+                  : "text-muted-foreground",
+              )}
+            >
+              {side}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       <div className="grid w-full items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {freeTier && (
@@ -244,7 +282,7 @@ export async function PricingPage({
           />
         )}
 
-        {plans.map((plan) => {
+        {view.plans.map((plan) => {
           const intro = plan.introOffer;
           const introAmount =
             plan.pricingType === "recurring" &&

@@ -14,10 +14,18 @@ test.describe("pricing", () => {
     await expect(page.getByRole("banner")).toBeVisible();
     await expect(page.getByRole("heading", { name: /pricing/i })).toBeVisible();
 
-    // The three default plans are seeded and featured.
+    // Default is monthly: annual is hidden until the toggle flips.
     await expect(page.getByText(/example monthly plan/i)).toBeVisible();
+    await expect(page.getByText(/example lifetime plan/i)).toBeVisible();
+    await expect(page.getByText(/example annual plan/i)).toHaveCount(0);
+
+    const toggle = page.getByRole("navigation", { name: /billing period/i });
+    await expect(toggle).toBeVisible();
+    await toggle.getByRole("link", { name: /^annual$/i }).click();
+
     await expect(page.getByText(/example annual plan/i)).toBeVisible();
     await expect(page.getByText(/example lifetime plan/i)).toBeVisible();
+    await expect(page.getByText(/example monthly plan/i)).toHaveCount(0);
   });
 
   test("the free tier links to sign-up", async ({ page }) => {
