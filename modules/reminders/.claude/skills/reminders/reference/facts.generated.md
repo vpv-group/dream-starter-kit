@@ -7,7 +7,7 @@
 | Field           | Value                                |
 | --------------- | ------------------------------------ |
 | Package         | `@acme/mod-reminders`                |
-| Version         | 1.3.0                                |
+| Version         | 1.4.0                                |
 | kitCompat       | `>=2.13.0 <3`                        |
 | Requires        | `notifications`                      |
 | Adapter for     | not an adapter                       |
@@ -46,15 +46,16 @@ Manifest: routes off, publicRoutes on, mcp off, services off. Keys found in `src
 
 ### `mod_reminders`
 
-- Columns: `id uuid`, `user_id uuid`, `due_at timestamptz`, `channel text`, `status text`, `created_at timestamptz`, `attempts integer`, `claimed_at timestamptz`
+- Columns: `id uuid`, `user_id uuid`, `due_at timestamptz`, `channel text`, `status text`, `created_at timestamptz`, `attempts integer`, `claimed_at timestamptz`, `title text`, `body text`
 - References: `user_id → profiles`
-- Policies: "mod_reminders: own" (all, to authenticated)
+- Policies: "mod_reminders: select own" (select, to authenticated); "mod_reminders: insert own" (insert, to authenticated); "mod_reminders: update own pending" (update, to authenticated); "mod_reminders: delete own" (delete, to authenticated)
 
 ## SQL functions
 
-| Function              | Security |
-| --------------------- | -------- |
-| `mod_reminders_claim` | definer  |
+| Function                     | Security |
+| ---------------------------- | -------- |
+| `mod_reminders_claim`        | definer  |
+| `mod_reminders_guard_update` | invoker  |
 
 ## Scheduled jobs
 

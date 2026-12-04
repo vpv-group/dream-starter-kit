@@ -9,10 +9,11 @@ the dashboard grid (about 20 columns by 6 lines here).
 
 `src/web/reminders-page.tsx`, inside the app shell (header title
 "Reminders" from the menu). One column, max width 2xl. "When" is a
-`datetime-local` input, converted to ISO on submit. "Channel" is a select
-with `push` and `email`. Submitting shows the toast "Reminder scheduled" and
-resets the form. Each row shows the local date and time, the channel and the
-raw status. All reminders are listed, oldest due first.
+`datetime-local` input, converted to ISO on submit, followed by optional
+"What for?" and "Note" inputs. Submitting shows the toast "Reminder scheduled"
+and resets the form. Each row shows the title (if any), the local date and
+time and a status label (Scheduled, Sending, Sent, Canceled, Failed to
+send); pending rows have a Cancel button. All reminders are listed, oldest due first.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -21,15 +22,17 @@ raw status. All reminders are listed, oldest due first.
 │            When                                                              │
 │            [ mm/dd/yyyy, --:-- --                          ]                 │
 │            Pick a date and time            ← validation error                │
-│            Channel                                                           │
-│            [ push        ▾ ]                                                 │
+│            What for? (optional)                                              │
+│            [                                               ]                 │
+│            Note (optional)                                                   │
+│            [                                               ]                 │
 │            [            Schedule reminder                  ]                 │
 │                                                                              │
 │            ┌──────────────────────────────────────────────────┐              │
-│            │ 12/4/2026, 9:00:00 AM · push · pending  [Delete] │              │
+│            │ 12/4/2026, 9:00:00 AM · Scheduled [Cancel][Delete] │              │
 │            └──────────────────────────────────────────────────┘              │
 │            ┌──────────────────────────────────────────────────┐              │
-│            │ 12/2/2026, 5:30:00 PM · email · sent    [Delete] │              │
+│            │ 12/2/2026, 5:30:00 PM · Sent             [Delete] │              │
 │            └──────────────────────────────────────────────────┘              │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```

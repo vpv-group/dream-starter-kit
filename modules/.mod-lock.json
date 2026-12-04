@@ -154,6 +154,11 @@
       "version": "20261203182645",
       "sha256": "4a39c8bea3a48763a69d67dc14930f4f461fe356b5d718d49506d254212202e1",
       "target": "20261203182645_mod_reminders_006_notification_category.sql"
+    },
+    "reminders/007_failed_status_text_and_guard.sql": {
+      "version": "20261204183013",
+      "sha256": "1331ec1473b31346b82ffcbad2d1ad59fa736f612c31c69510d18982ba228f7c",
+      "target": "20261204183013_mod_reminders_007_failed_status_text_and_guard.sql"
     }
   }
 }
