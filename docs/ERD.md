@@ -210,9 +210,16 @@ erDiagram
 - `profiles` — app-level user record, 1:1 with `auth.users` (same `id`). Created by a trigger on signup. The anchor for most RLS policies. Carries `is_staff`, `is_anonymous` (true for Supabase anonymous users — minted on a logged-out visitor's first action; never staff; converted to permanent on email confirmation), and `phone` (captured from wallet checkout; column-grant updatable by the owner like `display_name`).
 - `content_favorites` — generic per-user saves across **all** content collections, keyed `(user_id, collection, item_id)` with own-row RLS. Content lives in the `cms` schema so the item is referenced by Payload collection slug + doc id (no FK). **The one table anonymous users may write** — so a logged-out visitor can favorite before signing up. Replaces the old CMS `favorites` collection.
 
+**Roles & Permissions** _(core — [`ROLES.md`](./ROLES.md))_
+
+- `kit_roles` — roles: built-in (owner, admin, editor, author, partner, member) and custom; `kind` staff / partner / member. Readable by signed-in users; written by definer RPCs only.
+- `kit_permissions` — the permission catalog (core keys + modules' via `kit_register_permissions`). Readable by signed-in users.
+- `kit_role_permissions` — role × key → none / own / all (`customized` once edited). Readable; RPC writes only.
+- `kit_user_roles` — one role per person (PK `user_id` → `profiles`). Own row readable, all rows for people managers; RPC writes only. `profiles.is_staff` follows the role's kind (trigger).
+
 **Teams / multi-tenancy** _(workspaces — used when the founder's account model is Teams or Both; see [`WORKSPACES.md`](./WORKSPACES.md))_
 
-- `organizations` — a workspace. `slug` is lowercase, 2–39 chars, single inner hyphens, unique, and never a reserved route word (`a`, `admin`, `api`, `onboarding`, … — `is_reserved_slug()`, mirrored in `packages/app/src/workspaces.ts`); direct inserts get a random `org-…` slug. `join_token_hash` / `join_link_enabled` / `allowed_domains` back the shareable invite link; `logo_url` and `data jsonb` are free for branding and product fields.
+- `organizations` — a workspace (`kind` workspace / partner; `partner_default_role` for partner companies). `slug` is lowercase, 2–39 chars, single inner hyphens, unique, and never a reserved route word (`a`, `admin`, `api`, `onboarding`, … — `is_reserved_slug()`, mirrored in `packages/app/src/workspaces.ts`); direct inserts get a random `org-…` slug. `join_token_hash` / `join_link_enabled` / `allowed_domains` back the shareable invite link; `logo_url` and `data jsonb` are free for branding and product fields.
 - `memberships` — the user↔org join with a `role` (drives org-scoped RLS). `onboarding_step` / `onboarding_completed_at` let `/welcome` resume the welcome steps per person per workspace; `onboarding_done` lists the steps actually finished (vs skipped) for the getting-started checklist.
 - `invitations` — email invites. Tokens are 32 random bytes stored **only** as SHA-256 (`token_hash`); `expires_at`, `invited_by`, `accepted_at` / `accepted_by` and a `revoked` status give expiry and an audit trail. A partial unique index allows one pending invite per `(org_id, lower(email))`.
 - `profiles` workspace fields — `title`, `last_org_id` (the active workspace; a trigger rejects any workspace the user isn't a member of) and `email_preferences`, all column-grant updatable by the owner.

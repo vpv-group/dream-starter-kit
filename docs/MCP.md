@@ -51,9 +51,16 @@ The connection URL is your deployed origin + `/mcp`, e.g. `https://your-app.com/
 - **Cursor** and other clients: point them at the `/mcp` URL; they discover OAuth from
   the `.well-known` metadata automatically.
 
-**Who can connect:** only users whose `profiles.is_staff = true` (the same gate as
-`/admin`). Signing in **is** the consent — there is no second approval screen. A
-non-staff user who authenticates is denied with an OAuth `access_denied`.
+**Who can connect:** anyone whose role holds **Connect an AI assistant**
+(`mcp.use`, Roles & Permissions — [`ROLES.md`](./ROLES.md)): staff roles by
+default, and **Partner users** (kit ≥ 2.16). Signing in **is** the consent —
+there is no second approval screen; anyone else is denied with an OAuth
+`access_denied`. Partners get **no core CMS tools**: only the tools of modules
+whose MCP extension sets `partners: true` (CRM, Projects), each limited by the
+module's `authorize` to the partner's assigned records — and every tool runs
+as the caller, so RLS enforces it again. A module's tools see who is calling
+in `ctx.principal` (`{ kind: "staff", … }` or `{ kind: "partner", role,
+permissions, partnerOrgId }`).
 
 **In /admin:** **Channels → AI Agents** (`/admin/ai-agents`, admins; the page and its
 sidebar link exist only once `MCP_JWT_SECRET` is set) shows whether the server is on
@@ -363,8 +370,9 @@ Email/SMS channels are a documented follow-up. See [`CMS.md` → `notifications`
 
 ## Security model
 
-- **Staff-only**, gated on `profiles.is_staff` at authorize time and re-checked (roles +
-  not-trashed) on every `/mcp` request.
+- **Staff and partners holding `mcp.use`**, checked at authorize time and again on
+  every `/mcp` request (`user_access`; staff are also re-checked for a CMS role and
+  not-trashed). Partners only reach modules built for them (`partners: true`).
 - **Module tools act as the caller** (`ctx.asCaller()`, kit 2.14) so the database's own
   RLS decides what they can read and write. The caller token is minted per request
   with `SUPABASE_JWT_SECRET`, lives 5 minutes and never leaves the server.
@@ -410,7 +418,8 @@ Backend-dependent (need `supabase start` + `.env`):
   client rejected when it differed.)
 - **401 loop** — the client isn't honoring the `WWW-Authenticate` header; confirm it
   supports OAuth remote MCP servers.
-- **`access_denied` after login** — that account isn't staff (`profiles.is_staff`).
+- **`access_denied` after login** — that account's role doesn't hold Connect an AI
+  assistant (`mcp.use`), or it's a member (Roles & Permissions).
 - **Scheduled notifications never send** — the app hasn't booted since deploy (the bootstrap
   writes the scheduler's Vault secrets), Supabase can't reach the app URL
   (`select * from net._http_response order by created desc`), or no device tokens are

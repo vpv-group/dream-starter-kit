@@ -283,7 +283,25 @@ are the same value under their older names.
   - `tooling/rls-tests/src/staff-workspaces.test.ts`;
   - `tooling/web-e2e/src/workspace-switcher.spec.ts`.
 
+## Partner companies
+
+A workspace can be a **partner company** (`organizations.kind = 'partner'`,
+kit ≥ 2.16 — [`ROLES.md`](./ROLES.md) → Partners): an outside collaborator's
+company. Its **owner** is the Partner owner and its **members** are Partner
+managers — there is no admin tier (an `admin` invite or role becomes
+`member`). Joining one gives a non-staff person the company's partner role
+(`partner_default_role`); leaving the last one makes them a member again.
+Staff turn a workspace into one with `set_workspace_partner()` — the CRM does
+it when you mark an account as a partner. Partner owners invite managers from
+the app (the CRM's `/a/crm/partner`), never `/admin`.
+
 ## Previewing a workspace
+
+A partner company is previewed as a **partner**, not as a member: the app
+shows exactly what that partner sees, staff keep read and write access, and
+the banner and switcher say "Partner preview" (`staff_partner_preview_org()`;
+`staff_member_preview_org()` ignores partner companies). Staff need **Manage
+partners** for it.
 
 Staff can see the app the way a workspace's members see it. With a
 workspace picked in the sidebar switcher, turn on **Preview as member** in

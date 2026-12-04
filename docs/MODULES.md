@@ -310,6 +310,20 @@ can't do. Tools can also say `destructive` and `idempotent`; every remote
 call is audited and writes are rate-limited. `ctx.admin` (service role) is
 for system work only. Helpers for paging, errors and lookups are in
 `@acme/mod-kit/mcp`. See docs/MCP.md → Module tools and collections.
+Partner users (kit 2.16) only get a module's tools when its extension sets
+`partners: true` and `authorize` limits the grant to their records.
+
+**Roles & Permissions** (kit 2.16, docs/ROLES.md). A module registers its
+permission keys in a migration with `kit_register_permissions('<slug>', …)`
+(defaults per built-in role, `partner_ok` for keys partners may hold) and
+removes them in `drop.sql` with `kit_unregister_permissions('<slug>')`; they
+appear in /admin → Settings → Roles & Permissions. Check them with
+`has_permission(key, level)` in SQL, `can` / `viewerCan` from
+`@acme/mod-kit/permissions` in TypeScript, `hasPermission(key)` from
+`@acme/mod-kit/payload` in Payload access, and read the person with the host
+service `getViewer()`. Nav entries can target `partners` or
+`staff_partners`. Modules that let Partner users in scope rows with the
+CRM's `mod_crm_partner_*` functions (docs/ROLES.md → For module authors).
 
 **Host services (`ctx.host`)** are on both route contexts:
 
