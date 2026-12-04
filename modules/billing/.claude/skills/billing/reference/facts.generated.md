@@ -120,16 +120,17 @@ Manifest: routes on, publicRoutes on, mcp on, services on. Keys found in `src/se
 
 ## SQL functions
 
-| Function                          | Security |
-| --------------------------------- | -------- |
-| `mod_billing_apply_subscription`  | definer  |
-| `mod_billing_claim_event`         | definer  |
-| `mod_billing_claim_webhook_event` | definer  |
-| `mod_billing_finish_event`        | definer  |
-| `mod_billing_purge`               | definer  |
-| `mod_billing_set_webhook_secret`  | definer  |
-| `mod_billing_user_id_by_email`    | definer  |
-| `mod_billing_webhook_secret`      | definer  |
+| Function                              | Security |
+| ------------------------------------- | -------- |
+| `mod_billing_apply_subscription`      | definer  |
+| `mod_billing_claim_event`             | definer  |
+| `mod_billing_claim_webhook_event`     | definer  |
+| `mod_billing_drop_ownerless_purchase` | definer  |
+| `mod_billing_finish_event`            | definer  |
+| `mod_billing_purge`                   | definer  |
+| `mod_billing_set_webhook_secret`      | definer  |
+| `mod_billing_user_id_by_email`        | definer  |
+| `mod_billing_webhook_secret`          | definer  |
 
 ## Scheduled jobs
 

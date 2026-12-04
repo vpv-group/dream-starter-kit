@@ -5,7 +5,7 @@ sign-up, OTP, and password reset — with [Cloudflare Turnstile](https://www.clo
 a free, privacy-friendly CAPTCHA. We use Supabase's **built-in** CAPTCHA support
 (Supabase verifies the token server-side — there is **no** custom edge function),
 following Supabase's [Enable CAPTCHA Protection](https://supabase.com/docs/guides/auth/auth-captcha)
-guide. When enabled, the client renders an **invisible** widget and passes the
+guide. When enabled, the client renders a widget that solves silently and passes the
 resulting token to `supabase.auth.*` as `options.captchaToken`. CAPTCHA is **off by
 default** (no widget in the bundle); section 3 shows how to turn it on.
 The Expo app has a WebView-based `CaptchaProvider` (section 3b), inert until
@@ -28,8 +28,10 @@ The Expo app has a WebView-based `CaptchaProvider` (section 3b), inert until
    - your production domain (e.g. `meetdream.com`)
    - any preview domains you use (e.g. `*.vercel.app` — or add specific preview hosts)
    - `localhost` **and** `127.0.0.1` for local development
-4. **Widget Mode:** choose **Invisible** (no checkbox unless Cloudflare flags the
-   session). ("Managed" also works if you prefer a visible challenge.)
+4. **Widget Mode:** choose **Managed** (the kit renders it `interaction-only`:
+   silent unless Cloudflare needs a click, which opens a "Quick security check"
+   dialog). An **Invisible** widget can't show a challenge, so a flagged visitor
+   gets no way to pass it.
 5. Click **Create**. Cloudflare shows two values — copy both:
    - **Site Key** (public, starts with `0x...`) → goes in our app env.
    - **Secret Key** (private) → goes in **Supabase** (never in our app/client).
@@ -132,7 +134,7 @@ CAPTCHA is a deliberate, two-part step:
 
    <Turnstile
      siteKey={env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
-     options={{ size: "invisible" }}
+     options={{ appearance: "interaction-only", size: "normal" }}
      onSuccess={setCaptchaToken}
      ref={captcha}
    />;
@@ -142,7 +144,13 @@ CAPTCHA is a deliberate, two-part step:
    captcha.current?.reset(); // tokens are single-use
    ```
 
-   For "invisible unless a human challenge is needed", use `appearance: "interaction-only"`.
+   Never use `size: "invisible"`: Cloudflare then paints any challenge as a floating
+   corner badge, and a Managed one can't be solved at all.
+
+   The kit's own web provider (`components/captcha/captcha-provider.tsx`) does this
+   for you: it mounts the widget only while a token can be used (no session, or an
+   anonymous one; `isCaptchaNeeded` in `@acme/app`), so a signed-in member is never
+   challenged, and it shows an interactive challenge in a centered dialog.
 
 ### 3b. Mobile (Expo)
 

@@ -632,7 +632,7 @@ export type Database = {
           store: string;
           stripe_event_at: string | null;
           updated_at: string;
-          user_id: string;
+          user_id: string | null;
         };
         Insert: {
           cancel_at_period_end?: boolean;
@@ -654,7 +654,7 @@ export type Database = {
           store?: string;
           stripe_event_at?: string | null;
           updated_at?: string;
-          user_id: string;
+          user_id?: string | null;
         };
         Update: {
           cancel_at_period_end?: boolean;
@@ -676,7 +676,7 @@ export type Database = {
           store?: string;
           stripe_event_at?: string | null;
           updated_at?: string;
-          user_id?: string;
+          user_id?: string | null;
         };
         Relationships: [
           {
