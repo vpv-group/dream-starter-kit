@@ -80,6 +80,11 @@
       "sha256": "0c32eb4ce77c007e56673a4a17a49df3320c83b712c02a59c9ffb2cf506216e8",
       "target": "20261129190855_mod_chat_008_knowledge_and_paywall.sql"
     },
+    "chat/009_atomic_outbound_quota.sql": {
+      "version": "20261204190014",
+      "sha256": "974df3607afe3af983be44ace8fe589bf13a4901d553274cbe9fa28f96a87342",
+      "target": "20261204190014_mod_chat_009_atomic_outbound_quota.sql"
+    },
     "dashboard/001_layouts.sql": {
       "version": "20261203184505",
       "sha256": "c5963403e5e6a89f052e1a07d97fce85a7e3308798afa2284a3ea66f0f381e59",

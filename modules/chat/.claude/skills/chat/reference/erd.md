@@ -82,7 +82,7 @@ Notes:
 | `mod_chat_paywall_events`    | owner               | owner (insert only) | `"insert own"`, `"read own"`, `"no anon"` (008); staff totals via service role    |
 | `mod_chat_channel_contacts`  | server              | server              | no policies; `handleChannelMessage`, `linkChannelContact`, Home stat              |
 | `mod_chat_processed_inbound` | server              | server              | no policies; dedupe in `handleChannelMessage` (only when given a `messageHandle`) |
-| `mod_chat_outbound_counters` | server              | server              | no policies; daily quota in `handleChannelMessage`                                |
+| `mod_chat_outbound_counters` | server              | server              | no policies; daily quota claimed by `mod_chat_claim_outbound`                     |
 | `mod_chat_content_chunks`    | server              | server              | no policies; indexer and `retrieveKnowledge` with the service role                |
 | `mod-chat-skills` (Payload)  | staff               | staff               | Payload `isStaff`; the router reads enabled skills through the Local API          |
 

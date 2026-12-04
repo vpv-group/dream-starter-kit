@@ -21,7 +21,7 @@ carries an inline note linking back to this doc. We do **not** call the Supabase
 Management API.
 
 Practically: enabling "Google" here shows the Google button, but Google must
-*also* be enabled in Supabase with a client id/secret or the button errors.
+_also_ be enabled in Supabase with a client id/secret or the button errors.
 
 ## Where it's read
 
@@ -48,17 +48,17 @@ The founder answers it once as the first screen of `/cms-setup`, before the CMS
 seed; staff can change it here afterwards. Full model, routing and data:
 [`WORKSPACES.md`](./WORKSPACES.md).
 
-| Field | Default | What it does |
-| --- | --- | --- |
-| `accountModel` | `consumer` | Individuals / Teams and companies / Both. Changes UI and routing only — **never RLS**. |
-| `accountModelChosenAt` | — | Hidden. Stamped by the `/cms-setup` picker, or by the first save here that changes the model, so the picker shows exactly once. |
-| `workspaceLabel` | Workspace | Workspace / Organization / Team / Studio / Practice — substituted into all workspace copy. |
-| `workspaceUrlPrefix` | site host | Shown before the URL field on Name your workspace. Blank = the host of `getSiteUrl()`. |
-| `inviteExpiryDays` | 7 | Days before an emailed invite expires (1–30). |
-| `allowInviteLinks` | on | Whether workspace admins may share a join link. |
-| `workspaceOnSignup` | `ask` | Someone who wants a team but has no workspace: **Ask them to name one**, or **Create one automatically** (docs/WORKSPACES.md → A workspace for everyone). |
-| `autoAcceptInvites` | off | Join pending invitations without the "You've been invited" step. |
-| `onboardingSteps` | profile, invite, integrations, updates on; plan off | Orderable, toggleable welcome steps (like the method list). Steps this build doesn't ship yet are skipped silently: invite (invitations), integrations (module steps) and plan (workspace billing). |
+| Field                  | Default                                             | What it does                                                                                                                                                                                        |
+| ---------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `accountModel`         | `consumer`                                          | Individuals / Teams and companies / Both. Changes UI and routing only — **never RLS**.                                                                                                              |
+| `accountModelChosenAt` | —                                                   | Hidden. Stamped by the `/cms-setup` picker, or by the first save here that changes the model, so the picker shows exactly once.                                                                     |
+| `workspaceLabel`       | Workspace                                           | Workspace / Organization / Team / Studio / Practice — substituted into all workspace copy.                                                                                                          |
+| `workspaceUrlPrefix`   | site host                                           | Shown before the URL field on Name your workspace. Blank = the host of `getSiteUrl()`.                                                                                                              |
+| `inviteExpiryDays`     | 7                                                   | Days before an emailed invite expires (1–30).                                                                                                                                                       |
+| `allowInviteLinks`     | on                                                  | Whether workspace admins may share a join link.                                                                                                                                                     |
+| `workspaceOnSignup`    | `ask`                                               | Someone who wants a team but has no workspace: **Ask them to name one**, or **Create one automatically** (docs/WORKSPACES.md → A workspace for everyone).                                           |
+| `autoAcceptInvites`    | off                                                 | Join pending invitations without the "You've been invited" step.                                                                                                                                    |
+| `onboardingSteps`      | profile, invite, integrations, updates on; plan off | Orderable, toggleable welcome steps (like the method list). Steps this build doesn't ship yet are skipped silently: invite (invitations), integrations (module steps) and plan (workspace billing). |
 
 Sign-up copy follows the model when **Appearance** headings are blank: Teams uses
 "Create your {label}" + "Free to start. You'll name your {label} after you
@@ -81,14 +81,14 @@ The three email methods collapse into a single **"Continue with email"** button
 (positioned at the first enabled email method), which opens a short
 email → password / check-your-email sub-flow:
 
-| Method | UI | Supabase mechanism | Prerequisite |
-| --- | --- | --- | --- |
-| **Email + password** | password field after the email step | `signInWithPassword` / `signUp` | none |
-| **Magic link** | "Email me a link" → check email | `signInWithOtp` (link) | none |
-| **Email code (OTP)** | "Email me a code" → enter code | `signInWithOtp` + `verifyOtp` | none |
-| **Google** | "Continue with Google" | `signInWithOAuth` | see [#google](#google) |
-| **Apple** | "Continue with Apple" | `signInWithOAuth` | see [#apple](#apple) |
-| **SAML 2.0 SSO** | "Continue with SAML SSO" | `signInWithSSO` | see [#sso](#sso) |
+| Method               | UI                                  | Supabase mechanism              | Prerequisite           |
+| -------------------- | ----------------------------------- | ------------------------------- | ---------------------- |
+| **Email + password** | password field after the email step | `signInWithPassword` / `signUp` | none                   |
+| **Magic link**       | "Email me a link" → check email     | `signInWithOtp` (link)          | none                   |
+| **Email code (OTP)** | "Email me a code" → enter code      | `signInWithOtp` + `verifyOtp`   | none                   |
+| **Google**           | "Continue with Google"              | `signInWithOAuth`               | see [#google](#google) |
+| **Apple**            | "Continue with Apple"               | `signInWithOAuth`               | see [#apple](#apple)   |
+| **SAML 2.0 SSO**     | "Continue with SAML SSO"            | `signInWithSSO`                 | see [#sso](#sso)       |
 
 ## Sign-up & access tab
 
@@ -107,7 +107,7 @@ email → password / check-your-email sub-flow:
 
 - **Minimum password length** — drives the client-side password rule. It must be
   **≥ Supabase's server-side `minimum_password_length`** (in `config.toml`) to be
-  enforced end-to-end; the app can only make the UI rule *stricter*, not the
+  enforced end-to-end; the app can only make the UI rule _stricter_, not the
   server.
 
 <a id="captcha"></a>
@@ -195,18 +195,18 @@ Shared logic lives in `@acme/app` (`useUpdateProfile`, `useChangeEmail`,
 `useChangePassword`, validators in `validators/auth.ts`), so web and native
 behave the same.
 
-| What | Member (`/profile`) | Admin (`/admin` → Users) |
-| --- | --- | --- |
-| Display name, job title, avatar | `profiles` (RLS) + `user_metadata`, then synced to `cms.users` | Edit the CMS fields → written through to `profiles` + `user_metadata` |
-| Phone (contact only) | Same as above — `profiles.phone`, **not** a Supabase phone login (no SMS/OTP) | Contact tab → written through to `profiles.phone` |
-| Email | `supabase.auth.updateUser({ email })` — **secure email change** | `auth.admin.updateUserById(id, { email, email_confirm: true })` — applies immediately, no emails (admin-only field) |
-| Password | **Change password** dialog: `reauthenticate()` emails a code → then `updateUser({ password, nonce })` | Sidebar **Password** panel → `POST /api/cms/user-password` (admin role; never stored in the CMS) |
+| What                            | Member (`/profile`)                                                                                   | Admin (`/admin` → Users)                                                                                            |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Display name, job title, avatar | `profiles` (RLS) + `user_metadata`, then synced to `cms.users`                                        | Edit the CMS fields → written through to `profiles` + `user_metadata`                                               |
+| Phone (contact only)            | Same as above — `profiles.phone`, **not** a Supabase phone login (no SMS/OTP)                         | Contact tab → written through to `profiles.phone`                                                                   |
+| Email                           | `supabase.auth.updateUser({ email })` — **secure email change**                                       | `auth.admin.updateUserById(id, { email, email_confirm: true })` — applies immediately, no emails (admin-only field) |
+| Password                        | **Change password** dialog: `reauthenticate()` emails a code → then `updateUser({ password, nonce })` | Sidebar **Password** panel → `POST /api/cms/user-password` (admin role; never stored in the CMS)                    |
 
 **Secure email change** (`double_confirm_changes = true` locally; on by default
 on hosted Supabase). Supabase emails a confirmation link to **both** the current
 and the new address, and `auth.users.email` changes only after **both** are
 confirmed — until then the pending address is `user.new_email`, which `/profile`
-shows with a *Resend* action. The kit's
+shows with a _Resend_ action. The kit's
 [`email_change.html`](../supabase/templates/email_change.html) template links to
 `/confirm-email?token_hash=…&type=email_change`: the first link shows "One more
 step", the second completes the change and returns to `/profile`. The
@@ -232,19 +232,19 @@ OAuth) can set one here.
 `beforeChange` hook on the Users collection diffs `email`, `displayName`,
 `phone` and `jobTitle` on admin updates and applies them with the service-role
 client; a Supabase error (e.g. the email is taken) aborts the save with a toast.
-Server-side writes whose values came *from* Supabase (the mirror, the SSO
+Server-side writes whose values came _from_ Supabase (the mirror, the SSO
 bridge) don't trigger it (`context.skipSupabaseSync`, or no `req.user`).
 
 **Confirmations.** Every account change is confirmed on screen and, for the
 security-relevant ones, by email:
 
-| Change | On screen (top-center toast / native alert) | Email |
-| --- | --- | --- |
-| Email (after the 2nd link) | "Email address changed" — `?notice=email-changed` on the `emailRedirectTo` | — (both addresses already got a confirmation link) |
-| Password (member) | "Password changed" | Supabase **Password changed** security notification ([`password_changed_notification.html`](../supabase/templates/password_changed_notification.html), `[auth.email.notification.password_changed]`) |
-| Password (admin reset) | "Password changed for <name>." in the admin panel (Users → Change Password) | App email "Your password was changed" (`/api/cms/user-password`) — Supabase doesn't notify for admin updates |
-| Reset link (admin sends) | "Reset email sent to <name>." (Change Password → Send Reset Email Instead) | App email "Set a new password" with a one-time link (`/api/cms/user-password-reset` → `/confirm-email?type=recovery` → `/reset-password`) |
-| Phone added / changed / removed | "Phone number changed" / "…removed" | App email (`payload/hooks/notify-contact-change.ts`, number masked to its last 4 digits) — member or admin edit |
+| Change                          | On screen (top-center toast / native alert)                                 | Email                                                                                                                                                                                                |
+| ------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Email (after the 2nd link)      | "Email address changed" — `?notice=email-changed` on the `emailRedirectTo`  | — (both addresses already got a confirmation link)                                                                                                                                                   |
+| Password (member)               | "Password changed"                                                          | Supabase **Password changed** security notification ([`password_changed_notification.html`](../supabase/templates/password_changed_notification.html), `[auth.email.notification.password_changed]`) |
+| Password (admin reset)          | "Password changed for <name>." in the admin panel (Users → Change Password) | App email "Your password was changed" (`/api/cms/user-password`) — Supabase doesn't notify for admin updates                                                                                         |
+| Reset link (admin sends)        | "Reset email sent to <name>." (Change Password → Send Reset Email Instead)  | App email "Set a new password" with a one-time link (`/api/cms/user-password-reset` → `/confirm-email?type=recovery` → `/reset-password`)                                                            |
+| Phone added / changed / removed | "Phone number changed" / "…removed"                                         | App email (`payload/hooks/notify-contact-change.ts`, number masked to its last 4 digits) — member or admin edit                                                                                      |
 
 App emails go through Payload's nodemailer adapter (`payload.config.ts`
 `email`, `lib/email/smtp.ts`) using `SMTP_*` (`.env.example` → "Outgoing

@@ -9,7 +9,11 @@ import type {
   ModPublicRouteContext,
   ModPublicRouteTable,
 } from "@acme/mod-kit/server";
-import { handleChannelMessage, transcribeAudio } from "@acme/mod-chat/server";
+import {
+  handleChannelMessage,
+  loadChatSettings,
+  transcribeAudio,
+} from "@acme/mod-chat/server";
 import { getAdapterSettings } from "@acme/mod-kit/payload";
 
 import type { SendblueAdapterSettings } from "../payload/settings";
@@ -27,7 +31,17 @@ import { settings } from "../payload/settings";
  * in our own mod_chat_* tables.
  */
 
-function createBot(dailyQuota: number) {
+/**
+ * Settings the handlers read on every message. The bot is built once per
+ * server instance, so anything staff can change in /admin lives here and is
+ * refreshed by each webhook call instead of being captured at build time.
+ */
+const live: {
+  dailyQuota: number;
+  getPayload: ModPublicRouteContext["getPayload"] | null;
+} = { dailyQuota: 0, getPayload: null };
+
+function createBot() {
   const instance = new Chat({
     userName: "assistant",
     adapters: { sendblue: createSendblueAdapter() },
@@ -37,6 +51,7 @@ function createBot(dailyQuota: number) {
   const respond = async (
     thread: { id: string; post: (text: string) => Promise<unknown> },
     message: {
+      id?: string;
       text: string;
       author: { isMe: boolean; userId: string; fullName: string };
       attachments?: {
@@ -49,13 +64,14 @@ function createBot(dailyQuota: number) {
 
     let text = message.text.trim();
     // Voice memo → transcription (when OPENAI_API_KEY is set).
-    if (!text && process.env.OPENAI_API_KEY) {
+    if (!text && process.env.OPENAI_API_KEY && live.getPayload) {
       const audio = message.attachments?.find((a) => a.type === "audio");
       if (audio?.fetchData) {
         try {
+          const chat = await loadChatSettings(await live.getPayload());
           const buf = await audio.fetchData();
           text = (
-            await transcribeAudio(new Uint8Array(buf), "openai/whisper-1")
+            await transcribeAudio(new Uint8Array(buf), chat.transcriptionModel)
           ).trim();
         } catch {
           /* fall through — no text */
@@ -64,15 +80,19 @@ function createBot(dailyQuota: number) {
     }
     if (!text) return;
 
-    const result = await handleChannelMessage({
-      channel: "sms-sendblue",
-      threadKey: thread.id,
-      contactKey: message.author.userId,
-      text,
-      displayName: message.author.fullName,
-      quotaKey: process.env.SENDBLUE_FROM_NUMBER,
-      dailyQuota,
-    });
+    // `message.id` is Sendblue's message_handle: chat dedupes retries on it.
+    const result = await handleChannelMessage(
+      {
+        channel: "sms-sendblue",
+        threadKey: thread.id,
+        contactKey: message.author.userId,
+        text,
+        displayName: message.author.fullName,
+        quotaKey: process.env.SENDBLUE_FROM_NUMBER,
+        dailyQuota: live.dailyQuota,
+      },
+      message.id ?? undefined,
+    );
     if (result.replyText) await thread.post(result.replyText);
   };
 
@@ -82,8 +102,8 @@ function createBot(dailyQuota: number) {
 }
 
 let bot: ReturnType<typeof createBot> | null = null;
-function getBot(dailyQuota: number) {
-  bot ??= createBot(dailyQuota);
+function getBot() {
+  bot ??= createBot();
   return bot;
 }
 
@@ -101,7 +121,9 @@ export const publicRoutes: ModPublicRouteTable = {
     );
     if (!adapterSettings.enabled) return Response.json({ ok: true });
 
-    return getBot(adapterSettings.dailyOutboundQuota).webhooks.sendblue(req, {
+    live.dailyQuota = adapterSettings.dailyOutboundQuota;
+    live.getPayload = ctx.getPayload;
+    return getBot().webhooks.sendblue(req, {
       waitUntil: (task) => after(() => task),
     });
   },
