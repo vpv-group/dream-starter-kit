@@ -3,5 +3,6 @@
 // Recomputed from modules/*/module.config.ts; a stale copy fails
 // `pnpm test` via apps/nextjs/src/mod/registry-drift.test.ts.
 export { DocsDetailPage as default } from "@acme/mod-docs/web-server";
+export { generateMetadata as generateMetadata } from "@acme/mod-docs/web-server";
 
 export const dynamic = "force-dynamic";

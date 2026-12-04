@@ -21,9 +21,10 @@ export async function getDocsNav(): Promise<DocNavGroup[]> {
   const res = await payload.find({
     collection: "mod-docs-pages",
     where: { _status: { equals: "published" } },
-    limit: 500,
+    pagination: false,
     depth: 0,
     sort: "order",
+    select: { title: true, slug: true, category: true, order: true },
   });
   const docs = res.docs;
 

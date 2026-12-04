@@ -187,6 +187,45 @@ function movedTargetOf(stub: string): (path: string) => string {
 }
 
 describe("buildStubs", () => {
+  it("re-exports metadata and generateMetadata from rsc route stubs", () => {
+    const guide = loaded({
+      slug: "guide",
+      name: "Guide",
+      version: "1.0.0",
+      kitCompat: ">=2.0.0 <3",
+      routes: {
+        web: [
+          {
+            path: "",
+            component: "GuideIndex",
+            area: "public",
+            mount: "/guide",
+            rsc: true,
+            metadata: "metadata",
+          },
+          {
+            path: "[slug]",
+            component: "GuideDetail",
+            area: "public",
+            mount: "/guide",
+            rsc: true,
+            generateMetadata: "generateMetadata",
+          },
+        ],
+      },
+    });
+    const stubs = buildStubs([guide]);
+    const index = stubs.find((f) => f.path.endsWith("/guide/page.tsx"));
+    const detail = stubs.find((f) => f.path.endsWith("/guide/[slug]/page.tsx"));
+    expect(index?.content).toContain(
+      'export { metadata as metadata } from "@acme/mod-guide/web-server";',
+    );
+    expect(index?.content).not.toContain("generateMetadata");
+    expect(detail?.content).toContain(
+      'export { generateMetadata as generateMetadata } from "@acme/mod-guide/web-server";',
+    );
+  });
+
   it("generates default-mount stubs with an enabled-gating layout", () => {
     const paths = buildStubs([chat]).map((f) => f.path);
     expect(paths).toContain(

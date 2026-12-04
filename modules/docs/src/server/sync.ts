@@ -20,6 +20,10 @@ export interface SyncResult {
   updated: number;
   skipped: number;
   unpublished: number;
+  /** Files that couldn't be fetched or saved; the rest still synced. */
+  failed: number;
+  /** One line per failed file, `path: reason`. */
+  errors: string[];
 }
 
 const slugify = (val: string): string =>
@@ -92,12 +96,12 @@ export async function syncDocsFromGitHub(
     updated: 0,
     skipped: 0,
     unpublished: 0,
+    failed: 0,
+    errors: [],
   };
   const seenPaths = new Set<string>();
 
-  for (const entry of entries) {
-    seenPaths.add(entry.path);
-
+  const syncEntry = async (entry: GitTreeEntry): Promise<void> => {
     const existing = await payload.find({
       collection: "mod-docs-pages",
       where: { sourcePath: { equals: entry.path } },
@@ -110,14 +114,16 @@ export async function syncDocsFromGitHub(
 
     if (current?.sourceSha === entry.sha) {
       result.skipped++;
-      continue;
+      return;
     }
 
     const rawRes = await fetch(
       `https://raw.githubusercontent.com/${repo}/${branch}/${entry.path}`,
       { headers: ghHeaders() },
     );
-    if (!rawRes.ok) continue;
+    if (!rawRes.ok) {
+      throw new Error(`GitHub file fetch failed (${rawRes.status})`);
+    }
     const rawText = await rawRes.text();
 
     const { content, data } = matter(rawText);
@@ -163,6 +169,20 @@ export async function syncDocsFromGitHub(
         req,
       });
       result.created++;
+    }
+  };
+
+  for (const entry of entries) {
+    // Recorded first, so a file that fails is kept as it is rather than
+    // unpublished below.
+    seenPaths.add(entry.path);
+    try {
+      await syncEntry(entry);
+    } catch (e) {
+      result.failed++;
+      result.errors.push(
+        `${entry.path}: ${e instanceof Error ? e.message : String(e)}`,
+      );
     }
   }
 

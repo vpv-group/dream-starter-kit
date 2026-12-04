@@ -118,20 +118,19 @@ pnpm typecheck && pnpm lint && pnpm test
 
 ## Known gaps
 
-- `generateMetadata` (`src/web-server/docs-detail-page.tsx:13`) and
-  `metadata` (`docs-index-page.tsx:9`) are never used: the generated route
-  stubs re-export only the default component. Page titles fall back to the
-  site default.
 - Security reports are tracked privately (GitHub security advisories), not
   in this list.
-- Search and `/ask` load up to 500 published pages with full bodies on every
-  request, and score them in memory. Pages past 500 are invisible to both.
+- Search and `/ask` read every published page through `src/server/search.ts`
+  (paged, no cap) and keep a plain-text index for 60 seconds per server
+  instance, so an edit can take up to a minute to show in search elsewhere.
+  Scoring is still keyword-based, in memory.
 - The sync runs inside the settings save request, one file at a time. A large
-  repo can time out. One failing create (for example a slug clash with a
-  manual page) stops the whole sync.
+  repo can time out. A file that fails (a slug clash with a manual page, a
+  failed fetch) is counted in `failed`, listed in Sync error, and skipped; the
+  rest still sync and the failed file's page is never unpublished.
 - A synced page edited in /admin is overwritten on the next sync that sees a
-  new SHA.
-- "On this page" builds its list once on mount (`src/web/on-this-page.tsx:28`).
-  It may go stale after client-side navigation to another doc.
-- The Ask AI sign-in link always returns to `/docs`, not the current page.
-- No tests.
+  new SHA. Whether to detach it, warn, or keep overwriting is a product call.
+- Page titles come from the `metadata` / `generateMetadata` routes in the
+  manifest (kit 2.16+; older kits ignore them and use the site default).
+- Tests: `tests/search.test.ts` (scoring, paging, cache). The sync and the
+  pages need a Payload instance and are not unit-tested.

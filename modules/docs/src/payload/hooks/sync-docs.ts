@@ -26,7 +26,8 @@ export const syncDocsAfterChange: GlobalAfterChangeHook = async ({
     // Lazy import keeps server-only sync code out of any client graph.
     const { syncDocsFromGitHub } = await import("../../server/sync");
     const r = await syncDocsFromGitHub(req.payload, settings, req);
-    syncStatus = `Synced ${new Date().toISOString()}: +${r.created} created, ${r.updated} updated, ${r.skipped} unchanged, ${r.unpublished} unpublished.`;
+    syncStatus = `Synced ${new Date().toISOString()}: +${r.created} created, ${r.updated} updated, ${r.skipped} unchanged, ${r.unpublished} unpublished${r.failed > 0 ? `, ${r.failed} failed` : ""}.`;
+    if (r.failed > 0) syncError = r.errors.slice(0, 10).join("\n");
   } catch (e) {
     syncStatus = "Last sync failed.";
     syncError = e instanceof Error ? e.message : String(e);

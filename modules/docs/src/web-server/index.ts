@@ -3,5 +3,5 @@
  * separate from ./web so the client islands never pull payload/node modules
  * into client chunks.
  */
-export { DocsIndexPage } from "./docs-index-page";
-export { DocsDetailPage } from "./docs-detail-page";
+export { DocsIndexPage, metadata } from "./docs-index-page";
+export { DocsDetailPage, generateMetadata } from "./docs-detail-page";

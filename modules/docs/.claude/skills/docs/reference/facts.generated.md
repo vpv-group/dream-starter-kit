@@ -7,7 +7,7 @@
 | Field           | Value                                                 |
 | --------------- | ----------------------------------------------------- |
 | Package         | `@acme/mod-docs`                                      |
-| Version         | 1.0.3                                                 |
+| Version         | 1.1.0                                                 |
 | kitCompat       | `>=2.11.0 <3`                                         |
 | Requires        | none                                                  |
 | Adapter for     | not an adapter                                        |
