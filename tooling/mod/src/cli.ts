@@ -74,13 +74,17 @@ Commands:
   list | status [--json] [--check]
                              Installed modules, local modifications, and
                              (--check) upstream update availability.
-  ci <module-dir|repo-url[#ref]> [--with <slug>=<source>]… [--no-gates]
+  ci <module-dir|repo-url[#ref]> [--with <slug>=<source>]… [--no-gates] [--rls]
                              A module repo's CI, from a kit checkout: install
                              the module as \`mod add\` does (aligned versions,
                              kitCompat, required modules from --with, the
                              kit's official-modules.json, then the registry;
                              newest tags incl. release candidates), then
                              typecheck, its lint + format, and the tests.
+                             --rls then boots a local Supabase (Docker +
+                             Supabase CLI; no stack may be running), applies
+                             the migrations and runs the module's tests/rls
+                             with the kit's definer-guard and advisor checks.
   ci-plan <module-dir> [--kit-repo <url>] [--github-output]
                              The kit tags a module's CI runs on: the oldest
                              release and the newest version (RCs included)
@@ -181,7 +185,7 @@ async function main(): Promise<void> {
     case "ci": {
       if (!args[0])
         throw new Error(
-          "usage: pnpm mod ci <module-dir|repo-url[#ref]> [--with <slug>=<source>]… [--no-gates]",
+          "usage: pnpm mod ci <module-dir|repo-url[#ref]> [--with <slug>=<source>]… [--no-gates] [--rls]",
         );
       // --with takes a value: collect every one.
       const withArgs = rest.flatMap((a, i) =>
@@ -191,6 +195,7 @@ async function main(): Promise<void> {
       await ci(root, dir, {
         with: withArgs,
         gates: !flags.has("--no-gates"),
+        rls: flags.has("--rls"),
       });
       return;
     }

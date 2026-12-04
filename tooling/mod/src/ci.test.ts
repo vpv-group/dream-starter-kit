@@ -1,13 +1,18 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
   dependencySources,
+  KIT_RLS_CHECKS,
   parseWith,
   planKitRefs,
+  planRls,
+  readEnvValue,
   readModuleBasics,
   readOfficialModules,
+  rlsEnv,
 } from "./ci";
 import { latestTag } from "./lifecycle";
 
@@ -124,5 +129,85 @@ describe("official-modules.json", () => {
     expect(mods.length).toBeGreaterThan(0);
     expect(new Set(mods.map((m) => m.slug)).size).toBe(mods.length);
     for (const m of mods) expect(m.repo).toMatch(/^https:\/\/github\.com\//);
+  });
+});
+
+describe("planRls", () => {
+  it("runs the module's own RLS suites with the kit's checks", () => {
+    expect(
+      planRls("crm", {
+        rlsTests: ["access.test.ts", "nested/deals.test.ts", "helpers.ts"],
+        migrations: ["001_initial.sql"],
+      }),
+    ).toEqual({
+      run: true,
+      filters: ["modules/crm/tests/rls/", ...KIT_RLS_CHECKS],
+      reason: "2 RLS test file(s)",
+    });
+  });
+
+  it("still applies migrations when there are no RLS tests", () => {
+    const plan = planRls("crm", {
+      rlsTests: ["README.md"],
+      migrations: ["001_initial.sql", "README.md"],
+    });
+    expect(plan.run).toBe(true);
+    expect(plan.run && plan.filters).toEqual(KIT_RLS_CHECKS);
+  });
+
+  it("skips a module with no database (backward compatible)", () => {
+    expect(planRls("intercom", { rlsTests: [], migrations: [] })).toEqual({
+      run: false,
+      reason: "no tests/rls and no migrations",
+    });
+  });
+
+  it("scopes to the module, not a longer slug sharing its prefix", () => {
+    const plan = planRls("projects", {
+      rlsTests: ["a.test.ts"],
+      migrations: [],
+    });
+    expect(plan.run && plan.filters[0]).toBe("modules/projects/tests/rls/");
+  });
+
+  it("checks the kit's definer guards, which exist in this kit", () => {
+    for (const file of KIT_RLS_CHECKS) {
+      expect(existsSync(path.join(repoRoot, file))).toBe(true);
+    }
+  });
+});
+
+describe("readEnvValue / rlsEnv", () => {
+  const status = 'API_URL="http://127.0.0.1:54321"\nJWT_SECRET="from-status"\n';
+
+  it("reads quoted and bare values, empty as missing", () => {
+    expect(readEnvValue(status, "JWT_SECRET")).toBe("from-status");
+    expect(readEnvValue("A=bare\nB=\n", "A")).toBe("bare");
+    expect(readEnvValue("A=bare\nB=\n", "B")).toBeUndefined();
+    expect(readEnvValue("# A=commented\n", "A")).toBeUndefined();
+  });
+
+  it("takes the JWT secret from the env, then .env, then supabase status", () => {
+    expect(
+      rlsEnv({ SUPABASE_JWT_SECRET: "from-env" }, { status })
+        .SUPABASE_JWT_SECRET,
+    ).toBe("from-env");
+    expect(
+      rlsEnv(
+        { SUPABASE_JWT_SECRET: "" },
+        { dotenv: "SUPABASE_JWT_SECRET=from-dotenv\n", status },
+      ).SUPABASE_JWT_SECRET,
+    ).toBe("from-dotenv");
+    expect(
+      rlsEnv({}, { dotenv: "# SUPABASE_JWT_SECRET=x\n", status })
+        .SUPABASE_JWT_SECRET,
+    ).toBe("from-status");
+    expect(rlsEnv({}, {}).SUPABASE_JWT_SECRET).toBeUndefined();
+  });
+
+  it("keeps the advisors advisory, as in an app", () => {
+    expect(
+      rlsEnv({ DREAM_ADVISORS_STRICT: "1", PATH: "/bin" }, {}),
+    ).toMatchObject({ DREAM_ADVISORS_STRICT: "0", PATH: "/bin" });
   });
 });
