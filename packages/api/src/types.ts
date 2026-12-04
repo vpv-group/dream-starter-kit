@@ -1336,32 +1336,38 @@ export type Database = {
       mod_reminders: {
         Row: {
           attempts: number;
+          body: string | null;
           channel: string;
           claimed_at: string | null;
           created_at: string;
           due_at: string;
           id: string;
           status: string;
+          title: string | null;
           user_id: string;
         };
         Insert: {
           attempts?: number;
+          body?: string | null;
           channel?: string;
           claimed_at?: string | null;
           created_at?: string;
           due_at: string;
           id?: string;
           status?: string;
+          title?: string | null;
           user_id: string;
         };
         Update: {
           attempts?: number;
+          body?: string | null;
           channel?: string;
           claimed_at?: string | null;
           created_at?: string;
           due_at?: string;
           id?: string;
           status?: string;
+          title?: string | null;
           user_id?: string;
         };
         Relationships: [

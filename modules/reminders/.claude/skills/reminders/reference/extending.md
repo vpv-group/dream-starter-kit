@@ -4,21 +4,21 @@
 
 ### Add a column
 
-The most common request is a title or message, so the reminder says more than
-"You have a reminder due."
+Title and body (007) are the worked example.
 
-1. New migration `supabase/migrations/007_<what>.sql` (never edit a shipped
-   one): `alter table public.mod_reminders add column if not exists title text;`
-   Keep it nullable so the previous release's code still inserts.
-2. Add the field to `createReminderSchema` (`src/validators/reminder.ts`) and
-   to the insert in `useCreateReminder` (`src/hooks/use-reminders.ts`).
+1. New migration `supabase/migrations/008_<what>.sql` (never edit a shipped
+   one): `alter table public.mod_reminders add column if not exists …;`
+   Keep it nullable so the previous release's code still inserts. If members
+   may edit it, allow it in `mod_reminders_guard_update` (a new migration
+   with `create or replace function`).
+2. Add the field to `createReminderSchema` and the insert in
+   `useCreateReminder`.
 3. Add an input to `src/web/reminders-page.tsx` and
    `src/native/reminders-screen.tsx`, and show it in the lists and widgets.
-4. Return the column from `mod_reminders_claim`: a new migration that drops
-   and recreates the function with the extra column in `returns table (…)`.
-   A changed return type can't use `create or replace` alone.
-5. Use it in `processDueReminders` (`title: reminder.title ?? "Reminder"`).
-6. `pnpm mod sync && pnpm db:reset && pnpm db:gen-types && pnpm mod docs reminders`.
+4. Use it in `processDueReminders`. `mod_reminders_claim` returns only what
+   routing needs; the processor reads text columns with one extra select (a
+   changed return type can't use `create or replace`).
+5. `pnpm mod sync && pnpm db:reset && pnpm db:gen-types && pnpm mod docs reminders`.
 
 ### Add a page
 
@@ -35,24 +35,17 @@ late.
 
 ### Deliver by email
 
-The `email` channel is stored but sends in-app only. When the notifications
-module ships email delivery, change the `channels` line in
-`processDueReminders` to pass `["in_app", "email"]` and add a
-`payload.email` rendering (`subject`, `text`). Until then there is nothing to
-wire.
+The `email` channel isn't offered: the kit's mailer is host code and modules
+can't import it. When the notifications module ships email delivery, add
+`"email"` back to `REMINDER_CHANNELS`, pass `["in_app", "email"]` in
+`processDueReminders` and add a `payload.email` rendering (`subject`,
+`text`).
 
-### Add a "failed" status
+### Change retention or the retry cap
 
-1. New migration: replace `mod_reminders_status_check` to allow `failed`.
-2. A new claim migration (or a housekeeping function) that sets `failed` on
-   `processing` rows with `attempts >= 5`.
-3. Show it in the page and screen.
-
-### Clean up old reminders
-
-Register retention for sent rows with `kit_register_retention` and a purge
-function with `kit_register_housekeeping` (delete in batches of at most
-10k). Unregister both in `drop.sql`.
+`RETENTION_DAYS` and `MAX_ATTEMPTS` in `src/server/index.ts`. `MAX_ATTEMPTS`
+must match the `5` in `mod_reminders_claim`; change both (new claim
+migration).
 
 ## Traps
 

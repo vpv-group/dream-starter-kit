@@ -4,7 +4,13 @@ import { Stack } from "expo-router";
 import { Button } from "@acme/ui-native/button";
 import { Text } from "@acme/ui-native/text";
 
-import { useCreateReminder, useDeleteReminder, useReminders } from "../index";
+import {
+  reminderStatusLabel,
+  useCancelReminder,
+  useCreateReminder,
+  useDeleteReminder,
+  useReminders,
+} from "../index";
 
 const msg = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong";
@@ -14,6 +20,7 @@ const HOUR = 60 * 60 * 1000;
 export function RemindersScreen() {
   const reminders = useReminders();
   const createReminder = useCreateReminder();
+  const cancelReminder = useCancelReminder();
   const deleteReminder = useDeleteReminder();
 
   async function schedule(offsetMs: number) {
@@ -56,9 +63,17 @@ export function RemindersScreen() {
         renderItem={({ item }) => (
           <View className="border-border flex-row items-center justify-between border-b py-3">
             <Text className="flex-1 text-sm">
-              {new Date(item.due_at).toLocaleString()} · {item.channel} ·{" "}
-              {item.status}
+              {item.title ? `${item.title} · ` : ""}
+              {new Date(item.due_at).toLocaleString()} ·{" "}
+              {reminderStatusLabel(item.status)}
             </Text>
+            {item.status === "pending" && (
+              <Button
+                title="Cancel"
+                variant="ghost"
+                onPress={() => void cancelReminder.mutateAsync(item.id)}
+              />
+            )}
             <Button
               title="Delete"
               variant="ghost"
