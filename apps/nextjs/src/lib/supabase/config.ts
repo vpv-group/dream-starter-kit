@@ -23,7 +23,7 @@ export function isSupabaseConfigured(): boolean {
  * by Mailpit instead — so this is non-null exactly when "check your inbox"
  * actually means "check Mailpit".
  *
- * `LOCAL_MAILPIT_URL` (written by `pnpm dev:setup` from this checkout's own
+ * `NEXT_PUBLIC_LOCAL_MAILPIT_URL` (written by `pnpm dev:setup` from this checkout's own
  * stack) wins, so a checkout with moved ports links to its own inbox. Without
  * it the default `[inbucket] port = 54324` from supabase/config.toml is used.
  */
@@ -44,7 +44,10 @@ export function mailpitUrlFor(
 }
 
 export function localMailpitUrl(): string | null {
-  return mailpitUrlFor(env.NEXT_PUBLIC_SUPABASE_URL, env.LOCAL_MAILPIT_URL);
+  return mailpitUrlFor(
+    env.NEXT_PUBLIC_SUPABASE_URL,
+    env.NEXT_PUBLIC_LOCAL_MAILPIT_URL,
+  );
 }
 
 /**

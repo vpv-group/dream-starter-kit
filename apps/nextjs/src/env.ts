@@ -63,9 +63,6 @@ export const env = createEnv({
     // simply not offered.
     SUPABASE_JWT_SECRET: z.string().min(32).optional(),
     SUPABASE_DB_URL: z.url().optional(),
-    // Local dev only: the Mailpit web UI of THIS checkout's Supabase stack
-    // (`pnpm dev:setup` writes it from `supabase status`). Defaults to :54324.
-    LOCAL_MAILPIT_URL: z.url().optional(),
     // Postgres URLs auto-injected by the Vercel<->Supabase integration. The
     // runtime DB bootstrap (lib/db/bootstrap.ts → resolveAdminDbUrl) uses them
     // when SUPABASE_DB_URL isn't set, so a fresh hosted project self-provisions
@@ -160,6 +157,9 @@ export const env = createEnv({
     // you set the real values (e.g. the Vercel Supabase integration) AND redeploy.
     // Locally, set them in `.env` (see .env.example). The URL must stay a valid URL.
     NEXT_PUBLIC_SUPABASE_URL: z.url().default(SUPABASE_URL_PLACEHOLDER),
+    // Local dev only: the Mailpit web UI of THIS checkout's Supabase stack
+    // (`pnpm dev:setup` writes it from `supabase status`). Defaults to :54324.
+    NEXT_PUBLIC_LOCAL_MAILPIT_URL: z.url().optional(),
     NEXT_PUBLIC_SUPABASE_ANON_KEY: z
       .string()
       .min(1)
@@ -200,6 +200,7 @@ export const env = createEnv({
   experimental__runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_LOCAL_MAILPIT_URL: process.env.NEXT_PUBLIC_LOCAL_MAILPIT_URL,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,

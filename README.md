@@ -180,7 +180,7 @@ stack) can run its own Supabase stack next to the first:
    `[edge_runtime] inspector_port`), e.g. 543xx → 564xx. Don't commit it.
 2. Run `pnpm dev:setup` there. It writes `.env` from `supabase status` and
    `config.toml`, so the Supabase URL, both database URLs, S3, SMTP and the
-   app's "check Mailpit" link (`LOCAL_MAILPIT_URL`) point at this stack, and it prints this stack's Studio and Mailpit ports. If an
+   app's "check Mailpit" link (`NEXT_PUBLIC_LOCAL_MAILPIT_URL`) point at this stack, and it prints this stack's Studio and Mailpit ports. If an
    existing `.env` points at another stack, it warns and won't reset the
    database (`--profile ci` stops); move `.env` aside and rerun to get a fresh one.
 3. To run the web app (or `pnpm test:e2e`) beside the first one, also set

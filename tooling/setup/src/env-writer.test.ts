@@ -113,10 +113,10 @@ describe("buildLocalEnv (local + cloud profiles)", () => {
         payloadSecret: "x",
       }).split("\n");
     expect(lines(movedStatus, movedConfig)).toContain(
-      'LOCAL_MAILPIT_URL="http://127.0.0.1:56424"',
+      'NEXT_PUBLIC_LOCAL_MAILPIT_URL="http://127.0.0.1:56424"',
     );
     expect(lines(status, config)).toContain(
-      'LOCAL_MAILPIT_URL="http://127.0.0.1:54324"',
+      'NEXT_PUBLIC_LOCAL_MAILPIT_URL="http://127.0.0.1:54324"',
     );
   });
 

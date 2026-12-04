@@ -292,8 +292,8 @@ export function buildLocalEnv(input: {
     ...(stack.mailpitUrl
       ? ([
           [
-            /^# LOCAL_MAILPIT_URL=.*$/gm,
-            `LOCAL_MAILPIT_URL="${stack.mailpitUrl}"`,
+            /^# NEXT_PUBLIC_LOCAL_MAILPIT_URL=.*$/gm,
+            `NEXT_PUBLIC_LOCAL_MAILPIT_URL="${stack.mailpitUrl}"`,
           ],
         ] as [RegExp, string][])
       : []),
