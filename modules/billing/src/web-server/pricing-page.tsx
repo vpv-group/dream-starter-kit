@@ -10,6 +10,7 @@ import { Badge } from "@acme/ui/badge";
 import { buttonVariants } from "@acme/ui/button";
 
 import { settings } from "../payload/settings";
+import { cadence } from "../paywall-copy";
 
 export const pricingMetadata: Metadata = {
   title: "Pricing",
@@ -40,11 +41,6 @@ function formatPrice(cents: number, currency = "usd"): string {
   const symbol = currency.toLowerCase() === "usd" ? "$" : "";
   const dollars = cents / 100;
   return `${symbol}${cents % 100 === 0 ? dollars : dollars.toFixed(2)}`;
-}
-
-function cadence(plan: Plan): string {
-  if (plan.pricingType === "one_time") return "";
-  return plan.interval === "year" ? "/yr" : "/mo";
 }
 
 interface Feature {
@@ -192,7 +188,7 @@ export async function PricingPage({
     const payload = await getPayload({ config });
     pricing = await getModuleSettings<PricingSettingsData>(payload, settings);
     const featured = (pricing.featuredPlans ?? []).filter(
-      (p): p is Plan => typeof p === "object",
+      (p): p is Plan => typeof p === "object" && p.active !== false,
     );
     plans =
       featured.length > 0

@@ -20,6 +20,7 @@ import {
   stripeCredentials,
   stripeSettings,
 } from "../stripe/client";
+import { stripeDashboardUrl } from "../stripe/dashboard";
 import { deleteCoupon, deletePlan, syncCoupon, syncPlan } from "./catalog";
 import { resolveCustomer, resolveOrgCustomer } from "./customers";
 import { legacyRoutes } from "./legacy";
@@ -172,13 +173,12 @@ export const adapter: BillingProvider = {
     );
     if (!customerId) return null;
     const creds = await stripeCredentials();
-    const test =
-      creds.status === "ok" && creds.credentials.livemode === false
-        ? "/test"
-        : "";
     return {
       customerId,
-      dashboardUrl: `https://dashboard.stripe.com${test}/customers/${customerId}`,
+      dashboardUrl: stripeDashboardUrl(
+        creds.status === "ok" ? creds.credentials : null,
+        `customers/${customerId}`,
+      ),
     };
   },
 
@@ -197,15 +197,16 @@ export const adapter: BillingProvider = {
     if (!customerId) return;
     const stripe = await getStripeOrNull();
     if (!stripe) return;
-    const subs = await stripe.subscriptions.list({
+    // Auto-paginate: a customer can have more subscriptions than one page.
+    const live: string[] = [];
+    for await (const sub of stripe.subscriptions.list({
       customer: customerId,
       status: "all",
-    });
-    await Promise.all(
-      subs.data
-        .filter((s) => s.status !== "canceled")
-        .map((s) => stripe.subscriptions.cancel(s.id)),
-    );
+      limit: 100,
+    })) {
+      if (sub.status !== "canceled") live.push(sub.id);
+    }
+    await Promise.all(live.map((id) => stripe.subscriptions.cancel(id)));
   },
 
   async status(): Promise<ProviderStatus> {
