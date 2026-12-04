@@ -5,28 +5,39 @@ import type {
   PayloadRequest,
 } from "payload";
 
+import type { PermissionSubject } from "@acme/mod-kit/permissions";
+import { can, CORE_PERMISSIONS } from "@acme/mod-kit/permissions";
+
 /**
- * Role-based access helpers for the `roles: string[]` model on `users`
- * (admin | editor | author | member).
+ * Access helpers, driven by Roles & Permissions (docs/ROLES.md).
  *
- * Note: the SSO bridge (payload/auth/supabase-strategy.ts) currently
- * authenticates ONLY staff app users (`profiles.is_staff`), so the
- * member-scoped query constraints below (`ownsOrStaff`, `isAdminOrSelf`)
- * are exercised via the Local API today and become live for members when
- * the member API bridge ships (documented follow-up).
+ * Each helper reads the signed-in person's permission map — attached to
+ * `req.user` by the SSO strategy (auth/supabase-strategy.ts), so editing a
+ * role in /admin → Settings → Roles & Permissions changes what it allows —
+ * and falls back to the built-in defaults of the legacy `roles[]` for users
+ * loaded without one (Local API callers). The names stay the same so
+ * collections don't change:
+ *
+ *   isAdmin / adminFieldAccess   admin.settings (all)
+ *   people helpers               admin.people (all)
+ *   isStaff / *OrStaff           admin.content (all) — content staff
+ *   isWriter / staffOrOwnAuthor  admin.content (own) — authors
+ *   canAccessAdmin               admin.access
+ *
+ * Note: the SSO bridge (payload/auth/supabase-strategy.ts) authenticates
+ * ONLY staff app users (`profiles.is_staff`, which follows the role's kind),
+ * so the member-scoped constraints below (`ownsOrStaff`, `isAdminOrSelf`)
+ * are exercised via the Local API today.
  */
 
-const STAFF_ROLES = ["admin", "editor"];
-
 /**
- * Roles that may enter /admin. These are also the roles that carry staff
- * access: `profiles.is_staff` is derived from them (true iff the user holds
- * at least one), written through on every admin save of a user
- * (hooks/sync-user-to-supabase.ts) and at invite time (hooks/invite-user.ts).
+ * Legacy CMS roles that carry staff access (the `roles[]` select). Since
+ * Roles & Permissions, a person's role (kit_user_roles) is the truth and
+ * `roles[]` is kept in step with it for older code.
  */
 export const ADMIN_PANEL_ROLES = ["admin", "editor", "author"] as const;
 
-/** True iff `roles` includes admin, editor or author — i.e. `is_staff`. */
+/** True iff `roles` includes admin, editor or author (legacy `is_staff`). */
 export const hasStaffRole = (roles?: readonly string[] | null): boolean =>
   Boolean(
     roles?.some((r) => (ADMIN_PANEL_ROLES as readonly string[]).includes(r)),
@@ -34,19 +45,40 @@ export const hasStaffRole = (roles?: readonly string[] | null): boolean =>
 
 type ReqUser = PayloadRequest["user"];
 
-const hasRole = (user: ReqUser, roles: string[]): boolean =>
-  Boolean(user?.roles.some((r: string) => roles.includes(r)));
+const subject = (user: ReqUser): PermissionSubject | null =>
+  (user as PermissionSubject | null | undefined) ?? null;
+
+/** Whether the user holds a permission (see @acme/mod-kit/permissions). */
+export const userCan = (
+  user: ReqUser,
+  key: string,
+  level: "own" | "all" = "own",
+): boolean => can(subject(user), key, level);
+
+const contentStaff = (user: ReqUser) =>
+  userCan(user, CORE_PERMISSIONS.content, "all");
+const managesPeople = (user: ReqUser) =>
+  userCan(user, CORE_PERMISSIONS.people, "all");
+
+/** Access from a permission key (module or core). */
+export const hasPermission =
+  (key: string, level: "own" | "all" = "own"): Access =>
+  ({ req: { user } }) =>
+    userCan(user, key, level);
 
 /** Anyone, authenticated or not — used for public assets (e.g. media). */
 export const anyone: Access = () => true;
 
-/** Full administrators only. */
+/** Full administrators: Settings (Owner and Admin by default). */
 export const isAdmin: Access = ({ req: { user } }) =>
-  Boolean(user?.roles.includes("admin"));
+  userCan(user, CORE_PERMISSIONS.settings, "all");
 
-/** Content staff: admin or editor. */
-export const isStaff: Access = ({ req: { user } }) =>
-  hasRole(user, STAFF_ROLES);
+/** People managers (Users, invites, roles of people). */
+export const isPeopleManager: Access = ({ req: { user } }) =>
+  managesPeople(user);
+
+/** Content staff: every content item (Editor and up by default). */
+export const isStaff: Access = ({ req: { user } }) => contentStaff(user);
 
 /**
  * Admin-panel gate (`access.admin` on `users`): admin, editor or author may
@@ -57,11 +89,11 @@ export const canAccessAdmin = ({
   req: { user },
 }: {
   req: PayloadRequest;
-}): boolean => hasStaffRole(user?.roles);
+}): boolean => userCan(user, CORE_PERMISSIONS.adminAccess, "all");
 
-/** Admins see everyone; everyone else only their own `users` row. */
+/** People managers see everyone; everyone else only their own `users` row. */
 export const isAdminOrSelf: Access = ({ req: { user } }) => {
-  if (user?.roles.includes("admin")) return true;
+  if (managesPeople(user)) return true;
   if (user) return { id: { equals: user.id } };
   return false;
 };
@@ -73,7 +105,7 @@ export const isAdminOrSelf: Access = ({ req: { user } }) => {
 export const ownsOrStaff =
   (ownerField = "user"): Access =>
   ({ req: { user } }) => {
-    if (hasRole(user, STAFF_ROLES)) return true;
+    if (contentStaff(user)) return true;
     if (user) return { [ownerField]: { equals: user.id } };
     return false;
   };
@@ -84,7 +116,7 @@ export const ownsOrStaff =
  * collection to have `versions: { drafts: true }` (adds `_status`).
  */
 export const publishedOrStaff: Access = ({ req: { user } }) => {
-  if (hasRole(user, STAFF_ROLES)) return true;
+  if (contentStaff(user)) return true;
   return { _status: { equals: "published" } };
 };
 
@@ -93,7 +125,7 @@ export const publishedOrStaff: Access = ({ req: { user } }) => {
  * rows only; staff see everything.
  */
 export const approvedOrStaff: Access = ({ req: { user } }) => {
-  if (hasRole(user, STAFF_ROLES)) return true;
+  if (contentStaff(user)) return true;
   return { status: { equals: "approved" } };
 };
 
@@ -104,7 +136,7 @@ export const approvedOrStaff: Access = ({ req: { user } }) => {
 export const approvedOwnOrStaff =
   (ownerField: string): Access =>
   ({ req: { user } }): AccessResult => {
-    if (hasRole(user, STAFF_ROLES)) return true;
+    if (contentStaff(user)) return true;
     if (!user) return { status: { equals: "approved" } };
     return {
       or: [
@@ -121,18 +153,15 @@ export const approvedOwnOrStaff =
  * signed-in admin out.
  */
 export const adminsDeleteOthers: Access = ({ req: { user }, id }) => {
-  if (!hasRole(user, ["admin"])) return false;
+  if (!managesPeople(user)) return false;
   if (!user) return false;
   if (id !== undefined) return String(id) !== String(user.id);
   return { id: { not_equals: user.id } };
 };
 
-/** Admins, editors and authors: everyone who writes content. */
-const WRITER_ROLES = ["admin", "editor", "author"];
-
 /** Staff, plus authors (who write their own items, PLAN §25). */
 export const isWriter: Access = ({ req: { user } }) =>
-  hasRole(user, WRITER_ROLES);
+  userCan(user, CORE_PERMISSIONS.content, "own");
 
 /**
  * Staff edit every item; an author only the items they wrote (`field`
@@ -141,8 +170,8 @@ export const isWriter: Access = ({ req: { user } }) =>
 export const staffOrOwnAuthor =
   (field = "author"): Access =>
   ({ req: { user } }): AccessResult => {
-    if (hasRole(user, STAFF_ROLES)) return true;
-    if (user && hasRole(user, ["author"])) {
+    if (contentStaff(user)) return true;
+    if (user && userCan(user, CORE_PERMISSIONS.content, "own")) {
       return { [field]: { equals: user.id } };
     }
     return false;
@@ -155,8 +184,8 @@ export const staffOrOwnAuthor =
 export const publishedOwnOrStaff =
   (field = "author"): Access =>
   ({ req: { user } }): AccessResult => {
-    if (hasRole(user, STAFF_ROLES)) return true;
-    if (user && hasRole(user, ["author"])) {
+    if (contentStaff(user)) return true;
+    if (user && userCan(user, CORE_PERMISSIONS.content, "own")) {
       return {
         or: [
           { _status: { equals: "published" } },
@@ -169,7 +198,7 @@ export const publishedOwnOrStaff =
 
 /** Field-level lock: only staff may read/update the field. */
 export const staffFieldAccess: FieldAccess = ({ req: { user } }) =>
-  hasRole(user, STAFF_ROLES);
+  contentStaff(user);
 
 /**
  * Field-level premium gate (CMS-configurable, Stripe-unlocked). A field carrying
@@ -188,7 +217,7 @@ export const staffFieldAccess: FieldAccess = ({ req: { user } }) =>
  * field on the collection (see fields/access-level.ts).
  */
 export const premiumFieldAccess: FieldAccess = ({ req, doc, siblingData }) => {
-  if (hasRole(req.user, STAFF_ROLES)) return true;
+  if (contentStaff(req.user)) return true;
   const level =
     (doc as { accessLevel?: string } | null | undefined)?.accessLevel ??
     (siblingData as { accessLevel?: string } | null | undefined)?.accessLevel;
@@ -207,6 +236,10 @@ export const premiumFieldAccess: FieldAccess = ({ req, doc, siblingData }) => {
   return true;
 };
 
-/** Field-level lock: only admins may update (e.g. `users.roles`). */
+/** Field-level lock: only admins may update. */
 export const adminFieldAccess: FieldAccess = ({ req: { user } }) =>
-  Boolean(user?.roles.includes("admin"));
+  userCan(user, CORE_PERMISSIONS.settings, "all");
+
+/** Field-level lock: people managers (e.g. a user's role). */
+export const peopleFieldAccess: FieldAccess = ({ req: { user } }) =>
+  managesPeople(user);

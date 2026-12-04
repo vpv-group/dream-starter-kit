@@ -10,14 +10,20 @@ import { Logout } from "@payloadcms/ui";
 import { RenderServerComponent } from "@payloadcms/ui/elements/RenderServerComponent";
 import { PREFERENCE_KEYS } from "payload/shared";
 
+import type { PermissionSubject } from "@acme/mod-kit/permissions";
+import {
+  can,
+  CORE_PERMISSIONS,
+  permissionsOf,
+} from "@acme/mod-kit/permissions";
+
 import type { NavEntity, NavLink } from "~/lib/admin/nav-model";
 import { env } from "~/env";
 import { aiAgentsNavLinks, mcpStatus } from "~/lib/admin/ai-agents";
 import { NAV_EXTRA_PATHS } from "~/lib/admin/families";
 import { getNavBadges } from "~/lib/admin/nav-badges";
 import { buildNavModel, NAV_PINS_PREFERENCE_KEY } from "~/lib/admin/nav-model";
-import { getAdminPreference } from "~/lib/admin/provider-utils";
-import { staffRole } from "~/lib/admin/role-visibility";
+import { getAdminPreference, isAdminUser } from "~/lib/admin/provider-utils";
 import { disabledModuleSlugs } from "~/lib/mod/enabled";
 import { modAdminNav } from "~/mod/registry.payload.generated";
 import { AdminNavGroups, SettingsMenuButton } from "./AdminNavClient";
@@ -133,36 +139,54 @@ export async function AdminNav(props: ServerProps & { req?: PayloadRequest }) {
       })),
   ];
 
-  const roles = (user as { roles?: string[] } | null | undefined)?.roles ?? [];
-  const isAdmin = roles.includes("admin");
+  const isAdmin = isAdminUser(user);
+  const canManageRoles = can(
+    user as PermissionSubject | null,
+    CORE_PERMISSIONS.rolesManage,
+    "all",
+  );
   // Custom views that sit in the sidebar. Each view checks access itself too.
-  const links: NavLink[] = isAdmin
-    ? [
-        {
-          id: "nav-all-settings",
-          label: "All Settings",
-          path: "/settings",
-          section: "settings",
-          order: 1,
-        },
-        {
-          id: "nav-connections",
-          label: "Connections",
-          path: "/connections",
-          section: "settings",
-          order: 50,
-        },
-        {
-          id: "nav-updates",
-          label: "Updates",
-          path: "/updates",
-          section: "system",
-          order: 20,
-        },
-        // Only once the MCP server has a signing secret (docs/MCP.md).
-        ...aiAgentsNavLinks(mcpStatus(env)),
-      ]
-    : [];
+  const links: NavLink[] = [
+    // Settings → Roles & Permissions (docs/ROLES.md).
+    ...(canManageRoles
+      ? [
+          {
+            id: "nav-roles-permissions",
+            label: "Roles & Permissions",
+            path: "/roles-permissions",
+            section: "settings" as const,
+            order: 30,
+          },
+        ]
+      : []),
+    ...(isAdmin
+      ? [
+          {
+            id: "nav-all-settings",
+            label: "All Settings",
+            path: "/settings",
+            section: "settings" as const,
+            order: 1,
+          },
+          {
+            id: "nav-connections",
+            label: "Connections",
+            path: "/connections",
+            section: "settings" as const,
+            order: 50,
+          },
+          {
+            id: "nav-updates",
+            label: "Updates",
+            path: "/updates",
+            section: "system" as const,
+            order: 20,
+          },
+          // Only once the MCP server has a signing secret (docs/MCP.md).
+          ...aiAgentsNavLinks(mcpStatus(env)),
+        ]
+      : []),
+  ];
 
   const disabledModules = await disabledModuleSlugs();
   const groups = buildNavModel({
@@ -172,7 +196,7 @@ export async function AdminNav(props: ServerProps & { req?: PayloadRequest }) {
     disabledModules,
     badges: req ? await getNavBadges(req, disabledModules) : [],
     isAdmin,
-    role: staffRole(roles) ?? "author",
+    permissions: permissionsOf(user as PermissionSubject | null),
     extraPaths: NAV_EXTRA_PATHS,
     pinned: req
       ? ((

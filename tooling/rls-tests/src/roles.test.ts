@@ -49,7 +49,9 @@ describe("roles and permissions", () => {
       .from("profiles")
       .select("id, is_staff")
       .in("id", Object.values(ids));
-    const staff = Object.fromEntries((data ?? []).map((p) => [p.id, p.is_staff]));
+    const staff = Object.fromEntries(
+      (data ?? []).map((p) => [p.id, p.is_staff]),
+    );
     expect(staff[ids.owner]).toBe(true);
     expect(staff[ids.author]).toBe(true);
     expect(staff[ids.partner]).toBe(false);

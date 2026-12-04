@@ -1,6 +1,8 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
+import { can, CORE_PERMISSIONS } from "@acme/mod-kit/permissions";
+
 import { backfillUsers } from "~/lib/cms/backfill-users";
 import { getPayloadClient } from "~/lib/cms/payload-client";
 
@@ -15,7 +17,7 @@ export const maxDuration = 300;
 export async function POST() {
   const payload = await getPayloadClient();
   const { user } = await payload.auth({ headers: await headers() });
-  if (!user?.roles.includes("admin")) {
+  if (!user || !can(user, CORE_PERMISSIONS.people, "all")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {

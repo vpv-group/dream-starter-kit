@@ -2,6 +2,8 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod/v4";
 
+import { can, CORE_PERMISSIONS } from "@acme/mod-kit/permissions";
+
 import { getPayloadClient } from "~/lib/cms/payload-client";
 import { getSiteUrl } from "~/lib/site-url";
 import { createAdminClient } from "~/lib/supabase/admin";
@@ -23,7 +25,7 @@ const bodySchema = z.object({
 export async function POST(request: Request) {
   const payload = await getPayloadClient();
   const { user } = await payload.auth({ headers: await headers() });
-  if (!user?.roles.includes("admin")) {
+  if (!user || !can(user, CORE_PERMISSIONS.people, "all")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));

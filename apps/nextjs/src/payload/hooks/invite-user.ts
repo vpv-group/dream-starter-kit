@@ -2,21 +2,28 @@ import type { CollectionBeforeChangeHook } from "payload";
 import { APIError } from "payload";
 
 import type { User } from "@acme/cms";
+import { CORE_PERMISSIONS } from "@acme/mod-kit/permissions";
 
 import { getSiteUrl } from "~/lib/site-url";
 import { createAdminClient } from "~/lib/supabase/admin";
-import { hasStaffRole } from "../access";
+import { userCan } from "../access";
+import {
+  builtInBaseOf,
+  legacyRolesForRole,
+  loadRoles,
+  roleChangeRefusal,
+} from "../access/roles";
 
 /**
  * User invite — runs when an admin creates a row in the `users` collection
  * from the CMS (`/admin` → Users → Create New, or POST /cms-api/users).
  *
  * Sends a Supabase invite email (the invitee clicks it, lands on
- * /accept-invite and sets a password) and sets `profiles.is_staff` from the
- * chosen roles: admin/editor/author → staff (they continue to /admin), member
- * only → an app user (/welcome sends them to the app). The service-role
- * client is the one writer allowed to touch that column (RLS revokes it from
- * users by design); later role edits keep it in step via
+ * /accept-invite and sets a password) and gives them the chosen role
+ * (`kit_user_roles` via `kit_set_user_role`; Roles & Permissions,
+ * docs/ROLES.md): a staff role continues to /admin, a member role is an app
+ * user (/welcome sends them to the app). `profiles.is_staff` follows the
+ * role's kind in the database. Later role edits go through
  * hooks/sync-user-to-supabase.ts.
  * The new auth user's id is stored as `supabaseUserId` so the SSO bridge
  * (payload/auth/supabase-strategy.ts) finds this row instead of JIT-creating
@@ -42,6 +49,21 @@ export const inviteUserOnCreate: CollectionBeforeChangeHook<User> = async ({
   if (!email) {
     throw new APIError("An email address is required to invite a user.", 400);
   }
+
+  // Check the role before anyone is emailed (the same rules the database
+  // applies when it's set below).
+  const role =
+    typeof data.role === "string" && data.role.trim()
+      ? data.role.trim()
+      : "member";
+  const refusal = roleChangeRefusal({
+    actorRole: (req.user as { role?: string | null }).role,
+    actorManagesPeople: userCan(req.user, CORE_PERMISSIONS.people, "all"),
+    actorIsTarget: false,
+    from: null,
+    to: role,
+  });
+  if (refusal) throw new APIError(refusal, 403);
 
   const admin = createAdminClient();
   const { data: invited, error } = await admin.auth.admin.inviteUserByEmail(
@@ -82,27 +104,30 @@ export const inviteUserOnCreate: CollectionBeforeChangeHook<User> = async ({
     supabaseUserId = invited.user.id;
   }
 
-  // Staff access follows the roles. The profiles row exists by now:
-  // handle_new_user fires synchronously on auth.users insert. Zero updated
-  // rows means it doesn't — fail loudly rather than leaving a CMS row whose
-  // roles and `is_staff` disagree.
-  const isStaff = hasStaffRole(data.roles ?? ["member"]);
-  const { data: updated, error: updateError } = await admin
-    .from("profiles")
-    .update({ is_staff: isStaff })
-    .eq("id", supabaseUserId)
-    .select("id");
-  const applied = !updateError && updated.length > 0;
-  if (!applied) {
+  // The role. The profiles row exists by now: handle_new_user fires
+  // synchronously on auth.users insert, and kit_set_user_role refuses a
+  // missing profile — fail loudly rather than leaving a CMS row whose role
+  // and access disagree.
+  const { error: roleError } = await admin.rpc("kit_set_user_role", {
+    _user: supabaseUserId,
+    _role: role,
+  });
+  if (roleError) {
     throw new APIError(
-      `Invited ${email}, but setting their access failed${
-        updateError ? `: ${updateError.message}` : " (no profile row found)"
-      }. Re-create the user to retry.`,
+      `Invited ${email}, but setting their role failed: ${roleError.message}. Re-create the user to retry.`,
       502,
     );
   }
-
-  return { ...data, supabaseUserId };
+  const roles = await loadRoles(admin);
+  return {
+    ...data,
+    role,
+    roles: legacyRolesForRole(
+      role,
+      builtInBaseOf(roles, role),
+    ) as User["roles"],
+    supabaseUserId,
+  };
 };
 
 /** The invite's user metadata: the name the new profile starts with. */

@@ -1,66 +1,87 @@
 import type { AdminSection } from "@acme/mod-kit";
+import type { PermissionMap } from "@acme/mod-kit/permissions";
+import {
+  BUILT_IN_DEFAULTS,
+  CORE_PERMISSIONS,
+  levelAllows,
+} from "@acme/mod-kit/permissions";
 
 /**
- * Who sees what in the /admin sidebar (PLAN §20.2, §25, decision Q9).
- * Collection access stays the real boundary; this keeps the sidebar to the
- * work each role does, with no greyed-out links.
+ * Who sees what in the /admin sidebar (PLAN §20.2, §25 — Roles &
+ * Permissions, docs/ROLES.md). Each section shows to whoever holds its
+ * permission key, so editing a role in Settings → Roles & Permissions
+ * changes the sidebar. Collection access stays the real boundary; this keeps
+ * the sidebar to the work each role does, with no greyed-out links.
  *
- * - Admins see everything.
+ * With the built-in defaults:
+ * - Owners and Admins see everything.
  * - Editors see Content, Community, Marketing, Channels (but not
- *   Navigation or AI Agents) and the Modules zone; not People, Commerce,
- *   Settings or System.
+ *   Navigation or AI Agents), the business sections and the Modules zone;
+ *   not People, Commerce, Settings or System.
  * - Authors see Content only.
  */
-export type StaffRole = "admin" | "editor" | "author";
+export type StaffRole = "owner" | "admin" | "editor" | "author";
 
-const RANK: Record<StaffRole, number> = { author: 1, editor: 2, admin: 3 };
-
-/** The lowest role that sees each section. */
-export const SECTION_MIN_ROLE: Record<AdminSection, StaffRole> = {
-  content: "author",
-  community: "editor",
-  people: "admin",
-  // Business modules' sections: editors, until Roles & Permissions (#45)
-  // gives each module its own permission keys.
-  sales: "editor",
-  support: "editor",
-  operations: "editor",
-  commerce: "admin",
-  marketing: "editor",
-  insights: "editor",
-  channels: "editor",
-  settings: "admin",
-  system: "admin",
+/** The permission each section needs (any level above none). */
+export const SECTION_PERMISSION: Record<AdminSection, string> = {
+  content: CORE_PERMISSIONS.content,
+  community: CORE_PERMISSIONS.community,
+  people: CORE_PERMISSIONS.people,
+  sales: CORE_PERMISSIONS.business,
+  support: CORE_PERMISSIONS.business,
+  operations: CORE_PERMISSIONS.business,
+  commerce: CORE_PERMISSIONS.commerce,
+  marketing: CORE_PERMISSIONS.marketing,
+  insights: CORE_PERMISSIONS.business,
+  channels: CORE_PERMISSIONS.channels,
+  settings: CORE_PERMISSIONS.settings,
+  system: CORE_PERMISSIONS.settings,
 };
 
-/** Links that are admin-only inside a section editors see. */
-export const ADMIN_ONLY_PATHS: readonly string[] = [
-  "/collections/nav-items",
-  "/globals/native-navigation",
-  "/ai-agents",
-];
+/** Links inside a section that need their own permission. */
+export const PATH_PERMISSION: Readonly<Record<string, string>> = {
+  "/collections/nav-items": CORE_PERMISSIONS.navigation,
+  "/globals/native-navigation": CORE_PERMISSIONS.navigation,
+  "/ai-agents": CORE_PERMISSIONS.navigation,
+  "/roles-permissions": CORE_PERMISSIONS.rolesManage,
+};
 
-/** A person's highest staff role, or null for members. */
+/** @deprecated kept for older imports; use PATH_PERMISSION. */
+export const ADMIN_ONLY_PATHS: readonly string[] = Object.keys(PATH_PERMISSION);
+
+/** A person's highest legacy staff role, or null for members. */
 export function staffRole(
   roles: readonly string[] | null | undefined,
 ): StaffRole | null {
   const list = roles ?? [];
+  if (list.includes("owner")) return "owner";
   if (list.includes("admin")) return "admin";
   if (list.includes("editor")) return "editor";
   if (list.includes("author")) return "author";
   return null;
 }
 
-/** Whether a role sees a sidebar group (`content`, `module:chat`, …). */
-export function seesGroup(role: StaffRole, groupKey: string): boolean {
-  if (groupKey.startsWith("module:")) return RANK[role] >= RANK.editor;
-  const min = SECTION_MIN_ROLE[groupKey as AdminSection] as
-    StaffRole | undefined;
-  // A group the kit doesn't know (a plugin's): editors and admins.
-  return RANK[role] >= RANK[min ?? "editor"];
+/** The permission map of a built-in staff role (tests, fallbacks). */
+export function defaultPermissions(role: StaffRole): PermissionMap {
+  return BUILT_IN_DEFAULTS[role];
 }
 
-/** Whether a role sees a sidebar link, by its path. */
-export function seesPath(role: StaffRole, path: string): boolean {
-  return role === "admin" || !ADMIN_ONLY_PATHS.includes(path);
+const holds = (perms: PermissionMap, key: string) =>
+  levelAllows(perms[key], "own");
+
+/** Whether a person sees a sidebar group (`content`, `module:chat`, …). */
+export function seesGroup(perms: PermissionMap, groupKey: string): boolean {
+  if (groupKey.startsWith("module:")) {
+    return holds(perms, CORE_PERMISSIONS.modules);
+  }
+  const key = SECTION_PERMISSION[groupKey as AdminSection] as
+    string | undefined;
+  // A group the kit doesn't know (a plugin's): whoever sees module tools.
+  return holds(perms, key ?? CORE_PERMISSIONS.modules);
+}
+
+/** Whether a person sees a sidebar link, by its path. */
+export function seesPath(perms: PermissionMap, path: string): boolean {
+  const key = PATH_PERMISSION[path];
+  return key ? holds(perms, key) : true;
 }

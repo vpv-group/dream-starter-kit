@@ -118,3 +118,15 @@
     margin: 0;
   }
 }
+
+@layer payload-default {
+  .kit-role-field {
+    margin-bottom: var(--base);
+  }
+  
+  .kit-role-field__link {
+    display: inline-block;
+    margin-top: calc(var(--base) / 4);
+    font-size: var(--font-size-small, 0.8125rem);
+  }
+}

@@ -1,6 +1,8 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
+import { can, CORE_PERMISSIONS } from "@acme/mod-kit/permissions";
+
 /**
  * "Generate license key" on System → Site License (docs/MODULES.md → Site
  * license). Deployments set up before site licenses existed never ran the
@@ -32,7 +34,7 @@ export async function POST() {
     return NextResponse.json({ error: "CMS unavailable" }, { status: 503 });
   }
   const { user } = await payload.auth({ headers: await headers() });
-  if (!user?.roles.includes("admin")) {
+  if (!user || !can(user, CORE_PERMISSIONS.settings, "all")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

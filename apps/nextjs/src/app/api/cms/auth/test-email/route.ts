@@ -2,6 +2,8 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
+import { can, CORE_PERMISSIONS } from "@acme/mod-kit/permissions";
+
 import { env, supabaseAnonKey } from "~/env";
 import { getPayloadClient } from "~/lib/cms/payload-client";
 import { localMailpitUrl } from "~/lib/supabase/config";
@@ -18,7 +20,7 @@ export const dynamic = "force-dynamic";
 export async function POST() {
   const payload = await getPayloadClient();
   const { user } = await payload.auth({ headers: await headers() });
-  if (!user?.roles.includes("admin")) {
+  if (!user || !can(user, CORE_PERMISSIONS.settings, "all")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const email = typeof user.email === "string" ? user.email : "";

@@ -10,12 +10,13 @@ const inviteUserByEmail =
 vi.mock("~/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     auth: { admin: { inviteUserByEmail } },
+    rpc: () => Promise.resolve({ error: null }),
     from: () => ({
-      update: () => ({
-        eq: () => ({
-          select: () => Promise.resolve({ data: [{ id: "u1" }], error: null }),
+      select: () =>
+        Promise.resolve({
+          data: [{ key: "member", kind: "member", based_on: null }],
+          error: null,
         }),
-      }),
     }),
   }),
 }));
@@ -50,9 +51,12 @@ describe("inviteUserOnCreate", () => {
   it("invites with the Display Name, so the mirror keeps it", async () => {
     const run = inviteUserOnCreate as (a: Record<string, unknown>) => unknown;
     const out = await run({
-      data: { email: "r@test.local", displayName: "Riley", roles: ["member"] },
+      data: { email: "r@test.local", displayName: "Riley", role: "member" },
       operation: "create",
-      req: { user: { id: 1 }, payload: { logger: { info: vi.fn() } } },
+      req: {
+        user: { id: 1, role: "admin", roles: ["admin"] },
+        payload: { logger: { info: vi.fn() } },
+      },
     });
     expect(inviteUserByEmail).toHaveBeenCalledWith(
       "r@test.local",
