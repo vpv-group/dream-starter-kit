@@ -44,7 +44,11 @@ export {
   staffWorkspacesKey,
 } from "./hooks/use-workspace-view";
 export type { WorkspaceView, StaffWorkspace } from "./hooks/use-workspace-view";
-export { CaptchaContext, useCaptcha } from "./hooks/use-captcha";
+export {
+  CaptchaContext,
+  isCaptchaNeeded,
+  useCaptcha,
+} from "./hooks/use-captcha";
 export type { CaptchaContextValue } from "./hooks/use-captcha";
 export { useNavMenu } from "./hooks/use-nav-menu";
 export type { NavMenuEntry } from "./hooks/use-nav-menu";

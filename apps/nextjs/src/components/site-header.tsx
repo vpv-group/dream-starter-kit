@@ -14,7 +14,8 @@ import { hasModule } from "~/mod/registry.client.generated";
 
 /** Authenticated pages that aren't menu entries (so can't be titled from nav). */
 const FALLBACK_TITLES: Record<string, string> = {
-  profile: "Profile",
+  "/profile": "Profile",
+  "/a/notifications": "Notifications",
 };
 
 export function SiteHeader({
@@ -27,13 +28,18 @@ export function SiteHeader({
   const pathname = usePathname();
   // Title comes from the CMS-driven menu (longest matching href wins), so
   // staff renames in /admin flow into the header too.
-  const match = navItems
+  const candidates = [
+    ...navItems.map((item) => ({ href: item.href, label: item.label })),
+    ...Object.entries(FALLBACK_TITLES).map(([href, label]) => ({
+      href,
+      label,
+    })),
+  ]
     .filter(
       (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
     )
-    .sort((a, b) => b.href.length - a.href.length)[0];
-  const segment = pathname.split("/").find(Boolean) ?? "";
-  const title = match?.label ?? FALLBACK_TITLES[segment] ?? "Dashboard";
+    .sort((a, b) => b.href.length - a.href.length);
+  const title = candidates[0]?.label ?? "Dashboard";
 
   return (
     <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">

@@ -116,7 +116,7 @@ export async function grantPlan(
 export async function revokeGrant(
   admin: AdminClient,
   grantId: string,
-): Promise<{ userId: string; orgId: string | null } | null> {
+): Promise<{ userId: string | null; orgId: string | null } | null> {
   if (!grantId.startsWith("manual:")) {
     throw new Error("Only staff grants can be revoked here");
   }
@@ -141,7 +141,7 @@ export async function revokeGrant(
  */
 export async function expireGrants(
   admin: AdminClient,
-): Promise<{ userId: string; orgId: string | null }[]> {
+): Promise<{ userId: string | null; orgId: string | null }[]> {
   const { data, error } = await admin
     .from("mod_billing_subscriptions")
     .update({ status: "canceled", updated_at: new Date().toISOString() })

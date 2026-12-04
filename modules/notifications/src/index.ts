@@ -7,6 +7,7 @@ export {
   NOTIFICATIONS_PAGE,
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
+  useNotificationFeed,
   useNotifications,
   useUnreadCount,
 } from "./hooks/use-notifications";
