@@ -10,10 +10,13 @@ import {
   verifyAccessToken,
 } from "@acme/mcp";
 
-import { getMcpOAuthConfig, isMcpEnabled } from "~/lib/mcp/config";
+import {
+  getMcpOAuthConfig,
+  getMcpOrigin,
+  isMcpEnabled,
+} from "~/lib/mcp/config";
 import { corsPreflight, MCP_CORS_HEADERS } from "~/lib/mcp/http";
 import { buildStaffMcpContext } from "~/lib/mcp/staff-context";
-import { getSiteUrl } from "~/lib/site-url";
 
 // MCP tool calls chain Payload Local API ops on a small pool; give them room.
 export const runtime = "nodejs";
@@ -65,7 +68,7 @@ async function authenticate(
   const match = /^Bearer (.+)$/i.exec(authHeader);
   if (!match) return unauthorized(origin);
 
-  const { jwtSecret } = getMcpOAuthConfig();
+  const { jwtSecret } = getMcpOAuthConfig(origin);
   let supabaseUserId: string;
   try {
     const claims = await verifyAccessToken({
@@ -96,7 +99,7 @@ async function authenticate(
 }
 
 async function dispatch(req: NextRequest): Promise<Response> {
-  const origin = getSiteUrl();
+  const origin = getMcpOrigin(req);
   if (!isMcpEnabled()) return new NextResponse("Not found", { status: 404 });
 
   const auth = await authenticate(req, origin);
