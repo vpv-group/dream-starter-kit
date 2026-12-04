@@ -747,7 +747,9 @@ export async function stripeControls(req, res, send, url, body) {
   const path = url.pathname;
   if (path === "/stripe-onboarding" && req.method === "GET") {
     state.connected = true;
-    const back = state.returnTo ?? "http://localhost:3000/admin";
+    const back =
+      state.returnTo ??
+      `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/admin`;
     const sep = back.includes("?") ? "&" : "?";
     res.writeHead(302, { Location: `${back}${sep}stripe=connected` });
     res.end();

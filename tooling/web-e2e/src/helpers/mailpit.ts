@@ -1,12 +1,13 @@
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
+import { MAILPIT_URL } from "./stack";
+
 /**
  * Helpers for the email-confirmation flows. Local Supabase delivers all auth
  * email to Mailpit (bundled with `supabase start`; web UI + REST API on the
- * `[inbucket]` port in supabase/config.toml).
+ * `[inbucket]` port in supabase/config.toml; MAILPIT_URL overrides it).
  */
-const MAILPIT_URL = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
 
 interface MailpitSearchResult {
   messages: { ID: string }[];

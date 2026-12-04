@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
 import { setSiteKey } from "./helpers/site-key";
+import { STUB_URL } from "./helpers/stack";
 
 /**
  * /admin → Updates and installing from the catalog (docs/MODULES.md →
@@ -12,7 +13,7 @@ import { setSiteKey } from "./helpers/site-key";
  * admin. Serial: the stub's scene is shared.
  */
 
-const STUB = "http://localhost:4010";
+const STUB = STUB_URL;
 const SITE_KEY = "dsk_e2e_site_key";
 
 interface LogEntry {

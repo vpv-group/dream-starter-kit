@@ -26,7 +26,10 @@ defaults): sign-up lands on `/check-email`, and the specs complete it by pulling
 the confirmation email from **Mailpit** — the mail-catcher bundled with
 `supabase start`, at `http://127.0.0.1:54324` (`[inbucket]` in
 `supabase/config.toml`; override with `MAILPIT_URL`). See
-`src/helpers/mailpit.ts`. Changing auth config requires `supabase stop &&
+`src/helpers/mailpit.ts`. The app, stub server, Mailpit and database addresses
+the specs use come from `.env`, the environment or `supabase/config.toml`
+(`src/helpers/stack.ts`), so a second checkout on moved ports tests its own
+stack (root README → Running a second local stack). Changing auth config requires `supabase stop &&
 supabase start` — a `db reset` alone doesn't apply it.
 
 The kit ships an **empty seed** (no demo accounts) — the first UI signup becomes
@@ -130,7 +133,7 @@ the end; `LIVE_PLAN` picks a plan by name.
 
 ## Fake meetdream.com for "Connect with Stripe"
 
-`stub-stripe.mjs` (served by the stub server on :4010) is a fake meetdream.com
+`stub-stripe.mjs` (served by the stub server on :4010, or `STUB_SERVICES_PORT`) is a fake meetdream.com
 Stripe broker with an in-memory fake Stripe API, following
 `packages/mod-kit/contracts/stripe-connector.json`. `src/stripe-connect.spec.ts`
 runs in its own `stripe-connect` project after the main suite. Test controls:

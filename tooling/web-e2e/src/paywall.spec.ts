@@ -8,6 +8,7 @@ import {
 } from "./helpers/db";
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
 import { signUpAndConfirm } from "./helpers/mailpit";
+import { APP_URL } from "./helpers/stack";
 
 /**
  * Anonymous-first identity + premium-content paywall.
@@ -32,7 +33,7 @@ import { signUpAndConfirm } from "./helpers/mailpit";
  * secret 1x0000000000000000000000000000000AA) — see docs/TURNSTILE.md.
  */
 
-const BASE_URL = "http://localhost:3000";
+const BASE_URL = APP_URL;
 const STRIPE_KEY = process.env.STRIPE_SECRET_KEY;
 
 function uniqueEmail() {
