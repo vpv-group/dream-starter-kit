@@ -16,7 +16,7 @@ import {
   isMcpEnabled,
 } from "~/lib/mcp/config";
 import { corsPreflight, MCP_CORS_HEADERS } from "~/lib/mcp/http";
-import { buildStaffMcpContext } from "~/lib/mcp/staff-context";
+import { buildCallerMcpContext } from "~/lib/mcp/staff-context";
 
 // MCP tool calls chain Payload Local API ops on a small pool; give them room.
 export const runtime = "nodejs";
@@ -57,7 +57,8 @@ function unauthorized(origin: string): NextResponse {
 }
 
 /**
- * Verify the bearer token and resolve the staff Payload user. Returns the tool
+ * Verify the bearer token and resolve the caller (staff, or a Partner user —
+ * docs/ROLES.md). Returns the tool
  * context, or a Response (401/403) to short-circuit.
  */
 async function authenticate(
@@ -82,12 +83,13 @@ async function authenticate(
     return unauthorized(origin);
   }
 
-  const ctx = await buildStaffMcpContext(supabaseUserId);
+  const ctx = await buildCallerMcpContext(supabaseUserId);
   if (!ctx) {
     return new NextResponse(
       JSON.stringify({
         error: "forbidden",
-        error_description: "Staff access required",
+        error_description:
+          "This account can't use the MCP server (it needs a role with Connect an AI assistant).",
       }),
       {
         status: 403,

@@ -5,7 +5,7 @@ import type { z } from "zod";
 import type { Database } from "@acme/api";
 import type { AuthSettings } from "@acme/app";
 
-import type { Viewer } from "./permissions";
+import type { PermissionMap, Viewer } from "./permissions";
 
 /**
  * Server route contract for modules (docs/MODULES-PLAN.md §2).
@@ -344,21 +344,39 @@ export function modRateLimitBucket(
 /* -------------------------------------------------------------------------- */
 
 /**
- * Who is calling the MCP. Today only CMS staff can connect (the OAuth gate and
- * the per-request check both require it), so the union has one member. It is
- * a union on purpose: a later kind (e.g. an external partner limited to some
- * records) is added here, and modules decide what it may do in `authorize`.
+ * Who is calling the MCP (Roles & Permissions, docs/ROLES.md). Staff connect
+ * with any staff role holding `mcp.use`; Partner users (outside
+ * collaborators limited to the records assigned to their partner company)
+ * connect with a partner role holding `mcp.use`, kit ≥ 2.16. Modules decide
+ * what each may do in `authorize`, and only modules that set
+ * `ModMcpExtension.partners` are offered to partners at all.
  */
 export interface ModMcpStaffPrincipal {
   kind: "staff";
   /** Supabase user id (same as `ModMcpContext.userId`). */
   userId: string;
-  /** The caller's CMS roles (admin / editor / author). */
+  /** The caller's legacy CMS roles (admin / editor / author). */
   cmsRoles: string[];
+  /** The caller's role key (kit_user_roles), kit ≥ 2.16. */
+  role?: string;
+  /** The caller's permission map, kit ≥ 2.16. */
+  permissions?: PermissionMap;
 }
 
-/** Every kind of caller (one today; a union so more can be added). */
-export type ModMcpPrincipal = ModMcpStaffPrincipal;
+/** A Partner user (kit ≥ 2.16). */
+export interface ModMcpPartnerPrincipal {
+  kind: "partner";
+  userId: string;
+  /** Their partner role key. */
+  role: string;
+  /** Their permission map (partner_ok keys only). */
+  permissions: PermissionMap;
+  /** Their partner company (organizations.kind = 'partner'). */
+  partnerOrgId: string | null;
+}
+
+/** Every kind of caller. */
+export type ModMcpPrincipal = ModMcpStaffPrincipal | ModMcpPartnerPrincipal;
 
 /**
  * What a module's MCP tool runs with. The /mcp route has already verified the
@@ -480,6 +498,12 @@ export interface ModMcpExtension {
    * undefined).
    */
   authorize?: (ctx: ModMcpContext) => Promise<unknown>;
+  /**
+   * True when `authorize` understands partner principals (kit ≥ 2.16): only
+   * then are this module's tools offered to Partner callers, and its
+   * `authorize` must return a grant limited to their records (or null).
+   */
+  partners?: boolean;
 }
 
 /* -------------------------------------------------------------------------- */

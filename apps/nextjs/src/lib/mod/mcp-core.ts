@@ -88,6 +88,13 @@ export async function moduleMcpExtras(
 
   for (const [slug, ext] of Object.entries(modules)) {
     if (!(await isEnabled(slug))) continue;
+    // Partners only reach modules built for them (docs/ROLES.md).
+    if (
+      base.principal.kind === "partner" &&
+      (!ext.partners || !ext.authorize)
+    ) {
+      continue;
+    }
 
     let grant: unknown = undefined;
     if (ext.authorize) {

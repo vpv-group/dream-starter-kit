@@ -2,8 +2,10 @@ import "server-only";
 
 import type { Json } from "@acme/api";
 import type { McpToolContext } from "@acme/mcp";
+import type { PermissionMap } from "@acme/mod-kit/permissions";
 import type { ModMcpContext } from "@acme/mod-kit/server";
-import { resolveStaffPayloadUser } from "@acme/mcp";
+import { resolvePayloadUser, resolveStaffPayloadUser } from "@acme/mcp";
+import { toPermissionMap } from "@acme/mod-kit/permissions";
 
 import { generateMediaAsset } from "~/lib/mcp/generate-media";
 import { isModuleEnabled } from "~/lib/mod/enabled";
@@ -25,6 +27,28 @@ const getPayloadLazy = async () => {
   return getPayloadClient();
 };
 
+/** What the database says about a caller (public.user_access). */
+interface CallerAccess {
+  role: string;
+  kind: "staff" | "partner" | "member";
+  partner_org_id: string | null;
+  mcp: boolean;
+}
+
+async function callerAccess(userId: string): Promise<CallerAccess | null> {
+  const admin = createAdminClient();
+  const { data, error } = await admin.rpc("user_access", { _user: userId });
+  if (error || !data) return null;
+  return data as unknown as CallerAccess;
+}
+
+async function callerPermissions(userId: string): Promise<PermissionMap> {
+  const { data } = await createAdminClient().rpc("user_permissions", {
+    _user: userId,
+  });
+  return toPermissionMap(data);
+}
+
 /**
  * The MCP tool context for one staff member: their `cms.users` row, the
  * enabled modules' tools, and the media renderer. `null` when the Supabase
@@ -45,66 +69,115 @@ export async function buildStaffMcpContext(
   const payload = await getPayloadLazy();
   const user = await resolveStaffPayloadUser(payload, supabaseUserId);
   if (!user) return null;
-  const origin = getSiteUrl();
+  const access = await callerAccess(supabaseUserId);
+  // A staff role without `mcp.use` can't connect (Roles & Permissions).
+  if (access && (access.kind !== "staff" || !access.mcp)) return null;
+  const cmsUser = user as unknown as ModMcpContext["cmsUser"];
+  const permissions = await callerPermissions(supabaseUserId);
+  return withModuleTools(
+    {
+      payload,
+      user,
+      origin: getSiteUrl(),
+      // Inject the server-only image renderer so @acme/mcp stays
+      // framework-agnostic. Runs as this staff user (overrideAccess: false)
+      // — see generate-media.ts.
+      generateMedia: (args) => generateMediaAsset(payload, user, args),
+    },
+    {
+      kind: "staff",
+      userId: supabaseUserId,
+      cmsRoles: (cmsUser.roles ?? []).filter(
+        (r): r is string => typeof r === "string",
+      ),
+      role: access?.role,
+      permissions,
+    },
+    opts.via,
+  );
+}
 
-  // Installed + enabled modules' tools (manifest `server.mcp`). They get a
-  // client acting as the caller (RLS applies) and the service-role client
-  // for system work; each module's `authorize` decides what this caller sees.
-  let extras = {};
-  if (Object.keys(modMcp).length > 0) {
-    const admin = createAdminClient();
-    let caller: ReturnType<typeof createCallerClient> | null = null;
-    const cmsUser = user as unknown as ModMcpContext["cmsUser"];
-    extras = await moduleMcpExtras(
-      modMcp,
-      isModuleEnabled,
-      {
-        userId: supabaseUserId,
-        principal: {
-          kind: "staff",
-          userId: supabaseUserId,
-          cmsRoles: (cmsUser.roles ?? []).filter(
-            (r): r is string => typeof r === "string",
-          ),
-        },
-        cmsUser,
-        payload,
-        admin,
-        asCaller: () => (caller ??= createCallerClient(supabaseUserId)),
-        callerAvailable: callerClientAvailable(),
-        origin,
-        host: hostServices,
-      },
-      opts.via === "mcp"
-        ? {
-            audit: async (entry) => {
-              const { error } = await admin.rpc("audit_log_event", {
-                _action: "mcp.tool_call",
-                _actor_id: entry.actorId,
-                _actor_type: "user",
-                _entity_type: "mcp_tool",
-                _entity_id: entry.tool,
-                _meta: {
-                  via: "mcp",
-                  module: entry.module,
-                  ok: entry.ok,
-                  ...entry.refs,
-                } as Json,
-              });
-              if (error) throw new Error(error.message);
-            },
-          }
-        : {},
-    );
-  }
+/**
+ * The MCP tool context for whoever holds a verified token: staff (above), or
+ * a Partner user holding `mcp.use` (docs/ROLES.md) — who gets no core CMS
+ * tools, only the modules built for partners (`ModMcpExtension.partners`),
+ * each limiting its grant to the partner's assigned records. `null` = 403.
+ */
+export async function buildCallerMcpContext(
+  supabaseUserId: string,
+): Promise<McpToolContext | null> {
+  const access = await callerAccess(supabaseUserId);
+  if (!access || !access.mcp) return null;
+  if (access.kind === "staff") return buildStaffMcpContext(supabaseUserId);
+  if (access.kind !== "partner") return null;
 
-  return {
-    payload,
-    user,
-    origin,
-    // Inject the server-only image renderer so @acme/mcp stays framework-agnostic.
-    // Runs as this staff user (overrideAccess: false) — see generate-media.ts.
-    generateMedia: (args) => generateMediaAsset(payload, user, args),
-    ...extras,
-  };
+  const payload = await getPayloadLazy();
+  const user = await resolvePayloadUser(payload, supabaseUserId);
+  if (!user) return null;
+  const permissions = await callerPermissions(supabaseUserId);
+  const ctx = await withModuleTools(
+    { payload, user, origin: getSiteUrl(), coreTools: false },
+    {
+      kind: "partner",
+      userId: supabaseUserId,
+      role: access.role,
+      permissions,
+      partnerOrgId: access.partner_org_id,
+    },
+    "mcp",
+  );
+  return ctx;
+}
+
+/**
+ * Installed + enabled modules' tools (manifest `server.mcp`). They get a
+ * client acting as the caller (RLS applies) and the service-role client for
+ * system work; each module's `authorize` decides what this caller sees.
+ */
+async function withModuleTools(
+  base: McpToolContext,
+  principal: ModMcpContext["principal"],
+  via: "mcp" | "assistant",
+): Promise<McpToolContext> {
+  if (Object.keys(modMcp).length === 0) return base;
+  const supabaseUserId = principal.userId;
+  const admin = createAdminClient();
+  let caller: ReturnType<typeof createCallerClient> | null = null;
+  const extras = await moduleMcpExtras(
+    modMcp,
+    isModuleEnabled,
+    {
+      userId: supabaseUserId,
+      principal,
+      cmsUser: base.user as unknown as ModMcpContext["cmsUser"],
+      payload: base.payload,
+      admin,
+      asCaller: () => (caller ??= createCallerClient(supabaseUserId)),
+      callerAvailable: callerClientAvailable(),
+      origin: base.origin,
+      host: hostServices,
+    },
+    via === "mcp"
+      ? {
+          audit: async (entry) => {
+            const { error } = await admin.rpc("audit_log_event", {
+              _action: "mcp.tool_call",
+              _actor_id: entry.actorId,
+              _actor_type: "user",
+              _entity_type: "mcp_tool",
+              _entity_id: entry.tool,
+              _meta: {
+                via: "mcp",
+                principal: principal.kind,
+                module: entry.module,
+                ok: entry.ok,
+                ...entry.refs,
+              } as Json,
+            });
+            if (error) throw new Error(error.message);
+          },
+        }
+      : {},
+  );
+  return { ...base, ...extras };
 }

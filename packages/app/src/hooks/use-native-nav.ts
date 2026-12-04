@@ -39,7 +39,7 @@ export interface NativeNavDefault {
   href: string;
   icon?: string;
   order: number;
-  audience?: "everyone" | "staff" | "members";
+  audience?: "everyone" | "staff" | "members" | "partners" | "staff_partners";
 }
 
 /**
