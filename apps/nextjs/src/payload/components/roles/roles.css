@@ -37,7 +37,7 @@
   .kit-roles__role:hover {
     background: var(--theme-elevation-50);
   }
-  .kit-roles__role--active {
+  .kit-roles__role[aria-pressed="true"] {
     background: var(--theme-elevation-100);
     font-weight: 600;
   }
@@ -133,7 +133,7 @@
   .kit-roles__level + .kit-roles__level {
     border-left: 1px solid var(--theme-elevation-150);
   }
-  .kit-roles__level--on {
+  .kit-roles__level[aria-checked="true"] {
     background: var(--theme-elevation-800);
     color: var(--theme-elevation-0);
   }

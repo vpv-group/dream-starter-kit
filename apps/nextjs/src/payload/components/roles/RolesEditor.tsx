@@ -209,7 +209,8 @@ export function RolesEditor() {
               .filter((r) => r.kind === kind)
               .map((r) => (
                 <button
-                  className={`kit-roles__role${r.key === selected ? "kit-roles__role--active" : ""}`}
+                  aria-pressed={r.key === selected}
+                  className="kit-roles__role"
                   key={r.key}
                   onClick={() => {
                     setSelected(r.key);
@@ -387,7 +388,7 @@ export function RolesEditor() {
                                 {p.levels.map((level) => (
                                   <button
                                     aria-checked={value === level}
-                                    className={`kit-roles__level${value === level ? "kit-roles__level--on" : ""}`}
+                                    className="kit-roles__level"
                                     disabled={readOnly}
                                     key={level}
                                     onClick={() => {
