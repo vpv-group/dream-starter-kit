@@ -632,7 +632,7 @@ export type Database = {
           store: string;
           stripe_event_at: string | null;
           updated_at: string;
-          user_id: string | null;
+          user_id: string;
         };
         Insert: {
           cancel_at_period_end?: boolean;
@@ -654,7 +654,7 @@ export type Database = {
           store?: string;
           stripe_event_at?: string | null;
           updated_at?: string;
-          user_id?: string | null;
+          user_id: string;
         };
         Update: {
           cancel_at_period_end?: boolean;
@@ -676,7 +676,7 @@ export type Database = {
           store?: string;
           stripe_event_at?: string | null;
           updated_at?: string;
-          user_id?: string | null;
+          user_id?: string;
         };
         Relationships: [
           {
@@ -1336,32 +1336,38 @@ export type Database = {
       mod_reminders: {
         Row: {
           attempts: number;
+          body: string | null;
           channel: string;
           claimed_at: string | null;
           created_at: string;
           due_at: string;
           id: string;
           status: string;
+          title: string | null;
           user_id: string;
         };
         Insert: {
           attempts?: number;
+          body?: string | null;
           channel?: string;
           claimed_at?: string | null;
           created_at?: string;
           due_at: string;
           id?: string;
           status?: string;
+          title?: string | null;
           user_id: string;
         };
         Update: {
           attempts?: number;
+          body?: string | null;
           channel?: string;
           claimed_at?: string | null;
           created_at?: string;
           due_at?: string;
           id?: string;
           status?: string;
+          title?: string | null;
           user_id?: string;
         };
         Relationships: [

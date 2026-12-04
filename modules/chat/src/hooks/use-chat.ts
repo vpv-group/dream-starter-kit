@@ -109,8 +109,10 @@ export function useSendMessage(threadId: string, apiBaseUrl = "") {
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as {
           error?: string;
+          message?: string;
         } | null;
-        throw new Error(body?.error ?? "Chat request failed");
+        // A 402 (paywall) carries the staff-written text in `message`.
+        throw new Error(body?.message ?? body?.error ?? "Chat request failed");
       }
       return (await res.json()) as {
         message: { role: string; content: string };
