@@ -18,14 +18,14 @@ routing), and replies via `chat.postMessage`.
    - **Request URL:** `https://<your-host>/api/mod/chat-adapter-slack/webhook`.
 2. Install the app to your workspace and copy the Bot User OAuth token.
 3. Set env: `SLACK_BOT_TOKEN` (xoxb-…) and `SLACK_SIGNING_SECRET`.
-4. The adapter is enabled by default — toggle it under **Modules → Slack
-   Adapter Settings** in `/admin`.
+4. The adapter is enabled by default. Toggle it, and set the daily reply
+   quota (200 by default; 0 = unlimited), on the **Slack** tab of **AI Chat
+   settings** in `/admin`.
 
 ## Channel sub-prompts
 
-Add a `channels: [slack]` entry under **AI Chat Settings → Universal Prompt →
-Channel sub-prompts** to give Slack replies a distinct voice (e.g. terser,
-mrkdwn-friendly).
+Add a `channels: [slack]` entry under **System Prompts** in AI Chat settings
+to give Slack replies a distinct voice (e.g. terser, mrkdwn-friendly).
 
 ## Out of scope
 

@@ -1454,7 +1454,7 @@ export interface ModBillingPlan {
    */
   lastModifiedBy?: (number | null) | User;
   /**
-   * Content accessLevel this plan unlocks.
+   * What a purchase of this plan records. Premium unlocks premium content; Members is recorded but unlocks nothing beyond a signed-in account.
    */
   entitlement?: ("members" | "premium") | null;
   /**
@@ -3120,6 +3120,10 @@ export interface KitModule {
        * Process Slack events. Requires SLACK_BOT_TOKEN + SLACK_SIGNING_SECRET.
        */
       enabled?: boolean | null;
+      /**
+       * Max replies the bot sends per day (0 = unlimited).
+       */
+      dailyOutboundQuota?: number | null;
     };
   };
   mod_docs?: {
@@ -5160,6 +5164,7 @@ export interface KitModulesSelect<T extends boolean = true> {
           | T
           | {
               enabled?: T;
+              dailyOutboundQuota?: T;
             };
       };
   mod_docs?:
@@ -6639,6 +6644,10 @@ export interface ModChatSetting {
      * Process Slack events. Requires SLACK_BOT_TOKEN + SLACK_SIGNING_SECRET.
      */
     enabled?: boolean | null;
+    /**
+     * Max replies the bot sends per day (0 = unlimited).
+     */
+    dailyOutboundQuota?: number | null;
   };
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -7196,6 +7205,7 @@ export interface ModChatSettingsSelect<T extends boolean = true> {
     | T
     | {
         enabled?: T;
+        dailyOutboundQuota?: T;
       };
   updatedAt?: T;
   createdAt?: T;

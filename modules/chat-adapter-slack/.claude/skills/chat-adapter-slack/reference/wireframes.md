@@ -17,6 +17,8 @@ Slack. Its only UI is a tab on AI Chat's settings.
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ [x] Enabled                                                                  │
 │     Process Slack events. Requires SLACK_BOT_TOKEN + SLACK_SIGNING_SECRET.   │
+│ Daily outbound quota  [ 200 ]                                                │
+│     Max replies the bot sends per day (0 = unlimited).                       │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 

@@ -27,8 +27,9 @@ is written into AI Chat's tables by `handleChannelMessage`
  thread.post(replyText)                   chat.postMessage, same thread
 ```
 
-Not used by Slack: `mod_chat_outbound_counters` (no quota is passed) and
-`mod_chat_processed_inbound` (no `messageHandle` is passed).
+Slack also uses `mod_chat_outbound_counters` (the daily reply quota, keyed
+`slack`) and `mod_chat_processed_inbound` (Slack's message id is the
+`messageHandle`, so a redelivered event is dropped).
 
 A Slack thread shows in a member's `/a/chat` history once their Slack user
 id is linked to their account (`POST /api/mod/chat/channels/link` with

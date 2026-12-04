@@ -22,10 +22,19 @@ import { settings } from "../payload/settings";
  * onNewMention/onDirectMessage handlers run the shared bot brain
  * (handleChannelMessage) and reply via thread.post — which also persists the
  * turn into the unified mod_chat_threads/messages tables. Memory state keeps
- * the kit free of un-RLS'd SDK tables (golden rule #1); conversation memory
- * lives in our own tables, so cold-start subscription loss only means a Slack
- * follow-up needs a re-mention.
+ * the kit free of un-RLS'd SDK tables (golden rule #1; `state-pg` would
+ * create its own un-RLS'd ones). Dedupe lives in chat's RLS-protected
+ * `mod_chat_processed_inbound` and conversation memory in its own tables, so
+ * cold-start subscription loss only means a Slack follow-up in a thread
+ * needs a re-mention.
  */
+
+/**
+ * Settings the handlers read on every message. The bot is built once per
+ * server instance, so anything staff can change in /admin is refreshed by
+ * each webhook call instead of being captured at build time.
+ */
+const live: { dailyQuota: number } = { dailyQuota: 0 };
 
 function createBot() {
   const instance = new Chat({
@@ -37,19 +46,27 @@ function createBot() {
   const respond = async (
     thread: { id: string; post: (text: string) => Promise<unknown> },
     message: {
+      id?: string;
       text: string;
       author: { isMe: boolean; userId: string; fullName: string };
     },
   ) => {
     if (message.author.isMe || !message.text.trim()) return;
-    const result = await handleChannelMessage({
-      channel: "slack",
-      threadKey: thread.id,
-      contactKey: message.author.userId,
-      text: message.text,
-      displayName: message.author.fullName,
-      isGroup: true,
-    });
+    // `message.id` is Slack's message timestamp: unchanged on a retry, so
+    // chat's inbound dedupe stops a redelivered event from answering twice.
+    const result = await handleChannelMessage(
+      {
+        channel: "slack",
+        threadKey: thread.id,
+        contactKey: message.author.userId,
+        text: message.text,
+        displayName: message.author.fullName,
+        isGroup: true,
+        quotaKey: "slack",
+        dailyQuota: live.dailyQuota,
+      },
+      message.id ?? undefined,
+    );
     if (result.replyText) await thread.post(result.replyText);
   };
 
@@ -78,6 +95,7 @@ export const publicRoutes: ModPublicRouteTable = {
     );
     if (!adapterSettings.enabled) return Response.json({ ok: true });
 
+    live.dailyQuota = adapterSettings.dailyOutboundQuota;
     // The SDK verifies the signature, answers url_verification, dedupes, and
     // dispatches to our handlers; waitUntil keeps the webhook ack fast.
     return getBot().webhooks.slack(req, {

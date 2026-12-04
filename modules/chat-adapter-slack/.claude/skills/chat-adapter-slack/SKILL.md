@@ -28,15 +28,15 @@ Setup steps are in `README.md`; the Slack app manifest is
 
 ## Files
 
-| Path                      | What's there                                                    |
-| ------------------------- | --------------------------------------------------------------- |
-| `module.config.ts`        | The manifest: `requires: ["chat"]`, public routes, settings tab |
-| `src/index.ts`            | Empty client barrel (server-only module)                        |
-| `src/server/index.ts`     | `POST /webhook`, the Chat SDK bot and its handlers              |
-| `src/payload/settings.ts` | The Slack tab on AI Chat settings (`enabled`)                   |
-| `src/payload/migrations/` | The settings table in the `cms` schema                          |
-| `slack-app-manifest.json` | Scopes, events and request URL for creating the Slack app       |
-| `README.md`               | Setup                                                           |
+| Path                      | What's there                                                        |
+| ------------------------- | ------------------------------------------------------------------- |
+| `module.config.ts`        | The manifest: `requires: ["chat"]`, public routes, settings tab     |
+| `src/index.ts`            | Empty client barrel (server-only module)                            |
+| `src/server/index.ts`     | `POST /webhook`, the Chat SDK bot and its handlers                  |
+| `src/payload/settings.ts` | The Slack tab on AI Chat settings (`enabled`, `dailyOutboundQuota`) |
+| `src/payload/migrations/` | The settings table in the `cms` schema                              |
+| `slack-app-manifest.json` | Scopes, events and request URL for creating the Slack app           |
+| `README.md`               | Setup                                                               |
 
 ## Rules that must hold
 
@@ -108,17 +108,12 @@ channel and DM it; the turn should show in `mod_chat_threads` with
 
 ## Known gaps
 
-- Bot state is in memory (`createMemoryState()`): dedupe and thread
-  subscriptions are lost on each cold start, and each serverless instance
-  has its own. A follow-up in a thread may need a new mention.
-- It doesn't pass Slack's event id as `messageHandle`, so chat's
-  `mod_chat_processed_inbound` dedupe isn't used.
+- Bot state is in memory (`createMemoryState()`): thread subscriptions are
+  lost on each cold start, and each serverless instance has its own. A
+  follow-up in a thread may need a new mention. Dedupe and history are in
+  chat's tables, so they survive.
 - Security reports are tracked privately (GitHub security advisories), not
   in this list.
 - `handleChannelMessage` treats a message that is exactly "stop",
   "cancel", "end", "quit" or "unsubscribe" as an opt-out, in Slack too.
-- No daily quota is passed, and channel turns skip chat's paywall.
-- `README.md` step 4 and "Channel sub-prompts" name old screens; the toggle
-  is the Slack tab on AI Chat settings, and the prompts are under System
-  Prompts.
-- `@chat-adapter/state-pg` is a dependency but unused.
+- Channel turns skip chat's paywall.
