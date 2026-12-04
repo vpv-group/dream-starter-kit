@@ -43,6 +43,8 @@
     "@acme/prettier-config": "workspace:*",
     "@acme/rls-tests": "workspace:*",
     "@acme/tsconfig": "workspace:*",
+    "@acme/web-e2e": "workspace:*",
+    "@playwright/test": "^1.65.1",
     "@supabase/supabase-js": "catalog:",
     "@types/react": "catalog:react19",
     "eslint": "catalog:",
