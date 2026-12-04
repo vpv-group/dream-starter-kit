@@ -12,7 +12,7 @@ export const modulesLock = {
   },
   "modules": {
     "billing": {
-      "version": "2.8.0",
+      "version": "2.8.1",
       "kitCompat": ">=2.13.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
@@ -32,7 +32,7 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "billing-adapter-stripe": {
-      "version": "1.3.2",
+      "version": "1.3.3",
       "kitCompat": ">=2.6.0 <3",
       "source": "local",
       "installedVia": "preinstalled",

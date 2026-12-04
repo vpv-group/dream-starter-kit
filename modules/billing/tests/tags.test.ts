@@ -251,4 +251,42 @@ describe("syncBillingTags (reconcile)", () => {
     expect(db.tagsOf(USER)).not.toContain("Store: Web");
     expect(db.tables.tags?.some((t) => t.name === "Store: Web")).toBe(true);
   });
+
+  it("the sweep also cleans up people who lost their purchase or left a workspace", async () => {
+    const { syncAllBillingTags, syncBillingTags } =
+      await import("../src/server/core/tags");
+    const LEAVER = "00000000-0000-4000-8000-0000000000bb";
+    const db = memoryDb({
+      ...catalog,
+      mod_billing_subscriptions: [sub(), sub({ id: "sub_2", user_id: LEAVER })],
+    });
+    await syncBillingTags(db.admin, USER);
+    await syncBillingTags(db.admin, LEAVER);
+    expect(db.tagsOf(LEAVER)).toContain("Pro");
+
+    // The leaver's link disappears; only the tags still say they pay.
+    db.tables.mod_billing_subscriptions = (
+      db.tables.mod_billing_subscriptions ?? []
+    ).filter((r) => r.user_id !== LEAVER);
+
+    const synced = await syncAllBillingTags(db.admin, null, { pageSize: 1 });
+    expect(synced).toBe(2);
+    expect(db.tagsOf(LEAVER)).toEqual(["Free"]);
+    expect(db.tagsOf(USER)).toContain("Pro");
+  });
+
+  it("the sweep stops at maxUsers", async () => {
+    const { syncAllBillingTags } = await import("../src/server/core/tags");
+    const db = memoryDb({
+      ...catalog,
+      mod_billing_subscriptions: [
+        sub(),
+        sub({ id: "sub_2", user_id: "u2" }),
+        sub({ id: "sub_3", user_id: "u3" }),
+      ],
+    });
+    expect(
+      await syncAllBillingTags(db.admin, null, { maxUsers: 2, concurrency: 2 }),
+    ).toBe(2);
+  });
 });

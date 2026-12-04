@@ -149,21 +149,13 @@ Before a release that touches billing, run the live check
 
 ## Known gaps
 
-- `normalizeSubscription` (`src/server/mapping.ts:271`) never sets
-  `entitlement`, so a plan set to "Members" is recorded as `premium`.
 - One-time purchases (`checkout.session.completed` in payment mode,
   `payment_intent.succeeded`) are recorded in the ledger but never
   projected to the CMS Subscriptions list.
-- The Vault secret is cached per server instance, including a `null`
-  before the endpoint exists (`src/server/webhook.ts:589`). An instance
-  that started before registration answers `500 Webhook not connected`
-  until it restarts; Stripe's retries usually land on a fresh one.
 - The webhook writes `profiles.display_name`/`phone` directly
   (`webhook.ts:93`), outside billing's services.
-- `POST /admin/resync` re-saves at most 200 plans and 200 coupons, and each
-  re-save adds a Payload version.
-- `onAccountDelete` lists only the first 10 subscriptions of a customer
-  (Stripe's default page size).
+- `POST /admin/resync` re-saves every plan and coupon, and each re-save adds
+  a Payload version.
 - If a workspace buyer deletes their account, the ledger row cascades away
   and later events naming that user in `metadata.supabase_user_id` fail on
   the foreign key and retry.

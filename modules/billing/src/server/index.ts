@@ -22,6 +22,7 @@ import { createAdminClient } from "./admin-client";
 import { entitlementFor } from "./core/entitlement";
 import { expireGrants } from "./core/grants";
 import { applySubscription } from "./core/ledger";
+import { withPlanEntitlement } from "./core/plan-entitlement";
 import {
   getBillingProvider,
   getBillingProviders,
@@ -120,7 +121,11 @@ export async function recordSubscription(
   eventAt: Date | null,
   opts: { getPayload?: () => Promise<BasePayload> } = {},
 ): Promise<boolean> {
-  const applied = await applySubscription(admin, sub, eventAt);
+  const applied = await applySubscription(
+    admin,
+    await withPlanEntitlement(sub, opts.getPayload),
+    eventAt,
+  );
   if (applied) {
     const tagSettings = opts.getPayload
       ? await billingTagSettings(opts.getPayload)
@@ -140,6 +145,9 @@ export async function recordSubscription(
 /* -------------------------------------------------------------------------- */
 /* Routes — /api/mod/billing/*                                                */
 /* -------------------------------------------------------------------------- */
+
+/** Stop the daily tag sweep before the route's time limit (serverless). */
+const TAG_SWEEP_BUDGET_MS = 45_000;
 
 const json = (status: number, body: Record<string, unknown>) =>
   Response.json(body, { status });
@@ -275,7 +283,9 @@ export const publicRoutes: ModPublicRouteTable = {
       console.warn("[billing] expiring grants failed", err);
       return [];
     });
-    const synced = await syncAllBillingTags(admin, settings);
+    const synced = await syncAllBillingTags(admin, settings, {
+      budgetMs: TAG_SWEEP_BUDGET_MS,
+    });
     return Response.json({ synced, expiredGrants: expired.length });
   },
 
