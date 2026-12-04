@@ -12,7 +12,7 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "docs",
   name: "Docs",
-  version: "1.0.3",
+  version: "1.1.0",
   kitCompat: ">=2.11.0 <3",
   description: "Public developer docs with GitHub sync + Ask-AI.",
   nav: {},
@@ -24,6 +24,7 @@ export default defineModule({
         area: "public",
         mount: "/docs",
         rsc: true,
+        metadata: "metadata",
       },
       {
         path: "[slug]",
@@ -31,6 +32,7 @@ export default defineModule({
         area: "public",
         mount: "/docs",
         rsc: true,
+        generateMetadata: "generateMetadata",
       },
     ],
   },

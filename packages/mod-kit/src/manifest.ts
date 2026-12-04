@@ -74,6 +74,12 @@ const routeEntrySchema = z.object({
    * stub re-exports as `metadata` (title, robots …).
    */
   metadata: z.string().min(1).optional(),
+  /**
+   * Web rsc pages: a named `generateMetadata` function from `./web-server`
+   * the page stub re-exports as `generateMetadata`, for titles that depend on
+   * the route params (a detail page). Kits before 2.16 ignore it.
+   */
+  generateMetadata: z.string().min(1).optional(),
 });
 
 /** Dashboard widget sizes: columns x rows of the /a grid. */

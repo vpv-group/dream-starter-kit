@@ -92,7 +92,7 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "docs": {
-      "version": "1.0.3",
+      "version": "1.1.0",
       "kitCompat": ">=2.11.0 <3",
       "source": "local",
       "installedVia": "preinstalled",

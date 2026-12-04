@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { SendIcon, SparklesIcon, XIcon } from "lucide-react";
@@ -29,6 +30,7 @@ export function AskAiPanel() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [needsAuth, setNeedsAuth] = useState(false);
+  const pathname = usePathname();
   const seededRef = useRef<string | null>(null);
 
   const { messages, sendMessage, status } = useChat({
@@ -159,7 +161,7 @@ export function AskAiPanel() {
             ) : (
               <a
                 className="bg-foreground text-background block rounded-md px-3 py-2 text-center text-sm"
-                href="/sign-in?redirectTo=/docs"
+                href={`/sign-in?redirectTo=${encodeURIComponent(pathname)}`}
               >
                 Sign in to ask the AI assistant
               </a>

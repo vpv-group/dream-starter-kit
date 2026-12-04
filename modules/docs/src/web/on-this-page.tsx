@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 import { cn } from "@acme/ui";
 
@@ -24,6 +25,7 @@ const slugify = (s: string) =>
 export function OnThisPage() {
   const [headings, setHeadings] = useState<Heading[]>([]);
   const [active, setActive] = useState<string>("");
+  const pathname = usePathname();
 
   useEffect(() => {
     const nodes = Array.from(
@@ -35,6 +37,7 @@ export function OnThisPage() {
       return { id: el.id, text, level: el.tagName === "H3" ? 3 : 2 };
     });
     setHeadings(found);
+    setActive("");
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -46,7 +49,9 @@ export function OnThisPage() {
     );
     for (const el of nodes) observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+    // The shell persists across client-side navigation, so scan again when
+    // the article changes.
+  }, [pathname]);
 
   if (headings.length === 0) return null;
 

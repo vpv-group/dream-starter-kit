@@ -1209,10 +1209,14 @@ export function buildStubs(mods: LoadedModule[]): GeneratedFile[] {
           r.rsc && r.metadata
             ? `export { ${r.metadata} as metadata } from "${e.packageName}/web-server";\n`
             : "";
+        const generateMetadata =
+          r.rsc && r.generateMetadata
+            ? `export { ${r.generateMetadata} as generateMetadata } from "${e.packageName}/web-server";\n`
+            : "";
         files.push({
           path: `${group}/${dir}${seg}/page.tsx`,
           slug,
-          content: `${ESLINT_OFF}${HEADER}export { ${r.component} as default } from "${e.packageName}/${entry}";\n${metadata}${dynamic}`,
+          content: `${ESLINT_OFF}${HEADER}export { ${r.component} as default } from "${e.packageName}/${entry}";\n${metadata}${generateMetadata}${dynamic}`,
         });
       }
       for (const baseDir of [...bases].sort()) {

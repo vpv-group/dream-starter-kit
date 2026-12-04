@@ -624,7 +624,9 @@ same answer for a named account when there is no session (a linked chat
 contact messaging from Slack or SMS). The host registers them in
 `apps/nextjs/src/lib/mod/host-services.ts`. Billing's `/checkout` uses them.
 An rsc route can also set `metadata: "<export>"` so its stub re-exports a
-`Metadata` from `./web-server` (title, robots).
+`Metadata` from `./web-server` (title, robots), or, from kit 2.16,
+`generateMetadata: "<export>"` for a title that depends on the route params
+(a detail page). Both come from `./web-server`.
 
 **Notifications are produced, not delivered, by your module.** Register your
 categories in a migration (`mod_notifications_register_category`), emit with
