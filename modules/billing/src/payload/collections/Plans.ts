@@ -81,7 +81,8 @@ export const Plans: CollectionConfig = {
       ],
       admin: {
         position: "sidebar",
-        description: "Content accessLevel this plan unlocks.",
+        description:
+          "What a purchase of this plan records. Premium unlocks premium content; Members is recorded but unlocks nothing beyond a signed-in account.",
       },
     },
     // --- Provider sync state (read-only; written by the afterChange sync) ---

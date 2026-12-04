@@ -22,6 +22,7 @@ import { createAdminClient } from "./admin-client";
 import { entitlementFor } from "./core/entitlement";
 import { expireGrants } from "./core/grants";
 import { applySubscription } from "./core/ledger";
+import { withPlanEntitlement } from "./core/plan-entitlement";
 import {
   getBillingProvider,
   getBillingProviders,
@@ -120,7 +121,11 @@ export async function recordSubscription(
   eventAt: Date | null,
   opts: { getPayload?: () => Promise<BasePayload> } = {},
 ): Promise<boolean> {
-  const applied = await applySubscription(admin, sub, eventAt);
+  const applied = await applySubscription(
+    admin,
+    await withPlanEntitlement(sub, opts.getPayload),
+    eventAt,
+  );
   if (applied) {
     const tagSettings = opts.getPayload
       ? await billingTagSettings(opts.getPayload)

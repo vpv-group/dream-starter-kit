@@ -149,12 +149,6 @@ Before a release that touches billing, run the live check
 
 ## Known gaps
 
-- `normalizeSubscription` (`src/server/mapping.ts:271`) never sets
-  `entitlement`, so a plan set to "Members" is recorded as `premium`.
-- `POST /express-intent` checks that the plan has a `stripePriceId` but not
-  that it is `active` (`src/server/routes.ts:141-150`), unlike billing's
-  `/checkout`. A one-time on-site charge uses the Payload plan's
-  `unitAmount`, not the Stripe price's amount (`routes.ts:160`).
 - One-time purchases (`checkout.session.completed` in payment mode,
   `payment_intent.succeeded`) are recorded in the ledger but never
   projected to the CMS Subscriptions list.
