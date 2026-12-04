@@ -8,6 +8,7 @@ import {
   labelLower,
   labelPlural,
   labelWithArticle,
+  usePartnerWorkspaceIds,
   useSetActiveOrg,
   useSetWorkspaceView,
   useStaffCreateWorkspace,
@@ -159,6 +160,8 @@ export function WorkspaceSwitcher({
   const setActive = useSetActiveOrg();
   const view = useWorkspaceView();
   const setView = useSetWorkspaceView();
+  const partners = usePartnerWorkspaceIds({ enabled: isStaff });
+  const viewingPartner = view.orgId ? partners.data?.has(view.orgId) : false;
   const [menuOpen, setMenuOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const lower = labelLower(workspaceLabel);
@@ -177,7 +180,9 @@ export function WorkspaceSwitcher({
           name: view.name ?? "",
           logoUrl: viewedMine?.logoUrl ?? staffViewLogoUrl,
           subtitle: view.previewAsMember
-            ? "Previewing as a member"
+            ? viewingPartner
+              ? "Previewing as a partner"
+              : "Previewing as a member"
             : viewedMine
               ? ROLE_LABEL[viewedMine.role]
               : "Viewing as staff",
@@ -342,7 +347,7 @@ export function WorkspaceSwitcher({
                   <RowIcon>
                     <Eye />
                   </RowIcon>
-                  Preview as member
+                  {viewingPartner ? "Preview as partner" : "Preview as member"}
                   <Switch
                     checked={view.previewAsMember}
                     tabIndex={-1}
@@ -415,6 +420,7 @@ function StaffWorkspaceSearch({
     return () => clearTimeout(t);
   }, [q]);
   const { data, isLoading, isError } = useStaffWorkspaces(query, { enabled });
+  const partners = usePartnerWorkspaceIds({ enabled });
   const plural = labelLower(labelPlural(workspaceLabel));
   const showAll = q.trim() === "";
   const values = [...(showAll ? [ALL] : []), ...(data ?? []).map((w) => w.id)];
@@ -492,6 +498,11 @@ function StaffWorkspaceSearch({
                     className="size-5 text-xs"
                   />
                   <span className="truncate">{w.name}</span>
+                  {partners.data?.has(w.id) ? (
+                    <span className="text-muted-foreground ml-1 shrink-0 text-xs">
+                      Partner
+                    </span>
+                  ) : null}
                   {selectedId === w.id ? (
                     <Check className="ml-auto size-4" aria-label="Viewing" />
                   ) : null}
