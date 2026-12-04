@@ -12,14 +12,20 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import type { StackConfig } from "./env-writer";
 import type { Step } from "./plan";
 import { ensureDevAdmin } from "./dev-admin";
 import {
   buildCiEnv,
   buildLocalEnv,
   commentOutEmpty,
+  doneMessage,
+  envStackMismatches,
   isCiEnv,
+  parseSupabaseConfig,
   parseSupabaseStatus,
+  stackAddresses,
+  supabaseContainerName,
 } from "./env-writer";
 import { parseArgs, planSteps } from "./plan";
 
@@ -75,6 +81,19 @@ function pinnedSupabaseVersion(): string {
 function supabaseStatus() {
   return parseSupabaseStatus(capture("supabase", ["status", "-o", "env"]));
 }
+
+/** supabase/config.toml: project_id (container names) and ports. */
+function stackConfig(): StackConfig {
+  return parseSupabaseConfig(
+    readFileSync(path.join(root, "supabase/config.toml"), "utf8"),
+  );
+}
+
+/**
+ * Set by the env step when a kept .env points at another stack: `pnpm
+ * db:reset` would then run Payload's migrations against that stack.
+ */
+let envPointsElsewhere = false;
 
 async function sleep(ms: number) {
   await new Promise((r) => setTimeout(r, ms));
@@ -142,19 +161,35 @@ const handlers: Record<Step, (profile: string) => Promise<void> | void> = {
 
   env(profile) {
     const status = supabaseStatus();
+    const config = stackConfig();
+    const stack = stackAddresses(status, config);
+    const current = existsSync(envFile) ? readFileSync(envFile, "utf8") : null;
+    const mismatches =
+      current === null ? [] : envStackMismatches(current, stack);
+    const mismatchReport = `.env points at another Supabase stack than this checkout's (project_id "${config.projectId}" in supabase/config.toml):\n  - ${mismatches.join("\n  - ")}`;
     if (profile === "ci") {
-      writeFileSync(envFile, buildCiEnv(status), { mode: 0o600 });
+      if (mismatches.length > 0) {
+        throw new Error(
+          `${mismatchReport}\nMove .env aside and rerun to write one for this stack.`,
+        );
+      }
+      writeFileSync(envFile, buildCiEnv(status, config), { mode: 0o600 });
       log("wrote .env (ci profile)");
       return;
     }
-    if (existsSync(envFile)) {
-      const current = readFileSync(envFile, "utf8");
+    if (current !== null) {
       if (isCiEnv(current)) {
         // A ci-profile .env breaks local/cloud stacks (TLS, no
         // PAYLOAD_SECRET): keep a copy and write a local one below.
         renameSync(envFile, `${envFile}.ci`);
         log("moved the ci-profile .env to .env.ci; writing a local one");
       } else {
+        if (mismatches.length > 0) {
+          envPointsElsewhere = true;
+          log(
+            `warning: ${mismatchReport}\nFix those lines, or move .env aside and rerun pnpm dev:setup to write a fresh one. Until then the app, pnpm cms:migrate and pnpm db:reset's Payload step use that other stack.`,
+          );
+        }
         // Repair older files: empty optional vars must be absent, not "".
         writeFileSync(envFile, commentOutEmpty(current));
         return;
@@ -166,6 +201,7 @@ const handlers: Record<Step, (profile: string) => Promise<void> | void> = {
       buildLocalEnv({
         example,
         status,
+        config,
         payloadSecret: randomBytes(32).toString("base64"),
       }),
       { mode: 0o600 },
@@ -178,16 +214,21 @@ const handlers: Record<Step, (profile: string) => Promise<void> | void> = {
     // payload_cms role/cms schema with the LOCAL dev password; hosted projects
     // have neither, and the runtime bootstrap must create both with the
     // credentials derived from SUPABASE_SERVICE_ROLE_KEY.
-    const container = capture("docker", [
+    // This checkout's container, not the first supabase_db_* in `docker ps`:
+    // with two stacks running that can be the other one.
+    const container = supabaseContainerName("db", stackConfig().projectId);
+    const running = capture("docker", [
       "ps",
       "--filter",
-      "name=supabase_db_",
+      `name=^${container}$`,
       "--format",
       "{{.Names}}",
     ])
-      .split("\n")[0]
-      ?.trim();
-    if (!container) throw new Error("No supabase_db_* container is running.");
+      .split("\n")
+      .map((name) => name.trim());
+    if (!running.includes(container)) {
+      throw new Error(`The ${container} container isn't running.`);
+    }
     const sql = `drop schema if exists cms cascade;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'payload_cms') then
@@ -220,6 +261,11 @@ end $$;`;
   },
 
   "db-reset"() {
+    if (envPointsElsewhere) {
+      throw new Error(
+        "Not resetting: .env points at another stack (see the warning above), so Payload's migrations would run there. Fix .env, then rerun.",
+      );
+    }
     log(
       "resetting the database (Supabase migrations + seed, Payload migrations)",
     );
@@ -229,7 +275,7 @@ end $$;`;
   async "dev-admin"() {
     const status = supabaseStatus();
     const creds = await ensureDevAdmin({
-      apiUrl: status.API_URL ?? "http://127.0.0.1:54321",
+      apiUrl: stackAddresses(status, stackConfig()).apiUrl,
       serviceRoleKey: status.SERVICE_ROLE_KEY ?? "",
       root,
       log,
@@ -269,7 +315,7 @@ async function main() {
   log(
     options.profile === "ci"
       ? "done"
-      : "done — app: pnpm dev:next (:3000) · Supabase Studio :54323 · Mailpit :54324",
+      : doneMessage(stackAddresses(supabaseStatus(), stackConfig())),
   );
 }
 

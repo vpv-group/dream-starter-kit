@@ -1,7 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-const STUB_URL = "http://localhost:4010";
+import { APP_URL, STUB_PORT, STUB_URL } from "./src/helpers/stack";
+
+// From .env / the environment (src/helpers/stack.ts); the defaults are the
+// kit's own ports. A second checkout sets NEXT_PUBLIC_APP_URL (and
+// STUB_SERVICES_PORT) so its run doesn't reuse the first one's servers.
+const baseURL = APP_URL;
 
 export default defineConfig({
   testDir: "./src",
@@ -111,6 +115,7 @@ export default defineConfig({
     {
       command: "node stub-services.mjs",
       url: `${STUB_URL}/health`,
+      env: { STUB_SERVICES_PORT: String(STUB_PORT) },
       reuseExistingServer: !process.env.CI,
       timeout: 10_000,
     },
@@ -123,6 +128,8 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: process.env.E2E_SERVER === "prod" ? 900_000 : 120_000,
       env: {
+        // next dev / next start listen on the port of NEXT_PUBLIC_APP_URL.
+        PORT: new URL(baseURL).port || "3000",
         DREAM_REGISTRY_URL: `${STUB_URL}/registry`,
         DREAM_GITHUB_API_URL: `${STUB_URL}/github`,
         // The MCP server is on in E2E, so AI Agents and its Revoke are

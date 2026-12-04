@@ -4,6 +4,7 @@ import { expect, request, test } from "@playwright/test";
 
 import { fetchUserTagNames } from "./helpers/db";
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
+import { APP_URL } from "./helpers/stack";
 
 /**
  * Subscription pipeline coverage, in two independent layers:
@@ -31,7 +32,7 @@ import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
  *    what provisions its Stripe price.
  */
 
-const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const BASE_URL = APP_URL;
 const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
 const WEBHOOK_PATH = "/api/mod/billing-adapter-stripe/webhook";
 /** Billing 1.x's endpoint, forwarded to the Stripe adapter for one release. */

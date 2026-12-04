@@ -12,9 +12,34 @@ set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
-project_id="$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml | head -1)"
-api_port="$(awk '/^\[api\]/{f=1;next} /^\[/{f=0} f && /^port *=/{gsub(/[^0-9]/,"");print;exit}' supabase/config.toml)"
+# project_id cleaned up the way the Supabase CLI does for container names.
+project_id="$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml | head -1 |
+  sed -E 's/[^a-zA-Z0-9_.-]+/_/g; s/^[_.-]+//')"
+section_port() {
+  awk -v s="[$1]" '$0==s{f=1;next} /^\[/{f=0} f && /^port *=/{gsub(/[^0-9]/,"");print;exit}' supabase/config.toml
+}
+api_port="$(section_port api)"
+db_port="$(section_port db)"
 health_url="http://127.0.0.1:${api_port:-54321}/auth/v1/health"
+
+# `supabase db reset` follows config.toml, but `pnpm cms:migrate` follows
+# .env. Refuse to start when .env's local database URLs name another port:
+# Payload's migrations would run against another checkout's stack.
+if [ -f .env ] && [ -n "$db_port" ]; then
+  for key in SUPABASE_DB_URL PAYLOAD_DATABASE_URL; do
+    url="$(sed -n "s/^${key}=\"\{0,1\}\([^\"]*\).*/\1/p" .env | head -1)"
+    hostport="$(printf '%s' "$url" | sed -n 's#^postgres[a-z]*://\([^@/]*@\)\{0,1\}\([^/?]*\).*#\2#p')"
+    case "$hostport" in
+    127.0.0.1:* | localhost:*)
+      if [ "${hostport##*:}" != "$db_port" ]; then
+        echo "[db:reset] .env's $key uses port ${hostport##*:}, but this checkout's database (supabase/config.toml [db] port) is $db_port." >&2
+        echo "[db:reset] Fix .env (or rerun pnpm dev:setup after moving it aside) so Payload's migrations don't run against another stack." >&2
+        exit 1
+      fi
+      ;;
+    esac
+  done
+fi
 
 auth_status() { curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$health_url" || true; }
 
@@ -28,7 +53,7 @@ wait_for_auth() {
 
 restart_kong() {
   local kong="supabase_kong_${project_id}"
-  if docker ps --format '{{.Names}}' | grep -qx "$kong"; then
+  if [ "$(docker ps --filter "name=^${kong}\$" --format '{{.Names}}')" = "$kong" ]; then
     echo "[db:reset] auth isn't reachable through the gateway; restarting $kong"
     docker restart "$kong" >/dev/null
   fi

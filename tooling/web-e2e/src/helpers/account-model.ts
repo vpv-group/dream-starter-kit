@@ -1,8 +1,9 @@
 import { request } from "@playwright/test";
 
 import { FOUNDER_STORAGE_STATE } from "./founder";
+import { APP_URL } from "./stack";
 
-const baseURL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const baseURL = APP_URL;
 
 /**
  * Set the site-wide account model as the founder (staff) through Payload's

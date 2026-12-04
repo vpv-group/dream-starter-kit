@@ -1,6 +1,7 @@
 import { expect, request, test } from "@playwright/test";
 
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
+import { APP_URL } from "./helpers/stack";
 
 /**
  * Rich text shows on the site the way it was written in /admin.
@@ -13,7 +14,7 @@ import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
  * only for the tags.
  */
 
-const BASE_URL = "http://localhost:3000";
+const BASE_URL = APP_URL;
 const SLUG = "e2e-rich-text";
 
 const text = (value: string, format = 0) => ({

@@ -11,6 +11,12 @@
  *     PAYLOAD_SECRET / PAYLOAD_DATABASE_URL (derived from the service-role
  *     key by lib/cms/derived-credentials.ts) and `sslmode=require` on the DB
  *     URL (the TLS step makes the local Postgres speak TLS like hosted).
+ *
+ * Every Supabase, database, SMTP, Studio and Mailpit address comes from the
+ * running stack (`supabase status`) or supabase/config.toml, never from the
+ * default ports: a second checkout with its own `project_id` and ports must
+ * get an .env that points at its own stack (see "Running a second local
+ * stack" in the README).
  */
 
 export type Profile = "local" | "cloud" | "ci";
@@ -42,6 +48,206 @@ function need(status: SupabaseStatus, key: string): string {
   return value;
 }
 
+/** What setup reads from supabase/config.toml. */
+export interface StackConfig {
+  /** Top-level `project_id`: Docker names the containers after it. */
+  projectId: string;
+  /** `[studio] port`. */
+  studioPort?: number;
+  /** `[inbucket] port` (Mailpit's web UI + API). */
+  mailpitPort?: number;
+  /** `[inbucket] smtp_port`; absent when Mailpit's SMTP isn't exposed. */
+  smtpPort?: number;
+}
+
+/**
+ * Reads the few keys setup needs from config.toml. Not a general TOML
+ * parser: `key = "string"` / `key = 123` lines under `[section]` headers,
+ * which is all config.toml uses for these.
+ */
+export function parseSupabaseConfig(toml: string): StackConfig {
+  const values = new Map<string, string>();
+  let section = "";
+  for (const raw of toml.split("\n")) {
+    const line = raw.trim();
+    const header = /^\[([^\]]+)\]/.exec(line);
+    if (header?.[1]) {
+      section = header[1].trim();
+      continue;
+    }
+    const kv = /^([A-Za-z0-9_]+)\s*=\s*(?:"([^"]*)"|(\d+))/.exec(line);
+    if (!kv?.[1]) continue;
+    values.set(`${section}.${kv[1]}`, kv[2] ?? kv[3] ?? "");
+  }
+  const port = (key: string) => {
+    const value = values.get(key);
+    return value && /^\d+$/.test(value) ? Number(value) : undefined;
+  };
+  const projectId = values.get(".project_id");
+  if (!projectId) {
+    throw new Error("supabase/config.toml has no project_id");
+  }
+  return {
+    projectId,
+    studioPort: port("studio.port"),
+    mailpitPort: port("inbucket.port"),
+    smtpPort: port("inbucket.smtp_port"),
+  };
+}
+
+/**
+ * The Docker container the Supabase CLI runs `service` in for this project:
+ * `supabase_<service>_<project_id>`, with the CLI's own clean-up of the id
+ * (runs of other characters become `_`, leading `_.-` are dropped). Use it
+ * instead of the first `supabase_db_*` in `docker ps`, which can belong to
+ * another checkout's stack.
+ */
+export function supabaseContainerName(
+  service: "db" | "kong",
+  projectId: string,
+): string {
+  const id = projectId.replace(/[^a-zA-Z0-9_.-]+/g, "_").replace(/^[_.-]+/, "");
+  return `supabase_${service}_${id}`;
+}
+
+/** Where the running stack listens, for .env and the done message. */
+export interface StackAddresses {
+  apiUrl: string;
+  dbUrl: string;
+  studioUrl?: string;
+  mailpitUrl?: string;
+  smtpHost: string;
+  smtpPort?: number;
+}
+
+export function stackAddresses(
+  status: SupabaseStatus,
+  config: StackConfig,
+): StackAddresses {
+  const apiUrl = need(status, "API_URL");
+  const dbUrl = need(status, "DB_URL");
+  const host = new URL(apiUrl).hostname;
+  const local = (port: number | undefined) =>
+    port === undefined ? undefined : `http://${host}:${port}`;
+  return {
+    apiUrl,
+    dbUrl,
+    studioUrl: status.STUDIO_URL ?? local(config.studioPort),
+    // Newer CLIs say MAILPIT_URL, older ones INBUCKET_URL.
+    mailpitUrl:
+      status.MAILPIT_URL ?? status.INBUCKET_URL ?? local(config.mailpitPort),
+    smtpHost: host,
+    smtpPort: config.smtpPort,
+  };
+}
+
+const PG_URL = /^(postgres(?:ql)?:\/\/(?:[^@/?#]*@)?)([^/?#]*)(.*)$/;
+
+/** `host:port` of a postgres URL (undefined when it isn't one). */
+export function pgHostPort(url: string): string | undefined {
+  return PG_URL.exec(url)?.[2];
+}
+
+/** `url` with the host:port of `target` (credentials, path, query kept). */
+export function withPgHostPort(url: string, target: string): string {
+  const hostPort = pgHostPort(target);
+  const m = PG_URL.exec(url);
+  if (!hostPort || !m) return url;
+  return `${m[1]}${hostPort}${m[3]}`;
+}
+
+/** Values of `KEY=value` / `KEY="value"` lines (comments skipped). */
+export function parseEnvFile(text: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const line of text.split("\n")) {
+    const m = /^([A-Z][A-Z0-9_]*)=(.*)$/.exec(line.trim());
+    if (!m?.[1]) continue;
+    const rest = (m[2] ?? "").trim();
+    const quoted = /^"([^"]*)"/.exec(rest);
+    out[m[1]] = quoted ? (quoted[1] ?? "") : (rest.split(/\s+#/)[0] ?? "");
+  }
+  return out;
+}
+
+const sameHost = (h: string) => (h === "localhost" ? "127.0.0.1" : h);
+const normalizeHostPort = (hostPort: string) => {
+  const i = hostPort.lastIndexOf(":");
+  return i < 0
+    ? sameHost(hostPort)
+    : `${sameHost(hostPort.slice(0, i))}${hostPort.slice(i)}`;
+};
+
+/**
+ * Lines of an existing .env that point at another stack than the running
+ * one (a copy from another checkout, or a stack whose ports moved). Empty
+ * when it matches. Unset vars are fine.
+ */
+export function envStackMismatches(
+  envText: string,
+  stack: StackAddresses,
+): string[] {
+  const env = parseEnvFile(envText);
+  const out: string[] = [];
+  const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL;
+  if (supabaseUrl) {
+    let host: string;
+    try {
+      host = new URL(supabaseUrl).host;
+    } catch {
+      host = supabaseUrl;
+    }
+    if (
+      normalizeHostPort(host) !== normalizeHostPort(new URL(stack.apiUrl).host)
+    ) {
+      out.push(
+        `NEXT_PUBLIC_SUPABASE_URL is ${supabaseUrl}, the running stack's API is ${stack.apiUrl}`,
+      );
+    }
+  }
+  const dbHostPort = pgHostPort(stack.dbUrl);
+  for (const key of ["SUPABASE_DB_URL", "PAYLOAD_DATABASE_URL"]) {
+    const value = env[key];
+    const hostPort = value ? pgHostPort(value) : undefined;
+    if (
+      hostPort &&
+      dbHostPort &&
+      normalizeHostPort(hostPort) !== normalizeHostPort(dbHostPort)
+    ) {
+      out.push(
+        `${key} connects to ${hostPort}, the running stack's database is ${dbHostPort}`,
+      );
+    }
+  }
+  if (
+    stack.smtpPort !== undefined &&
+    env.SMTP_HOST &&
+    env.SMTP_PORT &&
+    sameHost(env.SMTP_HOST) === sameHost(stack.smtpHost) &&
+    env.SMTP_PORT !== String(stack.smtpPort)
+  ) {
+    out.push(
+      `SMTP_PORT is ${env.SMTP_PORT}, the running stack's Mailpit SMTP port is ${stack.smtpPort}`,
+    );
+  }
+  return out;
+}
+
+/** `:54323` for `http://127.0.0.1:54323` (the URL itself if it has no port). */
+function portLabel(url: string | undefined): string {
+  if (!url) return "(not running)";
+  try {
+    const { port } = new URL(url);
+    return port ? `:${port}` : url;
+  } catch {
+    return url;
+  }
+}
+
+/** The last line of a local/cloud run, with the stack's real ports. */
+export function doneMessage(stack: StackAddresses): string {
+  return `done — app: pnpm dev:next (:3000) · Supabase Studio ${portLabel(stack.studioUrl)} · Mailpit ${portLabel(stack.mailpitUrl)}`;
+}
+
 /** Comment out every `KEY=""` line: unset optional vars must be absent. */
 export function commentOutEmpty(text: string): string {
   return text.replace(/^([A-Z][A-Z0-9_]*)=""$/gm, '# $1=""');
@@ -54,17 +260,29 @@ export function commentOutEmpty(text: string): string {
 export function buildLocalEnv(input: {
   example: string;
   status: SupabaseStatus;
+  config: StackConfig;
   payloadSecret: string;
 }): string {
   const anon = need(input.status, "ANON_KEY");
   const serviceRole = need(input.status, "SERVICE_ROLE_KEY");
+  const stack = stackAddresses(input.status, input.config);
   const s3Id = input.status.S3_PROTOCOL_ACCESS_KEY_ID ?? "";
   const s3Secret = input.status.S3_PROTOCOL_ACCESS_KEY_SECRET ?? "";
   const rules: [RegExp, string][] = [
     [
       /^# NEXT_PUBLIC_SUPABASE_URL=.*$/gm,
-      'NEXT_PUBLIC_SUPABASE_URL="http://127.0.0.1:54321"',
+      `NEXT_PUBLIC_SUPABASE_URL="${stack.apiUrl}"`,
     ],
+    [
+      /^EXPO_PUBLIC_SUPABASE_URL=.*$/gm,
+      `EXPO_PUBLIC_SUPABASE_URL="${stack.apiUrl}"`,
+    ],
+    [/^SUPABASE_DB_URL=.*$/gm, `SUPABASE_DB_URL="${stack.dbUrl}"`],
+    [/^S3_ENDPOINT=.*$/gm, `S3_ENDPOINT="${stack.apiUrl}/storage/v1/s3"`],
+    // Mailpit's SMTP port; with none exposed the lines are commented out
+    // (the app then logs its emails) rather than pointing at another stack.
+    [/^SMTP_HOST=.*$/gm, `SMTP_HOST="${stack.smtpPort ? stack.smtpHost : ""}"`],
+    [/^SMTP_PORT=.*$/gm, `SMTP_PORT="${stack.smtpPort ?? ""}"`],
     [
       /^# NEXT_PUBLIC_SUPABASE_ANON_KEY=.*$/gm,
       `NEXT_PUBLIC_SUPABASE_ANON_KEY="${anon}"`,
@@ -103,6 +321,13 @@ export function buildLocalEnv(input: {
   let text = input.example;
   // Replacement strings are passed as functions so `$` in a key is literal.
   for (const [pattern, line] of rules) text = text.replace(pattern, () => line);
+  // Any other database URL (PAYLOAD_DATABASE_URL, …) keeps its role and
+  // options but connects to this stack's Postgres.
+  text = text.replace(
+    /^([A-Z][A-Z0-9_]*)="(postgres(?:ql)?:\/\/[^"]*)"/gm,
+    (_, key: string, url: string) =>
+      `${key}="${withPgHostPort(url, stack.dbUrl)}"`,
+  );
   return commentOutEmpty(text);
 }
 
@@ -124,12 +349,14 @@ export function isCiEnv(text: string): boolean {
   );
 }
 
-export function buildCiEnv(status: SupabaseStatus): string {
-  const apiUrl = need(status, "API_URL");
+export function buildCiEnv(
+  status: SupabaseStatus,
+  config: StackConfig,
+): string {
   const anon = need(status, "ANON_KEY");
   const serviceRole = need(status, "SERVICE_ROLE_KEY");
-  const dbUrl =
-    status.DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+  const stack = stackAddresses(status, config);
+  const { apiUrl, dbUrl } = stack;
   // sslmode=require exercises the hosted-TLS path (handle existing params).
   const sslDbUrl = `${dbUrl}${dbUrl.includes("?") ? "&" : "?"}sslmode=require`;
   return [
@@ -162,11 +389,15 @@ export function buildCiEnv(status: SupabaseStatus): string {
     "S3_ACCESS_KEY_ID=stub",
     `S3_SECRET_ACCESS_KEY=${anon}`,
     "S3_BUCKET=cms-media",
-    "# The app's own emails (e.g. the phone-changed notice) go to Mailpit's",
-    "# SMTP port (supabase/config.toml [inbucket] smtp_port); profile.spec.ts",
-    "# reads them back like the auth emails.",
-    "SMTP_HOST=127.0.0.1",
-    "SMTP_PORT=54325",
+    ...(stack.smtpPort === undefined
+      ? []
+      : [
+          "# The app's own emails (e.g. the phone-changed notice) go to Mailpit's",
+          "# SMTP port (supabase/config.toml [inbucket] smtp_port); profile.spec.ts",
+          "# reads them back like the auth emails.",
+          `SMTP_HOST=${stack.smtpHost}`,
+          `SMTP_PORT=${stack.smtpPort}`,
+        ]),
     "",
   ].join("\n");
 }

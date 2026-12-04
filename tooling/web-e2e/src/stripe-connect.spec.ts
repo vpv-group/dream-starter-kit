@@ -11,6 +11,7 @@ import {
   signInWithPasswordUI,
 } from "./helpers";
 import { setSiteKey } from "./helpers/site-key";
+import { APP_URL, STUB_URL } from "./helpers/stack";
 
 /**
  * "Connect with Stripe" end to end against a FAKE meetdream.com
@@ -35,13 +36,12 @@ const contract = JSON.parse(
   ),
 ) as { stripeCalls: string[] };
 
-const STUB = "http://localhost:4010";
+const STUB = STUB_URL;
 const SITE_KEY = "dsk_e2e_site_key";
 const STAMP = Date.now();
 const PASSWORD = "Stripe-e2e-1!";
 const MEMBER = `stripe-member-${STAMP}@example.com`;
-const WEBHOOK_URL =
-  "http://localhost:3000/api/mod/billing-adapter-stripe/webhook";
+const WEBHOOK_URL = `${APP_URL}/api/mod/billing-adapter-stripe/webhook`;
 
 interface Plan {
   id: number;
@@ -516,9 +516,8 @@ test.describe("as a member", () => {
       data: { planId: annual.id, provider: "stripe" },
     });
     expect(res.ok()).toBe(true);
-    expect(((await res.json()) as { url: string }).url).toMatch(
-      /^http:\/\/localhost:4010\/stripe-checkout\/cs_stub_/,
-    );
+    const { url } = (await res.json()) as { url: string };
+    expect(url.startsWith(`${STUB}/stripe-checkout/cs_stub_`), url).toBe(true);
   });
 
   test("a meetdream.com outage fails cleanly, then recovers", async ({

@@ -169,6 +169,30 @@ Supabase login — there's no separate Payload account.** Confirmation emails (l
 more editors later, invite them from **`/admin` → Users → Create New**. The
 `pnpm cms:seed` CLI is still available for headless setup.
 
+#### Running a second local stack
+
+A second checkout (a git worktree, a scratch copy, a test run beside your dev
+stack) can run its own Supabase stack next to the first:
+
+1. In its `supabase/config.toml`, set a new `project_id` and move every port
+   (`[api]`, `[db]` `port` and `shadow_port`, `[db.pooler]`, `[studio]`,
+   `[inbucket]` `port` and `smtp_port`, `[analytics]`,
+   `[edge_runtime] inspector_port`), e.g. 543xx → 564xx. Don't commit it.
+2. Run `pnpm dev:setup` there. It writes `.env` from `supabase status` and
+   `config.toml`, so the Supabase URL, both database URLs, S3 and SMTP point at
+   this stack, and it prints this stack's Studio and Mailpit ports. If an
+   existing `.env` points at another stack, it warns and won't reset the
+   database (`--profile ci` stops); move `.env` aside and rerun to get a fresh one.
+3. To run the web app (or `pnpm test:e2e`) beside the first one, also set
+   `NEXT_PUBLIC_APP_URL` (e.g. `http://localhost:3100`; Playwright starts
+   `next` on its port) in `.env`, the same origin in `[auth] site_url` and
+   `additional_redirect_urls`, and `STUB_SERVICES_PORT` (default 4010) in
+   your shell for the e2e stub server.
+
+Docker commands in setup and `pnpm db:reset` target this checkout's containers
+(`supabase_db_<project_id>`), and `pnpm db:reset` refuses to run when `.env`'s
+local database URLs name another port than `config.toml`.
+
 ### 4. Run it
 
 ```bash
