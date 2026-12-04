@@ -26,10 +26,15 @@ const navLeafSchema = z.object({
   /**
    * Who sees the entry by default: everyone signed in, only staff
    * (`profiles.is_staff`), or only non-staff ("members" — e.g. a client
-   * portal's own pages). Seeded into the nav item's `audience` once; staff
-   * own it in /admin → Navigation afterwards. "members" needs kit ≥ 2.5.
+   * portal's own pages); "partners" (Partner users only) and
+   * "staff_partners" (staff and partners, e.g. pages partners work on their
+   * assigned records) need kit ≥ 2.16 (docs/ROLES.md). Seeded into the nav
+   * item's `audience` once; staff own it in /admin → Navigation afterwards.
+   * "members" needs kit ≥ 2.5.
    */
-  audience: z.enum(["everyone", "staff", "members"]).default("everyone"),
+  audience: z
+    .enum(["everyone", "staff", "members", "partners", "staff_partners"])
+    .default("everyone"),
 });
 
 const navEntrySchema = navLeafSchema.extend({
@@ -118,7 +123,9 @@ const memberWidgetSchema = z.object({
   /** Its size in the default layout; the first of `sizes` when unset. */
   defaultSize: widgetSizeSchema.optional(),
   /** Who may add it: everyone signed in, staff only, or non-staff only. */
-  audience: z.enum(["everyone", "staff", "members"]).default("everyone"),
+  audience: z
+    .enum(["everyone", "staff", "members", "partners", "staff_partners"])
+    .default("everyone"),
   /** In the default layout at `order` (lower first), or `false`: Add widget only. */
   default: widgetDefaultSchema,
 });

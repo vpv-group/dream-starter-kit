@@ -204,3 +204,64 @@ export function toPermissionMap(
   }
   return out;
 }
+
+/** The few RPCs `loadViewer` calls (any supabase-js client fits). */
+interface ViewerRpcClient {
+  auth: {
+    getUser(): PromiseLike<{
+      data: { user: { id: string; is_anonymous?: boolean } | null };
+    }>;
+  };
+  rpc(fn: string): PromiseLike<{ data: unknown; error: unknown }>;
+}
+
+/**
+ * The signed-in person as the database sees them, through their own RLS
+ * session: role, kind, permission map, partner company, and the partner
+ * company staff are previewing. Null when signed out or anonymous. Fails
+ * closed (a member with no permissions) when the roles schema isn't there
+ * (kit < 2.16).
+ */
+export async function loadViewer(
+  supabase: ViewerRpcClient,
+): Promise<Viewer | null> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || user.is_anonymous) return null;
+  const call = async <T>(fn: string): Promise<T | null> => {
+    try {
+      const { data, error } = await supabase.rpc(fn);
+      return error ? null : (data as T);
+    } catch {
+      return null;
+    }
+  };
+  const [role, kind, perms, partnerOrgId, previewOrgId] = await Promise.all([
+    call<string>("caller_role"),
+    call<string>("caller_role_kind"),
+    call<{ key: string; level: string }[]>("my_permissions"),
+    call<string>("caller_partner_org_id"),
+    call<string>("staff_partner_preview_org"),
+  ]);
+  const roleKind: RoleKind =
+    kind === "staff" || kind === "partner" ? kind : "member";
+  return {
+    userId: user.id,
+    role: role ?? "member",
+    kind: roleKind,
+    permissions: toPermissionMap(perms),
+    partnerOrgId: roleKind === "partner" ? (partnerOrgId ?? null) : null,
+    partnerPreviewOrgId: roleKind === "staff" ? (previewOrgId ?? null) : null,
+  };
+}
+
+/**
+ * Whom a page should treat the viewer as: a partner (a Partner user, or
+ * staff previewing a partner company), staff, or a member.
+ */
+export function effectiveKind(viewer: Viewer | null | undefined): RoleKind {
+  if (!viewer) return "member";
+  if (viewer.kind === "staff" && viewer.partnerPreviewOrgId) return "partner";
+  return viewer.kind;
+}

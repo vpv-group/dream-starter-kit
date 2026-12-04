@@ -193,6 +193,32 @@ describe("filterNavForUser / buildNativeMenu", () => {
     expect(navAudienceAllows({ hideForStaff: true }, true)).toBe(false);
   });
 
+  it("keeps partners to everyone, partner and staff+partner rows", () => {
+    expect(navAudienceAllows({ audience: "everyone" }, "partner")).toBe(true);
+    expect(navAudienceAllows({ audience: "staff" }, "partner")).toBe(false);
+    expect(navAudienceAllows({ audience: "members" }, "partner")).toBe(false);
+    expect(navAudienceAllows({ hideForStaff: true }, "partner")).toBe(false);
+    expect(navAudienceAllows({ audience: "partners" }, "partner")).toBe(true);
+    expect(navAudienceAllows({ audience: "partners" }, "staff")).toBe(false);
+    expect(navAudienceAllows({ audience: "partners" }, "member")).toBe(false);
+    expect(navAudienceAllows({ audience: "staff_partners" }, "partner")).toBe(
+      true,
+    );
+    expect(navAudienceAllows({ audience: "staff_partners" }, "staff")).toBe(
+      true,
+    );
+    expect(navAudienceAllows({ audience: "staff_partners" }, "member")).toBe(
+      false,
+    );
+    // Native rows carry the kinds beside a two-value audience.
+    expect(
+      navAudienceAllows({ audience: "staff", kinds: ["partner"] }, "partner"),
+    ).toBe(true);
+    expect(
+      navAudienceAllows({ audience: "staff", kinds: ["partner"] }, "staff"),
+    ).toBe(false);
+  });
+
   it("splits visible rows into tabs and More, skipping hidden + unknown screens", () => {
     const menu = buildNativeMenu(
       config,

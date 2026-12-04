@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import type { WebNavViewer } from "./nav-audience";
 import type { NavMenuItem } from "./nav-types";
+import { getViewer } from "~/lib/roles/viewer";
 import { getWorkspaceView } from "~/lib/workspaces/server";
 import { modInstalled } from "~/mod/registry.data.generated";
 import { hasModuleAccess, isCurrentUserStaff } from "./access";
@@ -98,10 +99,20 @@ export async function defaultWebNavItems(): Promise<NavMenuItem[]> {
   );
 }
 
-/** Staff flag, and whether staff are previewing an account as a member. */
+/**
+ * The viewer's kind (Roles & Permissions), and whether staff are previewing
+ * an account as a member or a partner company as a partner.
+ */
 async function currentViewer(): Promise<WebNavViewer> {
-  const isStaff = await isCurrentUserStaff();
-  if (!isStaff) return { isStaff, previewAsMember: false };
+  const viewer = await getViewer();
+  const isStaff = viewer?.kind === "staff" || (await isCurrentUserStaff());
+  const kind = viewer?.kind ?? (isStaff ? "staff" : "member");
+  if (kind !== "staff") return { isStaff: false, kind, previewAsMember: false };
   const view = await getWorkspaceView(true);
-  return { isStaff, previewAsMember: view.previewAsMember };
+  return {
+    isStaff: true,
+    kind,
+    previewAsMember: view.previewAsMember && !viewer?.partnerPreviewOrgId,
+    previewAsPartner: Boolean(viewer?.partnerPreviewOrgId),
+  };
 }

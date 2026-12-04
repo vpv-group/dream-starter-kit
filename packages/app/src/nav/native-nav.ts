@@ -35,6 +35,13 @@ export const nativeNavItemSchema = z.object({
    * two-value enum above and would reject a third value.
    */
   hideForStaff: z.boolean().optional(),
+  /**
+   * Who sees the row by role kind (Roles & Permissions, kit ≥ 2.16), sent for
+   * partner-aware rows. Newer builds use it instead of `audience`; older
+   * builds ignore it and fall back to `audience` (partner rows count as
+   * staff rows there).
+   */
+  kinds: z.array(z.enum(["staff", "partner", "member"])).optional(),
   /** Owning module slug; null for core entries. */
   module: z.string().nullable(),
   /** The module's access check (SQL function), evaluated per user. */
@@ -149,8 +156,18 @@ export function mergeNativeNav(input: {
         sf: icon.sf,
         md: icon.md,
         hidden: row?.hidden === true,
-        audience: nav.audience === "staff" ? "staff" : "everyone",
+        audience:
+          nav.audience === "staff" ||
+          nav.audience === "partners" ||
+          nav.audience === "staff_partners"
+            ? "staff"
+            : "everyone",
         ...(nav.audience === "members" ? { hideForStaff: true } : {}),
+        ...(nav.audience === "partners"
+          ? { kinds: ["partner" as const] }
+          : nav.audience === "staff_partners"
+            ? { kinds: ["staff" as const, "partner" as const] }
+            : {}),
         module: nav.module ?? null,
         accessCheck: nav.module
           ? (modBySlug.get(nav.module)?.accessCheck ?? null)
@@ -182,24 +199,54 @@ export function nativeNavVersion(
 // Client side: per-user menu
 // ---------------------------------------------------------------------------
 
+/** Who a menu is for (Roles & Permissions: the role's kind). */
+export type NavViewerKind = "staff" | "partner" | "member";
+
 export interface NavUserContext {
   isStaff: boolean;
+  /**
+   * The role's kind; absent from older callers, which then count as staff
+   * or member by `isStaff`.
+   */
+  kind?: NavViewerKind;
   /** Module slugs whose access check denies this user. */
   deniedModules: ReadonlySet<string>;
 }
 
 /**
- * A nav row's audience rule, shared by web and native menus: "staff" rows
- * need staff; "members" rows (non-staff only, e.g. a client portal's pages)
- * are hidden from staff. `hideForStaff` is how the native config carries
- * "members" without breaking app builds that only know everyone/staff.
+ * A nav row's audience rule, shared by web and native menus:
+ *
+ * - "staff" rows need staff; "partners" rows need a Partner user;
+ *   "staff_partners" rows need either (e.g. the CRM's account pages);
+ * - "members" rows (non-staff, non-partner only, e.g. a client portal's
+ *   pages) are hidden from staff and partners. `hideForStaff` is how the
+ *   native config carries "members" without breaking app builds that only
+ *   know everyone/staff.
+ *
+ * Pass the viewer's kind, or (older callers) whether they're staff.
  */
 export function navAudienceAllows(
-  row: { audience?: string | null; hideForStaff?: boolean | null },
-  isStaff: boolean,
+  row: {
+    audience?: string | null;
+    hideForStaff?: boolean | null;
+    kinds?: readonly string[] | null;
+  },
+  viewer: boolean | NavViewerKind,
 ): boolean {
-  if (row.audience === "staff") return isStaff;
-  if (row.audience === "members" || row.hideForStaff === true) return !isStaff;
+  const kind: NavViewerKind =
+    typeof viewer === "boolean" ? (viewer ? "staff" : "member") : viewer;
+  if (row.kinds && row.kinds.length > 0) return row.kinds.includes(kind);
+  switch (row.audience) {
+    case "staff":
+      return kind === "staff";
+    case "partners":
+      return kind === "partner";
+    case "staff_partners":
+      return kind !== "member";
+    case "members":
+      return kind === "member";
+  }
+  if (row.hideForStaff === true) return kind === "member";
   return true;
 }
 
@@ -211,11 +258,14 @@ export function filterNavForUser<
   T extends {
     audience?: string | null;
     hideForStaff?: boolean | null;
+    kinds?: readonly string[] | null;
     module?: string | null;
   },
 >(items: T[], user: NavUserContext): T[] {
   return items
-    .filter((d) => navAudienceAllows(d, user.isStaff))
+    .filter((d) =>
+      navAudienceAllows(d, user.kind ?? (user.isStaff ? "staff" : "member")),
+    )
     .filter((d) => !d.module || !user.deniedModules.has(d.module));
 }
 

@@ -42,6 +42,10 @@ registerHostServices({
       return { isPremium: false, isLoggedIn: false };
     }
   },
+  getViewer: async (supabase) => {
+    const { getViewer } = await import("~/lib/roles/viewer");
+    return getViewer(supabase);
+  },
   getUserEntitlement: async (userId) => {
     try {
       const { billingServices } = await import("~/lib/mod/billing");

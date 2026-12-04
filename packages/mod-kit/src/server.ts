@@ -5,6 +5,8 @@ import type { z } from "zod";
 import type { Database } from "@acme/api";
 import type { AuthSettings } from "@acme/app";
 
+import type { Viewer } from "./permissions";
+
 /**
  * Server route contract for modules (docs/MODULES-PLAN.md §2).
  *
@@ -756,6 +758,15 @@ export interface HostServices {
   getUserEntitlement?(
     userId: string,
   ): Promise<{ isPremium: boolean; isLoggedIn: boolean }>;
+  /**
+   * The signed-in person (Roles & Permissions, docs/ROLES.md): role, kind
+   * (staff / partner / member), permission map, partner company and the
+   * partner company staff are previewing. Pass a route's `ctx.supabase`, or
+   * nothing for the page's cookie session. Null when signed out. Kit ≥ 2.16;
+   * optional so a module checks for it (use `can`/`viewerCan` from
+   * `@acme/mod-kit/permissions` on the result).
+   */
+  getViewer?(supabase?: SupabaseClient<Database>): Promise<Viewer | null>;
 }
 
 const HOST_SERVICES_KEY = Symbol.for("acme.mod-kit.host-services");
