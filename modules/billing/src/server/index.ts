@@ -19,7 +19,7 @@ import type {
 } from "./core/types";
 import { resolvePremiumPlan } from "../paywall-copy";
 import { createAdminClient } from "./admin-client";
-import { entitlementFor } from "./core/entitlement";
+import { entitlementFor, entitlementOfUser } from "./core/entitlement";
 import { expireGrants } from "./core/grants";
 import { applySubscription } from "./core/ledger";
 import {
@@ -348,6 +348,13 @@ export const services = {
     supabase: SupabaseClient<Database>,
     user?: User | null,
   ) => entitlementFor(supabase, user),
+
+  /**
+   * The entitlement of a named account, for server work done on their behalf
+   * (a linked chat contact on Slack or SMS). Fails closed.
+   */
+  getUserEntitlement: ({ userId }: { userId: string }) =>
+    entitlementOfUser(createAdminClient(), userId),
 
   /**
    * Before an account is deleted: every provider cancels what the user still

@@ -20,6 +20,13 @@ export interface BillingHostServices {
     supabase: SupabaseClient<Database>,
     user?: User | null,
   ): Promise<{ isPremium: boolean; isLoggedIn: boolean; email: string | null }>;
+  getUserEntitlement(input: {
+    userId: string;
+  }): Promise<{
+    isPremium: boolean;
+    isLoggedIn: boolean;
+    email: string | null;
+  }>;
   onAccountDelete(input: { userId: string }): Promise<void>;
   onUserMerge(
     ctx: ServiceContext,

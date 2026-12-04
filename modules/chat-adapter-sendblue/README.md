@@ -21,7 +21,9 @@ runs them through `handleChannelMessage()` (which applies STOP/HELP compliance
 
 STOP/UNSUBSCRIBE opts a contact out (HELP/START re-subscribes); the daily
 per-from-number outbound quota is enforced in `handleChannelMessage`. Voice
-memos are transcribed before hitting the model.
+memos are transcribed before hitting the model. The chat paywall applies too: a
+contact linked to an account is held to that account's plan, an unlinked one
+counts as a signed-out visitor.
 
 ## Channel sub-prompts
 

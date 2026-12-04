@@ -748,6 +748,14 @@ export interface HostServices {
   getViewerEntitlement?(
     supabase: SupabaseClient<Database>,
   ): Promise<{ isPremium: boolean; isLoggedIn: boolean }>;
+  /**
+   * The same answer for a named account, for server work done on their behalf
+   * where there is no session (a linked chat contact messaging from Slack).
+   * Optional; fails closed.
+   */
+  getUserEntitlement?(
+    userId: string,
+  ): Promise<{ isPremium: boolean; isLoggedIn: boolean }>;
 }
 
 const HOST_SERVICES_KEY = Symbol.for("acme.mod-kit.host-services");

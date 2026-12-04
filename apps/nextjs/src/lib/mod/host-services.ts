@@ -42,4 +42,17 @@ registerHostServices({
       return { isPremium: false, isLoggedIn: false };
     }
   },
+  getUserEntitlement: async (userId) => {
+    try {
+      const { billingServices } = await import("~/lib/mod/billing");
+      const billing = await billingServices();
+      if (!billing) return { isPremium: false, isLoggedIn: true };
+      const { isPremium, isLoggedIn } = await billing.getUserEntitlement({
+        userId,
+      });
+      return { isPremium, isLoggedIn };
+    } catch {
+      return { isPremium: false, isLoggedIn: true };
+    }
+  },
 });

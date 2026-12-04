@@ -619,7 +619,9 @@ session client (`getSessionClient`), the auth settings and the branding, or
 `getViewerEntitlement(supabase)`: whether the user behind an RLS client (a
 route's `ctx.supabase`) has a paid plan, from billing when it's installed,
 failing closed — so a module can gate on plans without requiring billing
-(the chat paywall does). The host registers them in
+(the chat paywall does). Kit ≥ 2.16 adds `getUserEntitlement(userId)`, the
+same answer for a named account when there is no session (a linked chat
+contact messaging from Slack or SMS). The host registers them in
 `apps/nextjs/src/lib/mod/host-services.ts`. Billing's `/checkout` uses them.
 An rsc route can also set `metadata: "<export>"` so its stub re-exports a
 `Metadata` from `./web-server` (title, robots).

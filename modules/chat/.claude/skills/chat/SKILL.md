@@ -43,7 +43,9 @@ admin assistant, knowledge, paywall), `CHANNELS.md` (adapter contract),
 | `src/server/prompt.ts`     | `composeSystemPrompt`, `persistSkillState`                                       |
 | `src/server/routing.ts`    | Skill router (keywords, regex, LLM fallback, stickiness)                         |
 | `src/server/knowledge/`    | Indexer, retrieval, text extraction and access gating                            |
-| `src/server/paywall.ts`    | `decidePaywall`, metering, paywall events                                        |
+| `src/server/paywall.ts`    | `decidePaywall`, metering, `channelPaywallReply`, paywall events                 |
+| `src/server/compliance.ts` | STOP / HELP keywords (SMS channels only)                                         |
+| `src/server/purge.ts`      | Weekly-old dedupe handles and send counters, purged by `/cron/index`             |
 | `src/server/assistant*.ts` | Admin assistant route, MCP tools as AI SDK tools, its prompt                     |
 | `src/server/settings.ts`   | `loadChatSettings` (fills defaults, applies Privacy)                             |
 | `src/payload/`             | Settings tabs, `mod-chat-skills` collection, model slug check, seed              |
@@ -127,8 +129,8 @@ the gateway privacy options. Env (core schema, `packages/config/src/env.ts`):
   `transcribeAudio`, types `HandleChannelMessageParams/Result`, plus
   `paywallActivity`.
 - Manifest `admin.assistant`: the one admin assistant for the site.
-- Uses host services: `getViewerEntitlement` (billing, for the paywall and
-  gating), `getBranding`, `ctx.host.mcp` (kit ≥ 2.10).
+- Uses host services: `getViewerEntitlement` and `getUserEntitlement` (kit ≥
+  2.16; billing, for the paywall and gating, in-app and on channels), `getBranding`, `ctx.host.mcp` (kit ≥ 2.10).
 - Requires no module. Billing is optional: without it nobody is premium.
 
 ## Common tasks
@@ -155,15 +157,15 @@ pnpm -F @acme/web-e2e test:e2e src/chat.spec.ts   # mock models, no key
 
 - Security reports are tracked privately (GitHub security advisories), not
   in this list.
-- Channel turns skip the paywall, even for linked contacts; only the
-  adapter's daily quota applies (`src/server/channel.ts`).
 - The no-anon policies on threads, messages, documents, suggestions and votes
   live in host migrations, not in this module.
 - Native uses the legacy buffered `/stream` body: no streaming, artifacts,
-  model picker, attachments, voice or paywall UI. A 402 shows "Chat request
-  failed" because the hook reads `error`, not `message`
-  (`src/hooks/use-chat.ts:110`).
-- No purge for `mod_chat_processed_inbound` or `mod_chat_outbound_counters`.
+  model picker, attachments, voice or paywall UI (a 402 shows the paywall
+  message as text).
 - Sharing (`visibility`), resumable streams and image artifacts are stubbed
   (`VENDOR.md`).
-- The skill cache (30 s, per server instance) is never invalidated on save.
+- The skill cache (30 s) is cleared on save only in the server instance that
+  handled the save; other instances pick the change up when it expires.
+- A channel turn is held to the paywall by the account its contact is linked
+  to; an unlinked contact counts as a signed-out visitor. On a kit before
+  2.16 (no `getUserEntitlement`) channel turns skip the paywall.

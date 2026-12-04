@@ -2,6 +2,8 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 import type { Database } from "@acme/api";
 
+import type { AdminClient } from "./types";
+
 /** What the viewer may see, whatever store sold it. */
 export interface ViewerEntitlement {
   isPremium: boolean;
@@ -40,6 +42,50 @@ export async function entitlementFor(
       isPremium: !error && data.length > 0,
       isLoggedIn: true,
       email: viewer.email ?? null,
+    };
+  } catch {
+    return NONE;
+  }
+}
+
+/**
+ * Whether a given account holds a paid plan, read with the service-role client
+ * (no session to read under): for server work done on someone's behalf, like a
+ * linked chat contact messaging from Slack. The person's own purchases count,
+ * and so do their workspaces' (a company plan covers every member), matching
+ * what `entitlementFor` sees through RLS. Fails closed.
+ */
+export async function entitlementOfUser(
+  admin: AdminClient,
+  userId: string,
+): Promise<ViewerEntitlement> {
+  try {
+    const own = await admin
+      .from("mod_billing_entitlements")
+      .select("entitlement")
+      .eq("entitlement", "premium")
+      .eq("user_id", userId)
+      .limit(1);
+    if (own.error) return { ...NONE, isLoggedIn: true };
+    if (own.data.length > 0)
+      return { isPremium: true, isLoggedIn: true, email: null };
+
+    const { data: memberships, error } = await admin
+      .from("memberships")
+      .select("org_id")
+      .eq("user_id", userId);
+    const orgIds = (memberships ?? []).map((m) => m.org_id);
+    if (error || orgIds.length === 0) return { ...NONE, isLoggedIn: true };
+    const shared = await admin
+      .from("mod_billing_entitlements")
+      .select("entitlement")
+      .eq("entitlement", "premium")
+      .in("org_id", orgIds)
+      .limit(1);
+    return {
+      isPremium: !shared.error && shared.data.length > 0,
+      isLoggedIn: true,
+      email: null,
     };
   } catch {
     return NONE;

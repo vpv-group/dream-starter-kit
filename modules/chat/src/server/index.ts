@@ -74,6 +74,7 @@ import {
   viewerEntitlement,
 } from "./paywall";
 import { composeSystemPrompt, persistSkillState } from "./prompt";
+import { purgeChannelBookkeeping } from "./purge";
 import { loadChatSettings } from "./settings";
 import { transcribeAudio } from "./transcribe";
 import { mergeApprovals, saveFinishedTurn, streamBodySchema } from "./turn";
@@ -1017,11 +1018,13 @@ export const publicRoutes: ModPublicRouteTable = {
     const { default: config } = await import("@payload-config");
     const payload = await getPayload({ config });
     const chatSettings = await loadChatSettings(payload);
+    const db = getServiceClient();
     const report = await indexKnowledge({
       payload,
-      db: getServiceClient(),
+      db,
       settings: chatSettings,
     });
-    return Response.json(report);
+    const purged = await purgeChannelBookkeeping(db).catch(() => null);
+    return Response.json({ ...report, purged });
   },
 };

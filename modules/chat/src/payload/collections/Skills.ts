@@ -5,6 +5,21 @@ import { isStaff } from "@acme/mod-kit/payload";
 import { slugField } from "../fields/slug";
 
 /**
+ * The router keeps skills in a short cache; an edit in /admin clears it so the
+ * change shows on the next message instead of up to 30 seconds later. Loaded
+ * lazily: the router is server-only and this config is also read by the
+ * Payload CLI.
+ */
+async function dropSkillCache(): Promise<void> {
+  try {
+    const { invalidateSkillCache } = await import("../../server/routing");
+    invalidateSkillCache();
+  } catch {
+    /* outside the web server there's no cache to clear */
+  }
+}
+
+/**
  * Chat skills — the routable persona library for the assistant's bot brain
  * (ported from the Sendblue concierge). Each skill carries a persona prompt
  * that gets layered onto the universal prompt when the router selects it, plus
@@ -30,6 +45,10 @@ export const Skills: CollectionConfig = {
     create: isStaff,
     update: isStaff,
     delete: isStaff,
+  },
+  hooks: {
+    afterChange: [() => dropSkillCache()],
+    afterDelete: [() => dropSkillCache()],
   },
   fields: [
     {
