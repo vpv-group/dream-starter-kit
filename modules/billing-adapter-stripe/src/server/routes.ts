@@ -25,6 +25,7 @@ import {
   resolveOrgCustomer,
 } from "./customers";
 import { normalizeSubscription, ON_SITE_ONE_TIME } from "./mapping";
+import { oneTimeCharge } from "./one-time-charge";
 
 /**
  * The embedded (on-site) purchase flow — Stripe Elements on /checkout and the
@@ -144,7 +145,7 @@ export const purchaseRoutes: ModPublicRouteTable = {
           depth: 0,
         })
         .catch(() => null);
-      if (!plan?.stripePriceId) {
+      if (!plan?.active || !plan.stripePriceId) {
         return json(409, {
           error: "This plan isn't available for purchase yet.",
         });
@@ -153,12 +154,18 @@ export const purchaseRoutes: ModPublicRouteTable = {
       const buyer = { email: parsed.data.email, name: parsed.data.name };
 
       if (plan.pricingType !== "recurring") {
+        const charge = await oneTimeCharge(stripe, plan.stripePriceId);
+        if (!charge) {
+          return json(409, {
+            error: "This plan isn't available for purchase yet.",
+          });
+        }
         // Set identity on the customer when one exists; otherwise put the email
         // on the PaymentIntent's receipt so the buyer still gets a receipt.
         if (customerId) await applyCustomerIdentity(stripe, customerId, buyer);
         const pi = await stripe.paymentIntents.create({
-          amount: Math.round(plan.unitAmount),
-          currency: plan.currency || "usd",
+          amount: charge.amount,
+          currency: charge.currency,
           ...(customerId ? { customer: customerId } : {}),
           ...(buyer.email ? { receipt_email: buyer.email } : {}),
           automatic_payment_methods: { enabled: true },
@@ -500,7 +507,7 @@ export const purchaseRoutes: ModPublicRouteTable = {
           depth: 0,
         })
         .catch(() => null);
-      if (!plan?.stripePriceId) {
+      if (!plan?.active || !plan.stripePriceId) {
         return json(409, {
           error: "This plan isn't available for purchase yet.",
         });
