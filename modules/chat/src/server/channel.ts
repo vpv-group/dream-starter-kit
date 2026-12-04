@@ -13,7 +13,9 @@ import { AI_MAX_OUTPUT_TOKENS } from "@acme/config";
 import type { ChatSettings } from "../payload/settings";
 import type { ThreadSkillState } from "./routing";
 import { getLanguageModel } from "../vendor/lib/ai/providers";
+import { complianceKeyword } from "./compliance";
 import { retrieveKnowledge } from "./knowledge";
+import { channelPaywallReply } from "./paywall";
 import { composeSystemPrompt } from "./prompt";
 import { gatewayPrivacyOptions, loadChatSettings } from "./settings";
 
@@ -62,11 +64,9 @@ export interface HandleChannelMessageParams {
 
 export interface HandleChannelMessageResult {
   replyText: string | null;
-  reason?: "duplicate" | "opted-out" | "quota-exceeded" | "stop" | "help";
+  reason?:
+    "duplicate" | "opted-out" | "quota-exceeded" | "stop" | "help" | "paywall";
 }
-
-const STOP_WORDS = new Set(["stop", "unsubscribe", "cancel", "end", "quit"]);
-const HELP_WORDS = new Set(["help", "info"]);
 
 export async function handleChannelMessage(
   params: HandleChannelMessageParams,
@@ -97,8 +97,8 @@ export async function handleChannelMessage(
     .select()
     .single();
 
-  const normalized = text.trim().toLowerCase();
-  if (STOP_WORDS.has(normalized)) {
+  const keyword = complianceKeyword(channel, text);
+  if (keyword === "stop") {
     await sb
       .from("mod_chat_channel_contacts")
       .update({ opted_out: true })
@@ -110,7 +110,7 @@ export async function handleChannelMessage(
     };
   }
   if (contact?.opted_out) {
-    if (HELP_WORDS.has(normalized) || normalized === "start") {
+    if (keyword === "help" || keyword === "start") {
       await sb
         .from("mod_chat_channel_contacts")
         .update({ opted_out: false })
@@ -120,7 +120,7 @@ export async function handleChannelMessage(
       return { replyText: null, reason: "opted-out" };
     }
   }
-  if (HELP_WORDS.has(normalized)) {
+  if (keyword === "help") {
     return {
       replyText:
         "Reply STOP to unsubscribe. Otherwise, just tell me what you need.",
@@ -183,6 +183,18 @@ export async function handleChannelMessage(
 
   const payload = await getPayload({ config });
   const chatSettings = await loadChatSettings(payload);
+  const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, "");
+
+  // The in-app paywall applies here too: a linked contact is judged as their
+  // account, an unlinked one as a signed-out visitor. A turned-away message is
+  // not stored, so it doesn't use up a free message.
+  const gate = await channelPaywallReply(
+    sb,
+    chatSettings.paywall,
+    { channel, contactKey, userId: contact?.user_id ?? null },
+    origin,
+  );
+  if (gate.replyText) return { replyText: gate.replyText, reason: "paywall" };
 
   // 5. History from the unified messages table.
   const { data: historyRows } = await sb
@@ -215,8 +227,11 @@ export async function handleChannelMessage(
     db: sb,
     settings: chatSettings,
     query: text,
-    viewer: { isPremium: false, isLoggedIn: Boolean(contact?.user_id) },
-    origin: (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, ""),
+    viewer: gate.viewer ?? {
+      isPremium: false,
+      isLoggedIn: Boolean(contact?.user_id),
+    },
+    origin,
   });
 
   const composed = await composeSystemPrompt({

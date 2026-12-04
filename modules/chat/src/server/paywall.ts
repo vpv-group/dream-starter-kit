@@ -102,6 +102,108 @@ export async function messagesUsed(
   return count ?? 0;
 }
 
+export interface ChannelContact {
+  channel: string;
+  contactKey: string;
+  /** The app account the contact is linked to, if any. */
+  userId: string | null;
+}
+
+/**
+ * Messages a channel contact sent in the current period, counted with the
+ * service-role client (a webhook has no session, so RLS can't scope it): all
+ * of the linked account's threads (web, mobile and other channels), or just
+ * this contact's threads while the contact is unlinked.
+ */
+export async function channelMessagesUsed(
+  db: Db,
+  contact: ChannelContact,
+  period: MeteredPeriod,
+): Promise<number> {
+  let q = db
+    .from("mod_chat_messages")
+    .select(
+      "id, mod_chat_threads!mod_chat_messages_thread_id_fkey!inner(user_id)",
+      {
+        count: "exact",
+        head: true,
+      },
+    )
+    .eq("role", "user");
+  q = contact.userId
+    ? q.eq("mod_chat_threads.user_id", contact.userId)
+    : q
+        .eq("mod_chat_threads.channel", contact.channel)
+        .eq("mod_chat_threads.contact_key", contact.contactKey);
+  const start = periodStart(period);
+  if (start) q = q.gte("created_at", start.toISOString());
+  const { count } = await q;
+  return count ?? 0;
+}
+
+/**
+ * The plan of a linked channel contact, from the host. Unlinked contacts have
+ * no account. Null when the host can't look a plan up for a named account
+ * (kit before 2.16): the caller then skips the paywall, as before. Fails
+ * closed on errors.
+ */
+export async function contactEntitlement(
+  userId: string | null,
+): Promise<Viewer | null> {
+  if (!userId) return { isPremium: false, isLoggedIn: false };
+  const host = getHostServices();
+  if (!host?.getUserEntitlement) return null;
+  try {
+    const result = await host.getUserEntitlement(userId);
+    return { isPremium: Boolean(result.isPremium), isLoggedIn: true };
+  } catch {
+    return { isPremium: false, isLoggedIn: true };
+  }
+}
+
+/**
+ * The paywall for a message that arrived on a channel (Slack, SMS, …): the
+ * same rules as the in-app chat, applied to the linked account, or to a
+ * not-yet-linked contact as a signed-out visitor. Returns the reply to send
+ * when the message is turned away, else null.
+ */
+export async function channelPaywallReply(
+  db: Db,
+  p: PaywallSettings,
+  contact: ChannelContact,
+  origin: string,
+): Promise<{ replyText: string | null; viewer: Viewer | null }> {
+  const viewer = await contactEntitlement(contact.userId);
+  if (!viewer) return { replyText: null, viewer: null };
+  if (viewer.isPremium) {
+    if (contact.userId) void recordConversionIfNew(db, contact.userId);
+    return { replyText: null, viewer };
+  }
+  if (!p.hardEnabled && !p.meteredEnabled) return { replyText: null, viewer };
+  const used = p.meteredEnabled
+    ? await channelMessagesUsed(db, contact, p.meteredPeriod)
+    : 0;
+  const decision = decidePaywall(p, viewer, used);
+  if (!decision.blocked) return { replyText: null, viewer };
+  if (contact.userId) {
+    void recordPaywallEvent(
+      db,
+      contact.userId,
+      decision.reason === "hard" ? "blocked_hard" : "blocked_metered",
+      contact.channel,
+    );
+  }
+  const absolute = /^https?:\/\//.test(p.ctaUrl);
+  const url = absolute ? p.ctaUrl : origin + p.ctaUrl;
+  return {
+    replyText:
+      absolute || origin
+        ? `${p.blockedMessage}\n${p.ctaLabel}: ${url}`
+        : p.blockedMessage,
+    viewer,
+  };
+}
+
 /**
  * The viewer's plan, from the host (billing's entitlement when billing is
  * installed). Fails closed: no host or an error means "not premium".
