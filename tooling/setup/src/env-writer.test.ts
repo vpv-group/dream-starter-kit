@@ -140,3 +140,28 @@ describe("isCiEnv", () => {
     );
   });
 });
+
+describe("SUPABASE_JWT_SECRET (module MCP tools act as the caller)", () => {
+  const withJwt = parseSupabaseStatus(
+    `${STATUS_OUTPUT}JWT_SECRET="local-jwt-secret-at-least-32-characters"\n`,
+  );
+
+  it("is filled in locally when the CLI reports it, else left commented", () => {
+    const example = '# SUPABASE_JWT_SECRET="example"\nPAYLOAD_SECRET=""\n';
+    expect(
+      buildLocalEnv({ example, status: withJwt, payloadSecret: "p" }),
+    ).toContain(
+      'SUPABASE_JWT_SECRET="local-jwt-secret-at-least-32-characters"',
+    );
+    expect(buildLocalEnv({ example, status, payloadSecret: "p" })).toContain(
+      '# SUPABASE_JWT_SECRET="example"',
+    );
+  });
+
+  it("is written into the CI env when reported", () => {
+    expect(buildCiEnv(withJwt)).toContain(
+      "SUPABASE_JWT_SECRET=local-jwt-secret-at-least-32-characters",
+    );
+    expect(buildCiEnv(status)).not.toContain("SUPABASE_JWT_SECRET");
+  });
+});

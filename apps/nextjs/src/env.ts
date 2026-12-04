@@ -56,6 +56,12 @@ export const env = createEnv({
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
     // The Marketplace integration's name for it (aliased above).
     SUPABASE_SECRET_KEY: z.string().min(1).optional(),
+    // The project's JWT secret (legacy HS256 "JWT Secret" in Supabase →
+    // Project Settings → JWT Keys; the Vercel<->Supabase integration injects
+    // it). Lets module MCP tools act AS the calling staff member under RLS
+    // (lib/supabase/caller-client.ts). Optional: without it those tools are
+    // simply not offered.
+    SUPABASE_JWT_SECRET: z.string().min(32).optional(),
     SUPABASE_DB_URL: z.url().optional(),
     // Postgres URLs auto-injected by the Vercel<->Supabase integration. The
     // runtime DB bootstrap (lib/db/bootstrap.ts → resolveAdminDbUrl) uses them

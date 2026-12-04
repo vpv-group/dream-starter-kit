@@ -21,13 +21,14 @@ unit-testable, and never enters the Expo bundle.
 ## Enabling it
 
 The entire MCP surface (`/mcp`, `/oauth/*`, `/.well-known/oauth-*`) **404s until
-configured.** Two server-only env vars (zod schema in `packages/config/env` +
+configured.** Three server-only env vars (zod schema in `packages/config/env` +
 `apps/nextjs/src/env.ts`, documented in `.env.example`):
 
-| Variable         | Required   | Notes                                                                             |
-| ---------------- | ---------- | --------------------------------------------------------------------------------- |
-| `MCP_JWT_SECRET` | to turn on | HMAC secret signing OAuth access-token JWTs. Generate: `openssl rand -base64 32`. |
-| `MCP_ENABLED`    | optional   | Explicit kill switch — set to `"off"` to disable even when the secret is present. |
+| Variable              | Required         | Notes                                                                                                                                                                                                      |
+| --------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MCP_JWT_SECRET`      | to turn on       | HMAC secret signing OAuth access-token JWTs. Generate: `openssl rand -base64 32`.                                                                                                                          |
+| `MCP_ENABLED`         | optional         | Explicit kill switch — set to `"off"` to disable even when the secret is present.                                                                                                                          |
+| `SUPABASE_JWT_SECRET` | for module tools | The project's JWT secret (legacy HS256, Supabase → Project Settings → JWT Keys; the Vercel integration injects it). Module tools that act as the caller (CRM, Projects, …) are only offered when it's set. |
 
 `isMcpConfigured()` / `isMcpEnabled()` gate every route. There is **no** separate
 provider signup — auth reuses your existing Supabase login.
@@ -247,15 +248,55 @@ export const mcp: ModMcpExtension = {
 `pnpm mod sync` adds it to `modMcp` in the generated server registry, and
 `/mcp` registers it for every request while the module is **enabled**
 (`lib/mod/mcp-core.ts`; names without the `<slug>_` prefix are dropped).
-`run` gets `ModMcpContext`: the caller's Supabase `userId`, their staff
-`cmsUser`, `payload`, the public `origin`, `ctx.host`, and `admin`, a
-**service-role** Supabase client. The route has only checked that the caller
-is CMS staff, so a tool that reads RLS data must apply its own finer rule
-(e.g. `profiles.is_staff`) and attribute writes to `userId`. Module
-collections still run through Payload access as the staff user.
+
+**What a tool runs with (`ModMcpContext`):**
+
+- `userId` and `principal` (who is calling; today always
+  `{ kind: "staff", userId, cmsRoles }`), their `cmsUser`, `payload`, the
+  public `origin` and `ctx.host`.
+- `asCaller()`: a Supabase client **signed in as the caller** (kit 2.14). It
+  sends a 5-minute token minted with the project's JWT secret, so RLS,
+  `auth.uid()` and every trigger behave exactly as in the module's own UI.
+  Use it for anything the person could do in the app. Mark such tools
+  `asCaller: true`: when the site has no `SUPABASE_JWT_SECRET` they are left
+  out of the tool list (`ctx.callerAvailable` is false) instead of failing.
+- `admin`: the **service-role** client, for system work only. A tool that
+  uses it must check permissions itself and attribute writes to `userId`.
+- `grant`: what the module's `authorize` hook returned (below).
+
+**Deciding what a caller may do.** A module can export
+`authorize(ctx) => grant | null` with its tools. It runs once per request:
+`null` means the module offers this caller nothing; anything else (say
+`{ role: "rep", scopeId }`) is passed to every tool as `ctx.grant` and to
+each tool's `visible(grant)`, which hides tools the caller can't use (writes
+for a read-only role, admin tools for non-admins). The database still
+enforces access; `visible` keeps the tool list honest. Only staff can connect
+today, but `principal` is a union so a later kind (for example an external
+partner limited to some accounts) can be added without changing any tool.
+
+**Annotations.** `readOnly`, `destructive` (deletes or overwrites; clients
+warn harder) and `idempotent` become the MCP `readOnlyHint`,
+`destructiveHint` and `idempotentHint`. The admin assistant asks the person
+to confirm every tool that isn't read-only.
+
+**Audit and limits.** Every remote call to a module tool writes one
+`audit_log_event` row (`mcp.tool_call`, `via: "mcp"`, module, ok, and IDs
+only: `id`, `object`, `project`, `issue`, `slug`, `method`, the count of
+`ids`, or whatever the tool's `auditRefs` returns). In-process calls from
+the admin assistant are audited by `host.mcp` instead. Writes (tools that
+aren't `readOnly`) are limited to 60 per minute per person per module, on
+top of the route's 60 requests per minute.
+
+**Helpers** (`@acme/mod-kit/mcp`): `pageSize`, `encodeCursor`/`decodeCursor`
+and `pageOf` (keyset paging; list tools return `{ items, next_cursor }` and
+take `after`), `toolError(message, hint)` (an error that tells the model what
+to do next), `resolveRef` (id, key or name → one record, listing the options
+when it can't) and `escapeLike`.
+
+Module collections still run through Payload access as the staff user.
 
 The paid Feedback module (`pnpm mod add dream:feedback`) is a full example:
-its `src/server/mcp.ts` adds eleven `feedback_*` tools plus its changelog
+its `src/server/mcp.ts` adds 24 `feedback_*` tools plus its changelog
 collection.
 
 ### Billing tools (plans and coupons)
@@ -324,6 +365,9 @@ Email/SMS channels are a documented follow-up. See [`CMS.md` → `notifications`
 
 - **Staff-only**, gated on `profiles.is_staff` at authorize time and re-checked (roles +
   not-trashed) on every `/mcp` request.
+- **Module tools act as the caller** (`ctx.asCaller()`, kit 2.14) so the database's own
+  RLS decides what they can read and write. The caller token is minted per request
+  with `SUPABASE_JWT_SECRET`, lives 5 minutes and never leaves the server.
 - **RBAC enforced by Payload** (`overrideAccess: false` + the resolved user) — an
   `author` who lacks create access on a collection just gets a permission error.
 - **PKCE S256 only** (`plain` rejected); single-use short-TTL codes; rotating, hashed

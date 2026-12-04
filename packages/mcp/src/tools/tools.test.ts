@@ -301,6 +301,40 @@ describe("host-supplied (module) tools and collections", () => {
     expect(run).toHaveBeenCalledWith({ q: "hi" });
   });
 
+  it("sends destructive and idempotent hints for write tools", async () => {
+    const client = await connectClient(undefined, {
+      extraTools: [
+        {
+          name: "demo_delete",
+          title: "Delete",
+          description: "Deletes.",
+          inputSchema: {},
+          destructive: true,
+          idempotent: true,
+          run: () => Promise.resolve(null),
+        },
+        {
+          name: "demo_write",
+          title: "Write",
+          description: "Writes.",
+          inputSchema: {},
+          run: () => Promise.resolve(null),
+        },
+      ],
+    });
+    const { tools } = await client.listTools();
+    expect(tools.find((t) => t.name === "demo_delete")?.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: true,
+    });
+    expect(tools.find((t) => t.name === "demo_write")?.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+    });
+  });
+
   it("turns a thrown error into an isError result", async () => {
     const client = await connectClient(undefined, {
       extraTools: [

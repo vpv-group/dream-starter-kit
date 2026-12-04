@@ -24,7 +24,7 @@ export function registerExtraTools(
           title: tool.title,
           description: tool.description,
           inputSchema: tool.inputSchema,
-          ...(tool.readOnly ? { annotations: { readOnlyHint: true } } : {}),
+          annotations: toolAnnotations(tool),
         },
         (args: Record<string, unknown>) =>
           runTool(async () => {
@@ -41,4 +41,26 @@ export function registerExtraTools(
       console.error(`[mcp] skipped tool ${tool.name}`, err);
     }
   }
+}
+
+/**
+ * MCP annotations from a tool's flags. Write tools say whether they're
+ * destructive (clients warn harder) and idempotent; read-only tools only say
+ * that, since the other hints are meaningless for them.
+ */
+export function toolAnnotations(tool: {
+  readOnly?: boolean;
+  destructive?: boolean;
+  idempotent?: boolean;
+}): {
+  readOnlyHint: boolean;
+  destructiveHint?: boolean;
+  idempotentHint?: boolean;
+} {
+  if (tool.readOnly) return { readOnlyHint: true };
+  return {
+    readOnlyHint: false,
+    destructiveHint: tool.destructive ?? false,
+    idempotentHint: tool.idempotent ?? false,
+  };
 }

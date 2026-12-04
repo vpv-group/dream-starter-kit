@@ -15,6 +15,10 @@
       "types": "./dist/cron.d.ts",
       "default": "./src/cron.ts"
     },
+    "./mcp": {
+      "types": "./dist/mcp.d.ts",
+      "default": "./src/mcp.ts"
+    },
     "./payload": {
       "types": "./dist/payload.d.ts",
       "default": "./src/payload.ts"

@@ -17,6 +17,8 @@ export const serverEnvSchema = z.object({
   /** Bypasses RLS. Server/edge only — never shipped to a client. */
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   /** Direct Postgres connection for migrations/seeds (optional at runtime). */
+  /** Signs caller tokens for module MCP tools (apps/nextjs caller-client). */
+  SUPABASE_JWT_SECRET: z.string().min(32).optional(),
   SUPABASE_DB_URL: z.url().optional(),
 
   // --- App ---

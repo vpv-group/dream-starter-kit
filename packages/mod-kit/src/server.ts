@@ -342,15 +342,41 @@ export function modRateLimitBucket(
 /* -------------------------------------------------------------------------- */
 
 /**
- * What a module's MCP tool runs with. The /mcp route has already verified the
- * OAuth token and that the caller is CMS staff (admin/editor/author). Supabase
- * data has no user session here, so `admin` is the SERVICE-ROLE client: tools
- * must check whatever finer rule they need (e.g. `profiles.is_staff` for
- * `userId`) before reading or writing, and attribute writes to `userId`.
+ * Who is calling the MCP. Today only CMS staff can connect (the OAuth gate and
+ * the per-request check both require it), so the union has one member. It is
+ * a union on purpose: a later kind (e.g. an external partner limited to some
+ * records) is added here, and modules decide what it may do in `authorize`.
  */
-export interface ModMcpContext {
+export interface ModMcpStaffPrincipal {
+  kind: "staff";
+  /** Supabase user id (same as `ModMcpContext.userId`). */
+  userId: string;
+  /** The caller's CMS roles (admin / editor / author). */
+  cmsRoles: string[];
+}
+
+/** Every kind of caller (one today; a union so more can be added). */
+export type ModMcpPrincipal = ModMcpStaffPrincipal;
+
+/**
+ * What a module's MCP tool runs with. The /mcp route has already verified the
+ * OAuth token and that the caller is CMS staff (admin/editor/author).
+ *
+ * Two Supabase clients:
+ * - `asCaller()` — a client signed in AS THE CALLER (a short-lived token for
+ *   `userId`), so RLS, `auth.uid()` and every trigger behave exactly as in
+ *   the module's own UI. Prefer it for anything the person could do in the
+ *   app. Needs `SUPABASE_JWT_SECRET`; mark tools that use it `asCaller: true`
+ *   so they're hidden (not broken) when it isn't set.
+ * - `admin` — the SERVICE-ROLE client (bypasses RLS) for system work only.
+ *   Tools using it must check permissions themselves and attribute writes to
+ *   `userId`.
+ */
+export interface ModMcpContext<G = unknown> {
   /** The caller's Supabase user id. */
   userId: string;
+  /** Who is calling (see ModMcpPrincipal). */
+  principal: ModMcpPrincipal;
   /** The caller's `cms.users` row (id + roles) for Payload Local API calls. */
   cmsUser: { id: number | string; roles?: string[] | null } & Record<
     string,
@@ -359,12 +385,27 @@ export interface ModMcpContext {
   payload: BasePayload;
   /** Service-role client — bypasses RLS. Server-only (golden rule #2). */
   admin: SupabaseClient<Database>;
+  /**
+   * A Supabase client acting as the caller (RLS applies). Throws when the
+   * site has no `SUPABASE_JWT_SECRET`; see `callerAvailable`.
+   */
+  asCaller: () => SupabaseClient<Database>;
+  /** Whether `asCaller()` can be used on this site. */
+  callerAvailable: boolean;
+  /**
+   * What the module's `authorize` hook returned for this caller (undefined
+   * when the module has no hook). Typically a role and a scope.
+   */
+  grant: G;
   /** Public app origin, for absolute links. */
   origin: string;
   host: ModHostServices;
 }
 
-export interface ModMcpTool<S extends z.ZodRawShape = z.ZodRawShape> {
+export interface ModMcpTool<
+  S extends z.ZodRawShape = z.ZodRawShape,
+  G = unknown,
+> {
   /** Must start with `<slug>_`, e.g. `feedback_search_posts`. */
   name: string;
   title: string;
@@ -372,13 +413,39 @@ export interface ModMcpTool<S extends z.ZodRawShape = z.ZodRawShape> {
   inputSchema: S;
   /** Marks the tool read-only for clients that show write warnings. */
   readOnly?: boolean;
+  /** Deletes or overwrites data (MCP `destructiveHint`). */
+  destructive?: boolean;
+  /** Calling it again with the same arguments changes nothing more. */
+  idempotent?: boolean;
+  /**
+   * Uses `ctx.asCaller()`. The tool is left out of the tool list when the
+   * site can't mint caller tokens, instead of failing on every call.
+   */
+  asCaller?: boolean;
+  /**
+   * Whether this caller sees the tool at all, from the module's grant (e.g.
+   * hide writes from a read-only role, admin tools from non-admins). The
+   * database still enforces access; this keeps the tool list honest.
+   */
+  visible?: (grant: G) => boolean;
+  /**
+   * IDs to keep in the audit row for this call (never field values). By
+   * default the kit keeps `id`, `ids` (count), `object`, `project`, `slug`.
+   */
+  auditRefs?: (
+    args: Record<string, unknown>,
+    result: unknown,
+  ) => Record<string, string>;
   /** Return any JSON-serializable value; throw to report an error. */
-  run: (args: z.infer<z.ZodObject<S>>, ctx: ModMcpContext) => Promise<unknown>;
+  run: (
+    args: z.infer<z.ZodObject<S>>,
+    ctx: ModMcpContext<G>,
+  ) => Promise<unknown>;
 }
 
 /** Typed helper: infers `args` from `inputSchema`. */
-export function defineMcpTool<S extends z.ZodRawShape>(
-  tool: ModMcpTool<S>,
+export function defineMcpTool<S extends z.ZodRawShape, G = unknown>(
+  tool: ModMcpTool<S, G>,
 ): ModMcpTool {
   return tool as unknown as ModMcpTool;
 }
@@ -403,6 +470,14 @@ export interface ModMcpExtension {
   collections?: ModMcpCollection[];
   /** One sentence appended to the server's instructions. */
   instructions?: string;
+  /**
+   * Decide what this caller may do in the module, once per request. Return a
+   * grant (passed to every tool as `ctx.grant` and to `visible`), or null to
+   * contribute no tools for this caller. `grant` is undefined in the context
+   * passed here. Without the hook every tool is offered (and `grant` is
+   * undefined).
+   */
+  authorize?: (ctx: ModMcpContext) => Promise<unknown>;
 }
 
 /* -------------------------------------------------------------------------- */

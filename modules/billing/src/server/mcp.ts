@@ -834,6 +834,7 @@ const updatePlan = defineMcpTool({
 
 const deletePlan = defineMcpTool({
   name: "billing_delete_plan",
+  destructive: true,
   title: "Delete a billing plan",
   description:
     "Permanently delete a plan (admins only). Refused while any " +
@@ -1086,6 +1087,7 @@ const updateCoupon = defineMcpTool({
 
 const deleteCoupon = defineMcpTool({
   name: "billing_delete_coupon",
+  destructive: true,
   title: "Delete a billing coupon",
   description:
     "Permanently delete a coupon from the catalog (admins only). Prefer " +

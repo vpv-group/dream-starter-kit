@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@acme/api": "workspace:*",
+    "@acme/mcp": "workspace:*",
     "@supabase/supabase-js": "catalog:",
     "pg": "8.23.1"
   },

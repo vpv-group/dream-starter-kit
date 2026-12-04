@@ -14,6 +14,10 @@ export interface ExtraTool {
   description: string;
   inputSchema: z.ZodRawShape;
   readOnly?: boolean;
+  /** MCP `destructiveHint`: deletes or overwrites data. */
+  destructive?: boolean;
+  /** MCP `idempotentHint`: repeating the call changes nothing more. */
+  idempotent?: boolean;
   run: (args: Record<string, unknown>) => Promise<unknown>;
 }
 
