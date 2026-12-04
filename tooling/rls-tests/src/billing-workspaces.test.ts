@@ -175,4 +175,48 @@ describe.skipIf(!hasBilling)("workspace billing", () => {
       });
     expect(insertLink.error).not.toBeNull();
   });
+  it("a workspace's plan outlives the member who bought it", async () => {
+    // A workspace admin (not its owner, whose deletion removes the workspace)
+    // buys a plan, then deletes their account.
+    const buyerSub = `sub_ws_buyer_${stamp}`;
+    const personalId = `sub_personal_${stamp}`;
+    const buy = (row: Record<string, unknown>, at = new Date()) =>
+      admin.rpc("mod_billing_apply_subscription", {
+        _row: { status: "active", provider: "stripe", ...row },
+        _event_at: at.toISOString(),
+      });
+    await buy({ id: buyerSub, user_id: ids.member, org_id: orgId });
+    await buy({ id: personalId, user_id: ids.member });
+
+    const removed = await admin.auth.admin.deleteUser(ids.member);
+    expect(removed.error).toBeNull();
+
+    // The workspace keeps its plan, without a buyer; the buyer's personal
+    // purchase goes with them.
+    const kept = await admin
+      .from("mod_billing_subscriptions")
+      .select("id, user_id, org_id")
+      .eq("id", buyerSub)
+      .single();
+    expect(kept.data).toMatchObject({ user_id: null, org_id: orgId });
+    const gone = await admin
+      .from("mod_billing_subscriptions")
+      .select("id")
+      .eq("id", personalId);
+    expect(gone.data).toHaveLength(0);
+
+    // The owner is still entitled by it.
+    const rows = await premium(clients.owner);
+    expect(rows.map((r) => r.subscription_id)).toContain(buyerSub);
+
+    // A later provider event still stamped with the deleted buyer applies.
+    const later = await buy(
+      { id: buyerSub, user_id: ids.member, org_id: orgId },
+      new Date(Date.now() + 1000),
+    );
+    expect(later.error).toBeNull();
+    expect(later.data).toBe(true);
+
+    await admin.from("mod_billing_subscriptions").delete().eq("id", buyerSub);
+  });
 });
