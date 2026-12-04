@@ -54,7 +54,8 @@ let registeredToken: string | null = null;
  *
  * IMPORTANT: remote push requires a DEV BUILD or a standalone build — Expo Go
  * cannot receive remote push on Android as of SDK 53+. On simulators/emulators
- * (no physical device) this returns null. See README → "Push notifications".
+ * (no physical device) this returns null. Throws when the server refuses the
+ * token. See README → "Push notifications".
  */
 export async function registerForPushNotifications(
   supabase: AppSupabaseClient,
@@ -80,10 +81,14 @@ export async function registerForPushNotifications(
     // A token identifies the DEVICE: the RPC moves it to the signed-in user,
     // so a shared or re-logged-in device stops receiving the previous
     // account's pushes.
-    await supabase.rpc("mod_notifications_register_push_token", {
-      _token: token,
-      _platform: Platform.OS === "ios" ? "ios" : "android",
-    });
+    const { error } = await supabase.rpc(
+      "mod_notifications_register_push_token",
+      {
+        _token: token,
+        _platform: Platform.OS === "ios" ? "ios" : "android",
+      },
+    );
+    if (error) throw new Error(error.message);
     registeredToken = token;
   }
 

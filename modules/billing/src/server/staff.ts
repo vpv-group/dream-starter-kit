@@ -395,9 +395,12 @@ export const staffRoutes: ModRouteTable = {
     ).catch((err: unknown) => {
       console.warn("[billing] CMS copy of a grant failed", err);
     });
-    const subject: BillingSubject = row.orgId
+    const subject: BillingSubject | null = row.orgId
       ? { orgId: row.orgId }
-      : { userId: row.userId };
+      : row.userId
+        ? { userId: row.userId }
+        : null;
+    if (!subject) return json(404, { error: "Grant not found" });
     await syncSubjectTags(
       admin,
       subject,
