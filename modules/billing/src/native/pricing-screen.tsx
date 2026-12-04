@@ -1,11 +1,11 @@
 import { Linking, ScrollView, View } from "react-native";
 import { Stack } from "expo-router";
 
-import type { ModBillingPlan as Plan } from "@acme/cms";
 import { Button } from "@acme/ui-native/button";
 import { Text } from "@acme/ui-native/text";
 
 import { usePlans, usePremium } from "../index";
+import { cadence } from "../paywall-copy";
 
 // `EXPO_PUBLIC_*` is inlined by Metro at build time — literal reads only.
 declare const process: { env: Record<string, string | undefined> };
@@ -16,11 +16,6 @@ function price(cents: number, currency: string) {
   const symbol = currency.toLowerCase() === "usd" ? "$" : "";
   const dollars = cents / 100;
   return `${symbol}${cents % 100 === 0 ? dollars : dollars.toFixed(2)}`;
-}
-
-function cadence(plan: Plan) {
-  if (plan.pricingType === "one_time") return "";
-  return plan.interval === "year" ? "/yr" : "/mo";
 }
 
 /**

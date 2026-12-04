@@ -16,6 +16,7 @@ import {
   stripeCredentials,
   stripeSettings,
 } from "../stripe/client";
+import { stripeDashboardUrl } from "../stripe/dashboard";
 import { cronConnectRoute, webhookRoute, webhookSiteUrl } from "./legacy";
 import { purchaseRoutes } from "./routes";
 
@@ -27,6 +28,9 @@ import { purchaseRoutes } from "./routes";
  * - `routes` — the admin connector panel's actions (admins only).
  */
 export { adapter } from "./provider";
+
+/** Plans/coupons re-saved per page by POST /admin/resync. */
+const RESYNC_PAGE = 100;
 
 const json = (status: number, body: Record<string, unknown>) =>
   Response.json(body, { status });
@@ -63,8 +67,11 @@ export const publicRoutes: ModPublicRouteTable = {
 
 /* ----------------------------- admin connector ---------------------------- */
 
-/** Admins only (the CMS `admin` role, like the rest of Modules). */
-async function isAdmin(ctx: ModRouteContext): Promise<boolean> {
+/** Whether the caller holds one of these CMS roles. */
+async function hasRole(
+  ctx: ModRouteContext,
+  allowed: string[],
+): Promise<boolean> {
   const payload = await ctx.getPayload();
   const { docs } = await payload.find({
     collection: "users",
@@ -74,8 +81,11 @@ async function isAdmin(ctx: ModRouteContext): Promise<boolean> {
     overrideAccess: true,
   });
   const roles = (docs[0] as { roles?: string[] } | undefined)?.roles ?? [];
-  return roles.includes("admin");
+  return roles.some((role) => allowed.includes(role));
 }
+
+/** Admins only (the CMS `admin` role, like the rest of Modules). */
+const isAdmin = (ctx: ModRouteContext) => hasRole(ctx, ["admin"]);
 
 function adminOnly(
   handler: (req: Request, ctx: ModRouteContext) => Promise<Response>,
@@ -110,6 +120,27 @@ const connectSchema = z.object({
 });
 
 export const routes: ModRouteTable = {
+  /**
+   * A Stripe Dashboard link for a subscription or customer (staff): knows the
+   * test-mode and connected-account prefixes the admin UI can't.
+   */
+  "GET /admin/dashboard-url": async (req, ctx) => {
+    if (!(await hasRole(ctx, ["admin", "editor"]))) {
+      return json(403, { error: "Staff only" });
+    }
+    const path = new URL(req.url).searchParams.get("path") ?? "";
+    if (!/^(subscriptions|customers)\/[A-Za-z0-9_]+$/.test(path)) {
+      return json(400, { error: "Unsupported path" });
+    }
+    const creds = await stripeCredentials();
+    return Response.json({
+      url: stripeDashboardUrl(
+        creds.status === "ok" ? creds.credentials : null,
+        path,
+      ),
+    });
+  },
+
   /** Everything the connector panel shows. */
   "GET /admin/status": adminOnly(async (_req, ctx) => {
     const payload = await ctx.getPayload();
@@ -259,22 +290,29 @@ export const routes: ModRouteTable = {
       ["mod-billing-plans", "plans"],
       ["mod-billing-coupons", "coupons"],
     ] as const) {
-      const { docs } = await payload.find({
-        collection,
-        limit: 200,
-        depth: 0,
-        overrideAccess: true,
-        where: { skipSync: { not_equals: true } },
-      });
-      for (const doc of docs) {
-        // An empty update re-runs billing's afterChange catalog sync.
-        await payload.update({
+      // Page through everything. Sorted by id so re-saving (which changes
+      // updatedAt, not id) can't shuffle a doc into a later page.
+      for (let page = 1; ; page++) {
+        const { docs, hasNextPage } = await payload.find({
           collection,
-          id: doc.id,
-          data: {},
+          limit: RESYNC_PAGE,
+          page,
+          sort: "id",
+          depth: 0,
           overrideAccess: true,
+          where: { skipSync: { not_equals: true } },
         });
-        resynced[key] += 1;
+        for (const doc of docs) {
+          // An empty update re-runs billing's afterChange catalog sync.
+          await payload.update({
+            collection,
+            id: doc.id,
+            data: {},
+            overrideAccess: true,
+          });
+          resynced[key] += 1;
+        }
+        if (!hasNextPage) break;
       }
     }
     let retired = { plans: 0, coupons: 0 };

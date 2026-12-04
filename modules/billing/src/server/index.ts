@@ -141,6 +141,9 @@ export async function recordSubscription(
 /* Routes — /api/mod/billing/*                                                */
 /* -------------------------------------------------------------------------- */
 
+/** Stop the daily tag sweep before the route's time limit (serverless). */
+const TAG_SWEEP_BUDGET_MS = 45_000;
+
 const json = (status: number, body: Record<string, unknown>) =>
   Response.json(body, { status });
 
@@ -275,7 +278,9 @@ export const publicRoutes: ModPublicRouteTable = {
       console.warn("[billing] expiring grants failed", err);
       return [];
     });
-    const synced = await syncAllBillingTags(admin, settings);
+    const synced = await syncAllBillingTags(admin, settings, {
+      budgetMs: TAG_SWEEP_BUDGET_MS,
+    });
     return Response.json({ synced, expiredGrants: expired.length });
   },
 

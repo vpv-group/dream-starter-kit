@@ -391,50 +391,99 @@ export async function syncBillingTags(
 }
 
 /**
- * Re-sync every user who has a billing row (the daily sweep, and after staff
- * change the tag settings). Paged; returns how many users were synced.
+ * Re-sync every user a billing tag could be wrong for (the daily sweep, and
+ * after staff change the tag settings): people with a purchase, members of
+ * workspaces with a purchase, and anyone still holding a billing tag (a
+ * member who left a workspace has neither of the first two). Paged, a few
+ * users at a time; `budgetMs` stops the sweep early (cron routes have a time
+ * limit) and logs how far it got. Returns how many users were synced.
  */
 export async function syncAllBillingTags(
   admin: AdminClient,
   settings?: BillingTagSettings | null,
-  opts: { pageSize?: number; maxUsers?: number } = {},
+  opts: {
+    pageSize?: number;
+    maxUsers?: number;
+    concurrency?: number;
+    budgetMs?: number;
+  } = {},
 ): Promise<number> {
   const pageSize = opts.pageSize ?? 500;
+  const concurrency = opts.concurrency ?? 8;
+  const deadline = opts.budgetMs ? Date.now() + opts.budgetMs : Infinity;
   const seen = new Set<string>();
   const orgs = new Set<string>();
-  const sync = async (userId: string) => {
-    if (seen.has(userId)) return;
-    seen.add(userId);
+  let stopped = false;
+
+  const done = () => {
+    if (opts.maxUsers && seen.size >= opts.maxUsers) stopped = true;
+    if (Date.now() > deadline) stopped = true;
+    return stopped;
+  };
+  const syncOne = async (userId: string) => {
     try {
       await syncBillingTags(admin, userId, settings);
     } catch (err) {
       console.warn(`[billing] tag sync failed for ${userId}`, err);
     }
   };
-  for (let from = 0; ; from += pageSize) {
+  const syncMany = async (userIds: string[]) => {
+    const fresh = [...new Set(userIds)].filter((id) => !seen.has(id));
+    for (let i = 0; i < fresh.length && !done(); i += concurrency) {
+      let chunk = fresh.slice(i, i + concurrency);
+      if (opts.maxUsers) {
+        chunk = chunk.slice(0, Math.max(opts.maxUsers - seen.size, 0));
+      }
+      for (const id of chunk) seen.add(id);
+      await Promise.all(chunk.map(syncOne));
+    }
+  };
+
+  for (let from = 0; !done(); from += pageSize) {
     const { data, error } = await admin
       .from("mod_billing_subscriptions")
       .select("user_id, org_id")
       .order("user_id")
       .range(from, from + pageSize - 1);
     if (error) throw new Error(error.message);
-    for (const { user_id, org_id } of data) {
-      if (org_id) orgs.add(org_id);
-      await sync(user_id);
-      if (opts.maxUsers && seen.size >= opts.maxUsers) return seen.size;
-    }
+    for (const { org_id } of data) if (org_id) orgs.add(org_id);
+    await syncMany(data.flatMap((r) => (r.user_id ? [r.user_id] : [])));
     if (data.length < pageSize) break;
   }
+
   // Members of workspaces with a purchase (a company plan tags them all).
   for (const orgId of orgs) {
+    if (done()) break;
     const { data } = await admin
       .from("memberships")
       .select("user_id")
       .eq("org_id", orgId);
-    for (const { user_id } of data ?? []) {
-      await sync(user_id);
-      if (opts.maxUsers && seen.size >= opts.maxUsers) return seen.size;
-    }
+    await syncMany((data ?? []).map((m) => m.user_id));
+  }
+
+  // Anyone still holding a billing tag, so a lapsed link (a member who left a
+  // workspace, a deleted purchase) is cleaned up too.
+  const { data: managed } = await admin
+    .from("mod_billing_managed_tags")
+    .select("tag_id");
+  const managedIds = (managed ?? []).map((m) => m.tag_id);
+  for (let from = 0; managedIds.length > 0 && !done(); from += pageSize) {
+    const { data, error } = await admin
+      .from("user_tags")
+      .select("user_id")
+      .in("tag_id", managedIds)
+      .order("user_id")
+      .order("tag_id")
+      .range(from, from + pageSize - 1);
+    if (error) throw new Error(error.message);
+    await syncMany(data.map((r) => r.user_id));
+    if (data.length < pageSize) break;
+  }
+
+  if (Date.now() > deadline) {
+    console.warn(
+      `[billing] tag sweep stopped at its time budget after ${seen.size} users`,
+    );
   }
   return seen.size;
 }

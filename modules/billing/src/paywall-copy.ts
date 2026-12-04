@@ -69,18 +69,23 @@ export function formatPrice(cents: number, currency = "usd"): string {
   return `${symbol}${body}`;
 }
 
-/** "/mo" · "/yr" · "/wk" · "/day" · "" (one-time). */
+/**
+ * "/mo" · "/yr" · "/wk" · "/day" · "" (one-time); every N periods reads
+ * "/3 mo", "/2 yr", "/2 wk", "/10 days".
+ */
 export function cadence(plan: PlanLite): string {
   if (plan.pricingType === "one_time") return "";
+  const count =
+    plan.intervalCount && plan.intervalCount > 1 ? plan.intervalCount : 1;
   switch (plan.interval) {
     case "year":
-      return "/yr";
+      return count === 1 ? "/yr" : `/${count} yr`;
     case "week":
-      return "/wk";
+      return count === 1 ? "/wk" : `/${count} wk`;
     case "day":
-      return "/day";
+      return count === 1 ? "/day" : `/${count} days`;
     default:
-      return "/mo";
+      return count === 1 ? "/mo" : `/${count} mo`;
   }
 }
 

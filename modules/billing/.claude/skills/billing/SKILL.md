@@ -180,21 +180,12 @@ and `stripe-connect.spec.ts` (`pnpm test:e2e`).
 - `Coupons.timesRedeemed` ("Mirrored from Stripe") and `isWelcomeOffer`
   ("the signup flow uses…") have no writer or reader outside the MCP tools.
 - `billingToggleDefault` is a setting `/pricing` never reads; the page has
-  no monthly/annual toggle. Its `cadence()` shows "/mo" for weekly, daily
-  and every-N-months plans, and featured plans aren't filtered by `active`.
+  no monthly/annual toggle.
 - A buyer deleting their account deletes their workspace's purchase row
   (`user_id … on delete cascade`, `001_initial.sql:45`); later Stripe
   events for it still name the deleted user in metadata and fail on the
   foreign key.
-- A member who leaves a workspace keeps its billing tags until something
-  re-syncs them; the daily sweep only visits users with their own rows and
-  current members.
-- `syncAllBillingTags` runs one user at a time with no time budget, in a
-  cron route; very large sites may hit the function time limit.
-- `/checkout/return` redirects any session, anonymous included, to `/a`.
 - One shared `syncStatus` per plan: with two providers, the last one wins.
 - Provider-specific bits in the core: Plans/Coupons help text names
-  Stripe, and "Open in Stripe" (`src/admin/commerce-links.ts`) links to the
-  live dashboard without the `/test` prefix or the connected account.
-- `src/payload/plugins.ts` has a stale comment naming files that no longer
-  exist.
+  Stripe, and the "Open in Stripe" menu item calls the Stripe adapter's
+  `/admin/dashboard-url` route.
