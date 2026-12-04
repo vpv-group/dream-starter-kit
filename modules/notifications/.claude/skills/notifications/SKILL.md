@@ -29,20 +29,20 @@ Reference files (read the one you need):
 
 ## Files
 
-| Path                             | What's there                                                                    |
-| -------------------------------- | ------------------------------------------------------------------------------- |
-| `module.config.ts`               | The manifest                                                                    |
-| `README.md`                      | The producer contract (1.1)                                                     |
-| `src/contract.ts`                | Channel list, payload types, `defineNotificationCategories`, `notificationHref` |
-| `src/index.ts`                   | Client barrel: hooks plus the contract helpers                                  |
-| `src/hooks/use-notifications.ts` | `useNotifications`, `useUnreadCount`, mark read, mark all read                  |
-| `src/server/index.ts`            | `notify()` and `POST /push-test`                                                |
-| `src/server/row.ts`              | `toNotificationRow`, `wantsPush` (pure, unit-tested)                            |
-| `src/web/`                       | `NotificationsPage`, `NotificationBell`, `NotificationsWidget`                  |
-| `src/native/`                    | `NotificationsScreen`, `NotificationsWidget`, `push.ts` (tokens, tap handling)  |
-| `supabase/migrations/`           | 001–007, schema (append-only)                                                   |
-| `tests/contract.test.ts`         | Row mapping, url safety, category keys                                          |
-| `tests/rls/contract.test.ts`     | Who may emit, categories RLS                                                    |
+| Path                             | What's there                                                                                                |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `module.config.ts`               | The manifest                                                                                                |
+| `README.md`                      | The producer contract (1.1)                                                                                 |
+| `src/contract.ts`                | Channel list, payload types, `defineNotificationCategories`, `notificationHref`                             |
+| `src/index.ts`                   | Client barrel: hooks plus the contract helpers                                                              |
+| `src/hooks/use-notifications.ts` | `useNotifications` (newest page), `useNotificationFeed` (paged), `useUnreadCount`, mark read, mark all read |
+| `src/server/index.ts`            | `notify()` and `POST /push-test`                                                                            |
+| `src/server/row.ts`              | `toNotificationRow`, `wantsPush` (pure, unit-tested)                                                        |
+| `src/web/`                       | `NotificationsPage`, `NotificationBell`, `NotificationsWidget`                                              |
+| `src/native/`                    | `NotificationsScreen`, `NotificationsWidget`, `push.ts` (tokens, tap handling)                              |
+| `supabase/migrations/`           | 001–007, schema (append-only)                                                                               |
+| `tests/contract.test.ts`         | Row mapping, url safety, category keys                                                                      |
+| `tests/rls/contract.test.ts`     | Who may emit, categories RLS                                                                                |
 
 ## Rules that must hold
 
@@ -99,7 +99,7 @@ which also stores push tickets. The `push-receipts` job removes dead tokens.
 - `notify(db, input)` from `@acme/mod-notifications/server`.
 - SQL: `mod_notifications_emit`, `mod_notifications_register_category`,
   `mod_notifications_unregister_module`, `mod_notifications_broadcast`.
-- Client: `useNotifications`, `useUnreadCount`, `useMarkNotificationRead`,
+- Client: `useNotifications`, `useNotificationFeed`, `useUnreadCount`, `useMarkNotificationRead`,
   `useMarkAllNotificationsRead`, `notificationHref`,
   `defineNotificationCategories`, the contract types.
 - Native: `registerForPushNotifications(supabase)`.
@@ -143,10 +143,6 @@ pnpm test:rls     # after schema or RLS changes
 - `notify()` doesn't record push tickets, so its pushes aren't covered by the
   `push-receipts` cleanup.
 - No preferences screen yet, though categories exist for one.
-- On web, the header title on `/a/notifications` is the `/a` menu label
-  ("Dashboard"), because the page has no menu entry
-  (`apps/nextjs/src/components/site-header.tsx:30`).
 - Native push is registered only when the user taps "Enable push" on the
-  Notifications screen. `registerForPushNotifications` ignores the RPC error.
-- The feed shows the newest 50 only (`NOTIFICATIONS_PAGE`); there is no
-  "load more".
+  Notifications screen (a registration the server refuses now surfaces as an
+  alert instead of passing silently).
