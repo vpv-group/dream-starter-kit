@@ -373,6 +373,11 @@ export interface ModMcpPartnerPrincipal {
   permissions: PermissionMap;
   /** Their partner company (organizations.kind = 'partner'). */
   partnerOrgId: string | null;
+  /**
+   * Always empty: partners hold no CMS roles. Present so code written for
+   * the staff-only principal (`principal.cmsRoles`) keeps compiling.
+   */
+  cmsRoles: string[];
 }
 
 /** Every kind of caller. */

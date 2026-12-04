@@ -196,6 +196,9 @@ export const Users: CollectionConfig = {
       type: "select",
       hasMany: true,
       required: true,
+      // Derived on every role save; the admin form doesn't submit hidden
+      // fields, so don't validate what it sends (the type stays non-null).
+      validate: () => true,
       defaultValue: ["member"],
       access: { update: peopleFieldAccess },
       options: [

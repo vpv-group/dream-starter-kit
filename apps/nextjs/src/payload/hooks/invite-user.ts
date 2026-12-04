@@ -11,6 +11,7 @@ import {
   builtInBaseOf,
   legacyRolesForRole,
   loadRoles,
+  requestedRole,
   roleChangeRefusal,
 } from "../access/roles";
 
@@ -52,10 +53,7 @@ export const inviteUserOnCreate: CollectionBeforeChangeHook<User> = async ({
 
   // Check the role before anyone is emailed (the same rules the database
   // applies when it's set below).
-  const role =
-    typeof data.role === "string" && data.role.trim()
-      ? data.role.trim()
-      : "member";
+  const role = requestedRole(data) ?? "member";
   const refusal = roleChangeRefusal({
     actorRole: (req.user as { role?: string | null }).role,
     actorManagesPeople: userCan(req.user, CORE_PERMISSIONS.people, "all"),

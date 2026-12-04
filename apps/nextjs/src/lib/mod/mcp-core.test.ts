@@ -21,6 +21,7 @@ const partnerCtx = {
     role: "partner",
     permissions: { "mcp.use": "all" },
     partnerOrgId: "org-1",
+    cmsRoles: [],
   },
   callerAvailable: true,
 } as unknown as ModMcpBaseContext;

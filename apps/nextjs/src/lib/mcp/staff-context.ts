@@ -123,6 +123,7 @@ export async function buildCallerMcpContext(
       role: access.role,
       permissions,
       partnerOrgId: access.partner_org_id,
+      cmsRoles: [],
     },
     "mcp",
   );

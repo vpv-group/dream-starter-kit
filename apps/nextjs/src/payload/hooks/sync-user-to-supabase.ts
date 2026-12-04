@@ -11,6 +11,7 @@ import {
   builtInBaseOf,
   legacyRolesForRole,
   loadRoles,
+  requestedRole,
   roleChangeRefusal,
 } from "../access/roles";
 
@@ -75,11 +76,11 @@ export const syncUserToSupabase: CollectionBeforeChangeHook<User> = async ({
   const phoneChanged = changed("phone");
   const titleChanged = changed("jobTitle");
 
-  // `roles[]` is derived from `role`: never written directly any more.
+  // The role asked for: `role`, or a changed legacy `roles[]` (older API
+  // clients). `roles[]` itself is derived from the role below.
+  const nextRole = requestedRole(data, originalDoc);
   if ("roles" in data) delete (data as { roles?: unknown }).roles;
-  const nextRole =
-    typeof data.role === "string" && data.role.trim() ? data.role.trim() : null;
-  const roleChanged = nextRole !== null && nextRole !== originalDoc?.role;
+  const roleChanged = nextRole !== null;
   const syncStaff = roleChanged;
   if (roleChanged) {
     const refusal = roleChangeRefusal({

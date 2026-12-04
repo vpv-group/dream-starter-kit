@@ -1,5 +1,9 @@
 import type { BuiltInRole, LegacyRole } from "@acme/mod-kit/permissions";
-import { BUILT_IN_ROLES, legacyRolesFor } from "@acme/mod-kit/permissions";
+import {
+  BUILT_IN_ROLES,
+  legacyRolesFor,
+  roleFromLegacyRoles,
+} from "@acme/mod-kit/permissions";
 
 /**
  * The legacy `roles[]` (cms.users) for a role key. Built-in roles map
@@ -81,4 +85,36 @@ export function roleChangeRefusal(opts: {
     return "You can't change your own role. Ask an owner.";
   }
   return null;
+}
+
+/**
+ * The role a create or update asks for. `role` wins; callers that still send
+ * the legacy `roles[]` (older API and MCP clients, scripts) are mapped to the
+ * matching built-in role — on an update only when `roles[]` actually differs
+ * from what the current role implies (the /admin form re-sends it as is).
+ * Null = no role change asked.
+ */
+export function requestedRole(
+  data: { role?: unknown; roles?: unknown },
+  original?: { role?: string | null; roles?: readonly string[] | null } | null,
+): string | null {
+  const explicit =
+    typeof data.role === "string" && data.role.trim() ? data.role.trim() : null;
+  const current = original?.role ?? null;
+  if (
+    explicit &&
+    explicit !== current &&
+    !(explicit === "member" && !original)
+  ) {
+    return explicit;
+  }
+  if (!Array.isArray(data.roles)) return original ? null : explicit;
+  const legacy = (data.roles as unknown[]).filter(
+    (r): r is string => typeof r === "string",
+  );
+  const mapped = roleFromLegacyRoles(legacy);
+  if (!original) return mapped === "member" ? (explicit ?? "member") : mapped;
+  const now = [...(original.roles ?? [])].sort().join(",");
+  if ([...legacy].sort().join(",") === now) return null;
+  return mapped === current ? null : mapped;
 }

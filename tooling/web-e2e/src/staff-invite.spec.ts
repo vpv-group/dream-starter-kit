@@ -40,10 +40,12 @@ test("inviting a staff user from /admin → accept invite → /admin", async ({
   // Contact tab once the user exists).
   await page.locator("#field-inviteEmail").fill(email);
   await page.locator("#field-name").fill("Invited Editor");
-  // The role decides staff access (a Member-only invite is an app user), so
-  // pick Editor in the Roles multi-select before saving.
-  await page.locator("#field-roles .rs__control").click();
-  await page.getByRole("option", { name: "Editor", exact: true }).click();
+  // The role decides staff access (a Member is an app user), so pick Editor
+  // in the Role picker (Roles & Permissions, docs/ROLES.md) before saving.
+  await page.locator(".kit-role-field .rs__control").click();
+  await page
+    .getByRole("option", { name: "Editor · Staff", exact: true })
+    .click();
   await page.getByRole("button", { name: "Save" }).click();
 
   // The hook ran iff the doc saved — Payload confirms with a success toast.

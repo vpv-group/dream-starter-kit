@@ -27,7 +27,7 @@ export interface ModNavDefault {
   icon?: string;
   order: number;
   /** Default audience; omitted = everyone. */
-  audience?: "everyone" | "staff" | "members";
+  audience?: "everyone" | "staff" | "members" | "partners" | "staff_partners";
   /** Web submenu entry: the key of the entry it's listed under. */
   parent?: string;
 }
@@ -77,7 +77,7 @@ export interface ModDashboardCatalogEntry {
   description?: string;
   sizes: ("1x1" | "2x1" | "2x2")[];
   defaultSize: "1x1" | "2x1" | "2x2";
-  audience: "everyone" | "staff" | "members";
+  audience: "everyone" | "staff" | "members" | "partners" | "staff_partners";
   defaultOrder: number | null;
   accessCheck: string | null;
   platforms: ("web" | "native")[];

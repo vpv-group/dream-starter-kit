@@ -215,11 +215,23 @@ describe("syncUserToSupabase", () => {
       expect(rpc).not.toHaveBeenCalled();
     });
 
-    it("never writes roles[] sent directly", async () => {
-      const data = (await run({ ...FIELDS, roles: ["admin"] })) as {
-        roles?: string[];
-      };
-      expect(data.roles).toBeUndefined();
+    it("maps a changed legacy roles[] (older API clients) to the role", async () => {
+      const data = (await run(
+        { ...FIELDS, roles: ["editor"] },
+        { originalDoc: { ...ORIGINAL, roles: ["member"] } },
+      )) as { roles?: string[] };
+      expect(rpc).toHaveBeenCalledWith("kit_set_user_role", {
+        _user: "auth-123",
+        _role: "editor",
+      });
+      expect(data.roles).toEqual(["editor"]);
+    });
+
+    it("ignores roles[] re-sent unchanged by the /admin form", async () => {
+      await run(
+        { ...FIELDS, roles: ["member"] },
+        { originalDoc: { ...ORIGINAL, roles: ["member"] } },
+      );
       expect(rpc).not.toHaveBeenCalled();
     });
 
