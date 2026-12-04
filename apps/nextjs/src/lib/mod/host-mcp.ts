@@ -19,7 +19,7 @@ export function hostMcpFor(userId: string): ModHostMcp {
   return {
     async connect({ auditAction }) {
       if (env.MCP_ENABLED === "off") return null;
-      const ctx = await buildStaffMcpContext(userId);
+      const ctx = await buildStaffMcpContext(userId, { via: "assistant" });
       if (!ctx) return null;
       const session = await connectInMemory(ctx);
       const admin = createAdminClient();

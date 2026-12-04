@@ -42,7 +42,7 @@ export type {
   McpOAuthConfig,
   ValidatedAuthorizeRequest,
 } from "./auth/oauth-server";
-export { verifyAccessToken } from "./auth/tokens";
+export { mintSupabaseUserToken, verifyAccessToken } from "./auth/tokens";
 export type { McpOAuthDatabase, McpStoreClient } from "./auth/store";
 
 // --- MCP server + tools -------------------------------------------------------

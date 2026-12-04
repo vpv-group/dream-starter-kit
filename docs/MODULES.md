@@ -301,8 +301,14 @@ for a minute. Serve any loader script (e.g. `embed.js`) from a public route.
 `mcp: ModMcpExtension` (tools built with `defineMcpTool`, optional Payload
 collections and an instructions sentence). The remote MCP server at `/mcp`
 adds them while the module is enabled; tool names must start with
-`<slug>_`. Tools get a service-role client and must check their own staff
-rule. See docs/MCP.md → Module tools and collections.
+`<slug>_`. Since kit 2.14 a tool can act as the caller (`ctx.asCaller()`,
+so RLS applies exactly as in the module's UI; mark it `asCaller: true`), and
+the module can export `authorize(ctx)` to return a grant (role, scope) that
+tools read as `ctx.grant` and use in `visible(grant)` to hide what the caller
+can't do. Tools can also say `destructive` and `idempotent`; every remote
+call is audited and writes are rate-limited. `ctx.admin` (service role) is
+for system work only. Helpers for paging, errors and lookups are in
+`@acme/mod-kit/mcp`. See docs/MCP.md → Module tools and collections.
 
 **Host services (`ctx.host`)** are on both route contexts:
 

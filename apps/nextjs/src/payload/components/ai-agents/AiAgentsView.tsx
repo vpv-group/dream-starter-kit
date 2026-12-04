@@ -9,6 +9,7 @@ import { isAdminUser } from "~/lib/admin/provider-utils";
 import { timeAgo } from "~/lib/admin/relative-time";
 import { getMcpStoreClient } from "~/lib/mcp/config";
 import { getSiteUrl } from "~/lib/site-url";
+import { modMcp } from "~/mod/registry.server.generated";
 import { SettingsShell } from "../settings/SettingsShell";
 import { RevokeConnection } from "./RevokeConnection";
 
@@ -33,6 +34,13 @@ export async function AiAgentsView(view: AdminViewServerProps) {
   if (status === "not-configured") notFound();
 
   const url = new URL("/mcp", getSiteUrl()).href;
+  // Modules whose tools act as the caller need the project's JWT secret;
+  // without it those tools are quietly left out, so say so here.
+  const needsJwt = env.SUPABASE_JWT_SECRET
+    ? []
+    : Object.entries(modMcp)
+        .filter(([, ext]) => (ext.tools ?? []).some((t) => t.asCaller))
+        .map(([slug]) => slug);
   let connections: Connection[] = [];
   let loadError = false;
   try {
@@ -90,6 +98,14 @@ export async function AiAgentsView(view: AdminViewServerProps) {
           <p className="kit-ai-agents__note">
             The server is turned off (<code>MCP_ENABLED=off</code>), so clients
             can't connect until it is turned back on.
+          </p>
+        ) : null}
+        {needsJwt.length > 0 ? (
+          <p className="kit-ai-agents__note">
+            Tools from {needsJwt.join(", ")} aren&apos;t offered yet: they act
+            as the signed-in person, which needs the project&apos;s JWT secret.
+            Set <code>SUPABASE_JWT_SECRET</code> in the server env (Supabase →
+            Project Settings → JWT Keys) and redeploy.
           </p>
         ) : null}
       </section>

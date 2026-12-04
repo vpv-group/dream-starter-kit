@@ -77,6 +77,16 @@ export function buildLocalEnv(input: {
       /^SUPABASE_SERVICE_ROLE_KEY=.*$/gm,
       `SUPABASE_SERVICE_ROLE_KEY="${serviceRole}"`,
     ],
+    // Module MCP tools act as the caller with it (optional: older CLIs
+    // don't print JWT_SECRET, and the line then stays commented out).
+    ...(input.status.JWT_SECRET
+      ? ([
+          [
+            /^# SUPABASE_JWT_SECRET=.*$/gm,
+            `SUPABASE_JWT_SECRET="${input.status.JWT_SECRET}"`,
+          ],
+        ] as [RegExp, string][])
+      : []),
     [/^PAYLOAD_SECRET=.*$/gm, `PAYLOAD_SECRET="${input.payloadSecret}"`],
     [/^S3_ACCESS_KEY_ID=.*$/gm, `S3_ACCESS_KEY_ID="${s3Id}"`],
     [/^S3_SECRET_ACCESS_KEY=.*$/gm, `S3_SECRET_ACCESS_KEY="${s3Secret}"`],
@@ -127,6 +137,7 @@ export function buildCiEnv(status: SupabaseStatus): string {
     `NEXT_PUBLIC_SUPABASE_URL=${apiUrl}`,
     `NEXT_PUBLIC_SUPABASE_ANON_KEY=${anon}`,
     `SUPABASE_SERVICE_ROLE_KEY=${serviceRole}`,
+    ...(status.JWT_SECRET ? [`SUPABASE_JWT_SECRET=${status.JWT_SECRET}`] : []),
     `SUPABASE_DB_URL=${sslDbUrl}`,
     "NEXT_PUBLIC_APP_URL=http://localhost:3000",
     '# Dummy key so the AI chat route gets past its "AI not configured" 503',

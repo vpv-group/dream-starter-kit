@@ -49,6 +49,35 @@ export async function mintAccessToken(params: {
   return { token, expiresIn: ttl };
 }
 
+/** Lifetime of a caller token for module tools (one MCP request). */
+export const CALLER_TOKEN_TTL_SECONDS = 5 * 60;
+
+/**
+ * Mint a short-lived Supabase access token for `userId`, signed with the
+ * project's JWT secret (HS256), so a module's MCP tool can query Supabase AS
+ * the caller: RLS, `auth.uid()` and triggers apply exactly as in the app.
+ * The `mcp` claim lets SQL tell these calls apart (`auth.jwt() ->> 'mcp'`).
+ */
+export async function mintSupabaseUserToken(params: {
+  secret: string;
+  userId: string;
+  ttlSeconds?: number;
+}): Promise<string> {
+  const ttl = params.ttlSeconds ?? CALLER_TOKEN_TTL_SECONDS;
+  return new SignJWT({
+    role: "authenticated",
+    aal: "aal1",
+    is_anonymous: false,
+    mcp: true,
+  })
+    .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+    .setSubject(params.userId)
+    .setAudience("authenticated")
+    .setIssuedAt()
+    .setExpirationTime(`${ttl}s`)
+    .sign(secretKey(params.secret));
+}
+
 /**
  * Verify an access-token JWT (signature, issuer, audience, expiry). Throws if
  * invalid/expired. Returns the typed claims on success.

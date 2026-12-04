@@ -1,3 +1,4 @@
+import { jwtVerify } from "jose";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -5,6 +6,7 @@ import {
   generateOpaqueToken,
   hashToken,
   mintAccessToken,
+  mintSupabaseUserToken,
   verifyAccessToken,
 } from "./tokens";
 
@@ -88,5 +90,25 @@ describe("opaque tokens", () => {
 
   it("generates client ids with the mcp_ prefix", () => {
     expect(generateClientId()).toMatch(/^mcp_[0-9a-f]{32}$/);
+  });
+});
+
+describe("Supabase caller tokens", () => {
+  it("mints a short-lived authenticated token for the user", async () => {
+    const secret = "test-secret-value-at-least-32-bytes-long!!";
+    const token = await mintSupabaseUserToken({ secret, userId: "user-1" });
+    const { payload, protectedHeader } = await jwtVerify(
+      token,
+      new TextEncoder().encode(secret),
+      { audience: "authenticated" },
+    );
+    expect(protectedHeader.alg).toBe("HS256");
+    expect(payload).toMatchObject({
+      sub: "user-1",
+      role: "authenticated",
+      is_anonymous: false,
+      mcp: true,
+    });
+    expect((payload.exp ?? 0) - (payload.iat ?? 0)).toBe(300);
   });
 });
