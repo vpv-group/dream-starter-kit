@@ -720,7 +720,8 @@ enters the Expo bundle). It's **gated by `MCP_JWT_SECRET`** (`isMcpConfigured`/`
   host service `ctx.host.mcp` hands to modules — the admin assistant uses it
   (docs/MCP.md → In-process use).
 * **Don't hardcode the origin** — absolute URLs (issuer/resource/metadata) come from
-  `getSiteUrl()`. Tests: pure logic (pkce/tokens/oauth flow), an in-memory MCP client↔server
+  the request's own host (`getMcpOrigin`; `getSiteUrl()` only as a fallback), so an app on a
+  subdomain advertises the URL the client connected to. Tests: pure logic (pkce/tokens/oauth flow), an in-memory MCP client↔server
   tool test against a fake Payload, and the dispatch worker all run under `pnpm test` (no
   backend); the OAuth dance + a live MCP `tools/call` are Playwright/e2e against `next dev`.
 
