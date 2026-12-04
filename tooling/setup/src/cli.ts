@@ -86,6 +86,7 @@ function supabaseStatus() {
 function stackConfig(): StackConfig {
   return parseSupabaseConfig(
     readFileSync(path.join(root, "supabase/config.toml"), "utf8"),
+    process.env,
   );
 }
 

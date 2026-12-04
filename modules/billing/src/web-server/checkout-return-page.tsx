@@ -21,7 +21,8 @@ export const checkoutReturnMetadata: Metadata = {
 
 /**
  * Post-checkout landing. Signed-in upgraders go straight to the dashboard; guest
- * buyers (who paid before having an account) are told to check their email — the
+ * buyers (who paid before having an account, and any anonymous session, which
+ * has no email to confirm yet) are told to check their email — the
  * webhook created their Supabase account and sent an invite to set a password,
  * after which they land on the dashboard as a paid subscriber.
  */
@@ -31,7 +32,7 @@ export async function CheckoutReturnPage() {
     ? (await (await host.getSessionClient()).auth.getUser()).data.user
     : null;
 
-  if (user) redirect("/a?checkout=success");
+  if (user && !user.is_anonymous) redirect("/a?checkout=success");
 
   return (
     <main className="container mx-auto flex max-w-lg flex-col items-center gap-6 px-4 py-24 text-center">

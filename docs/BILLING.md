@@ -59,8 +59,12 @@ across providers (Stripe's `sub_…`/`cs_…` are; other providers prefix theirs
 purchase back.
 
 **Entitlement** is `premium` unless the plan says otherwise (Plans →
-**entitlement**: members/premium). Premium content checks the view for an active
-`premium` row — whatever sold it.
+**entitlement**: members/premium). `recordSubscription` reads it from the plan
+the purchase carries (`planId`) for every provider; a purchase without a known
+plan is `premium`. Premium content checks the view for an active `premium` row —
+whatever sold it. A `members` plan records a `members` row (tags and the ledger
+see it) but unlocks nothing extra: "Members" content only needs a signed-in
+account, and `usePremium` stays false.
 
 ---
 

@@ -32,4 +32,4 @@ pnpm install --prefer-offline
 echo "[session-start] pnpm dev:setup --profile cloud"
 pnpm dev:setup --profile cloud
 
-echo "[session-start] done — Supabase API :54321, Studio :54323, Mailpit :54324"
+echo "[session-start] done — dev:setup printed the stack addresses above"
