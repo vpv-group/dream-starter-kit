@@ -10,9 +10,11 @@
 # DREAM_ADVISORS_STRICT=1. In an app it only reports: a third-party or your
 # own module's warning must not fail every kit update (and count against
 # the release at Meet Dream). Run `pnpm db:advisors` for the strict check.
+# DREAM_ADVISORS_STRICT=0 forces advisory mode, even in the kit's repository
+# (`pnpm mod ci --rls` sets it: a module's CI reports advisors as an app does).
 set -uo pipefail
 
-if [[ "${GITHUB_REPOSITORY:-}" == "vpv-group/dream-starter-kit" || "${DREAM_ADVISORS_STRICT:-}" == "1" ]]; then
+if [[ "${DREAM_ADVISORS_STRICT:-}" != "0" ]] && [[ "${GITHUB_REPOSITORY:-}" == "vpv-group/dream-starter-kit" || "${DREAM_ADVISORS_STRICT:-}" == "1" ]]; then
   exec supabase db advisors --local --type all --fail-on warn
 fi
 
