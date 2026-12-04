@@ -63,6 +63,9 @@ export const env = createEnv({
     // simply not offered.
     SUPABASE_JWT_SECRET: z.string().min(32).optional(),
     SUPABASE_DB_URL: z.url().optional(),
+    // Local dev only: the Mailpit web UI of THIS checkout's Supabase stack
+    // (`pnpm dev:setup` writes it from `supabase status`). Defaults to :54324.
+    LOCAL_MAILPIT_URL: z.url().optional(),
     // Postgres URLs auto-injected by the Vercel<->Supabase integration. The
     // runtime DB bootstrap (lib/db/bootstrap.ts → resolveAdminDbUrl) uses them
     // when SUPABASE_DB_URL isn't set, so a fresh hosted project self-provisions

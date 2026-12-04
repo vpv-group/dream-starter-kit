@@ -100,6 +100,26 @@ describe("buildLocalEnv (local + cloud profiles)", () => {
       `);
   });
 
+  it("writes this stack's Mailpit URL for the app's inbox hint", () => {
+    const real = readFileSync(
+      fileURLToPath(new URL("../../../.env.example", import.meta.url)),
+      "utf8",
+    );
+    const lines = (st: typeof status, cfg: typeof config) =>
+      buildLocalEnv({
+        example: real,
+        status: st,
+        config: cfg,
+        payloadSecret: "x",
+      }).split("\n");
+    expect(lines(movedStatus, movedConfig)).toContain(
+      'LOCAL_MAILPIT_URL="http://127.0.0.1:56424"',
+    );
+    expect(lines(status, config)).toContain(
+      'LOCAL_MAILPIT_URL="http://127.0.0.1:54324"',
+    );
+  });
+
   it("produces a schema-safe .env from the real .env.example", () => {
     const real = readFileSync(
       fileURLToPath(new URL("../../../.env.example", import.meta.url)),
@@ -295,6 +315,24 @@ describe("parseSupabaseConfig", () => {
 
   it("fails without a project_id", () => {
     expect(() => parseSupabaseConfig("[db]\nport = 1\n")).toThrow(/project_id/);
+  });
+
+  it("lets SUPABASE_PROJECT_ID override project_id, like the Supabase CLI", () => {
+    expect(
+      parseSupabaseConfig('project_id = "from-toml"\n', {
+        SUPABASE_PROJECT_ID: "from-env",
+      }).projectId,
+    ).toBe("from-env");
+    expect(
+      parseSupabaseConfig('project_id = "from-toml"\n', {
+        SUPABASE_PROJECT_ID: " ",
+      }).projectId,
+    ).toBe("from-toml");
+    expect(
+      parseSupabaseConfig("[db]\nport = 1\n", {
+        SUPABASE_PROJECT_ID: "only-env",
+      }).projectId,
+    ).toBe("only-env");
   });
 });
 

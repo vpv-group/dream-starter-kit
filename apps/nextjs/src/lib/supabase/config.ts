@@ -21,19 +21,30 @@ export function isSupabaseConfigured(): boolean {
  * Mailpit web UI URL when the app points at a *local* Supabase stack, else
  * null. Locally GoTrue never sends real email — every auth email is captured
  * by Mailpit instead — so this is non-null exactly when "check your inbox"
- * actually means "check Mailpit". The port is pinned in supabase/config.toml
- * (`[inbucket] port = 54324`).
+ * actually means "check Mailpit".
+ *
+ * `LOCAL_MAILPIT_URL` (written by `pnpm dev:setup` from this checkout's own
+ * stack) wins, so a checkout with moved ports links to its own inbox. Without
+ * it the default `[inbucket] port = 54324` from supabase/config.toml is used.
  */
-export function localMailpitUrl(): string | null {
+export function mailpitUrlFor(
+  supabaseUrl: string,
+  override?: string,
+): string | null {
   try {
-    const url = new URL(env.NEXT_PUBLIC_SUPABASE_URL);
+    const url = new URL(supabaseUrl);
     if (url.hostname !== "127.0.0.1" && url.hostname !== "localhost") {
       return null;
     }
+    if (override) return override.replace(/\/+$/, "");
     return `${url.protocol}//${url.hostname}:54324`;
   } catch {
     return null;
   }
+}
+
+export function localMailpitUrl(): string | null {
+  return mailpitUrlFor(env.NEXT_PUBLIC_SUPABASE_URL, env.LOCAL_MAILPIT_URL);
 }
 
 /**

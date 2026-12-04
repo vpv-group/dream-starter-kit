@@ -64,8 +64,15 @@ export interface StackConfig {
  * Reads the few keys setup needs from config.toml. Not a general TOML
  * parser: `key = "string"` / `key = 123` lines under `[section]` headers,
  * which is all config.toml uses for these.
+ *
+ * `SUPABASE_PROJECT_ID` in `env` overrides config.toml's `project_id`, the
+ * way the Supabase CLI treats it, so the containers setup looks for are the
+ * ones the CLI started. Callers pass `process.env`.
  */
-export function parseSupabaseConfig(toml: string): StackConfig {
+export function parseSupabaseConfig(
+  toml: string,
+  env: Record<string, string | undefined> = {},
+): StackConfig {
   const values = new Map<string, string>();
   let section = "";
   for (const raw of toml.split("\n")) {
@@ -83,9 +90,13 @@ export function parseSupabaseConfig(toml: string): StackConfig {
     const value = values.get(key);
     return value && /^\d+$/.test(value) ? Number(value) : undefined;
   };
-  const projectId = values.get(".project_id");
+  const fromEnv = env.SUPABASE_PROJECT_ID?.trim();
+  const projectId =
+    (fromEnv?.length ? fromEnv : undefined) ?? values.get(".project_id");
   if (!projectId) {
-    throw new Error("supabase/config.toml has no project_id");
+    throw new Error(
+      "supabase/config.toml has no project_id (and SUPABASE_PROJECT_ID is unset)",
+    );
   }
   return {
     projectId,
@@ -278,6 +289,14 @@ export function buildLocalEnv(input: {
       `EXPO_PUBLIC_SUPABASE_URL="${stack.apiUrl}"`,
     ],
     [/^SUPABASE_DB_URL=.*$/gm, `SUPABASE_DB_URL="${stack.dbUrl}"`],
+    ...(stack.mailpitUrl
+      ? ([
+          [
+            /^# LOCAL_MAILPIT_URL=.*$/gm,
+            `LOCAL_MAILPIT_URL="${stack.mailpitUrl}"`,
+          ],
+        ] as [RegExp, string][])
+      : []),
     [/^S3_ENDPOINT=.*$/gm, `S3_ENDPOINT="${stack.apiUrl}/storage/v1/s3"`],
     // Mailpit's SMTP port; with none exposed the lines are commented out
     // (the app then logs its emails) rather than pointing at another stack.
