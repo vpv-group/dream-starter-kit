@@ -1,25 +1,19 @@
 "use client";
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 
 import { Button } from "@acme/ui/button";
 import { Card, CardHeader, CardTitle } from "@acme/ui/card";
 import { Input } from "@acme/ui/input";
 import { Label } from "@acme/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@acme/ui/select";
 import { toast } from "@acme/ui/toast";
 
 import type { CreateReminderInput } from "../index";
 import {
   createReminderSchema,
-  REMINDER_CHANNELS,
+  reminderStatusLabel,
+  useCancelReminder,
   useCreateReminder,
   useDeleteReminder,
   useReminders,
@@ -28,17 +22,17 @@ import {
 export function RemindersPage() {
   const reminders = useReminders();
   const createReminder = useCreateReminder();
+  const cancelReminder = useCancelReminder();
   const deleteReminder = useDeleteReminder();
 
   const {
     register,
     handleSubmit,
-    control,
     reset,
     formState: { errors },
   } = useForm<CreateReminderInput>({
     resolver: standardSchemaResolver(createReminderSchema),
-    defaultValues: { dueAt: "", channel: "push" },
+    defaultValues: { dueAt: "", channel: "push", title: "", body: "" },
   });
 
   async function onCreate(values: CreateReminderInput) {
@@ -69,25 +63,18 @@ export function RemindersPage() {
           )}
         </div>
         <div className="grid gap-2">
-          <Label>Channel</Label>
-          <Controller
-            control={control}
-            name="channel"
-            render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {REMINDER_CHANNELS.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
+          <Label htmlFor="title">What for? (optional)</Label>
+          <Input id="title" maxLength={120} {...register("title")} />
+          {errors.title && (
+            <p className="text-destructive text-sm">{errors.title.message}</p>
+          )}
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="body">Note (optional)</Label>
+          <Input id="body" maxLength={500} {...register("body")} />
+          {errors.body && (
+            <p className="text-destructive text-sm">{errors.body.message}</p>
+          )}
         </div>
         <Button type="submit" disabled={createReminder.isPending}>
           {createReminder.isPending ? "Scheduling…" : "Schedule reminder"}
@@ -103,16 +90,38 @@ export function RemindersPage() {
               <Card>
                 <CardHeader className="flex-row items-center justify-between">
                   <CardTitle className="text-sm font-normal">
-                    {new Date(r.due_at).toLocaleString()} · {r.channel} ·{" "}
-                    <span className="text-muted-foreground">{r.status}</span>
+                    {r.title && (
+                      <span className="font-medium">{r.title} · </span>
+                    )}
+                    {new Date(r.due_at).toLocaleString()} ·{" "}
+                    <span
+                      className={
+                        r.status === "failed"
+                          ? "text-destructive"
+                          : "text-muted-foreground"
+                      }
+                    >
+                      {reminderStatusLabel(r.status)}
+                    </span>
                   </CardTitle>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void deleteReminder.mutateAsync(r.id)}
-                  >
-                    Delete
-                  </Button>
+                  <div className="flex gap-1">
+                    {r.status === "pending" && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void cancelReminder.mutateAsync(r.id)}
+                      >
+                        Cancel
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void deleteReminder.mutateAsync(r.id)}
+                    >
+                      Delete
+                    </Button>
+                  </div>
                 </CardHeader>
               </Card>
             </li>

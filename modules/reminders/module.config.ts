@@ -10,7 +10,7 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "reminders",
   name: "Reminders",
-  version: "1.3.0",
+  version: "1.4.0",
   kitCompat: ">=2.13.0 <3",
   description: "Scheduled reminders with push + in-app delivery.",
   requires: ["notifications"],

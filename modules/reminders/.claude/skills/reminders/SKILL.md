@@ -8,8 +8,8 @@ description: Work on the Reminders module (modules/reminders), scheduled nudges 
 A signed-in user schedules a reminder for a date and time. Every minute,
 Supabase Cron calls the module's cron route. The route claims due reminders,
 sends each one through the notifications module's `notify()`, and marks them
-sent. A reminder is one row with a time, a channel and a status; it has no
-text of its own. This is the kit's smallest complete module: one own-row
+sent. A reminder is one row with a time, a channel, an optional title and
+note, and a status. This is the kit's smallest complete module: one own-row
 table, one schedule, one public cron route, one notification category, a web
 page, a native screen and two widgets. Copy it when you need that shape.
 
@@ -21,7 +21,8 @@ The cron flow:
   ─► processDueReminders(service-role client)
   ─► mod_reminders_claim(_limit 100)        (pending → processing)
   ─► notify() per reminder                  (in-app row + Expo push)
-  ─► update status = 'sent'
+  ─► update status = 'sent'  (or 'failed' after the last attempt)
+  ─► purgeFinishedReminders()               (finished rows older than 90 days)
 ```
 
 Reference files (read the one you need):
@@ -35,23 +36,27 @@ Reference files (read the one you need):
 
 ## Files
 
-| Path                         | What's there                                             |
-| ---------------------------- | -------------------------------------------------------- |
-| `module.config.ts`           | The manifest                                             |
-| `src/index.ts`               | Client barrel: validator, hooks, `upcoming` helpers      |
-| `src/validators/reminder.ts` | `createReminderSchema`, `REMINDER_CHANNELS`              |
-| `src/hooks/use-reminders.ts` | `useReminders`, `useCreateReminder`, `useDeleteReminder` |
-| `src/upcoming.ts`            | `isReminderDue`, `selectDueReminders` (pure)             |
-| `src/web/`                   | `RemindersPage`, `RemindersWidget`                       |
-| `src/native/`                | `RemindersScreen`, `RemindersWidget`                     |
-| `src/server/index.ts`        | `processDueReminders`, `GET /cron/process`               |
-| `supabase/migrations/`       | 001–006, schema and schedule (append-only)               |
-| `tests/`                     | Validator and due-selection unit tests                   |
+| Path                         | What's there                                                                  |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| `module.config.ts`           | The manifest                                                                  |
+| `src/index.ts`               | Client barrel: validator, hooks, `upcoming` helpers                           |
+| `src/validators/reminder.ts` | `createReminderSchema`, `REMINDER_CHANNELS` (push only)                       |
+| `src/hooks/use-reminders.ts` | `useReminders`, `useCreateReminder`, `useCancelReminder`, `useDeleteReminder` |
+| `src/status.ts`              | `reminderStatusLabel`                                                         |
+| `src/upcoming.ts`            | `isReminderDue`, `selectDueReminders` (pure)                                  |
+| `src/web/`                   | `RemindersPage`, `RemindersWidget`                                            |
+| `src/native/`                | `RemindersScreen`, `RemindersWidget`                                          |
+| `src/server/index.ts`        | `processDueReminders`, `purgeFinishedReminders`, `GET /cron/process`          |
+| `supabase/migrations/`       | 001–007, schema and schedule (append-only)                                    |
+| `tests/`                     | Validator, due-selection and processor unit tests                             |
 
 ## Rules that must hold
 
-- A user reads, creates and deletes only their own reminders
-  (`"mod_reminders: own"`, all commands, `user_id = auth.uid()`).
+- A user reads, creates and deletes only their own reminders, and edits only
+  their own pending ones (per-command policies, `user_id = auth.uid()`). A
+  trigger (`mod_reminders_guard_update`) limits signed-in updates to
+  `due_at`, `channel`, `title`, `body` and pending → `canceled`; `status`,
+  `attempts` and `claimed_at` belong to the cron.
 - `mod_reminders_claim` refuses `authenticated` and `anon` callers. Only the
   cron route calls it, with the service-role client.
 - The cron route answers 401 unless the request carries the cron bearer
@@ -69,8 +74,11 @@ but secret-guarded.
 
 `reminders.due` (registered in `006_notification_category.sql`, audience
 everyone, default `{in_app,push}`). Sent to the reminder's owner when it's
-due. Title "Reminder", body "You have a reminder due.", link `/a/reminders`.
-Channel `push` sends in-app plus push; channel `email` sends in-app only.
+due. Title and body are the reminder's own, else "Reminder" and "You have a
+reminder due."; link `/a/reminders`. Channel `push` sends in-app plus push.
+Email isn't delivered (the kit's mailer lives in the host app, which modules
+can't import), so the form no longer offers it; an old `email` row gets the
+in-app notification only.
 
 ## Settings
 
@@ -102,11 +110,11 @@ None of its own. Push goes out through `notify()` to Expo.
 
 ## Common tasks
 
-- Add a title or message: `reference/extending.md` → Add a column.
 - Change the schedule: a new migration calling `kit_register_app_schedule`
   with the same job name and a new cron string.
-- Change the batch size or retry window: `BATCH` in `src/server/index.ts`;
-  `_stale_after` and the `attempts < 5` cap in a new claim migration.
+- Change the batch size or retry window: `BATCH` and `MAX_ATTEMPTS` in
+  `src/server/index.ts`; `_stale_after` and the `attempts` caps (5) in a new
+  claim migration. Retention: `RETENTION_DAYS`.
 - Change the form: `src/web/reminders-page.tsx`,
   `src/native/reminders-screen.tsx`, `src/validators/reminder.ts`.
 
@@ -123,14 +131,7 @@ To run the cron route by hand:
 
 ## Known gaps
 
-- No title or body columns. Every reminder says "You have a reminder due."
-- Picking `email` stores the channel, but only an in-app notification is
-  sent (`src/server/index.ts:62`). Email isn't delivered anywhere yet.
-- After 5 failed attempts a reminder stays `processing` for good. There is
-  no `failed` status, and the UI shows the raw status.
-- Nothing sets `canceled`; the UI deletes instead.
-- The `own` policy lets a user update any column of their own row, including
-  `status` and `attempts`.
-- Sent reminders are never purged (no retention or housekeeping).
-- `processDueReminders` takes an injectable `notifyImpl` but has no test.
-- Native offers only "In 1 hour" and "Tomorrow", always with channel `push`.
+- Email isn't a delivery channel (see Notifications); the table still allows
+  `channel = 'email'` for old rows (dropping that is a later contract step).
+- Native offers only "In 1 hour" and "Tomorrow" (no title or note), always
+  with channel `push`.

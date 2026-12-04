@@ -42,7 +42,7 @@ export const modInstalled: ModInstalled[] = [
   { slug: "dashboard", name: "Dashboard", version: "1.1.0", system: true, tables: ["mod_dashboard_layouts", "mod_dashboard_defaults"] },
   { slug: "docs", name: "Docs", version: "1.0.3", system: true },
   { slug: "notifications", name: "Notifications", version: "1.5.0", system: false, tables: ["mod_notifications", "mod_notifications_push_tokens", "mod_notifications_push_tickets", "mod_notifications_categories"] },
-  { slug: "reminders", name: "Reminders", version: "1.3.0", system: false, tables: ["mod_reminders"], requires: ["notifications"] },
+  { slug: "reminders", name: "Reminders", version: "1.4.0", system: false, tables: ["mod_reminders"], requires: ["notifications"] },
 ];
 
 /**

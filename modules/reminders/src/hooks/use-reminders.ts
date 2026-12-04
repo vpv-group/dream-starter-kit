@@ -7,6 +7,11 @@ import { useSession, useSupabase } from "@acme/api";
 
 import type { CreateReminderInput } from "../validators/reminder";
 
+function blankToNull(value: string | undefined): string | null {
+  if (!value) return null;
+  return value;
+}
+
 const remindersKey = ["reminders"] as const;
 
 /** The user's reminders (RLS: own). */
@@ -40,6 +45,8 @@ export function useCreateReminder() {
         user_id: user.id,
         due_at: input.dueAt,
         channel: input.channel,
+        title: blankToNull(input.title),
+        body: blankToNull(input.body),
       };
       const { data, error } = await supabase
         .from("mod_reminders")
@@ -48,6 +55,24 @@ export function useCreateReminder() {
         .single();
       if (error) throw error;
       return data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: remindersKey }),
+  });
+}
+
+/** Cancel a pending reminder (members can't change status any other way). */
+export function useCancelReminder() {
+  const supabase = useSupabase();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("mod_reminders")
+        .update({ status: "canceled" })
+        .eq("id", id)
+        .eq("status", "pending");
+      if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: remindersKey }),
   });
