@@ -314,17 +314,16 @@ test.describe("per workspace", () => {
     await expect(switcher(page)).toContainText("Previewing as a member");
     await page.keyboard.press("Escape");
 
+    await expect(page.getByText("This preview is read-only.")).toBeVisible();
     await expect(cells(page).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Customize" })).toHaveCount(
       0,
     );
 
-    // Turn it off again, so the staff view is back to normal.
-    await switcher(page).click();
-    await page
-      .getByRole("menuitemcheckbox", { name: /Preview as member/ })
-      .click();
+    // The preview banner's way out: the staff view, with Customize, again.
+    await page.getByRole("button", { name: "Exit preview" }).click();
     await expect(switcher(page)).not.toContainText("Previewing as a member");
+    await expect(page.getByRole("button", { name: "Customize" })).toBeVisible();
   });
 });
 
