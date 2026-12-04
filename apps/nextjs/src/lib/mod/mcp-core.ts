@@ -156,7 +156,7 @@ async function runModuleTool(
   let ok = false;
   let result: unknown;
   try {
-    result = await tool.run(args as never, ctx);
+    result = await tool.run(args, ctx);
     ok = true;
     return result;
   } finally {
