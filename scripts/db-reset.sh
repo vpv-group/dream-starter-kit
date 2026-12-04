@@ -13,7 +13,8 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
 # project_id cleaned up the way the Supabase CLI does for container names.
-project_id="$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml | head -1 |
+# SUPABASE_PROJECT_ID overrides config.toml's project_id, as it does for the CLI.
+project_id="$(printf '%s' "${SUPABASE_PROJECT_ID:-$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' supabase/config.toml | head -1)}" |
   sed -E 's/[^a-zA-Z0-9_.-]+/_/g; s/^[_.-]+//')"
 section_port() {
   awk -v s="[$1]" '$0==s{f=1;next} /^\[/{f=0} f && /^port *=/{gsub(/[^0-9]/,"");print;exit}' supabase/config.toml
