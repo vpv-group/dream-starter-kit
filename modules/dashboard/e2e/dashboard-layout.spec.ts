@@ -75,6 +75,15 @@ async function saveLayout(page: Page) {
   await saved;
 }
 
+/** A widget's title, from its options button (Customize mode). */
+async function titleOf(page: Page, key: string): Promise<string> {
+  const label = await cell(page, key)
+    .getByRole("button", { name: / options$/ })
+    .getAttribute("aria-label");
+  if (!label) throw new Error(`no options button on ${key}`);
+  return label.replace(/ options$/, "");
+}
+
 async function widgetMenu(page: Page, title: string): Promise<Locator> {
   await page.getByRole("button", { name: `${title} options` }).click();
   return page.getByRole("menu");
@@ -120,28 +129,27 @@ test.describe("a member", () => {
       "1x1",
     );
 
-    // Move: Welcome one place earlier, with the keyboard (dnd-kit).
-    const beforeMove = await keys(page);
-    const at = beforeMove.indexOf("dashboard:welcome");
-    expect(at).toBeGreaterThan(0);
-    const handle = page.getByRole("button", { name: "Move Welcome" });
-    await handle.focus();
+    // Move: the second widget one place left, with the keyboard (dnd-kit).
+    // At Desktop Chrome's 1280px the grid has four columns, so the first two
+    // 1×1 widgets share the top row.
+    const [a, b] = await keys(page);
+    if (!a || !b) throw new Error("fewer than two widgets on /a");
+    await page
+      .getByRole("button", { name: `Move ${await titleOf(page, b)}` })
+      .focus();
     await page.keyboard.press("Space");
     await page.waitForTimeout(300);
     await page.keyboard.press("ArrowLeft");
     await page.waitForTimeout(300);
     await page.keyboard.press("Space");
     await expect
-      .poll(async () => (await keys(page)).indexOf("dashboard:welcome"))
-      .toBe(at - 1);
+      .poll(async () => (await keys(page)).slice(0, 2))
+      .toEqual([b, a]);
 
     // Remove the first widget, then add it back: it goes at the end.
     const first = (await keys(page))[0];
     if (!first) throw new Error("no widgets on /a");
-    const firstTitle = await cell(page, first)
-      .getByRole("button", { name: / options$/ })
-      .getAttribute("aria-label");
-    const title = (firstTitle ?? "").replace(/ options$/, "");
+    const title = await titleOf(page, first);
     await (
       await widgetMenu(page, title)
     )
@@ -243,10 +251,16 @@ test.describe("per workspace", () => {
   const switcher = (page: Page) =>
     page.getByRole("button", { name: /switch workspace/i });
 
+  /** Staff pick a workspace through the switcher's search (any account model). */
   async function switchTo(page: Page, name: string) {
     await switcher(page).click();
-    await page.getByRole("menuitem", { name }).click();
+    await page.getByPlaceholder("Search workspaces…").fill(name);
+    const stored = page.waitForResponse(
+      (r) => r.url().endsWith("/api/workspaces/view") && r.ok(),
+    );
+    await page.getByRole("option", { name: new RegExp(name) }).click();
     await expect(switcher(page)).toContainText(name);
+    await stored;
     // The switch refreshes the server layout; the grid loads that workspace.
     await page.waitForLoadState("networkidle");
     await expect(cells(page).first()).toBeVisible({ timeout: 30_000 });
