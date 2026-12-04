@@ -11,6 +11,11 @@
 # The module is installed into kit checkouts the way an app installs it
 # (`pnpm mod ci`: aligned package versions, kitCompat, required modules, one
 # install + sync), then typecheck, its lint and format, and the unit tests.
+# On kits whose `mod ci` has `--rls` (kit 2.15+), it then boots a local
+# Supabase in that kit, applies the module's migrations and runs its
+# `tests/rls` suites with the kit's definer-guard and advisor checks: a
+# failing RLS test fails the run. Modules with no tests/rls and no migrations
+# skip that step.
 # Which kits: the oldest release and the newest version (release candidates
 # included) its kitCompat allows, so the range is a tested claim. A scheduled
 # run tests kit main instead and opens an issue when the module breaks there,
@@ -44,6 +49,13 @@ on:
         description: The kit ref whose `pnpm mod ci-plan` picks the kits to test.
         type: string
         default: main
+      rls:
+        description: >-
+          Run the module's tests/rls against a local Supabase (`pnpm mod ci
+          --rls`) on each kit that supports it. Leave on: turn it off only
+          while a Supabase outage blocks CI.
+        type: boolean
+        default: true
     secrets:
       modules-token:
         description: Read access to private module repos (required modules).
@@ -142,6 +154,31 @@ jobs:
           node-version-file: kit/.nvmrc
           cache: pnpm
           cache-dependency-path: kit/pnpm-lock.yaml
+      # The RLS step needs the Supabase CLI the kit pins (its ci.yml
+      # `supabase/setup-cli` version), on kits whose `mod ci` has --rls.
+      - name: RLS step for this kit
+        id: rls
+        working-directory: kit
+        env:
+          WANT: ${{ inputs.rls }}
+          KIT_REF: ${{ matrix.kit-ref }}
+        run: |
+          enabled=false
+          if [ "$WANT" = "true" ] && grep -q '"--rls"' tooling/mod/src/cli.ts 2>/dev/null; then
+            enabled=true
+          elif [ "$WANT" = "true" ]; then
+            echo "::notice title=RLS tests not run on kit $KIT_REF::This kit's mod ci has no --rls (kit 2.15+); the newest kit in the matrix runs them once it has."
+          fi
+          version=$(sed -n '/supabase\/setup-cli/,$p' .github/workflows/ci.yml 2>/dev/null \
+            | grep -oE '^[[:space:]]*version:[[:space:]]*[0-9.]+' | head -1 | grep -oE '[0-9.]+$' || true)
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+          echo "supabase-version=${version:-2.105.0}" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+      - name: Setup Supabase CLI
+        if: steps.rls.outputs.enabled == 'true'
+        uses: supabase/setup-cli@v1
+        with:
+          version: ${{ steps.rls.outputs.supabase-version }}
       - name: Read access to private module repos
         env:
           TOKEN: ${{ secrets.modules-token }}
@@ -154,6 +191,7 @@ jobs:
         env:
           WITH: ${{ inputs.with }}
           KIT_REPO: ${{ inputs.kit-repo }}
+          RLS: ${{ steps.rls.outputs.enabled }}
         run: |
           set -euo pipefail
           if [ -f tooling/mod/src/ci.ts ]; then
@@ -163,6 +201,7 @@ jobs:
               line="$(echo "$line" | xargs)"
               if [ -n "$line" ]; then args+=(--with "$line"); fi
             done <<< "$WITH"
+            if [ "$RLS" = "true" ]; then args+=(--rls); fi
             pnpm mod ci ../module "${args[@]}"
             exit 0
           fi

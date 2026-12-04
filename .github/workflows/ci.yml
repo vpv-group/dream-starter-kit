@@ -115,7 +115,8 @@ jobs:
           # local stack where migrations applied via `supabase start` no longer
           # receive them (RLS suite fails with 42501 permission denied). Bump
           # deliberately after verifying `pnpm test:rls` + `pnpm test:e2e`
-          # against the new version locally.
+          # against the new version locally. The official-modules job pins
+          # the same version; module-ci.yml reads it from here.
           version: 2.105.0
 
       # One bootstrap for laptops, cloud sessions and CI (tooling/setup,
@@ -225,6 +226,17 @@ jobs:
       - name: Setup
         uses: ./tooling/github/setup
 
+      # For `mod ci --rls` (the module's tests/rls on a local Supabase).
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          # Same pin as the integration job (see the note there).
+          version: 2.105.0
+
+      # --rls: boots Supabase with the module's migrations and runs its
+      # tests/rls plus the kit's definer-guard and (advisory) advisor checks,
+      # so a kit change that breaks a module's RLS shows up here. It runs
+      # beside the integration job, which stays the longest one.
       - name: Install into this kit and run the gates
         env:
           TOKEN: ${{ secrets.DREAM_MODULES_TOKEN }}
@@ -232,4 +244,4 @@ jobs:
         run: |
           git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
           REPO=$(jq -r --arg s "$SLUG" '.modules[] | select(.slug == $s) | .repo' tooling/mod/official-modules.json)
-          pnpm mod ci "$REPO"
+          pnpm mod ci "$REPO" --rls
