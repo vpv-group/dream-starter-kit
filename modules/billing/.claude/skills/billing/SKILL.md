@@ -177,8 +177,10 @@ and `stripe-connect.spec.ts` (`pnpm test:e2e`).
   fills it). `coupon` (the coupon's Redemptions tab) is still never written.
 - `Coupons.timesRedeemed` ("Mirrored from Stripe") and `isWelcomeOffer`
   ("the signup flow uses…") have no writer or reader outside the MCP tools.
-- `billingToggleDefault` is a setting `/pricing` never reads; the page has
-  no monthly/annual toggle.
+- `/pricing`'s monthly/annual toggle (`?billing=monthly|annual`, preselected
+  by `billingToggleDefault`) only appears when the shown plans include both a
+  yearly and a non-yearly recurring plan; one-time plans always show. Native
+  `/pricing` has no toggle.
 - One shared `syncStatus` per plan: with two providers, the last one wins.
 - Provider-specific bits in the core: Plans/Coupons help text names
   Stripe, and the "Open in Stripe" menu item calls the Stripe adapter's
