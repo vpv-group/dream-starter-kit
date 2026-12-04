@@ -167,10 +167,9 @@ and `stripe-connect.spec.ts` (`pnpm test:e2e`).
 
 ## Known gaps
 
-- `members` entitlement is selectable on a plan but nothing reads it, and
-  Stripe purchases always record `premium`: `normalizeSubscription`
-  (`billing-adapter-stripe/src/server/mapping.ts:271`) never sets it. Only
-  staff grants copy the plan's value (`src/server/core/grants.ts:111`).
+- A `members` plan records a `members` ledger row (`withPlanEntitlement`),
+  but nothing else reads it: "Members" content needs only a signed-in account
+  and `usePremium` stays false.
 - The CMS Subscriptions copy now follows subscriptions, one-time
   purchases (with Amount and last-payment date) and staff grants, and
   renewals fill the Amount from `invoice.paid`. A renewal's payment is
@@ -179,17 +178,8 @@ and `stripe-connect.spec.ts` (`pnpm test:e2e`).
 - `Coupons.timesRedeemed` ("Mirrored from Stripe") and `isWelcomeOffer`
   ("the signup flow uses…") have no writer or reader outside the MCP tools.
 - `billingToggleDefault` is a setting `/pricing` never reads; the page has
-  no monthly/annual toggle. Its `cadence()` shows "/mo" for weekly, daily
-  and every-N-months plans, and featured plans aren't filtered by `active`.
-- A member who leaves a workspace keeps its billing tags until something
-  re-syncs them; the daily sweep only visits users with their own rows and
-  current members.
-- `syncAllBillingTags` runs one user at a time with no time budget, in a
-  cron route; very large sites may hit the function time limit.
-- `/checkout/return` redirects any session, anonymous included, to `/a`.
+  no monthly/annual toggle.
 - One shared `syncStatus` per plan: with two providers, the last one wins.
 - Provider-specific bits in the core: Plans/Coupons help text names
-  Stripe, and "Open in Stripe" (`src/admin/commerce-links.ts`) links to the
-  live dashboard without the `/test` prefix or the connected account.
-- `src/payload/plugins.ts` has a stale comment naming files that no longer
-  exist.
+  Stripe, and the "Open in Stripe" menu item calls the Stripe adapter's
+  `/admin/dashboard-url` route.

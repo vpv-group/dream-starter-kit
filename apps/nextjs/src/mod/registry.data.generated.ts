@@ -34,7 +34,7 @@ export interface ModNavDefault {
 
 /** Every installed module (from the vendored manifests). */
 export const modInstalled: ModInstalled[] = [
-  { slug: "billing", name: "Billing", version: "2.9.0", system: true, tables: ["mod_billing_customers", "mod_billing_customer_links", "mod_billing_org_customer_links", "mod_billing_webhook_events", "mod_billing_products", "mod_billing_prices", "mod_billing_subscriptions", "mod_billing_managed_tags"] },
+  { slug: "billing", name: "Billing", version: "2.10.0", system: true, tables: ["mod_billing_customers", "mod_billing_customer_links", "mod_billing_org_customer_links", "mod_billing_webhook_events", "mod_billing_products", "mod_billing_prices", "mod_billing_subscriptions", "mod_billing_managed_tags"] },
   { slug: "billing-adapter-stripe", name: "Stripe", version: "1.4.0", system: false, requires: ["billing"] },
   { slug: "chat", name: "AI Chat", version: "1.5.0", system: false, tables: ["mod_chat_threads", "mod_chat_messages", "mod_chat_documents", "mod_chat_suggestions", "mod_chat_votes", "mod_chat_channel_contacts", "mod_chat_channel_threads", "mod_chat_processed_inbound", "mod_chat_outbound_counters", "mod_chat_content_chunks", "mod_chat_paywall_events"] },
   { slug: "chat-adapter-sendblue", name: "Sendblue Adapter", version: "1.0.0", system: false, requires: ["chat"] },

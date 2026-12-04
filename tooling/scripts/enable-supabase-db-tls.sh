@@ -26,11 +26,11 @@ set -euo pipefail
 DB_PASSWORD="${SUPABASE_DB_PASSWORD:-postgres}"
 
 # This checkout's database container, supabase_db_<project_id> (project_id
-# from supabase/config.toml, cleaned up the way the Supabase CLI does). Not
-# the first supabase_db_* in `docker ps`: with two stacks running, that can
-# be the other checkout's.
+# from SUPABASE_PROJECT_ID or supabase/config.toml, cleaned up the way the
+# Supabase CLI does). Not the first supabase_db_* in `docker ps`: with two
+# stacks running, that can be the other checkout's.
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-PROJECT_ID="$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' "$ROOT/supabase/config.toml" | head -n1 |
+PROJECT_ID="$(printf '%s' "${SUPABASE_PROJECT_ID:-$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' "$ROOT/supabase/config.toml" | head -n1)}" |
   sed -E 's/[^a-zA-Z0-9_.-]+/_/g; s/^[_.-]+//')"
 if [[ -z "$PROJECT_ID" ]]; then
   echo "::error::no project_id in $ROOT/supabase/config.toml" >&2

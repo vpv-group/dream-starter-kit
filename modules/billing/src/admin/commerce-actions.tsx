@@ -14,6 +14,7 @@ import {
 import {
   billingSupportUrl,
   formatMoney,
+  stripeDashboardLookupUrl,
   stripeSubscriptionUrl,
 } from "./commerce-links";
 
@@ -139,13 +140,21 @@ export function OpenInStripeMenuItem() {
   }
   return (
     <PopupList.Button
-      onClick={() =>
-        window.open(
-          stripeSubscriptionUrl(providerId),
-          "_blank",
-          "noopener,noreferrer",
-        )
-      }
+      onClick={() => {
+        const tab = window.open("about:blank", "_blank");
+        if (tab) tab.opener = null;
+        void fetch(stripeDashboardLookupUrl(providerId), {
+          credentials: "include",
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((body: { url?: string } | null) => body?.url)
+          .catch(() => undefined)
+          .then((url) => {
+            const target = url ?? stripeSubscriptionUrl(providerId);
+            if (tab) tab.location.href = target;
+            else window.open(target, "_blank", "noopener,noreferrer");
+          });
+      }}
     >
       Open in Stripe
     </PopupList.Button>

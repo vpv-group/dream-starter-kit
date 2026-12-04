@@ -31,21 +31,22 @@ _None._
 
 Manifest: routes on, publicRoutes on, mcp off, services off. Keys found in `src/server` (static read; whether a key is public depends on which table it's in):
 
-| Route                    | File                   |
-| ------------------------ | ---------------------- |
-| `POST /admin/connect`    | `src/server/index.ts`  |
-| `POST /admin/disconnect` | `src/server/index.ts`  |
-| `POST /admin/resync`     | `src/server/index.ts`  |
-| `GET /admin/status`      | `src/server/index.ts`  |
-| `POST /admin/test`       | `src/server/index.ts`  |
-| `POST /admin/webhook`    | `src/server/index.ts`  |
-| `GET /config`            | `src/server/index.ts`  |
-| `GET /cron/connect`      | `src/server/index.ts`  |
-| `POST /express-intent`   | `src/server/routes.ts` |
-| `POST /guest-account`    | `src/server/routes.ts` |
-| `POST /stripe/webhook`   | `src/server/legacy.ts` |
-| `POST /upgrade-annual`   | `src/server/routes.ts` |
-| `POST /webhook`          | `src/server/index.ts`  |
+| Route                      | File                   |
+| -------------------------- | ---------------------- |
+| `POST /admin/connect`      | `src/server/index.ts`  |
+| `GET /admin/dashboard-url` | `src/server/index.ts`  |
+| `POST /admin/disconnect`   | `src/server/index.ts`  |
+| `POST /admin/resync`       | `src/server/index.ts`  |
+| `GET /admin/status`        | `src/server/index.ts`  |
+| `POST /admin/test`         | `src/server/index.ts`  |
+| `POST /admin/webhook`      | `src/server/index.ts`  |
+| `GET /config`              | `src/server/index.ts`  |
+| `GET /cron/connect`        | `src/server/index.ts`  |
+| `POST /express-intent`     | `src/server/routes.ts` |
+| `POST /guest-account`      | `src/server/routes.ts` |
+| `POST /stripe/webhook`     | `src/server/legacy.ts` |
+| `POST /upgrade-annual`     | `src/server/routes.ts` |
+| `POST /webhook`            | `src/server/index.ts`  |
 
 ## Tables (from the module's migrations)
 

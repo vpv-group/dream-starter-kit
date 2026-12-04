@@ -634,15 +634,17 @@ async function applyEvent(
  * (an endpoint you manage — or, on installs upgraded from 2.4 or earlier, the
  * old edge function's secret), then the one `ensureStripeWebhook()` stored in
  * Supabase Vault when it registered the endpoint through the Stripe API.
- * Vault value cached per instance.
+ * A Vault value is cached per instance; a missing one is not (an instance
+ * that booted before "Connect with Stripe" must pick the secret up once the
+ * endpoint exists, without a restart).
  */
-let cachedSecret: string | null | undefined;
+let cachedSecret: string | undefined;
 async function resolveWebhookSecrets(admin: AdminClient): Promise<string[]> {
   if (cachedSecret === undefined) {
     const { data } = await admin.rpc(
       "mod_billing_adapter_stripe_webhook_secret",
     );
-    cachedSecret = data ?? null;
+    if (data) cachedSecret = data;
   }
   return [process.env.STRIPE_WEBHOOK_SECRET, cachedSecret].filter(
     (s): s is string => Boolean(s),
