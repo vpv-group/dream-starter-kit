@@ -253,8 +253,14 @@ test.describe("per workspace", () => {
 
   /** Staff pick a workspace through the switcher's search (any account model). */
   async function switchTo(page: Page, name: string) {
-    await switcher(page).click();
-    await page.getByPlaceholder("Search workspaces…").fill(name);
+    // Right after a switch the server layout is still refreshing and can
+    // swallow the click (the switcher re-renders closed), so retry it.
+    const search = page.getByPlaceholder("Search workspaces…");
+    await expect(async () => {
+      if (!(await search.isVisible())) await switcher(page).click();
+      await expect(search).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+    await search.fill(name);
     const stored = page.waitForResponse(
       (r) => r.url().endsWith("/api/workspaces/view") && r.ok(),
     );
