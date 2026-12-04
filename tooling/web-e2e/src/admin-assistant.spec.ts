@@ -17,13 +17,21 @@ import { signInWithPasswordUI } from "./helpers/mailpit";
 test.use({ storageState: FOUNDER_STORAGE_STATE });
 test.describe.configure({ mode: "serial" });
 
-/** Open the panel from the header (it may already be open from last time). */
+/**
+ * Open the panel from the header. It may already be open from last time, and
+ * that saved state can apply just after a visibility check, so a click then
+ * closes it again: retry until it stays open.
+ */
 async function openAssistant(page: Page) {
   const dock = page.locator(".kit-assistant-dock");
-  if (!(await dock.isVisible())) {
-    await page.getByRole("button", { name: "Assistant", exact: true }).click();
-  }
-  await expect(dock).toBeVisible();
+  await expect(async () => {
+    if (!(await dock.isVisible())) {
+      await page
+        .getByRole("button", { name: "Assistant", exact: true })
+        .click();
+    }
+    await expect(dock).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
   return dock;
 }
 
