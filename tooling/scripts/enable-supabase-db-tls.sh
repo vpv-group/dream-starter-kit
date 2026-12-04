@@ -25,9 +25,20 @@ set -euo pipefail
 # (the local `postgres` role is not) and ALTER SYSTEM needs superuser.
 DB_PASSWORD="${SUPABASE_DB_PASSWORD:-postgres}"
 
-CONTAINER="$(docker ps --filter 'name=supabase_db_' --format '{{.Names}}' | head -n1)"
-if [[ -z "$CONTAINER" ]]; then
-  echo "::error::no supabase_db_* container found — run 'supabase start' first" >&2
+# This checkout's database container, supabase_db_<project_id> (project_id
+# from supabase/config.toml, cleaned up the way the Supabase CLI does). Not
+# the first supabase_db_* in `docker ps`: with two stacks running, that can
+# be the other checkout's.
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+PROJECT_ID="$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' "$ROOT/supabase/config.toml" | head -n1 |
+  sed -E 's/[^a-zA-Z0-9_.-]+/_/g; s/^[_.-]+//')"
+if [[ -z "$PROJECT_ID" ]]; then
+  echo "::error::no project_id in $ROOT/supabase/config.toml" >&2
+  exit 1
+fi
+CONTAINER="supabase_db_${PROJECT_ID}"
+if [[ "$(docker ps --filter "name=^${CONTAINER}\$" --format '{{.Names}}')" != "$CONTAINER" ]]; then
+  echo "::error::the $CONTAINER container isn't running — run 'supabase start' first" >&2
   exit 1
 fi
 
