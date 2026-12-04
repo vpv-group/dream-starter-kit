@@ -5,15 +5,15 @@ Everything Claude Code needs to add B2B (workspace) sign-up and onboarding to
 
 ## Contents
 
-| Path | What it is |
-| --- | --- |
-| `CLAUDE_CODE_PROMPT.md` | The prompt to paste into Claude Code (runs PR 1; PR 2 and 3 are follow-ups) |
-| `spec/b2b-workspace-onboarding.md` | Product + data spec: account model, flows, `/welcome` routing, migration, RPCs, edge cases, build plan |
-| `wireframes/index.html` | Open in a browser to browse every screen, mobile and desktop |
-| `wireframes/SCREEN_MAP.md` | Each wireframe → route, PR, shadcn components |
-| `wireframes/screenshots/` | PNGs of all 16 screens at 390×844 and 1440×900 |
-| `wireframes/mobile/`, `wireframes/desktop/` | Clickable HTML wireframes (primary buttons link through the flows) |
-| `wireframes/assets/` | Dream sample styling used by the wireframes only — not for the implementation |
+| Path                                        | What it is                                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `CLAUDE_CODE_PROMPT.md`                     | The prompt to paste into Claude Code (runs PR 1; PR 2 and 3 are follow-ups)                            |
+| `spec/b2b-workspace-onboarding.md`          | Product + data spec: account model, flows, `/welcome` routing, migration, RPCs, edge cases, build plan |
+| `wireframes/index.html`                     | Open in a browser to browse every screen, mobile and desktop                                           |
+| `wireframes/SCREEN_MAP.md`                  | Each wireframe → route, PR, shadcn components                                                          |
+| `wireframes/screenshots/`                   | PNGs of all 16 screens at 390×844 and 1440×900                                                         |
+| `wireframes/mobile/`, `wireframes/desktop/` | Clickable HTML wireframes (primary buttons link through the flows)                                     |
+| `wireframes/assets/`                        | Dream sample styling used by the wireframes only — not for the implementation                          |
 
 ## How to use
 

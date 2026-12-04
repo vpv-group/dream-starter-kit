@@ -1,6 +1,18 @@
 /* Dream — generated from tokens.json (light theme) */
-@font-face { font-family: "Geist"; src: url("fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
-@font-face { font-family: "Geist Mono"; src: url("fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face {
+  font-family: "Geist";
+  src: url("fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("fonts/GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
   --background: oklch(1 0 0);
@@ -48,22 +60,46 @@
   --destructive-foreground: oklch(1 0 0);
   --destructive-subtle: oklch(0.96 0.025 20);
 
-  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans:
+    "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
-  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px;
-  --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px; --space-16: 64px;
-  --space-24: 96px; --space-32: 128px;
-  --layout-content: 1200px; --layout-text: 680px; --layout-nav: 64px; --layout-app: 430px;
-  --control-md: 48px; --control-lg: 56px; --row-min: 56px; --tabbar: 56px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+  --space-32: 128px;
+  --layout-content: 1200px;
+  --layout-text: 680px;
+  --layout-nav: 64px;
+  --layout-app: 430px;
+  --control-md: 48px;
+  --control-lg: 56px;
+  --row-min: 56px;
+  --tabbar: 56px;
 
-  --radius-xs: 4px; --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
-  --radius-xl: 20px; --radius-2xl: 28px; --radius-full: 9999px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --radius-full: 9999px;
 
   --shadow-xs: 0 1px 2px oklch(0.2 0.03 268 / 0.06);
-  --shadow-card: 0 1px 2px oklch(0.2 0.03 268 / 0.05), 0 4px 16px oklch(0.2 0.03 268 / 0.05);
-  --shadow-raised: 0 4px 12px oklch(0.2 0.03 268 / 0.06), 0 16px 40px oklch(0.2 0.03 268 / 0.1);
-  --shadow-window: 0 2px 4px oklch(0.2 0.03 268 / 0.04), 0 24px 64px oklch(0.2 0.03 268 / 0.14);
+  --shadow-card:
+    0 1px 2px oklch(0.2 0.03 268 / 0.05), 0 4px 16px oklch(0.2 0.03 268 / 0.05);
+  --shadow-raised:
+    0 4px 12px oklch(0.2 0.03 268 / 0.06), 0 16px 40px oklch(0.2 0.03 268 / 0.1);
+  --shadow-window:
+    0 2px 4px oklch(0.2 0.03 268 / 0.04), 0 24px 64px oklch(0.2 0.03 268 / 0.14);
   --shadow-glow: 0 24px 80px oklch(0.6 0.16 155 / 0.22);
 }

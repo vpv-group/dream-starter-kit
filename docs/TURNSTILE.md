@@ -14,7 +14,7 @@ The Expo app has a WebView-based `CaptchaProvider` (section 3b), inert until
 > Why it matters here: enabling anonymous sign-ins (`enable_anonymous_sign_ins`)
 > lets a visitor get a real `auth.uid()` on their first action (favoriting any content).
 > Without a CAPTCHA, that endpoint is an open door for bots to mint accounts. Turnstile
-> closes it. **Enabling CAPTCHA is global** — once on, *every* auth call must send a
+> closes it. **Enabling CAPTCHA is global** — once on, _every_ auth call must send a
 > token, so the sign-in/sign-up forms send one too.
 
 ---
@@ -122,7 +122,9 @@ CAPTCHA is a deliberate, two-part step:
    ```
 
    ```tsx
-   import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+   import type { TurnstileInstance } from "@marsidev/react-turnstile";
+   import { Turnstile } from "@marsidev/react-turnstile";
+
    import { ensureAnonSession } from "@acme/app";
 
    const [captchaToken, setCaptchaToken] = useState<string>();
@@ -192,11 +194,11 @@ Turnstile publishes [test keys](https://developers.cloudflare.com/turnstile/trou
 that never challenge — use them locally and in CI so Playwright / RLS tests and cloud
 sessions aren't blocked:
 
-| Purpose | Site key | Secret key |
-| --- | --- | --- |
-| **Always passes** (use for dev/CI) | `1x00000000000000000000AA` | `1x0000000000000000000000000000000AA` |
+| Purpose                               | Site key                   | Secret key                            |
+| ------------------------------------- | -------------------------- | ------------------------------------- |
+| **Always passes** (use for dev/CI)    | `1x00000000000000000000AA` | `1x0000000000000000000000000000000AA` |
 | Always blocks (test the failure path) | `2x00000000000000000000AB` | `2x0000000000000000000000000000000AA` |
-| Forces an interactive challenge | `3x00000000000000000000FF` | (n/a) |
+| Forces an interactive challenge       | `3x00000000000000000000FF` | (n/a)                                 |
 
 So a typical local `.env`:
 

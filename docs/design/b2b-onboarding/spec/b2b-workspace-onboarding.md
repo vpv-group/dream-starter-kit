@@ -30,24 +30,24 @@ The kit already ships `organizations`, `memberships` and `invitations` with RLS 
 
 Workspace-level billing is the biggest follow-on and ships later (PR 3).
 
-**Build it in core, not as a module.** It changes `/welcome`, the auth pages and `/api/auth/config`, which modules can't own. Modules can *contribute* onboarding steps (e.g. Connect Slack) through a new manifest field.
+**Build it in core, not as a module.** It changes `/welcome`, the auth pages and `/api/auth/config`, which modules can't own. Modules can _contribute_ onboarding steps (e.g. Connect Slack) through a new manifest field.
 
 **Naming rule:** "staff" (`profiles.is_staff`) runs the app. "Workspace owner/admin" (`memberships.role`) runs a customer's team. Neither ever implies the other. The founder doesn't need a workspace, and a customer's workspace admin never gets `/admin`.
 
 ## What Linear does (reference)
 
-Linear runs one sign-up page for both cases and decides what you see *after* you prove your email. If your email already belongs to a workspace you go straight in; if not, you create one.
+Linear runs one sign-up page for both cases and decides what you see _after_ you prove your email. If your email already belongs to a workspace you go straight in; if not, you create one.
 
-| Screen | What's on it | Borrow? |
-| --- | --- | --- |
-| Create your workspace (/signup) | Google / email / SAML SSO, ToS, "You used email to log in last time" | Yes. The kit's AuthFlow already does this; add the last-used hint |
-| Check your email | Magic link plus "Enter code manually" | Already in kit (`/check-email`) |
-| Invited member lands in workspace | No workspace step: membership existed, so auth goes straight to the app | Yes, core of flow B |
-| Create a workspace (/join) | Name, URL slug auto-filled from name, Region, "Using x · Use a different email" | Yes, minus Region |
-| Splash | Logo while the workspace and sample data are created | Yes |
-| 5-step welcome | Profile (avatar crop, title), Invite (emails + copy link), Connect GitHub, Connect Slack, Updates. All skippable, with dot progress | Yes. Integrations come from modules |
-| App | Seeded starter content in the new workspace | Yes, via a workspace-created hook |
-| Billing | Workspace starts on Free. Per-seat plans, Switch plan modal | PR 3 |
+| Screen                            | What's on it                                                                                                                        | Borrow?                                                           |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Create your workspace (/signup)   | Google / email / SAML SSO, ToS, "You used email to log in last time"                                                                | Yes. The kit's AuthFlow already does this; add the last-used hint |
+| Check your email                  | Magic link plus "Enter code manually"                                                                                               | Already in kit (`/check-email`)                                   |
+| Invited member lands in workspace | No workspace step: membership existed, so auth goes straight to the app                                                             | Yes, core of flow B                                               |
+| Create a workspace (/join)        | Name, URL slug auto-filled from name, Region, "Using x · Use a different email"                                                     | Yes, minus Region                                                 |
+| Splash                            | Logo while the workspace and sample data are created                                                                                | Yes                                                               |
+| 5-step welcome                    | Profile (avatar crop, title), Invite (emails + copy link), Connect GitHub, Connect Slack, Updates. All skippable, with dot progress | Yes. Integrations come from modules                               |
+| App                               | Seeded starter content in the new workspace                                                                                         | Yes, via a workspace-created hook                                 |
+| Billing                           | Workspace starts on Free. Per-seat plans, Switch plan modal                                                                         | PR 3                                                              |
 
 Three choices to copy:
 
@@ -57,28 +57,28 @@ Three choices to copy:
 
 ## What the kit has today vs. gaps
 
-| Area | Today | Gap |
-| --- | --- | --- |
-| Sign-up UI | `AuthFlow` (login-05). Methods are ordered and toggled in the `authentication-settings` global. Default sign-up heading is already "Create your workspace" | Copy should switch by account model; invite pages need a locked-email variant |
-| Email proof | `/check-email` → link (`/confirm-email`) or 6-digit code → `/welcome` | None |
-| Post-auth routing | `/welcome`: mirrors CMS user, Free tag, anon reconciliation. Staff → `/cms-setup` or `/admin`; everyone else → `/a` | Invite acceptance, membership check, create-workspace and resume branches |
-| Founder setup | First signup is `is_staff` → `/cms-setup` (seed progress bar) | Add the Account model choice here |
-| Orgs | `organizations(id,name,owner_id)`, `memberships(org_id,user_id,role)`, `invitations(org_id,email,role,status)`, RLS, `is_org_member`, `is_org_admin`, owner-membership trigger | No slug/logo/invite link. Invitations have no token, expiry, inviter or accepted_at, and the invitee can't read their own invite under RLS. **No app code uses these tables** |
-| Invites | `/accept-invite` exists but is **staff-only** (Supabase `inviteUserByEmail`) | Workspace invites need their own token + email, because `inviteUserByEmail` fails for existing accounts |
-| Email sending | Only Supabase auth emails (`supabase/templates/`) | No transactional mailer for invite emails. Decision needed (see the prompt) |
-| First-run content | `onboarding` collection = consumer intro slides | Separate, ordered B2B steps |
-| Billing | `mod_billing_customers.user_id` (unique), per-user subscriptions | Workspace-owned customer + seats (PR 3) |
-| Module data | Module tables are `user_id`-owned | Opt-in `org_id` scoping per module (PR 3) |
+| Area              | Today                                                                                                                                                                          | Gap                                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-up UI        | `AuthFlow` (login-05). Methods are ordered and toggled in the `authentication-settings` global. Default sign-up heading is already "Create your workspace"                     | Copy should switch by account model; invite pages need a locked-email variant                                                                                                 |
+| Email proof       | `/check-email` → link (`/confirm-email`) or 6-digit code → `/welcome`                                                                                                          | None                                                                                                                                                                          |
+| Post-auth routing | `/welcome`: mirrors CMS user, Free tag, anon reconciliation. Staff → `/cms-setup` or `/admin`; everyone else → `/a`                                                            | Invite acceptance, membership check, create-workspace and resume branches                                                                                                     |
+| Founder setup     | First signup is `is_staff` → `/cms-setup` (seed progress bar)                                                                                                                  | Add the Account model choice here                                                                                                                                             |
+| Orgs              | `organizations(id,name,owner_id)`, `memberships(org_id,user_id,role)`, `invitations(org_id,email,role,status)`, RLS, `is_org_member`, `is_org_admin`, owner-membership trigger | No slug/logo/invite link. Invitations have no token, expiry, inviter or accepted_at, and the invitee can't read their own invite under RLS. **No app code uses these tables** |
+| Invites           | `/accept-invite` exists but is **staff-only** (Supabase `inviteUserByEmail`)                                                                                                   | Workspace invites need their own token + email, because `inviteUserByEmail` fails for existing accounts                                                                       |
+| Email sending     | Only Supabase auth emails (`supabase/templates/`)                                                                                                                              | No transactional mailer for invite emails. Decision needed (see the prompt)                                                                                                   |
+| First-run content | `onboarding` collection = consumer intro slides                                                                                                                                | Separate, ordered B2B steps                                                                                                                                                   |
+| Billing           | `mod_billing_customers.user_id` (unique), per-user subscriptions                                                                                                               | Workspace-owned customer + seats (PR 3)                                                                                                                                       |
+| Module data       | Module tables are `user_id`-owned                                                                                                                                              | Opt-in `org_id` scoping per module (PR 3)                                                                                                                                     |
 
 ## Founder configuration: Account model
 
 The first time the founder lands on `/cms-setup`, before the seed runs, they answer one question: **"Who signs up for your app?"** Three cards, one click, then the existing progress bar. Wireframe: `AccountModel`.
 
-| Card | Value | What changes |
-| --- | --- | --- |
-| Individuals | `consumer` | Nothing (today's flow) |
-| Teams and companies | `business` | Sign-up creates or joins a workspace; switcher, members and invites appear |
-| Both | `hybrid` | After email proof, one extra screen ("For myself" / "With my team", asked once); "Create a workspace" in the account menu |
+| Card                | Value      | What changes                                                                                                              |
+| ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Individuals         | `consumer` | Nothing (today's flow)                                                                                                    |
+| Teams and companies | `business` | Sign-up creates or joins a workspace; switcher, members and invites appear                                                |
+| Both                | `hybrid`   | After email proof, one extra screen ("For myself" / "With my team", asked once); "Create a workspace" in the account menu |
 
 **Stored in** a new **Account model** tab of the `authentication-settings` global:
 
@@ -95,24 +95,24 @@ Add these to `AuthSettings` and `normalizeAuthSettings` (`packages/app/src/auth-
 
 **Changing the model later:**
 
-- *Individuals → Teams:* `/welcome` sends existing members to Name your workspace on their next visit. Offer an optional backfill that creates a personal workspace for every member.
-- *Teams → Individuals:* data stays and the UI hides it. Warn about this in the field description.
+- _Individuals → Teams:_ `/welcome` sends existing members to Name your workspace on their next visit. Offer an optional backfill that creates a personal workspace for every member.
+- _Teams → Individuals:_ data stays and the UI hides it. Warn about this in the field description.
 - The model never touches RLS.
 
 ## Flow A — a new customer creates a workspace
 
-| # | Route | Wireframe | Notes |
-| --- | --- | --- | --- |
-| 1 | `/sign-up` | `SignUp` | Existing `AuthFlow`. Add a "You used {method} last time" hint from a cookie |
-| 2 | `/check-email` | `CheckEmail` | Existing (link or 6-digit code) |
-| 3 | `/welcome` | — | Redirect only (see Routing) |
-| 4 | `/onboarding/workspace` | `CreateWorkspace` | Name (required) + URL slug auto-filled from name, editable, debounced availability check. Footer "Signed in as {email} · Use a different email" (signs out). Calls `create_workspace` |
-| 5 | `/onboarding/setting-up` | `SettingUp` | Runs workspace-created hooks (starter content), then forwards. Never blocks on failure; fallback "Continue" link |
-| 6 | `/onboarding/profile` | `Profile` | Name, avatar upload, title → `profiles.display_name`, `avatar_url`, new `title` |
-| 7 | `/onboarding/invite` | `Invite` | Emails (comma/newline), role (Member/Admin), copy invite link. Owners/admins only |
-| 8 | `/onboarding/connect/[step]` | `ConnectSlack` | One screen per enabled module step |
-| 9 | `/onboarding/updates` | `Updates` | Getting-started tips (on), product updates (off) |
-| 10 | `/a` | `Home` | Getting-started checklist mirrors skipped steps. Workspace switcher at the top of the sidebar |
+| #   | Route                        | Wireframe         | Notes                                                                                                                                                                                 |
+| --- | ---------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `/sign-up`                   | `SignUp`          | Existing `AuthFlow`. Add a "You used {method} last time" hint from a cookie                                                                                                           |
+| 2   | `/check-email`               | `CheckEmail`      | Existing (link or 6-digit code)                                                                                                                                                       |
+| 3   | `/welcome`                   | —                 | Redirect only (see Routing)                                                                                                                                                           |
+| 4   | `/onboarding/workspace`      | `CreateWorkspace` | Name (required) + URL slug auto-filled from name, editable, debounced availability check. Footer "Signed in as {email} · Use a different email" (signs out). Calls `create_workspace` |
+| 5   | `/onboarding/setting-up`     | `SettingUp`       | Runs workspace-created hooks (starter content), then forwards. Never blocks on failure; fallback "Continue" link                                                                      |
+| 6   | `/onboarding/profile`        | `Profile`         | Name, avatar upload, title → `profiles.display_name`, `avatar_url`, new `title`                                                                                                       |
+| 7   | `/onboarding/invite`         | `Invite`          | Emails (comma/newline), role (Member/Admin), copy invite link. Owners/admins only                                                                                                     |
+| 8   | `/onboarding/connect/[step]` | `ConnectSlack`    | One screen per enabled module step                                                                                                                                                    |
+| 9   | `/onboarding/updates`        | `Updates`         | Getting-started tips (on), product updates (off)                                                                                                                                      |
+| 10  | `/a`                         | `Home`            | Getting-started checklist mirrors skipped steps. Workspace switcher at the top of the sidebar                                                                                         |
 
 **Stepper rules:**
 
@@ -194,12 +194,12 @@ Put the decision in a **pure function** in `packages/app`:
 
 One new migration (`supabase/migrations/<timestamp>_workspaces.sql`). Never edit the baseline. Every cross-boundary write goes through `security definer` functions with `set search_path = ''`, like the existing `is_org_member`.
 
-| Table | Add | Why |
-| --- | --- | --- |
-| `organizations` | `slug citext unique not null` (check `^[a-z0-9](-?[a-z0-9]){1,38}$`), `logo_url`, `join_token_hash`, `join_link_enabled bool default true`, `allowed_domains text[]`, `data jsonb default '{}'` | URL, branding, invite link, domain-restricted joins |
-| `memberships` | `onboarding_step text`, `onboarding_completed_at timestamptz` | Resume the stepper |
-| `invitations` | `token_hash text unique`, `invited_by uuid`, `expires_at`, `accepted_at`, `accepted_by`; widen `status` to `pending/accepted/revoked`; partial unique index `(org_id, lower(email)) where status='pending'` | Secure links, expiry, audit, no duplicates |
-| `profiles` | `title text`, `last_org_id uuid references organizations on delete set null`; add both to the column-level `grant update` | Profile step, active workspace |
+| Table           | Add                                                                                                                                                                                                         | Why                                                 |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `organizations` | `slug citext unique not null` (check `^[a-z0-9](-?[a-z0-9]){1,38}$`), `logo_url`, `join_token_hash`, `join_link_enabled bool default true`, `allowed_domains text[]`, `data jsonb default '{}'`             | URL, branding, invite link, domain-restricted joins |
+| `memberships`   | `onboarding_step text`, `onboarding_completed_at timestamptz`                                                                                                                                               | Resume the stepper                                  |
+| `invitations`   | `token_hash text unique`, `invited_by uuid`, `expires_at`, `accepted_at`, `accepted_by`; widen `status` to `pending/accepted/revoked`; partial unique index `(org_id, lower(email)) where status='pending'` | Secure links, expiry, audit, no duplicates          |
+| `profiles`      | `title text`, `last_org_id uuid references organizations on delete set null`; add both to the column-level `grant update`                                                                                   | Profile step, active workspace                      |
 
 **Functions** (security definer, `grant execute … to authenticated`, revoked from `anon`):
 
@@ -270,29 +270,29 @@ Then run `pnpm db:gen-types` and `pnpm db:gen-migrations`, and update `docs/ERD.
 
 ## Edge cases and security
 
-| Case | Behaviour |
-| --- | --- |
-| Invite accepted by a different, unconfirmed or anonymous account | Refused in `accept_invitation`; UI offers Switch account |
-| Invite link forwarded outside the company | Optional `allowed_domains`; reset or disable any time |
-| Free-mail domains in `allowed_domains` | Blocked (static list in `packages/app`) |
-| Invite spam | Only confirmed, non-anon admins can invite; ~50/org/day; dedupe pending invites per email |
-| Token leakage | SHA-256 only; 32 random bytes; never returned or logged |
-| Slug clashes | Reserved list, `citext` uniqueness |
-| Tab closed mid-onboarding | `/welcome` resumes at `memberships.onboarding_step` |
-| Last owner leaves or is removed | Blocked by a trigger; ownership must be transferred first |
-| Owner deletes their account | `organizations.owner_id … on delete cascade` would delete the whole workspace. Block deletion in the `delete-account` edge function while the user is the sole owner of a workspace with other members |
-| Founder in Teams mode | Still routed to `/cms-setup` / `/admin`; `is_staff` never grants workspace rights |
-| Anonymous (Turnstile) users | Can't create or join workspaces |
-| Hybrid user picks For myself | No org row; "Create a workspace" stays in the account menu |
-| Invitee already in other workspaces | Gets an extra membership; `last_org_id` moves to the new one |
+| Case                                                             | Behaviour                                                                                                                                                                                              |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Invite accepted by a different, unconfirmed or anonymous account | Refused in `accept_invitation`; UI offers Switch account                                                                                                                                               |
+| Invite link forwarded outside the company                        | Optional `allowed_domains`; reset or disable any time                                                                                                                                                  |
+| Free-mail domains in `allowed_domains`                           | Blocked (static list in `packages/app`)                                                                                                                                                                |
+| Invite spam                                                      | Only confirmed, non-anon admins can invite; ~50/org/day; dedupe pending invites per email                                                                                                              |
+| Token leakage                                                    | SHA-256 only; 32 random bytes; never returned or logged                                                                                                                                                |
+| Slug clashes                                                     | Reserved list, `citext` uniqueness                                                                                                                                                                     |
+| Tab closed mid-onboarding                                        | `/welcome` resumes at `memberships.onboarding_step`                                                                                                                                                    |
+| Last owner leaves or is removed                                  | Blocked by a trigger; ownership must be transferred first                                                                                                                                              |
+| Owner deletes their account                                      | `organizations.owner_id … on delete cascade` would delete the whole workspace. Block deletion in the `delete-account` edge function while the user is the sole owner of a workspace with other members |
+| Founder in Teams mode                                            | Still routed to `/cms-setup` / `/admin`; `is_staff` never grants workspace rights                                                                                                                      |
+| Anonymous (Turnstile) users                                      | Can't create or join workspaces                                                                                                                                                                        |
+| Hybrid user picks For myself                                     | No org row; "Create a workspace" stays in the account menu                                                                                                                                             |
+| Invitee already in other workspaces                              | Gets an extra membership; `last_org_id` moves to the new one                                                                                                                                           |
 
 ## Build plan
 
-| PR | Scope | Done when |
-| --- | --- | --- |
-| 1. Workspaces core | Migration + RPCs + co-member policy; Account model tab + `AuthSettings`; founder card picker in `/cms-setup`; `/welcome` via the pure resolver; `/onboarding/*` (workspace, setting-up, profile, updates, Both choice); sidebar workspace switcher + `getActiveOrg()`; Home checklist; docs | A new Teams-mode user signs up, creates a workspace, finishes onboarding, and lands in `/a` with the switcher |
-| 2. Invitations | Mailer decision + invite email; invite API; `/invite/[token]`, `/join/[token]`; locked-email sign-in; You've been invited; Invite step; Settings → Members (list, role, remove, resend, revoke, reset link); Expo screens | A second user accepts an emailed invite and a link, and lands in the right workspace on web and mobile |
-| 3. Billing + module hooks | Org billing + seats; `plans.billingUnit`; manifest `onboarding` / `scope` / `onWorkspaceCreated`; Connect Slack step | A workspace admin buys a per-seat plan; adding a member updates the quantity |
+| PR                        | Scope                                                                                                                                                                                                                                                                                       | Done when                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1. Workspaces core        | Migration + RPCs + co-member policy; Account model tab + `AuthSettings`; founder card picker in `/cms-setup`; `/welcome` via the pure resolver; `/onboarding/*` (workspace, setting-up, profile, updates, Both choice); sidebar workspace switcher + `getActiveOrg()`; Home checklist; docs | A new Teams-mode user signs up, creates a workspace, finishes onboarding, and lands in `/a` with the switcher |
+| 2. Invitations            | Mailer decision + invite email; invite API; `/invite/[token]`, `/join/[token]`; locked-email sign-in; You've been invited; Invite step; Settings → Members (list, role, remove, resend, revoke, reset link); Expo screens                                                                   | A second user accepts an emailed invite and a link, and lands in the right workspace on web and mobile        |
+| 3. Billing + module hooks | Org billing + seats; `plans.billingUnit`; manifest `onboarding` / `scope` / `onWorkspaceCreated`; Connect Slack step                                                                                                                                                                        | A workspace admin buys a per-seat plan; adding a member updates the quantity                                  |
 
 **Tests:**
 

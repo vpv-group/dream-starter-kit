@@ -7,7 +7,7 @@
 | Field           | Value                                                                          |
 | --------------- | ------------------------------------------------------------------------------ |
 | Package         | `@acme/mod-chat`                                                               |
-| Version         | 1.6.0                                                                          |
+| Version         | 1.7.0                                                                          |
 | kitCompat       | `>=2.13.0 <3`                                                                  |
 | Requires        | none                                                                           |
 | Adapter for     | not an adapter                                                                 |
@@ -127,9 +127,10 @@ Manifest: routes on, publicRoutes on, mcp off, services off. Keys found in `src/
 
 ## SQL functions
 
-| Function                 | Security |
-| ------------------------ | -------- |
-| `mod_chat_match_content` | invoker  |
+| Function                  | Security |
+| ------------------------- | -------- |
+| `mod_chat_claim_outbound` | invoker  |
+| `mod_chat_match_content`  | invoker  |
 
 ## Scheduled jobs
 

@@ -1906,6 +1906,10 @@ export type Database = {
         Returns: string;
       };
       mod_billing_webhook_secret: { Args: never; Returns: string };
+      mod_chat_claim_outbound: {
+        Args: { _day: string; _limit: number; _sender: string };
+        Returns: boolean;
+      };
       mod_chat_match_content: {
         Args: {
           match_count?: number;

@@ -1,6 +1,6 @@
 {
   "name": "@acme/mod-chat-adapter-sendblue",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -20,7 +20,6 @@
     "@acme/mod-chat": "workspace:*",
     "@acme/mod-kit": "workspace:*",
     "@chat-adapter/state-memory": "^4.45.0",
-    "@chat-adapter/state-pg": "^4.45.0",
     "chat": "^4.45.0",
     "chat-adapter-sendblue": "^0.2.0",
     "next": "^16.4.6",
