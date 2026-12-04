@@ -23,6 +23,7 @@ export const WEBHOOK_EVENTS: Stripe.WebhookEndpointCreateParams.EnabledEvent[] =
     "customer.subscription.updated",
     "customer.subscription.deleted",
     "payment_intent.succeeded",
+    "invoice.paid",
   ];
 
 export const WEBHOOK_PATH = "/api/mod/billing-adapter-stripe/webhook";

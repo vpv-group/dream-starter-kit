@@ -2,7 +2,7 @@ import type { Payload } from "payload";
 
 import type { ModBillingSubscription as Subscription, User } from "@acme/cms";
 
-import type { NormalizedSubscription } from "../server/core/types";
+import type { AdminClient, NormalizedSubscription } from "../server/core/types";
 
 /**
  * Ledger → CMS `mod-billing-subscriptions`: the read-only admin copy of a
@@ -11,7 +11,12 @@ import type { NormalizedSubscription } from "../server/core/types";
  * when it was the newest event, so the copy can't roll back. Upserts are
  * keyed by (provider, providerSubscriptionId).
  */
-export interface CmsSubscriptionInput extends NormalizedSubscription {
+export interface CmsSubscriptionInput extends Omit<
+  NormalizedSubscription,
+  "userId"
+> {
+  /** Null when the buyer deleted their account and a workspace kept the plan. */
+  userId: string | null;
   customerId?: string | null;
   /** The provider customer's email: a fallback to find the member. */
   customerEmail?: string | null;
@@ -21,6 +26,9 @@ export interface CmsSubscriptionInput extends NormalizedSubscription {
   trialEndsAt?: string | null;
   currentPeriodStart?: string | null;
   canceledAt?: string | null;
+  /** A payment taken with this purchase (ISO time, cents). */
+  lastPaymentAt?: string | null;
+  lastPaymentAmount?: number | null;
 }
 
 const mapStatus = (
@@ -75,7 +83,9 @@ export async function projectSubscriptionToCms(
 ): Promise<void> {
   let user: Pick<User, "id"> | null = null;
   try {
-    user = await findMember(payload, sub.userId, sub.customerEmail);
+    if (sub.userId) {
+      user = await findMember(payload, sub.userId, sub.customerEmail);
+    }
   } catch (err) {
     payload.logger.warn({ err }, "billing: member lookup failed");
   }
@@ -92,6 +102,13 @@ export async function projectSubscriptionToCms(
     currentPeriodEnd: sub.currentPeriodEnd,
     cancelAtPeriodEnd: sub.cancelAtPeriodEnd ?? false,
     canceledAt: sub.canceledAt ?? null,
+    // Only a payment event sets these; a status change must not clear them.
+    ...(sub.lastPaymentAt !== undefined
+      ? { lastPaymentAt: sub.lastPaymentAt }
+      : {}),
+    ...(sub.lastPaymentAmount !== undefined
+      ? { lastPaymentAmount: sub.lastPaymentAmount }
+      : {}),
     provider: sub.provider,
     providerSubscriptionId: sub.id,
     providerCustomerId: sub.customerId ?? null,
@@ -139,4 +156,78 @@ export async function projectSubscriptionToCms(
       overrideAccess: true,
     });
   }
+}
+
+/**
+ * A payment on a purchase already in the CMS copy (a subscription renewal):
+ * fills the Amount column and "last payment" date, never moving them back to
+ * an older payment. A copy that doesn't exist yet is skipped; the next
+ * payment fills it.
+ */
+export async function projectPaymentToCms(
+  payload: Payload,
+  payment: { provider: string; id: string; at: string; amount: number },
+): Promise<boolean> {
+  const { docs } = await payload.find({
+    collection: "mod-billing-subscriptions",
+    where: {
+      and: [
+        { provider: { equals: payment.provider } },
+        { providerSubscriptionId: { equals: payment.id } },
+      ],
+    },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  });
+  const doc = docs[0];
+  if (!doc) return false;
+  if (
+    doc.lastPaymentAt &&
+    Date.parse(doc.lastPaymentAt) > Date.parse(payment.at)
+  ) {
+    return false;
+  }
+  await payload.update({
+    collection: "mod-billing-subscriptions",
+    id: doc.id,
+    data: { lastPaymentAt: payment.at, lastPaymentAmount: payment.amount },
+    depth: 0,
+    overrideAccess: true,
+  });
+  return true;
+}
+
+/**
+ * A ledger purchase the provider webhooks never announce (a staff grant,
+ * granted, changed, revoked or expired) copied into the CMS list.
+ */
+export async function projectLedgerRowToCms(
+  payload: Payload,
+  admin: AdminClient,
+  id: string,
+): Promise<void> {
+  const { data, error } = await admin
+    .from("mod_billing_subscriptions")
+    .select(
+      "id, provider, user_id, org_id, price_id, plan_id, status, kind, quantity, cancel_at_period_end, current_period_end, created_at",
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return;
+  await projectSubscriptionToCms(payload, {
+    provider: data.provider,
+    id: data.id,
+    userId: data.user_id,
+    orgId: data.org_id,
+    priceId: data.price_id,
+    planId: data.plan_id,
+    status: (data.status ?? "active") as NormalizedSubscription["status"],
+    kind: data.kind === "one_time" ? "one_time" : "subscription",
+    quantity: data.quantity,
+    cancelAtPeriodEnd: data.cancel_at_period_end,
+    currentPeriodEnd: data.current_period_end,
+    startedAt: data.created_at,
+  });
 }

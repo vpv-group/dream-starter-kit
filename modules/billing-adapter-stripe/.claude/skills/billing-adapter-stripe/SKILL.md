@@ -149,13 +149,7 @@ Before a release that touches billing, run the live check
 
 ## Known gaps
 
-- One-time purchases (`checkout.session.completed` in payment mode,
-  `payment_intent.succeeded`) are recorded in the ledger but never
-  projected to the CMS Subscriptions list.
 - The webhook writes `profiles.display_name`/`phone` directly
   (`webhook.ts:93`), outside billing's services.
 - `POST /admin/resync` re-saves every plan and coupon, and each re-save adds
   a Payload version.
-- If a workspace buyer deletes their account, the ledger row cascades away
-  and later events naming that user in `metadata.supabase_user_id` fail on
-  the foreign key and retry.

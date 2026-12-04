@@ -141,14 +141,14 @@ export async function revokeGrant(
  */
 export async function expireGrants(
   admin: AdminClient,
-): Promise<{ userId: string | null; orgId: string | null }[]> {
+): Promise<{ id: string; userId: string | null; orgId: string | null }[]> {
   const { data, error } = await admin
     .from("mod_billing_subscriptions")
     .update({ status: "canceled", updated_at: new Date().toISOString() })
     .eq("provider", GRANT_PROVIDER)
     .in("status", ["active", "trialing"])
     .lt("current_period_end", new Date().toISOString())
-    .select("user_id, org_id");
+    .select("id, user_id, org_id");
   if (error) throw new Error(error.message);
-  return data.map((r) => ({ userId: r.user_id, orgId: r.org_id }));
+  return data.map((r) => ({ id: r.id, userId: r.user_id, orgId: r.org_id }));
 }
