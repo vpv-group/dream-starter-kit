@@ -142,7 +142,10 @@ See `reference/dashboard-widgets.md`.
 - `tests/rls/*.test.ts`: RLS cases against the live database, run by
   `pnpm test:rls`, using `@acme/rls-tests/helpers`. Exclude `tests/rls/**`
   from the module's own vitest config. Cover: own rows only, other users
-  denied, anonymous denied, staff paths.
+  denied, anonymous denied, staff paths. A module in its own repo gets them
+  run in CI: `module-ci.yml` runs `pnpm mod ci --rls`, which boots Supabase
+  with the module's migrations, sets `SUPABASE_JWT_SECRET` (MCP caller tests
+  run) and fails the PR or release tag when one fails.
 - `e2e/*.spec.ts`: Playwright, run by `pnpm test:e2e`.
 - Server code imported by tests needs a `server-only` stub alias in
   `vitest.config.ts` (billing has one).
@@ -165,6 +168,8 @@ pnpm db:reset && pnpm test:rls   # schema or RLS changed
 pnpm db:advisors                 # a migration changed
 pnpm -F @acme/expo smoke:export  # native code changed
 pnpm mod ci modules/<slug>       # a module with its own repo
+# (CI adds --rls: needs Docker and no running stack, so run that in CI or a
+# clean kit clone)
 ```
 
 Commit the generated files with the change. Bump the module's version in both

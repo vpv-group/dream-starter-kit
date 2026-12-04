@@ -204,7 +204,8 @@ the kit's and they import `admin`, `createUser`, `signIn`, `anonymousUser`
 from `@acme/rls-tests/helpers` (exclude `tests/rls/**` from the module's own
 vitest config). Browser specs go in `modules/<slug>/e2e/*.spec.ts` and run in
 the `modules` Playwright project (`pnpm test:e2e`) with the founder setup and
-helpers from `@acme/web-e2e/helpers`.
+helpers from `@acme/web-e2e/helpers`. A module in its own repo gets its
+`tests/rls` run in CI too (`pnpm mod ci --rls`, see Module CI).
 
 **Environment variables.** `turbo.json` declares `MOD_*`,
 `NEXT_PUBLIC_MOD_*` and `EXPO_PUBLIC_MOD_*` globally, so module code may read
@@ -1355,7 +1356,8 @@ in the kit, not in the module repo:
   `mod add` (shared package versions aligned to the kit's, kitCompat checked,
   the modules it `requires` installed first, one `pnpm install` + `mod sync`),
   then runs `pnpm typecheck`, the module's own `lint` and `format`, and
-  `pnpm test`. A required module comes from `--with` (a GitHub url[#ref], a
+  `pnpm test`. With **`--rls`** it then tests the module against a live
+  database (below). A required module comes from `--with` (a GitHub url[#ref], a
   local checkout, a zip or `dream:<slug>`), else the kit's
   `tooling/mod/official-modules.json`, else the Dream registry; without a
   `#ref` it is the newest tag, **release candidates included**. Run it
@@ -1369,6 +1371,23 @@ in the kit, not in the module repo:
   It installs into that checkout's `modules/`; use a clean clone of the kit,
   not your app.
 
+- **RLS tests run in CI (kit 2.15+).** `pnpm mod ci --rls` boots a local
+  Supabase in the kit checkout the way the kit's `integration` job does
+  (`pnpm dev:setup --profile ci`: `supabase start` applies the kit's and the
+  module's migrations to a fresh database), sets `SUPABASE_JWT_SECRET` so
+  MCP caller tests (`ctx.asCaller()`) run instead of skipping, then runs
+  `pnpm test:rls` scoped to the module's own `tests/rls/**/*.test.ts` plus
+  the kit's SECURITY DEFINER guard check and the database advisors
+  (advisory, as in an app: `DREAM_ADVISORS_STRICT=0`), and stops the stack.
+  A module with migrations but no `tests/rls` still boots, so its migrations
+  must apply; one with neither skips the step. It needs Docker and the
+  Supabase CLI, and refuses to run while a stack for the checkout's project
+  is up (it stops and wipes its own). `module-ci.yml` passes `--rls` on every
+  kit in the matrix whose `mod ci` has it, so a failing RLS test fails the
+  module's pull request and its release tag; older kits get a notice
+  instead. It adds a few minutes per kit (the Supabase images and boot); the
+  kits run in parallel.
+
 - **`pnpm mod ci-plan <module-dir>`** lists the kit tags a module is tested
   on: the **oldest release** its kitCompat allows (the lower bound is a tested
   claim) and the **newest version** it allows, release candidates included.
@@ -1381,7 +1400,9 @@ in the kit, not in the module repo:
   Kit main" issue when it fails, before the kit releases. Kits older than 2.11
   in the matrix (no `mod ci` there) get the equivalent steps inline. Pass
   `secrets.modules-token` (read access) when the module requires private
-  modules.
+  modules. The RLS step is on by default (`rls: true`); set `rls: false`
+  only while a Supabase outage blocks CI. It installs the Supabase CLI
+  version the tested kit pins in its `ci.yml`.
 - **Changes that span repos** (a kit change a module needs, or a module
   another one requires): tag a release candidate (`vX.Y.Z-rc.N`) of the
   dependency; module CI picks it up as the newest version. Until then, the
@@ -1389,7 +1410,8 @@ in the kit, not in the module repo:
   and must remove them before merging.
 - **The kit tests its official modules.** The kit's CI installs each module
   in `official-modules.json` at its newest tag with `pnpm mod ci` (needs a
-  `DREAM_MODULES_TOKEN` secret in the kit repo for private modules). It is
+  `DREAM_MODULES_TOKEN` secret in the kit repo for private modules), with
+  `--rls`, so a kit change that breaks a module's RLS shows up too. It is
   advisory on pull requests and blocks stable kit releases, so a kit change
   that breaks a released module is fixed, or the module released, first.
 
