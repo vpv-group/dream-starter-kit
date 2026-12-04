@@ -149,8 +149,6 @@ Before a release that touches billing, run the live check
 
 ## Known gaps
 
-- `normalizeSubscription` (`src/server/mapping.ts:271`) never sets
-  `entitlement`, so a plan set to "Members" is recorded as `premium`.
 - One-time purchases (`checkout.session.completed` in payment mode,
   `payment_intent.succeeded`) are recorded in the ledger but never
   projected to the CMS Subscriptions list.

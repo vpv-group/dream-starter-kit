@@ -167,10 +167,9 @@ and `stripe-connect.spec.ts` (`pnpm test:e2e`).
 
 ## Known gaps
 
-- `members` entitlement is selectable on a plan but nothing reads it, and
-  Stripe purchases always record `premium`: `normalizeSubscription`
-  (`billing-adapter-stripe/src/server/mapping.ts:271`) never sets it. Only
-  staff grants copy the plan's value (`src/server/core/grants.ts:111`).
+- A `members` plan records a `members` ledger row (`withPlanEntitlement`),
+  but nothing else reads it: "Members" content needs only a signed-in account
+  and `usePremium` stays false.
 - The CMS Subscriptions copy is written only from Stripe's
   `customer.subscription.*` events. One-time purchases and staff grants
   never appear there, so Home tiles and list stats miss them.
