@@ -13,7 +13,7 @@ const staffEmail = testEmail("pw-staff");
 const editorEmail = testEmail("pw-editor");
 const ownerEmail = testEmail("pw-owner");
 const managerEmail = testEmail("pw-manager");
-const ids: Record<string, string> = {};
+const ids = {} as Record<"staff" | "editor" | "owner" | "manager", string>;
 let orgId = "";
 const stamp = Date.now();
 

@@ -211,6 +211,161 @@ export type Database = {
         };
         Relationships: [];
       };
+      kit_permissions: {
+        Row: {
+          category: string;
+          created_at: string;
+          defaults: Json;
+          description: string | null;
+          key: string;
+          label: string;
+          levels: string[];
+          module: string | null;
+          partner_ok: boolean;
+          sort: number;
+        };
+        Insert: {
+          category: string;
+          created_at?: string;
+          defaults?: Json;
+          description?: string | null;
+          key: string;
+          label: string;
+          levels?: string[];
+          module?: string | null;
+          partner_ok?: boolean;
+          sort?: number;
+        };
+        Update: {
+          category?: string;
+          created_at?: string;
+          defaults?: Json;
+          description?: string | null;
+          key?: string;
+          label?: string;
+          levels?: string[];
+          module?: string | null;
+          partner_ok?: boolean;
+          sort?: number;
+        };
+        Relationships: [];
+      };
+      kit_role_permissions: {
+        Row: {
+          customized: boolean;
+          level: string;
+          permission_key: string;
+          role_key: string;
+        };
+        Insert: {
+          customized?: boolean;
+          level: string;
+          permission_key: string;
+          role_key: string;
+        };
+        Update: {
+          customized?: boolean;
+          level?: string;
+          permission_key?: string;
+          role_key?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "kit_role_permissions_permission_key_fkey";
+            columns: ["permission_key"];
+            isOneToOne: false;
+            referencedRelation: "kit_permissions";
+            referencedColumns: ["key"];
+          },
+          {
+            foreignKeyName: "kit_role_permissions_role_key_fkey";
+            columns: ["role_key"];
+            isOneToOne: false;
+            referencedRelation: "kit_roles";
+            referencedColumns: ["key"];
+          },
+        ];
+      };
+      kit_roles: {
+        Row: {
+          based_on: string | null;
+          created_at: string;
+          description: string | null;
+          is_system: boolean;
+          key: string;
+          kind: string;
+          label: string;
+          rank: number;
+          updated_at: string;
+        };
+        Insert: {
+          based_on?: string | null;
+          created_at?: string;
+          description?: string | null;
+          is_system?: boolean;
+          key: string;
+          kind: string;
+          label: string;
+          rank?: number;
+          updated_at?: string;
+        };
+        Update: {
+          based_on?: string | null;
+          created_at?: string;
+          description?: string | null;
+          is_system?: boolean;
+          key?: string;
+          kind?: string;
+          label?: string;
+          rank?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "kit_roles_based_on_fkey";
+            columns: ["based_on"];
+            isOneToOne: false;
+            referencedRelation: "kit_roles";
+            referencedColumns: ["key"];
+          },
+        ];
+      };
+      kit_user_roles: {
+        Row: {
+          role_key: string;
+          updated_at: string;
+          updated_by: string | null;
+          user_id: string;
+        };
+        Insert: {
+          role_key: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id: string;
+        };
+        Update: {
+          role_key?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "kit_user_roles_role_key_fkey";
+            columns: ["role_key"];
+            isOneToOne: false;
+            referencedRelation: "kit_roles";
+            referencedColumns: ["key"];
+          },
+          {
+            foreignKeyName: "kit_user_roles_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       mcp_authorization_codes: {
         Row: {
           client_id: string;
@@ -632,7 +787,7 @@ export type Database = {
           store: string;
           stripe_event_at: string | null;
           updated_at: string;
-          user_id: string;
+          user_id: string | null;
         };
         Insert: {
           cancel_at_period_end?: boolean;
@@ -654,7 +809,7 @@ export type Database = {
           store?: string;
           stripe_event_at?: string | null;
           updated_at?: string;
-          user_id: string;
+          user_id?: string | null;
         };
         Update: {
           cancel_at_period_end?: boolean;
@@ -676,7 +831,7 @@ export type Database = {
           store?: string;
           stripe_event_at?: string | null;
           updated_at?: string;
-          user_id?: string;
+          user_id?: string | null;
         };
         Relationships: [
           {
@@ -1389,9 +1544,11 @@ export type Database = {
           id: string;
           join_link_enabled: boolean;
           join_token_hash: string | null;
+          kind: string;
           logo_url: string | null;
           name: string;
           owner_id: string | null;
+          partner_default_role: string | null;
           slug: string;
         };
         Insert: {
@@ -1402,9 +1559,11 @@ export type Database = {
           id?: string;
           join_link_enabled?: boolean;
           join_token_hash?: string | null;
+          kind?: string;
           logo_url?: string | null;
           name: string;
           owner_id?: string | null;
+          partner_default_role?: string | null;
           slug?: string;
         };
         Update: {
@@ -1415,9 +1574,11 @@ export type Database = {
           id?: string;
           join_link_enabled?: boolean;
           join_token_hash?: string | null;
+          kind?: string;
           logo_url?: string | null;
           name?: string;
           owner_id?: string | null;
+          partner_default_role?: string | null;
           slug?: string;
         };
         Relationships: [
@@ -1427,6 +1588,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "organizations_partner_default_role_fkey";
+            columns: ["partner_default_role"];
+            isOneToOne: false;
+            referencedRelation: "kit_roles";
+            referencedColumns: ["key"];
           },
         ];
       };
@@ -1650,9 +1818,11 @@ export type Database = {
           id: string;
           join_link_enabled: boolean;
           join_token_hash: string | null;
+          kind: string;
           logo_url: string | null;
           name: string;
           owner_id: string | null;
+          partner_default_role: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -1672,9 +1842,11 @@ export type Database = {
           id: string;
           join_link_enabled: boolean;
           join_token_hash: string | null;
+          kind: string;
           logo_url: string | null;
           name: string;
           owner_id: string | null;
+          partner_default_role: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -1694,9 +1866,11 @@ export type Database = {
           id: string;
           join_link_enabled: boolean;
           join_token_hash: string | null;
+          kind: string;
           logo_url: string | null;
           name: string;
           owner_id: string | null;
+          partner_default_role: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -1726,6 +1900,10 @@ export type Database = {
           org_name: string;
         }[];
       };
+      caller_partner_org_id: { Args: never; Returns: string };
+      caller_partner_org_ids: { Args: never; Returns: string[] };
+      caller_role: { Args: never; Returns: string };
+      caller_role_kind: { Args: never; Returns: string };
       check_invitation_for_caller: {
         Args: { _inv: Database["public"]["Tables"]["invitations"]["Row"] };
         Returns: undefined;
@@ -1765,9 +1943,11 @@ export type Database = {
           id: string;
           join_link_enabled: boolean;
           join_token_hash: string | null;
+          kind: string;
           logo_url: string | null;
           name: string;
           owner_id: string | null;
+          partner_default_role: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -1789,6 +1969,10 @@ export type Database = {
           outcome: string;
         }[];
       };
+      has_permission: {
+        Args: { _key: string; _level?: string };
+        Returns: boolean;
+      };
       invitation_preview: {
         Args: { _token: string };
         Returns: {
@@ -1807,6 +1991,8 @@ export type Database = {
       is_org_admin: { Args: { _org: string }; Returns: boolean };
       is_org_member: { Args: { _org: string }; Returns: boolean };
       is_org_owner: { Args: { _org: string }; Returns: boolean };
+      is_partner_caller: { Args: never; Returns: boolean };
+      is_partner_owner: { Args: { _org: string }; Returns: boolean };
       is_reserved_slug: { Args: { _slug: string }; Returns: boolean };
       is_slug_available: { Args: { _slug: string }; Returns: boolean };
       join_link_preview: {
@@ -1829,9 +2015,11 @@ export type Database = {
           id: string;
           join_link_enabled: boolean;
           join_token_hash: string | null;
+          kind: string;
           logo_url: string | null;
           name: string;
           owner_id: string | null;
+          partner_default_role: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -1841,6 +2029,18 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      kit_define_role: {
+        Args: {
+          _based_on: string;
+          _description: string;
+          _key: string;
+          _kind: string;
+          _label: string;
+          _levels?: Json;
+        };
+        Returns: string;
+      };
+      kit_delete_role: { Args: { _key: string }; Returns: undefined };
       kit_merge_anon_data: {
         Args: { _from: string; _to: string };
         Returns: Json;
@@ -1857,13 +2057,59 @@ export type Database = {
         Args: { _fn: string; _module: string };
         Returns: undefined;
       };
+      kit_register_permissions: {
+        Args: { _module: string; _perms: Json };
+        Returns: number;
+      };
       kit_register_retention: {
         Args: { _class: string; _description?: string; _keep_days: number };
         Returns: undefined;
       };
+      kit_reset_role_permissions: {
+        Args: { _role: string };
+        Returns: undefined;
+      };
+      kit_role_level: {
+        Args: { _key: string; _role: string };
+        Returns: string;
+      };
+      kit_save_role: {
+        Args: {
+          _based_on?: string;
+          _description?: string;
+          _key: string;
+          _kind?: string;
+          _label: string;
+        };
+        Returns: {
+          based_on: string | null;
+          created_at: string;
+          description: string | null;
+          is_system: boolean;
+          key: string;
+          kind: string;
+          label: string;
+          rank: number;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "kit_roles";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       kit_scheduler_status: { Args: never; Returns: Json };
       kit_set_embed_origins: {
         Args: { _module: string; _origins: string[] };
+        Returns: undefined;
+      };
+      kit_set_role_permissions: {
+        Args: { _levels: Json; _role: string };
+        Returns: number;
+      };
+      kit_set_user_role: {
+        Args: { _role: string; _user: string };
         Returns: undefined;
       };
       kit_unregister_anon_data: {
@@ -1875,6 +2121,10 @@ export type Database = {
         Returns: undefined;
       };
       kit_unregister_housekeeping: {
+        Args: { _module: string };
+        Returns: undefined;
+      };
+      kit_unregister_permissions: {
         Args: { _module: string };
         Returns: undefined;
       };
@@ -2041,7 +2291,25 @@ export type Database = {
           role: string;
         }[];
       };
+      my_permissions: {
+        Args: never;
+        Returns: {
+          key: string;
+          level: string;
+        }[];
+      };
       new_url_token: { Args: never; Returns: string };
+      partner_workspaces: {
+        Args: never;
+        Returns: {
+          default_role: string;
+          id: string;
+          members: number;
+          name: string;
+          slug: string;
+        }[];
+      };
+      permission_level: { Args: { _key: string }; Returns: string };
       remove_workspace_member: {
         Args: { _org: string; _user: string };
         Returns: undefined;
@@ -2075,9 +2343,17 @@ export type Database = {
         Args: { _allowed_domains?: string[]; _enabled: boolean; _org: string };
         Returns: undefined;
       };
+      set_partner_default_role: {
+        Args: { _org: string; _role: string };
+        Returns: undefined;
+      };
       set_staff_member_preview: { Args: { _org: string }; Returns: undefined };
       set_workspace_member_role: {
         Args: { _org: string; _role: string; _user: string };
+        Returns: undefined;
+      };
+      set_workspace_partner: {
+        Args: { _default_role?: string; _org: string; _partner?: boolean };
         Returns: undefined;
       };
       sha256_hex: { Args: { _value: string }; Returns: string };
@@ -2091,9 +2367,11 @@ export type Database = {
           id: string;
           join_link_enabled: boolean;
           join_token_hash: string | null;
+          kind: string;
           logo_url: string | null;
           name: string;
           owner_id: string | null;
+          partner_default_role: string | null;
           slug: string;
         };
         SetofOptions: {
@@ -2104,6 +2382,7 @@ export type Database = {
         };
       };
       staff_member_preview_org: { Args: never; Returns: string };
+      staff_partner_preview_org: { Args: never; Returns: string };
       staff_rename_workspace: {
         Args: { _name: string; _org: string };
         Returns: undefined;
@@ -2121,6 +2400,18 @@ export type Database = {
       transfer_workspace_ownership: {
         Args: { _new_owner: string; _org: string };
         Returns: undefined;
+      };
+      user_access: { Args: { _user: string }; Returns: Json };
+      user_permission_level: {
+        Args: { _key: string; _user: string };
+        Returns: string;
+      };
+      user_permissions: {
+        Args: { _user: string };
+        Returns: {
+          key: string;
+          level: string;
+        }[];
       };
       workspace_invitations: {
         Args: { _org: string };
