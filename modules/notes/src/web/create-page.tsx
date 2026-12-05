@@ -6,10 +6,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { Separator } from "@acme/ui/separator";
 
+import type { TemplatePickerChoice } from "./template-picker";
 import { useCreateNote } from "../hooks/use-notes";
 import { useCreateTemplate } from "../hooks/use-templates";
 import { useNotesWorkspace } from "../hooks/use-workspace";
-import { TemplatePicker, type TemplatePickerChoice } from "./template-picker";
+import { TemplatePicker } from "./template-picker";
 
 export function NoteCreatePage() {
   const router = useRouter();
@@ -30,7 +31,7 @@ export function NoteCreatePage() {
       .mutateAsync({
         workspaceId: ws.data.id,
         templateId,
-        folderId: folderId || null,
+        folderId: folderId ?? null,
       })
       .then((row) => router.replace(`/a/notes/${row.id}`))
       .catch((e: Error) => {
@@ -54,7 +55,7 @@ export function NoteCreatePage() {
       }
       const row = await createNote.mutateAsync({
         workspaceId: ws.data.id,
-        folderId: folderId || null,
+        folderId: folderId ?? null,
         templateId: choice.kind === "template" ? choice.template.id : null,
       });
       router.push(`/a/notes/${row.id}`);
@@ -80,9 +81,7 @@ export function NoteCreatePage() {
         >
           ← All notes
         </Link>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight">
-          New page
-        </h1>
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight">New page</h1>
         <dl className="text-muted-foreground mt-6 space-y-2 text-sm">
           <div className="flex gap-2">
             <dt className="w-28 shrink-0">Properties</dt>
@@ -99,10 +98,11 @@ export function NoteCreatePage() {
         </section>
       </div>
       <Separator className="my-8" />
-      {error ? (
-        <p className="text-destructive mb-4 text-sm">{error}</p>
-      ) : null}
-      <TemplatePicker workspaceId={ws.data?.id} onChoose={(c) => void onChoose(c)} />
+      {error ? <p className="text-destructive mb-4 text-sm">{error}</p> : null}
+      <TemplatePicker
+        workspaceId={ws.data?.id}
+        onChoose={(c) => void onChoose(c)}
+      />
     </div>
   );
 }

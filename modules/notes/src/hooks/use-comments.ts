@@ -23,21 +23,22 @@ export function useNoteDiscussions(noteId: string | undefined) {
       discussions: Discussion[];
       comments: Comment[];
     }> => {
+      if (!noteId) throw new Error("Missing note id");
       const { data: discussions, error: dErr } = await supabase
         .from("mod_notes_discussions")
         .select("*")
-        .eq("note_id", noteId!)
+        .eq("note_id", noteId)
         .order("created_at", { ascending: true });
       if (dErr) throw dErr;
       const { data: comments, error: cErr } = await supabase
         .from("mod_notes_comments")
         .select("*")
-        .eq("note_id", noteId!)
+        .eq("note_id", noteId)
         .order("created_at", { ascending: true });
       if (cErr) throw cErr;
       return {
-        discussions: (discussions ?? []) as Discussion[],
-        comments: (comments ?? []) as Comment[],
+        discussions,
+        comments: comments as unknown as Comment[],
       };
     },
   });
@@ -66,14 +67,18 @@ export function useCreateNoteComment() {
         }),
       });
       if (!res.ok) {
-        const err = (await res.json().catch(() => null)) as { error?: string };
+        const err = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
         throw new Error(err?.error ?? "Could not post comment");
       }
       const json = (await res.json()) as { comment: Comment };
       return json.comment;
     },
     onSuccess: (_row, vars) => {
-      void qc.invalidateQueries({ queryKey: notesCommentKeys.note(vars.noteId) });
+      void qc.invalidateQueries({
+        queryKey: notesCommentKeys.note(vars.noteId),
+      });
     },
   });
 }

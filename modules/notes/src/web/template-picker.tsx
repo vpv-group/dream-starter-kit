@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FileTextIcon, PlusIcon } from "lucide-react";
 
 import { cn } from "@acme/ui";
 
-import { useNotesTemplates } from "../hooks/use-templates";
 import type { NoteTemplate } from "../validators/template";
+import { useNotesTemplates } from "../hooks/use-templates";
 
 export type TemplatePickerChoice =
   | { kind: "empty" }
@@ -31,18 +31,20 @@ export function TemplatePicker({
   className,
 }: TemplatePickerProps) {
   const templates = useNotesTemplates(workspaceId);
-  const items: TemplatePickerChoice[] = [
-    ...(templates.data ?? []).map(
-      (template): TemplatePickerChoice => ({ kind: "template", template }),
-    ),
-    { kind: "empty" },
-    { kind: "new-template" },
-  ];
+  const templateRows = templates.data;
+  const items = useMemo<TemplatePickerChoice[]>(
+    () => [
+      ...(templateRows ?? []).map((template): TemplatePickerChoice => ({
+        kind: "template",
+        template,
+      })),
+      { kind: "empty" },
+      { kind: "new-template" },
+    ],
+    [templateRows],
+  );
   const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    setIndex(0);
-  }, [templates.data?.length]);
+  const safeIndex = Math.min(index, Math.max(0, items.length - 1));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -54,13 +56,13 @@ export function TemplatePicker({
         setIndex((i) => Math.max(i - 1, 0));
       } else if (e.key === "Enter") {
         e.preventDefault();
-        const choice = items[index];
+        const choice = items[safeIndex];
         if (choice) onChoose(choice);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [index, items, onChoose]);
+  }, [safeIndex, items, onChoose]);
 
   return (
     <div className={cn("mx-auto w-full max-w-xl px-4 py-8", className)}>
@@ -68,16 +70,20 @@ export function TemplatePicker({
         Press &apos;enter&apos; to continue with an empty page, or pick a
         template (use &apos;↑&apos; and &apos;↓&apos; to select)
       </p>
-      <ul className="flex flex-col gap-0.5" role="listbox" aria-label="Templates">
+      <ul
+        className="flex flex-col gap-0.5"
+        role="listbox"
+        aria-label="Templates"
+      >
         {items.map((choice, i) => (
           <li key={choiceKey(choice)}>
             <button
               type="button"
               role="option"
-              aria-selected={i === index}
+              aria-selected={i === safeIndex}
               className={cn(
                 "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm",
-                i === index ? "bg-accent" : "hover:bg-muted/60",
+                i === safeIndex ? "bg-accent" : "hover:bg-muted/60",
               )}
               onMouseEnter={() => setIndex(i)}
               onClick={() => onChoose(choice)}

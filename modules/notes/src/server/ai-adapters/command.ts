@@ -6,6 +6,7 @@ import "server-only";
  * Prompt builders stay in the vendored `ai/command/prompt` tree (syncable).
  */
 import type { LanguageModel, UIMessageStreamWriter } from "ai";
+import type { SlateEditor } from "platejs";
 import {
   createUIMessageStream,
   createUIMessageStreamResponse,
@@ -15,17 +16,16 @@ import {
   tool,
   toUIMessageStream,
 } from "ai";
-import type { SlateEditor } from "platejs";
 import { createSlateEditor, nanoid } from "platejs";
 import { z } from "zod";
 
 import { AI_MAX_OUTPUT_TOKENS } from "@acme/config";
 
-import { BaseEditorKit } from "../../web/plate/components/editor/editor-base-kit";
 import type {
   ChatMessage,
   ToolName,
 } from "../../web/plate/components/editor/use-chat";
+import { BaseEditorKit } from "../../web/plate/components/editor/editor-base-kit";
 import { markdownJoinerTransform } from "../../web/plate/lib/markdown-joiner-transform";
 import {
   buildEditTableMultiCellPrompt,
@@ -34,7 +34,6 @@ import {
   getEditPrompt,
   getGeneratePrompt,
 } from "../ai/command/prompt";
-
 import {
   getNotesLanguageModel,
   getNotesRoutingModel,

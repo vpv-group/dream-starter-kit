@@ -5,28 +5,27 @@ import { escapeLike, toolError } from "@acme/mod-kit/mcp";
 import { textToPlateValue } from "../validators/note";
 
 export type NotesMcpGrant =
-  | { kind: "staff" }
-  | { kind: "partner"; workspaceIds: string[] };
+  { kind: "staff" } | { kind: "partner"; workspaceIds: string[] };
 
-export type NoteDiscussion = {
+export interface NoteDiscussion {
   id: string;
   comments: NoteComment[];
   createdAt: string;
   isResolved: boolean;
   userId: string;
   documentContent?: string;
-};
+}
 
-export type NoteComment = {
+export interface NoteComment {
   id: string;
   discussionId: string;
   userId: string;
   body: string;
   createdAt: string;
   isEdited?: boolean;
-};
+}
 
-export type NoteItemRow = {
+export interface NoteItemRow {
   id: string;
   workspace_id: string;
   folder_id: string | null;
@@ -39,7 +38,7 @@ export type NoteItemRow = {
   discussions?: unknown;
   created_at: string;
   updated_at: string;
-};
+}
 
 const uuidRe =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -185,7 +184,7 @@ export function parseContentInput(input: {
 }): Json {
   if (input.contentJson !== undefined) return input.contentJson as Json;
   if (input.contentMarkdown !== undefined) {
-    return textToPlateValue(input.contentMarkdown) as Json;
+    return textToPlateValue(input.contentMarkdown);
   }
   return [{ type: "p", children: [{ text: "" }] }];
 }

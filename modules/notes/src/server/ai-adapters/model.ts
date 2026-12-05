@@ -10,8 +10,8 @@ import { gateway } from "ai";
 import {
   CHAT_MODELS,
   DEFAULT_AI_MODEL,
-  ROUTING_AI_MODEL,
   isAiGatewayConfigured,
+  ROUTING_AI_MODEL,
 } from "@acme/config";
 
 const ALLOWED = new Set<string>(CHAT_MODELS.map((m) => m.id));

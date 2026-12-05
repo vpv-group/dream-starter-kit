@@ -28,8 +28,8 @@ export function useNoteAuthors(userIds: string[]) {
         .in("id", ids);
       if (error) throw error;
       const map: Record<string, NoteAuthor> = {};
-      for (const row of data ?? []) {
-        map[row.id] = row as NoteAuthor;
+      for (const row of data) {
+        map[row.id] = row;
       }
       return map;
     },

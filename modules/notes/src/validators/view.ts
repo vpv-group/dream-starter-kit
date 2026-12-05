@@ -117,4 +117,10 @@ export const DEFAULT_SEED_VIEWS: Pick<
   },
 ];
 
-export const DEFAULT_LIST_VIEW = DEFAULT_SEED_VIEWS[0]!;
+export const DEFAULT_LIST_VIEW = DEFAULT_SEED_VIEWS[0] ?? {
+  name: "List",
+  icon: "list",
+  layout: "list",
+  config: { showPageIcon: true },
+  position: 0,
+};

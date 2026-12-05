@@ -11,9 +11,9 @@ import type {
   ViewConfig,
 } from "../validators/view";
 import { DEFAULT_SEED_VIEWS } from "../validators/view";
+import { notesKeys } from "./use-workspace";
 
 type ViewUpdate = Database["public"]["Tables"]["mod_notes_views"]["Update"];
-import { notesKeys } from "./use-workspace";
 
 export const notesViewKeys = {
   all: [...notesKeys.all, "views"] as const,
@@ -83,7 +83,7 @@ export function useCreateView() {
         .order("position", { ascending: false })
         .limit(1);
       if (posErr) throw posErr;
-      const top = existing[0] as { position: number } | undefined;
+      const top = existing[0];
       const nextPos = input.position ?? (top?.position ?? -1) + 1;
 
       const { data, error } = await supabase

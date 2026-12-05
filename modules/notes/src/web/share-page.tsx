@@ -17,24 +17,23 @@ export function NoteSharePage() {
   const params = useParams();
   const token = typeof params.token === "string" ? params.token : undefined;
   const [note, setNote] = useState<SharedNote | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(
+    token ? null : "Invalid link",
+  );
+  const [loading, setLoading] = useState(() => Boolean(token));
 
   useEffect(() => {
-    if (!token) {
-      setError("Invalid link");
-      setLoading(false);
-      return;
-    }
+    if (!token) return;
     let cancelled = false;
     void fetch(`/api/mod/notes/share/${encodeURIComponent(token)}`)
       .then(async (res) => {
-        if (!res.ok) throw new Error(res.status === 404 ? "Not found" : "Failed");
+        if (!res.ok)
+          throw new Error(res.status === 404 ? "Not found" : "Failed");
         const body = (await res.json()) as { note?: SharedNote } & SharedNote;
         const row = body.note ?? body;
         return {
           title: row.title,
-          content: row.content as Note["content"],
+          content: row.content,
           icon: row.icon ?? null,
           updated_at: row.updated_at,
         };
@@ -79,7 +78,9 @@ export function NoteSharePage() {
           <span className="text-3xl leading-none">{note.icon}</span>
         ) : null}
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">{note.title}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">
+            {note.title}
+          </h1>
           <p className="text-muted-foreground mt-1 text-xs">
             View-only · updated {new Date(note.updated_at).toLocaleString()}
           </p>

@@ -20,13 +20,14 @@ export function useNoteGrants(noteId: string | undefined) {
     queryKey: notesGrantKeys.note(noteId),
     enabled: !!user && !!noteId,
     queryFn: async (): Promise<NoteGrant[]> => {
+      if (!noteId) throw new Error("Missing note id");
       const { data, error } = await supabase
         .from("mod_notes_grants")
         .select("*")
-        .eq("note_id", noteId!)
+        .eq("note_id", noteId)
         .order("created_at", { ascending: true });
       if (error) throw error;
-      return (data ?? []) as NoteGrant[];
+      return data as NoteGrant[];
     },
   });
 }
@@ -51,7 +52,9 @@ export function useInviteNoteGrant() {
         }),
       });
       if (!res.ok) {
-        const err = (await res.json().catch(() => null)) as { error?: string };
+        const err = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
         throw new Error(err?.error ?? "Could not share note");
       }
       const json = (await res.json()) as { grant: NoteGrant };

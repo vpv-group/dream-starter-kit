@@ -34,15 +34,16 @@ export function useFolders(
     queryKey: notesFolderKeys.list(workspaceId, parentId),
     enabled: !!user && !!workspaceId,
     queryFn: async (): Promise<NotesFolder[]> => {
+      if (!workspaceId) throw new Error("Missing workspace id");
       let q = supabase
         .from("mod_notes_folders")
         .select("*")
-        .eq("workspace_id", workspaceId!)
+        .eq("workspace_id", workspaceId)
         .order("name", { ascending: true });
       q = parentId ? q.eq("parent_id", parentId) : q.is("parent_id", null);
       const { data, error } = await q;
       if (error) throw error;
-      return data as NotesFolder[];
+      return data;
     },
   });
 }
@@ -66,7 +67,7 @@ export function useCreateFolder() {
         .select("*")
         .single();
       if (error) throw error;
-      return data as NotesFolder;
+      return data;
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: notesFolderKeys.all });

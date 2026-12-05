@@ -9,8 +9,8 @@
 import { spawnSync } from "node:child_process";
 import {
   mkdirSync,
-  readFileSync,
   readdirSync,
+  readFileSync,
   statSync,
   writeFileSync,
 } from "node:fs";
@@ -43,7 +43,9 @@ function resolveTarget(file) {
   // Skip Next app page scaffolds — Notes mounts via module routes.
   if (
     target.includes("app/editor/page") ||
-    target.endsWith("app/editor/page.tsx")
+    target.endsWith("app/editor/page.tsx") ||
+    /(^|\/)tsconfig\.json$/.test(target) ||
+    /(^|\/)components\.json$/.test(target)
   ) {
     return null;
   }
@@ -107,10 +109,7 @@ function rewriteRegistryImports(source, filePath) {
   for (const [prefix, absBase] of map) {
     // Escape every RegExp metacharacter (incl. `\`) before interpolating.
     const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const re = new RegExp(
-      `(from\\s+)(['"])${escaped}([^'"]+)\\2`,
-      "g",
-    );
+    const re = new RegExp(`(from\\s+)(['"])${escaped}([^'"]+)\\2`, "g");
     out = out.replace(re, (_m, fromKw, quote, rest) => {
       const abs = join(absBase, rest);
       let rel = relative(fromDir, abs).replace(/\\/g, "/");
@@ -121,10 +120,7 @@ function rewriteRegistryImports(source, filePath) {
     });
   }
   // Prefer kit cn / utils
-  out = out.replace(
-    /from (['"])@\/lib\/utils\1/g,
-    'from "@acme/ui"',
-  );
+  out = out.replace(/from (['"])@\/lib\/utils\1/g, 'from "@acme/ui"');
   return out;
 }
 
@@ -154,7 +150,10 @@ async function installItem(nameOrUrl) {
 /** Vendored Plate is synced as-is; kit typecheck stays on adapters only. */
 function withTsNocheck(source) {
   if (source.includes("@ts-nocheck")) return source;
-  if (/^['"]use client['"]/.test(source) || /^['"]use server['"]/.test(source)) {
+  if (
+    /^['"]use client['"]/.test(source) ||
+    /^['"]use server['"]/.test(source)
+  ) {
     const nl = source.indexOf("\n");
     return `${source.slice(0, nl)}\n// @ts-nocheck${source.slice(nl)}`;
   }
@@ -162,11 +161,10 @@ function withTsNocheck(source) {
 }
 
 function restoreKitUi() {
-  const r = spawnSync(
-    "bash",
-    [join(plateRoot, "adapters/restore-kit-ui.sh")],
-    { cwd: plateRoot, stdio: "inherit" },
-  );
+  const r = spawnSync("bash", [join(plateRoot, "adapters/restore-kit-ui.sh")], {
+    cwd: plateRoot,
+    stdio: "inherit",
+  });
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 

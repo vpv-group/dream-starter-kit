@@ -13,10 +13,7 @@ describe("platePreview", () => {
 
   it("truncates long previews", () => {
     const long = "a".repeat(200);
-    const text = platePreview(
-      [{ type: "p", children: [{ text: long }] }],
-      50,
-    );
+    const text = platePreview([{ type: "p", children: [{ text: long }] }], 50);
     expect(text.length).toBe(50);
     expect(text.endsWith("…")).toBe(true);
   });

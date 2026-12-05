@@ -35,7 +35,9 @@ function RecentNotesList({ limit = 8 }: { limit?: number }) {
             className="hover:bg-muted/50 flex items-center gap-2 px-3 py-2.5 text-sm"
           >
             <span className="text-base leading-none">{n.icon ?? "📄"}</span>
-            <span className="min-w-0 flex-1 truncate font-medium">{n.title}</span>
+            <span className="min-w-0 flex-1 truncate font-medium">
+              {n.title}
+            </span>
             <span className="text-muted-foreground shrink-0 text-xs">
               {new Date(n.updated_at).toLocaleDateString()}
             </span>
@@ -51,7 +53,10 @@ export function PortalNotes() {
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-medium">Notes</h3>
-        <Link href="/a/notes" className="text-muted-foreground text-sm hover:underline">
+        <Link
+          href="/a/notes"
+          className="text-muted-foreground text-sm hover:underline"
+        >
           View all
         </Link>
       </div>

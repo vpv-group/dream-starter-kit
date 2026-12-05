@@ -18,12 +18,12 @@ import {
 } from "date-fns";
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
 
-import { Button } from "@acme/ui/button";
 import { cn } from "@acme/ui";
+import { Button } from "@acme/ui/button";
 
-import { useCreateNote } from "../../hooks/use-notes";
 import type { Note } from "../../validators/note";
 import type { NotesViewContext } from "./types";
+import { useCreateNote } from "../../hooks/use-notes";
 
 /**
  * Notion-style Calendar view (UX from the saved Calendar HTML export).
@@ -54,8 +54,8 @@ export function CalendarView({
         dateProp === "created_at"
           ? note.created_at
           : dateProp === "start_at"
-            ? note.start_at ?? note.due_at
-            : note.due_at ?? note.start_at;
+            ? (note.start_at ?? note.due_at)
+            : (note.due_at ?? note.start_at);
       if (!raw) {
         noDate++;
         continue;

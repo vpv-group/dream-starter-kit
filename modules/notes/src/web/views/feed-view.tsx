@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { cn } from "@acme/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@acme/ui/avatar";
 import { Button } from "@acme/ui/button";
 import {
@@ -18,17 +19,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@acme/ui/dropdown-menu";
-import { cn } from "@acme/ui";
 
+import type { Note } from "../../validators/note";
+import type { NotesViewContext } from "./types";
 import { useNoteAuthors } from "../../hooks/use-note-authors";
 import { useDeleteNote } from "../../hooks/use-notes";
-import type { Note } from "../../validators/note";
-import {
-  formatFeedDate,
-  noteWasEdited,
-  platePreviewLines,
-} from "./helpers";
-import type { NotesViewContext } from "./types";
+import { formatFeedDate, noteWasEdited, platePreviewLines } from "./helpers";
 
 /**
  * Notion-style Feed view (UX from the saved Notes feed export / public DB).
@@ -79,9 +75,9 @@ function FeedCard({
   onDelete: () => void;
 }) {
   const isYou = currentUserId && note.created_by === currentUserId;
-  const name =
-    author?.display_name?.trim() ||
-    (isYou ? "You" : "Someone");
+  const trimmedName = author?.display_name?.trim();
+  let name = trimmedName ?? "";
+  if (!name) name = isYou ? "You" : "Someone";
   const initials = name
     .split(/\s+/)
     .map((p) => p[0])
@@ -158,7 +154,9 @@ function FeedCard({
           {author?.avatar_url ? (
             <AvatarImage src={author.avatar_url} alt="" />
           ) : null}
-          <AvatarFallback className="text-[10px]">{initials || "?"}</AvatarFallback>
+          <AvatarFallback className="text-[10px]">
+            {initials || "?"}
+          </AvatarFallback>
         </Avatar>
         <div className="text-muted-foreground flex min-w-0 flex-wrap items-baseline gap-x-2 text-sm">
           <span className="text-foreground truncate font-medium">{name}</span>

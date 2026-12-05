@@ -1,7 +1,6 @@
 import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
-
 import { z } from "zod";
 
 import type { Database, Json } from "@acme/api";
@@ -10,14 +9,14 @@ import type {
   ModMcpExtension,
   ModMcpTool,
 } from "@acme/mod-kit/server";
-import { defineMcpTool } from "@acme/mod-kit/server";
-import { getModuleSettings } from "@acme/mod-kit/payload";
 import { decodeCursor, pageOf, pageSize, toolError } from "@acme/mod-kit/mcp";
+import { getModuleSettings } from "@acme/mod-kit/payload";
+import { defineMcpTool } from "@acme/mod-kit/server";
 
 import type { NotesSettings } from "../payload/settings";
+import type { NoteDiscussion, NoteItemRow, NotesMcpGrant } from "./mcp-helpers";
 import { settings } from "../payload/settings";
 import { noteVisibilitySchema } from "../validators/note";
-import type { NotesMcpGrant } from "./mcp-helpers";
 import {
   assertUuid,
   assertWorkspaceAllowed,
@@ -27,12 +26,9 @@ import {
   noteDetail,
   noteSummary,
   parseContentInput,
-  type NoteDiscussion,
-  type NoteItemRow,
 } from "./mcp-helpers";
 
-type NoteItemUpdate =
-  Database["public"]["Tables"]["mod_notes_items"]["Update"];
+type NoteItemUpdate = Database["public"]["Tables"]["mod_notes_items"]["Update"];
 type TemplateInsert =
   Database["public"]["Tables"]["mod_notes_templates"]["Insert"];
 
@@ -83,23 +79,20 @@ const visibilitySchema = noteVisibilitySchema
   .optional()
   .describe("'private' or 'workspace' (defaults per workspace kind).");
 
-async function authorize(
-  ctx: ModMcpContext,
-): Promise<NotesMcpGrant | null> {
+async function authorize(ctx: ModMcpContext): Promise<NotesMcpGrant | null> {
   // Every tool acts as the caller. Without caller tokens there are none.
   if (!ctx.callerAvailable) return null;
   const access = await ctx.asCaller().rpc("mod_notes_access_ok");
   if (access.error) {
-    throw new Error(
-      `notes: couldn't check access (${access.error.message})`,
-    );
+    throw new Error(`notes: couldn't check access (${access.error.message})`);
   }
   if (access.data !== true) return null;
 
   if (ctx.principal.kind === "partner") {
     const orgId = ctx.principal.partnerOrgId;
     if (!orgId) return null;
-    const { data, error } = await ctx.asCaller()
+    const { data, error } = await ctx
+      .asCaller()
       .from("mod_notes_workspaces")
       .select("id")
       .eq("kind", "company")
@@ -147,9 +140,7 @@ async function loadNote(
   return data as NoteItemRow;
 }
 
-async function allowPublicShareLinks(
-  ctx: ModMcpContext,
-): Promise<boolean> {
+async function allowPublicShareLinks(ctx: ModMcpContext): Promise<boolean> {
   const s = await getModuleSettings<NotesSettings>(ctx.payload, settings);
   return s.allowPublicShareLinks !== false;
 }
@@ -287,7 +278,7 @@ const createNote = defineNotesTool({
       contentJson: args.content_json,
     });
     let icon = args.icon ?? null;
-    let templateId = args.template_id ?? null;
+    const templateId = args.template_id ?? null;
 
     if (templateId) {
       const { data: tpl, error: tplErr } = await sb
@@ -310,7 +301,7 @@ const createNote = defineNotesTool({
         folder_id: args.folder_id ?? null,
         created_by: ctx.userId,
         title,
-        content: content as Json,
+        content: content,
         icon,
         visibility: args.visibility,
         template_id: templateId,
@@ -344,11 +335,14 @@ const updateNote = defineNotesTool({
     if (args.folder_id !== undefined) patch.folder_id = args.folder_id;
     if (args.visibility !== undefined) patch.visibility = args.visibility;
     if (args.icon !== undefined) patch.icon = args.icon;
-    if (args.content_markdown !== undefined || args.content_json !== undefined) {
+    if (
+      args.content_markdown !== undefined ||
+      args.content_json !== undefined
+    ) {
       patch.content = parseContentInput({
         contentMarkdown: args.content_markdown,
         contentJson: args.content_json,
-      }) as Json;
+      });
     }
     if (Object.keys(patch).length === 0) {
       toolError("Nothing to update.", "Set at least one field to change.");
@@ -520,7 +514,7 @@ const createTemplate = defineNotesTool({
       workspace_id: workspaceId,
       name: args.name,
       icon: args.icon ?? null,
-      content: content as Json,
+      content: content,
       position: args.position ?? 0,
       is_default: args.is_default ?? false,
       created_by: ctx.userId,
@@ -592,9 +586,7 @@ const shareNote = defineNotesTool({
         created_by: ctx.userId,
         expires_at: args.expires_at ?? null,
       })
-      .select(
-        "id, note_id, workspace_id, created_at, expires_at, revoked_at",
-      )
+      .select("id, note_id, workspace_id, created_at, expires_at, revoked_at")
       .single();
     if (error) fail(error.message);
 
@@ -665,9 +657,7 @@ const listComments = defineNotesTool({
     const sb = caller(ctx);
     let discQuery = sb
       .from("mod_notes_discussions")
-      .select(
-        "id, document_content, is_resolved, created_by, created_at",
-      )
+      .select("id, document_content, is_resolved, created_by, created_at")
       .eq("note_id", args.note_id);
     if (!args.include_resolved) {
       discQuery = discQuery.eq("is_resolved", false);
@@ -968,7 +958,8 @@ const duplicateNote = defineNotesTool({
 const folderCreate = defineNotesTool({
   name: "notes_folder_create",
   title: "Create folder",
-  description: "Create a folder. parent_id null (or omitted) creates it at the root.",
+  description:
+    "Create a folder. parent_id null (or omitted) creates it at the root.",
   asCaller: true,
   inputSchema: {
     name: z.string().trim().min(1).max(200),

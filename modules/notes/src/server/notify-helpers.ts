@@ -4,8 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@supabase/supabase-js";
 
 import type { Database } from "@acme/api";
-import { defineNotificationCategories } from "@acme/mod-notifications/server";
-import { notify } from "@acme/mod-notifications/server";
+import {
+  defineNotificationCategories,
+  notify,
+} from "@acme/mod-notifications/server";
 
 export const NOTES_NOTIFICATION_CATEGORIES = defineNotificationCategories({
   commentCreated: {
@@ -56,11 +58,11 @@ export async function collectCommentRecipientIds(
   if (!note) return [];
 
   const ids = new Set<string>();
-  if (note.created_by && note.created_by !== actorId) {
+  if (note.created_by !== actorId) {
     ids.add(note.created_by);
   }
 
-  if ((note.notify_level ?? "all") === "none") {
+  if (note.notify_level === "none") {
     return [...ids];
   }
 
@@ -69,13 +71,13 @@ export async function collectCommentRecipientIds(
     .select("user_id")
     .eq("note_id", noteId);
   if (grantErr) throw new Error(`notes comment grants: ${grantErr.message}`);
-  for (const g of grants ?? []) {
+  for (const g of grants) {
     if (g.user_id !== actorId && g.user_id !== note.created_by) {
       ids.add(g.user_id);
     }
   }
 
-  if ((note.notify_level ?? "all") !== "all" || note.visibility !== "workspace") {
+  if (note.notify_level !== "all" || note.visibility !== "workspace") {
     return [...ids];
   }
 
@@ -91,7 +93,7 @@ export async function collectCommentRecipientIds(
       .select("user_id")
       .eq("org_id", ws.org_id);
     if (memErr) throw new Error(`notes comment members: ${memErr.message}`);
-    for (const m of members ?? []) {
+    for (const m of members) {
       if (m.user_id !== actorId && m.user_id !== note.created_by) {
         ids.add(m.user_id);
       }

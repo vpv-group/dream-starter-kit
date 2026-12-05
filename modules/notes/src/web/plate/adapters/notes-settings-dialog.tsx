@@ -7,7 +7,6 @@
  * Leave upstream `settings-dialog.tsx` untouched for plate:sync.
  */
 import * as React from "react";
-
 import { CopilotPlugin } from "@platejs/ai/react";
 import { Check, ChevronsUpDown, Settings, Wand2Icon } from "lucide-react";
 import { useEditorRef } from "platejs/react";

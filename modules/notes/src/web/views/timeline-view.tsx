@@ -17,6 +17,7 @@ import {
 } from "date-fns";
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
 
+import { cn } from "@acme/ui";
 import { Button } from "@acme/ui/button";
 import { ScrollArea, ScrollBar } from "@acme/ui/scroll-area";
 import {
@@ -26,20 +27,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@acme/ui/select";
-import { cn } from "@acme/ui";
 
-import { useCreateNote } from "../../hooks/use-notes";
 import type { Note } from "../../validators/note";
 import type { NotesViewContext } from "./types";
+import { useCreateNote } from "../../hooks/use-notes";
 
 type ZoomLevel =
-  | "day"
-  | "week"
-  | "bi_week"
-  | "month"
-  | "quarter"
-  | "year"
-  | "5_years";
+  "day" | "week" | "bi_week" | "month" | "quarter" | "year" | "5_years";
 
 const ZOOM_DAYS: Record<ZoomLevel, number> = {
   day: 14,
@@ -123,8 +117,7 @@ export function TimelineView({
       const rangeStart = start < end ? start : end;
       const rangeEnd = start < end ? end : start;
       if (rangeEnd < windowStart || rangeStart > windowEnd) continue;
-      const clampedStart =
-        rangeStart < windowStart ? windowStart : rangeStart;
+      const clampedStart = rangeStart < windowStart ? windowStart : rangeStart;
       const clampedEnd = rangeEnd > windowEnd ? windowEnd : rangeEnd;
       const left = differenceInCalendarDays(clampedStart, windowStart);
       const width = Math.max(
@@ -148,10 +141,13 @@ export function TimelineView({
     const monthLabels: { key: string; label: string; leftPx: number }[] = [];
     let i = 0;
     while (i < days.length) {
-      const day = days[i]!;
+      const day = days[i];
+      if (!day) break;
       const monthKey = format(day, "yyyy-MM");
       let j = i + 1;
-      while (j < days.length && format(days[j]!, "yyyy-MM") === monthKey) {
+      while (j < days.length) {
+        const next = days[j];
+        if (!next || format(next, "yyyy-MM") !== monthKey) break;
         j++;
       }
       monthLabels.push({
@@ -189,10 +185,7 @@ export function TimelineView({
           {noDateCount > 0 ? `No date (${noDateCount})` : "\u00a0"}
         </Button>
         <div className="flex items-center gap-1">
-          <Select
-            value={zoom}
-            onValueChange={(v) => setZoom(v as ZoomLevel)}
-          >
+          <Select value={zoom} onValueChange={(v) => setZoom(v as ZoomLevel)}>
             <SelectTrigger className="text-muted-foreground h-8 w-[110px] border-0 shadow-none">
               <SelectValue />
             </SelectTrigger>

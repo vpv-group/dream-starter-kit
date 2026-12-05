@@ -1,9 +1,11 @@
 "use client";
 
-import * as React from "react";
-
-import { BasicBlocksPlugin, BasicMarksPlugin } from "@platejs/basic-nodes/react";
 import type { Value } from "platejs";
+import * as React from "react";
+import {
+  BasicBlocksPlugin,
+  BasicMarksPlugin,
+} from "@platejs/basic-nodes/react";
 import { normalizeStaticValue } from "platejs";
 import { Plate, usePlateEditor } from "platejs/react";
 

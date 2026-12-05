@@ -37,10 +37,7 @@ export function NotesPage() {
           onChange={(e) => setTitle(e.target.value)}
           placeholder="New note…"
         />
-        <Button
-          type="submit"
-          disabled={createNote.isPending || !workspaceId}
-        >
+        <Button type="submit" disabled={createNote.isPending || !workspaceId}>
           Add
         </Button>
       </form>

@@ -9,8 +9,8 @@
 import { DEFAULT_AI_MODEL } from "@acme/config";
 
 import {
-  AIKit as UpstreamAIKit,
   aiChatPlugin,
+  AIKit as UpstreamAIKit,
 } from "../components/editor/plugins/ai-kit";
 
 export { aiChatPlugin };

@@ -22,14 +22,18 @@ import {
 import { Separator } from "@acme/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@acme/ui/tabs";
 
+import type { Note } from "../validators/note";
+import {
+  useInviteNoteGrant,
+  useNoteGrants,
+  useRevokeNoteGrant,
+} from "../hooks/use-grants";
+import { useUpdateNote } from "../hooks/use-notes";
 import {
   useCreateShareLink,
   useRevokeShareLink,
   useShareLinks,
 } from "../hooks/use-share";
-import { useInviteNoteGrant, useNoteGrants, useRevokeNoteGrant } from "../hooks/use-grants";
-import { useUpdateNote } from "../hooks/use-notes";
-import type { Note } from "../validators/note";
 
 interface ShareDialogProps {
   note: Note;
@@ -47,6 +51,8 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
   const revokeLink = useRevokeShareLink();
   const [email, setEmail] = useState("");
   const [copied, setCopied] = useState(false);
+  /** Token URL is only returned once at create time — keep it in local state. */
+  const [createdUrl, setCreatedUrl] = useState<string | null>(null);
 
   const appLink = useMemo(() => {
     if (typeof window === "undefined") return "";
@@ -110,7 +116,9 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
                     key={g.id}
                     className="flex items-center justify-between gap-2 rounded-md border px-2 py-1.5"
                   >
-                    <span className="truncate font-mono text-xs">{g.user_id}</span>
+                    <span className="truncate font-mono text-xs">
+                      {g.user_id}
+                    </span>
                     <Button
                       type="button"
                       size="sm"
@@ -149,7 +157,9 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="private">Only people invited</SelectItem>
-                  <SelectItem value="workspace">Everyone in workspace</SelectItem>
+                  <SelectItem value="workspace">
+                    Everyone in workspace
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -167,28 +177,30 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
               </Button>
             </div>
             {copied ? (
-              <p className="text-muted-foreground text-xs">Copied to clipboard</p>
+              <p className="text-muted-foreground text-xs">
+                Copied to clipboard
+              </p>
             ) : null}
           </TabsContent>
           <TabsContent value="publish" className="space-y-4 pt-4">
             <p className="text-muted-foreground text-sm">
-              Anyone with the published link can view this note. They cannot edit
-              it.
+              Anyone with the published link can view this note. They cannot
+              edit it.
             </p>
             {activeLink ? (
               <div className="space-y-2">
-                {activeLink.url ? (
+                {createdUrl ? (
                   <div className="flex gap-2">
                     <Input
                       readOnly
                       className="font-mono text-xs"
-                      value={activeLink.url}
+                      value={createdUrl}
                     />
                     <Button
                       type="button"
                       variant="outline"
                       size="icon"
-                      onClick={() => void copy(activeLink.url!)}
+                      onClick={() => void copy(createdUrl)}
                     >
                       <CopyIcon className="size-4" />
                     </Button>
@@ -205,10 +217,12 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
                   size="sm"
                   disabled={revokeLink.isPending}
                   onClick={() =>
-                    void revokeLink.mutateAsync({
-                      id: activeLink.id,
-                      noteId: note.id,
-                    })
+                    void revokeLink
+                      .mutateAsync({
+                        id: activeLink.id,
+                        noteId: note.id,
+                      })
+                      .then(() => setCreatedUrl(null))
                   }
                 >
                   Revoke public link
@@ -227,7 +241,10 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
                       origin: window.location.origin,
                     })
                     .then((row) => {
-                      if (row.url) void copy(row.url);
+                      if (row.url) {
+                        setCreatedUrl(row.url);
+                        void copy(row.url);
+                      }
                     })
                 }
               >

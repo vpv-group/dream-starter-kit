@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { cn } from "@acme/ui";
 import { Button } from "@acme/ui/button";
 import {
   DropdownMenu,
@@ -19,11 +20,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@acme/ui/dropdown-menu";
-import { cn } from "@acme/ui";
 
-import { useCreateNote, useDeleteNote } from "../../hooks/use-notes";
 import type { Note } from "../../validators/note";
 import type { NotesViewContext } from "./types";
+import { useCreateNote, useDeleteNote } from "../../hooks/use-notes";
 
 /**
  * Notion-style List view (UX from the saved List View export).
@@ -81,7 +81,9 @@ export function ListView({
                 <FileTextIcon className="size-[18px]" />
               </span>
             )}
-            <span className="text-foreground truncate text-sm">{note.title}</span>
+            <span className="text-foreground truncate text-sm">
+              {note.title}
+            </span>
           </button>
 
           <div

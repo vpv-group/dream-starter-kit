@@ -21,13 +21,13 @@ import {
   DropdownMenuTrigger,
 } from "@acme/ui/dropdown-menu";
 
+import type { NoteTemplate } from "../validators/template";
 import {
   useCreateTemplate,
   useDeleteTemplate,
   useNotesTemplates,
   useSetDefaultTemplate,
 } from "../hooks/use-templates";
-import type { NoteTemplate } from "../validators/template";
 
 interface NewNoteMenuProps {
   workspaceId: string | undefined;
@@ -87,7 +87,7 @@ export function NewNoteMenu({
     <div className="inline-flex">
       <Button
         type="button"
-        disabled={disabled || !workspaceId}
+        disabled={!!disabled || !workspaceId}
         className="rounded-r-none"
         onClick={() => {
           const def = templates.data?.find((t) => t.is_default);
@@ -101,8 +101,8 @@ export function NewNoteMenu({
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
-            disabled={disabled || !workspaceId}
-            className="rounded-l-none border-l border-primary-foreground/20 px-2"
+            disabled={!!disabled || !workspaceId}
+            className="border-primary-foreground/20 rounded-l-none border-l px-2"
             aria-label="Templates"
           >
             <ChevronDownIcon className="size-4" />
@@ -112,36 +112,38 @@ export function NewNoteMenu({
           <DropdownMenuLabel className="text-muted-foreground font-normal">
             Templates
           </DropdownMenuLabel>
-          {(templates.data ?? []).map((t) => (
-            <TemplateRow
-              key={t.id}
-              template={t}
-              workspaceId={workspaceId!}
-              onPick={() => goNew({ templateId: t.id })}
-              onSetDefault={() =>
-                void setDefault.mutateAsync({
-                  workspaceId: workspaceId!,
-                  templateId: t.id,
-                })
-              }
-              onClearDefault={() =>
-                void setDefault.mutateAsync({
-                  workspaceId: workspaceId!,
-                  templateId: null,
-                })
-              }
-              onEdit={() => {
-                setOpen(false);
-                router.push(`${basePath}/templates/${t.id}`);
-              }}
-              onDelete={() =>
-                void deleteTemplate.mutateAsync({
-                  id: t.id,
-                  workspaceId: workspaceId!,
-                })
-              }
-            />
-          ))}
+          {workspaceId
+            ? (templates.data ?? []).map((t) => (
+                <TemplateRow
+                  key={t.id}
+                  template={t}
+                  workspaceId={workspaceId}
+                  onPick={() => goNew({ templateId: t.id })}
+                  onSetDefault={() =>
+                    void setDefault.mutateAsync({
+                      workspaceId,
+                      templateId: t.id,
+                    })
+                  }
+                  onClearDefault={() =>
+                    void setDefault.mutateAsync({
+                      workspaceId,
+                      templateId: null,
+                    })
+                  }
+                  onEdit={() => {
+                    setOpen(false);
+                    router.push(`${basePath}/templates/${t.id}`);
+                  }}
+                  onDelete={() =>
+                    void deleteTemplate.mutateAsync({
+                      id: t.id,
+                      workspaceId,
+                    })
+                  }
+                />
+              ))
+            : null}
           <DropdownMenuItem onSelect={() => goNew({ emptyPicker: true })}>
             <FileTextIcon className="size-4" />
             Empty

@@ -58,23 +58,26 @@ export const routes: ModRouteTable = {
     }
     const input = parsed.data;
     const commentId = input.commentId ?? randomUUID();
-    const discussionId = input.discussionId ?? input.discussionIdClient ?? randomUUID();
+    const discussionId =
+      input.discussionId ?? input.discussionIdClient ?? randomUUID();
 
     const { data: note, error: noteErr } = await ctx.supabase
       .from("mod_notes_items")
       .select("id, title, workspace_id")
       .eq("id", input.noteId)
       .single();
-    if (noteErr || !note) {
+    if (noteErr) {
       return json(404, { error: "Note not found" });
     }
     if (note.workspace_id !== input.workspaceId) {
       return json(400, { error: "Workspace mismatch" });
     }
 
+    const trimmedBody = input.body?.trim();
     const bodyExcerpt =
-      input.body?.trim() ||
-      "Someone commented on a note.";
+      trimmedBody && trimmedBody.length > 0
+        ? trimmedBody
+        : "Someone commented on a note.";
     const svc = notesServiceClient();
     await notifyCommentRecipients(svc, {
       commentId,
@@ -135,7 +138,7 @@ export const routes: ModRouteTable = {
       .select("id, title, workspace_id, created_by")
       .eq("id", input.noteId)
       .single();
-    if (noteErr || !note) {
+    if (noteErr) {
       return json(404, { error: "Note not found" });
     }
     if (note.workspace_id !== input.workspaceId) {
@@ -187,7 +190,9 @@ export const routes: ModRouteTable = {
     }
 
     const shareTitle = "Note shared with you";
-    const shareBody = note.title?.trim() || "A note was shared with you.";
+    const trimmedTitle = note.title.trim();
+    const shareBody =
+      trimmedTitle.length > 0 ? trimmedTitle : "A note was shared with you.";
     await notifyShareRecipient(svc, {
       noteId: input.noteId,
       userId: inviteeId,

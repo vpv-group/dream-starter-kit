@@ -3,11 +3,8 @@
 import { useState } from "react";
 import { Banner, Button } from "@payloadcms/ui";
 
-import {
-  useNotesSite,
-  useSetNotesSharingMode,
-  type NotesSharingMode,
-} from "../hooks/use-workspace";
+import type { NotesSharingMode } from "../hooks/use-workspace";
+import { useNotesSite, useSetNotesSharingMode } from "../hooks/use-workspace";
 
 const MODES: { value: NotesSharingMode; label: string; hint: string }[] = [
   {

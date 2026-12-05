@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { cn } from "@acme/ui";
 import { Badge } from "@acme/ui/badge";
 import { Button } from "@acme/ui/button";
 import {
@@ -17,8 +18,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@acme/ui/dropdown-menu";
-import { cn } from "@acme/ui";
 
+import type { NotesViewContext } from "./types";
 import { useCreateNote, useDeleteNote } from "../../hooks/use-notes";
 import {
   noteEffectiveStatus,
@@ -26,7 +27,6 @@ import {
   statusBadgeVariant,
   statusLabel,
 } from "./helpers";
-import type { NotesViewContext } from "./types";
 
 /**
  * Notion-style Gallery view (UX from the saved Gallery View export).

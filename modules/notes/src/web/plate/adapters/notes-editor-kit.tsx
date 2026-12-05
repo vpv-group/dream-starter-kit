@@ -5,8 +5,10 @@
  * for Notes module API routes. Re-run `pnpm plate:sync` freely — this file
  * is never overwritten by shadcn.
  */
-import { type Value, TrailingBlockPlugin } from "platejs";
-import { type TPlateEditor, useEditorRef } from "platejs/react";
+import type { Value } from "platejs";
+import type { TPlateEditor } from "platejs/react";
+import { TrailingBlockPlugin } from "platejs";
+import { useEditorRef } from "platejs/react";
 
 import { AlignKit } from "../components/editor/plugins/align-kit";
 import { AutoformatKit } from "../components/editor/plugins/autoformat-kit";
@@ -40,7 +42,6 @@ import { SuggestionKit } from "../components/editor/plugins/suggestion-kit";
 import { TableKit } from "../components/editor/plugins/table-kit";
 import { TocKit } from "../components/editor/plugins/toc-kit";
 import { ToggleKit } from "../components/editor/plugins/toggle-kit";
-
 import { NotesAIKit } from "./notes-ai-kit";
 import { NotesCopilotKit } from "./notes-copilot-kit";
 

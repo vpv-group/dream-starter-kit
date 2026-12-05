@@ -7,12 +7,10 @@ import {
 
 describe("commentCreatedRecipients", () => {
   it("drops the commenter and dedupes", () => {
-    expect(
-      commentCreatedRecipients(
-        ["a", "b", "b", "c"],
-        "b",
-      ),
-    ).toEqual(["a", "c"]);
+    expect(commentCreatedRecipients(["a", "b", "b", "c"], "b")).toEqual([
+      "a",
+      "c",
+    ]);
   });
 
   it("keeps the author when they did not comment", () => {

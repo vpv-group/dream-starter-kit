@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
+import { useState } from "react";
 import {
   CalendarDays,
   GanttChart,
@@ -11,6 +11,7 @@ import {
   Table2,
 } from "lucide-react";
 
+import { cn } from "@acme/ui";
 import { Button } from "@acme/ui/button";
 import { Input } from "@acme/ui/input";
 import { Label } from "@acme/ui/label";
@@ -22,7 +23,6 @@ import {
   SheetTitle,
 } from "@acme/ui/sheet";
 import { Switch } from "@acme/ui/switch";
-import { cn } from "@acme/ui";
 
 import type { NoteViewLayout, OpenIn, ViewConfig } from "../validators/view";
 
@@ -169,7 +169,11 @@ export function NewViewSheet({
           >
             Cancel
           </Button>
-          <Button type="button" disabled={pending} onClick={() => void submit()}>
+          <Button
+            type="button"
+            disabled={pending}
+            onClick={() => void submit()}
+          >
             Create view
           </Button>
         </SheetFooter>

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { useSession } from "@acme/api";
+import { cn } from "@acme/ui";
 import { Button } from "@acme/ui/button";
 import {
   DropdownMenu,
@@ -25,21 +26,17 @@ import {
   DropdownMenuTrigger,
 } from "@acme/ui/dropdown-menu";
 import { Input } from "@acme/ui/input";
-import { cn } from "@acme/ui";
 
+import type { NoteViewLayout, ViewConfig } from "../validators/view";
+import type { NotesFilterStatus, NotesSortKey } from "./views";
 import { useAllNotes, useCreateNote } from "../hooks/use-notes";
 import { useCreateView, useViews } from "../hooks/use-views";
 import { useNotesWorkspace } from "../hooks/use-workspace";
 import { textToPlateValue } from "../validators/note";
-import {
-  ARCHIVED_VIEW_LAYOUTS,
-  type NoteViewLayout,
-  type ViewConfig,
-} from "../validators/view";
+import { ARCHIVED_VIEW_LAYOUTS } from "../validators/view";
 import { NewNoteMenu } from "./new-note-menu";
 import { NewViewSheet } from "./new-view-sheet";
 import { NotesViewBody } from "./views";
-import type { NotesFilterStatus, NotesSortKey } from "./views";
 import { STATUS_OPTIONS } from "./views/helpers";
 
 const ARCHIVED = new Set<string>(ARCHIVED_VIEW_LAYOUTS);
@@ -69,9 +66,7 @@ export function NotesLibraryPage() {
 
   const activeView = useMemo(() => {
     if (viewParam) {
-      return (
-        archivedViews.find((v) => v.id === viewParam) ?? archivedViews[0]
-      );
+      return archivedViews.find((v) => v.id === viewParam) ?? archivedViews[0];
     }
     return archivedViews[0];
   }, [archivedViews, viewParam]);
@@ -218,9 +213,7 @@ export function NotesLibraryPage() {
                 <DropdownMenuLabel>Status</DropdownMenuLabel>
                 <DropdownMenuRadioGroup
                   value={filterStatus}
-                  onValueChange={(v) =>
-                    setFilterStatus(v as NotesFilterStatus)
-                  }
+                  onValueChange={(v) => setFilterStatus(v as NotesFilterStatus)}
                 >
                   <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
                   {STATUS_OPTIONS.map((opt) => (
@@ -251,7 +244,9 @@ export function NotesLibraryPage() {
                     <ArrowDownAZIcon className="size-4" />
                     Title
                   </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="due">Due date</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="due">
+                    Due date
+                  </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>

@@ -2,12 +2,7 @@ import type { Note, NotePriority, NoteStatus } from "../../validators/note";
 
 /** shadcn Badge tone variants (theme-aware light/dark). */
 export type NotesBadgeTone =
-  | "neutral"
-  | "secondary"
-  | "info"
-  | "success"
-  | "warning"
-  | "danger";
+  "neutral" | "secondary" | "info" | "success" | "warning" | "danger";
 
 export const STATUS_OPTIONS: {
   value: NoteStatus;
@@ -129,7 +124,9 @@ function nodeText(node: PlateNode): string {
     return typeof t === "string" ? t : "";
   }
   return children
-    .map((c) => (typeof c === "object" && c !== null ? nodeText(c as PlateNode) : ""))
+    .map((c) =>
+      typeof c === "object" && c !== null ? nodeText(c as PlateNode) : "",
+    )
     .join("");
 }
 
@@ -139,7 +136,10 @@ export function platePreview(
   maxLen = 160,
 ): string {
   if (!content?.length) return "";
-  const full = content.map((n) => nodeText(n as PlateNode)).join(" ").trim();
+  const full = content
+    .map((n) => nodeText(n as PlateNode))
+    .join(" ")
+    .trim();
   const collapsed = full.replace(/\s+/g, " ");
   if (collapsed.length <= maxLen) return collapsed;
   return `${collapsed.slice(0, maxLen - 1)}…`;
@@ -173,7 +173,10 @@ export function noteEffectivePriority(note: Note): NotePriority {
   return note.priority ?? "none";
 }
 
-export function initialsFromUserId(userId: string, currentUserId?: string): string {
+export function initialsFromUserId(
+  userId: string,
+  currentUserId?: string,
+): string {
   if (currentUserId && userId === currentUserId) return "You";
   return userId.slice(0, 2).toUpperCase();
 }

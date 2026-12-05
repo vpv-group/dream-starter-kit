@@ -20,17 +20,17 @@ Reference files (read the one you need):
 
 ## Files
 
-| Path                   | What's there                          |
-| ---------------------- | ------------------------------------- |
-| `module.config.ts`     | Manifest (`server.mcp: true`)         |
-| `src/index.ts`         | Validators and hooks                  |
-| `src/web/`             | Plate editor, library, templates      |
-| `src/web/plate/`       | Vendored `@plate/editor-ai` (see `UPDATING.md`) |
-| `src/web/plate/adapters/` | Kit-only wiring (AI paths, `@acme/ui`) |
-| `src/native/`          | Notes screen + widget                 |
-| `src/server/`          | API routes, `mcp.ts`, AI adapters     |
-| `src/payload/`         | Modules → Notes settings              |
-| `supabase/migrations/` | Schema (append-only)                  |
+| Path                      | What's there                                    |
+| ------------------------- | ----------------------------------------------- |
+| `module.config.ts`        | Manifest (`server.mcp: true`)                   |
+| `src/index.ts`            | Validators and hooks                            |
+| `src/web/`                | Plate editor, library, templates                |
+| `src/web/plate/`          | Vendored `@plate/editor-ai` (see `UPDATING.md`) |
+| `src/web/plate/adapters/` | Kit-only wiring (AI paths, `@acme/ui`)          |
+| `src/native/`             | Notes screen + widget                           |
+| `src/server/`             | API routes, `mcp.ts`, AI adapters               |
+| `src/payload/`            | Modules → Notes settings                        |
+| `supabase/migrations/`    | Schema (append-only)                            |
 
 ## Rules that must hold
 
@@ -55,10 +55,10 @@ Reference files (read the one you need):
 
 Categories (register in notifications module when wiring producers):
 
-| Category                 | When                         | Recipients (typical)        |
-| ------------------------ | ---------------------------- | --------------------------- |
-| `notes.comment.created`  | Comment added on a note      | Workspace members − commenter (`notify-recipients.ts`) |
-| `notes.shared`           | New public share link created | Workspace members − sharer |
+| Category                | When                          | Recipients (typical)                                   |
+| ----------------------- | ----------------------------- | ------------------------------------------------------ |
+| `notes.comment.created` | Comment added on a note       | Workspace members − commenter (`notify-recipients.ts`) |
+| `notes.shared`          | New public share link created | Workspace members − sharer                             |
 
 Persisted comments live in `mod_notes_discussions` and `mod_notes_comments`
 (DB triggers emit `notes.comment.created`). Plate UI sync from editor state is

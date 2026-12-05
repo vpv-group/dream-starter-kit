@@ -49,17 +49,18 @@ export function useShareLinks(noteId: string | undefined) {
   return useQuery({
     queryKey: notesShareKeys.list(noteId),
     enabled: !!user && !!noteId,
-    queryFn: async () => {
+    queryFn: async (): Promise<NotesShareLink[]> => {
+      if (!noteId) throw new Error("Missing note id");
       const { data, error } = await supabase
         .from("mod_notes_share_links")
         .select(
           "id, note_id, workspace_id, created_by, created_at, expires_at, revoked_at",
         )
-        .eq("note_id", noteId!)
+        .eq("note_id", noteId)
         .is("revoked_at", null)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as NotesShareLink[];
+      return data;
     },
   });
 }

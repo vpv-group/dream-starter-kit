@@ -27,6 +27,7 @@ import { Input } from "@acme/ui/input";
 import { Separator } from "@acme/ui/separator";
 import { Textarea } from "@acme/ui/textarea";
 
+import type { Note, NoteNotifyLevel } from "../validators/note";
 import {
   useCreateNoteComment,
   useNoteDiscussions,
@@ -37,7 +38,6 @@ import {
   useNote,
   useUpdateNote,
 } from "../hooks/use-notes";
-import type { Note, NoteNotifyLevel } from "../validators/note";
 import { NotesEditor } from "./notes-editor";
 import { ShareDialog } from "./share-dialog";
 
@@ -94,8 +94,7 @@ export function NoteEditorPage() {
     [],
   );
 
-  const notifyLevel = (note as Note & { notify_level?: NoteNotifyLevel })
-    ?.notify_level;
+  const notifyLevel = note?.notify_level;
 
   if (noteQuery.isLoading) {
     return (
@@ -230,11 +229,8 @@ export function NoteEditorPage() {
           <h2 className="mb-3 font-medium">Discussions</h2>
           <ul className="mb-4 space-y-3">
             {(discussions.data?.comments ?? []).map((c) => (
-              <li
-                key={c.id}
-                className="rounded-md border px-3 py-2 text-sm"
-              >
-                {c.body?.trim() || "Comment"}
+              <li key={c.id} className="rounded-md border px-3 py-2 text-sm">
+                {c.body?.trim() ? c.body.trim() : "Comment"}
               </li>
             ))}
           </ul>

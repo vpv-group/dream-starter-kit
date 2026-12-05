@@ -4,14 +4,14 @@ import { useMemo } from "react";
 
 import type { Note, NoteStatus } from "../../validators/note";
 import type { NoteView, ViewConfig } from "../../validators/view";
-import { platePreview } from "./helpers";
+import type { NotesViewContext } from "./types";
 import { CalendarView } from "./calendar-view";
 import { FeedView } from "./feed-view";
 import { GalleryView } from "./gallery-view";
+import { platePreview } from "./helpers";
 import { ListView } from "./list-view";
 import { TableView } from "./table-view";
 import { TimelineView } from "./timeline-view";
-import type { NotesViewContext } from "./types";
 
 export type NotesSortKey = "updated" | "title" | "due";
 export type NotesFilterStatus = "all" | NoteStatus;

@@ -25,10 +25,11 @@ export function useNotesTemplates(workspaceId: string | undefined) {
     queryKey: notesTemplateKeys.list(workspaceId),
     enabled: !!user && !!workspaceId,
     queryFn: async (): Promise<NoteTemplate[]> => {
+      if (!workspaceId) throw new Error("Missing workspace id");
       const { data, error } = await supabase
         .from("mod_notes_templates")
         .select("*")
-        .eq("workspace_id", workspaceId!)
+        .eq("workspace_id", workspaceId)
         .order("position", { ascending: true })
         .order("created_at", { ascending: true });
       if (error) throw error;
@@ -135,10 +136,11 @@ export function useTemplate(id: string | undefined) {
     queryKey: notesTemplateKeys.detail(id),
     enabled: !!user && !!id,
     queryFn: async (): Promise<NoteTemplate | null> => {
+      if (!id) throw new Error("Missing template id");
       const { data, error } = await supabase
         .from("mod_notes_templates")
         .select("*")
-        .eq("id", id!)
+        .eq("id", id)
         .maybeSingle();
       if (error) throw error;
       return data as NoteTemplate | null;

@@ -5,10 +5,10 @@ the Plate shadcn registry. **Do not put kit-specific logic in those folders.**
 
 Kit wiring lives only in:
 
-| Path | Role |
-| --- | --- |
-| `adapters/` | Notes AI/Copilot API paths, EditorKit composition, Settings (no client keys), UI restore |
-| `../notes-editor.tsx` | Production editor adapter (value/onChange, style, Settings) |
+| Path                        | Role                                                                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `adapters/`                 | Notes AI/Copilot API paths, EditorKit composition, Settings (no client keys), UI restore                                        |
+| `../notes-editor.tsx`       | Production editor adapter (value/onChange, style, Settings)                                                                     |
 | `../../server/ai-adapters/` | Kit Vercel AI SDK (`gateway.languageModel` + `DEFAULT_AI_MODEL` / `CHAT_MODELS`); production handlers for `/api/mod/notes/ai/*` |
 
 Synced `src/server/ai/{command,copilot}/route.ts` files are Plate demos that

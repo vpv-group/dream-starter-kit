@@ -7,7 +7,6 @@
  * Uses kit `DEFAULT_AI_MODEL`; gateway auth stays server-side.
  */
 import type { TElement } from "platejs";
-
 import { CopilotPlugin } from "@platejs/ai/react";
 import { serializeMd, stripMarkdown } from "@platejs/markdown";
 

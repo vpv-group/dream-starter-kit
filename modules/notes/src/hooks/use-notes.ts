@@ -13,12 +13,10 @@ import type {
   NoteStatus,
   NoteVisibility,
 } from "../validators/note";
-
-type NoteItemInsert =
-  Database["public"]["Tables"]["mod_notes_items"]["Insert"];
-type NoteItemUpdate =
-  Database["public"]["Tables"]["mod_notes_items"]["Update"];
 import { notesKeys } from "./use-workspace";
+
+type NoteItemInsert = Database["public"]["Tables"]["mod_notes_items"]["Insert"];
+type NoteItemUpdate = Database["public"]["Tables"]["mod_notes_items"]["Update"];
 
 export const notesItemKeys = {
   all: [...notesKeys.all, "items"] as const,

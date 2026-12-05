@@ -2,14 +2,15 @@
 
 import {
   CalendarIcon,
+  CircleDotIcon,
   ClockIcon,
   EyeIcon,
   FileTextIcon,
   FlagIcon,
   PlusIcon,
-  CircleDotIcon,
 } from "lucide-react";
 
+import { cn } from "@acme/ui";
 import { Badge } from "@acme/ui/badge";
 import { Button } from "@acme/ui/button";
 import {
@@ -26,22 +27,21 @@ import {
   TableHeader,
   TableRow,
 } from "@acme/ui/table";
-import { cn } from "@acme/ui";
 
-import { useCreateNote, useUpdateNote } from "../../hooks/use-notes";
 import type { NotePriority, NoteStatus } from "../../validators/note";
+import type { NotesViewContext } from "./types";
+import { useCreateNote, useUpdateNote } from "../../hooks/use-notes";
 import {
   formatNoteDate,
   noteEffectivePriority,
   noteEffectiveStatus,
   PRIORITY_OPTIONS,
   priorityBadgeVariant,
+  priorityLabel,
   STATUS_OPTIONS,
   statusBadgeVariant,
   statusLabel,
-  priorityLabel,
 } from "./helpers";
-import type { NotesViewContext } from "./types";
 
 /**
  * Notion-style Table view (UX from the saved Table View export).
@@ -65,39 +65,39 @@ export function TableView({
           <TableRow className="hover:bg-transparent">
             <TableHead
               className={cn(
-                "bg-background sticky left-0 z-[1] min-w-[280px] w-[280px]",
+                "bg-background sticky left-0 z-[1] w-[280px] min-w-[280px]",
               )}
             >
               <HeadLabel icon={<FileTextIcon className="size-3.5" />}>
                 Name
               </HeadLabel>
             </TableHead>
-            <TableHead className="min-w-[160px] w-[200px]">
+            <TableHead className="w-[200px] min-w-[160px]">
               <HeadLabel icon={<CircleDotIcon className="size-3.5" />}>
                 Status
               </HeadLabel>
             </TableHead>
-            <TableHead className="min-w-[160px] w-[200px]">
+            <TableHead className="w-[200px] min-w-[160px]">
               <HeadLabel icon={<FlagIcon className="size-3.5" />}>
                 Priority
               </HeadLabel>
             </TableHead>
-            <TableHead className="min-w-[160px] w-[200px]">
+            <TableHead className="w-[200px] min-w-[160px]">
               <HeadLabel icon={<CalendarIcon className="size-3.5" />}>
                 Date
               </HeadLabel>
             </TableHead>
-            <TableHead className="min-w-[160px] w-[200px]">
+            <TableHead className="w-[200px] min-w-[160px]">
               <HeadLabel icon={<ClockIcon className="size-3.5" />}>
                 Created
               </HeadLabel>
             </TableHead>
-            <TableHead className="min-w-[160px] w-[200px]">
+            <TableHead className="w-[200px] min-w-[160px]">
               <HeadLabel icon={<ClockIcon className="size-3.5" />}>
                 Updated
               </HeadLabel>
             </TableHead>
-            <TableHead className="min-w-[160px] w-[200px]">
+            <TableHead className="w-[200px] min-w-[160px]">
               <HeadLabel icon={<EyeIcon className="size-3.5" />}>
                 Visibility
               </HeadLabel>

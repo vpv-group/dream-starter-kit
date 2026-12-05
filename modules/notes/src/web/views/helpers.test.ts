@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  formatFeedDate,
-  noteWasEdited,
-  platePreviewLines,
-} from "./helpers";
+import { formatFeedDate, noteWasEdited, platePreviewLines } from "./helpers";
 
 describe("feed view helpers", () => {
   it("formatFeedDate uses MM/DD/YYYY", () => {

@@ -7,12 +7,12 @@ import { useParams, useRouter } from "next/navigation";
 import { Button } from "@acme/ui/button";
 import { Input } from "@acme/ui/input";
 
+import type { NoteTemplate } from "../validators/template";
 import {
   useSetDefaultTemplate,
   useTemplate,
   useUpdateTemplate,
 } from "../hooks/use-templates";
-import type { NoteTemplate } from "../validators/template";
 import { NotesEditor } from "./notes-editor";
 
 export function TemplateEditorPage() {
