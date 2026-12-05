@@ -23,7 +23,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@acme/ui/dropdown-menu";
-import { Input } from "@acme/ui/input";
 import { Separator } from "@acme/ui/separator";
 import { Textarea } from "@acme/ui/textarea";
 
@@ -231,26 +230,26 @@ export function NoteEditorPage() {
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
         <div className="mb-2">
-          <Input
+          <input
             value={icon ?? ""}
             onChange={(e) => {
               const next = e.target.value.slice(0, 8) || null;
               setIcon(next);
               scheduleSave({ icon: next });
             }}
-            className="h-auto w-16 border-none bg-transparent p-0 text-4xl shadow-none focus-visible:ring-0"
+            className="placeholder:text-muted-foreground h-14 w-16 bg-transparent text-5xl outline-none"
             placeholder="📄"
             aria-label="Note icon"
           />
         </div>
-        <Input
+        <input
           value={title}
           onChange={(e) => {
             const next = e.target.value;
             setTitle(next);
             scheduleSave({ title: next || "Untitled" });
           }}
-          className="mb-6 h-auto border-none bg-transparent p-0 text-4xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
+          className="placeholder:text-muted-foreground mb-6 w-full bg-transparent text-4xl font-semibold tracking-tight outline-none"
           placeholder="Untitled"
           aria-label="Note title"
         />
