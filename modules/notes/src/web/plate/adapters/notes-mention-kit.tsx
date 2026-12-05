@@ -116,9 +116,17 @@ export function NotesMentionInputElement(
               <InlineComboboxItem
                 key={item.key}
                 value={item.text}
+                keywords={item.kind ? [item.kind] : undefined}
                 onClick={() => onSelectItem(editor, item, search)}
               >
-                {item.text}
+                <span className="flex w-full items-center justify-between gap-3">
+                  <span>{item.text}</span>
+                  {item.kind ? (
+                    <span className="text-muted-foreground text-xs capitalize">
+                      {item.kind}
+                    </span>
+                  ) : null}
+                </span>
               </InlineComboboxItem>
             ))}
           </InlineComboboxGroup>

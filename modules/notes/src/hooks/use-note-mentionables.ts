@@ -11,6 +11,7 @@ export interface NoteMentionablePerson {
   display_name: string | null;
   avatar_url: string | null;
   email: string | null;
+  kind?: "staff" | "partner" | "member";
 }
 
 export function useNoteMentionables(noteId: string | undefined) {

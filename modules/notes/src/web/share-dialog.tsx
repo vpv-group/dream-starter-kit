@@ -28,6 +28,7 @@ import {
   useNoteGrants,
   useRevokeNoteGrant,
 } from "../hooks/use-grants";
+import { useNoteMentionables } from "../hooks/use-note-mentionables";
 import { useUpdateNote } from "../hooks/use-notes";
 import {
   useCreateShareLink,
@@ -49,7 +50,9 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
   const links = useShareLinks(note.id);
   const createLink = useCreateShareLink();
   const revokeLink = useRevokeShareLink();
+  const mentionables = useNoteMentionables(open ? note.id : undefined);
   const [email, setEmail] = useState("");
+  const [query, setQuery] = useState("");
   const [copied, setCopied] = useState(false);
   /** Token URL is only returned once at create time — keep it in local state. */
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
@@ -60,11 +63,40 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
   }, [note.id]);
 
   const activeLink = links.data?.[0];
+  const grantedIds = useMemo(
+    () => new Set((grants.data ?? []).map((g) => g.user_id)),
+    [grants.data],
+  );
+
+  const searchablePeople = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (mentionables.data ?? []).filter((p) => {
+      if (grantedIds.has(p.id)) return false;
+      if (!q) return true;
+      const name = (p.display_name ?? "").toLowerCase();
+      const mail = (p.email ?? "").toLowerCase();
+      const kind = (p.kind ?? "").toLowerCase();
+      return name.includes(q) || mail.includes(q) || kind.includes(q);
+    });
+  }, [mentionables.data, grantedIds, query]);
 
   const copy = async (text: string) => {
     await navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const shareWithEmail = (value: string) => {
+    void invite
+      .mutateAsync({
+        noteId: note.id,
+        workspaceId: note.workspace_id,
+        email: value,
+      })
+      .then(() => {
+        setEmail("");
+        setQuery("");
+      });
   };
 
   return (
@@ -73,7 +105,7 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
         <DialogHeader>
           <DialogTitle>Share</DialogTitle>
           <DialogDescription>
-            Invite people or publish a view-only link for this note.
+            Invite people from this workspace, or publish a view-only link.
           </DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="share">
@@ -84,29 +116,66 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
           <TabsContent value="share" className="space-y-4 pt-4">
             <div className="space-y-2">
               <label className="text-sm font-medium">Invite</label>
+              <Input
+                type="search"
+                placeholder="Search staff, partners, or members"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label="Search people to share with"
+              />
+              <ul className="border-input max-h-40 space-y-0.5 overflow-y-auto rounded-md border p-1">
+                {searchablePeople.length === 0 ? (
+                  <li className="text-muted-foreground px-2 py-1.5 text-sm">
+                    {mentionables.isLoading
+                      ? "Loading people…"
+                      : "No matching workspace people"}
+                  </li>
+                ) : (
+                  searchablePeople.slice(0, 20).map((p) => {
+                    const label =
+                      p.display_name?.trim() || p.email || "User";
+                    return (
+                      <li key={p.id}>
+                        <button
+                          type="button"
+                          className="hover:bg-muted flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm"
+                          disabled={invite.isPending || !p.email}
+                          onClick={() => {
+                            if (p.email) shareWithEmail(p.email);
+                          }}
+                        >
+                          <span className="min-w-0 truncate">{label}</span>
+                          <span className="text-muted-foreground shrink-0 text-xs capitalize">
+                            {p.kind ?? "member"}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })
+                )}
+              </ul>
               <div className="flex gap-2">
                 <Input
                   type="email"
-                  placeholder="name@company.com"
+                  placeholder="Or invite by email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
                 <Button
                   type="button"
                   disabled={invite.isPending || !email.trim()}
-                  onClick={() =>
-                    void invite
-                      .mutateAsync({
-                        noteId: note.id,
-                        workspaceId: note.workspace_id,
-                        email,
-                      })
-                      .then(() => setEmail(""))
-                  }
+                  onClick={() => shareWithEmail(email)}
                 >
                   Share
                 </Button>
               </div>
+              {invite.isError ? (
+                <p className="text-destructive text-xs">
+                  {invite.error instanceof Error
+                    ? invite.error.message
+                    : "Could not share"}
+                </p>
+              ) : null}
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">People with access</label>

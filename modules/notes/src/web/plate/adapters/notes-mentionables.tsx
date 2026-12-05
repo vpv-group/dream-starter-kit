@@ -8,6 +8,7 @@ export interface NotesMentionable {
   key: string;
   text: string;
   avatarUrl?: string | null;
+  kind?: "staff" | "partner" | "member";
 }
 
 const NotesMentionablesContext = React.createContext<NotesMentionable[]>([]);
@@ -27,6 +28,7 @@ export function NotesMentionablesProvider({
         key: p.id,
         text: p.display_name?.trim() || p.email || "User",
         avatarUrl: p.avatar_url,
+        kind: p.kind,
       })),
     [query.data],
   );
