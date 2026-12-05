@@ -94,4 +94,11 @@ export const DEFAULT_SEED_VIEWS: Pick<
     config: { showTimelineBy: "due_at", showPageIcon: true },
     position: 4,
   },
+  {
+    name: "Gallery",
+    icon: "gallery",
+    layout: "gallery",
+    config: { showPageIcon: true },
+    position: 5,
+  },
 ];
