@@ -80,6 +80,19 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.18.0 — Claude finishes updates, and /admin shows their progress.**
+An update that needs a finishing step (your own changes overlap, or a check
+fails) is finished on GitHub by Claude through your own Vercel AI Gateway
+when the repository has the `AI_GATEWAY_API_KEY` secret (**Let Claude finish
+updates automatically** in /admin → Updates). Home has an **Updates** widget
+while anything is available or under way, and the bar above /admin says
+where each update is ("Running checks 3/7", "Ready to merge — checks
+passed"). Nothing about updates shows as an error any more: when you're
+needed, **Finish update** offers GitHub Copilot, Claude Code, Cursor or
+Codex with the prompt filled in, and Claude's questions open beside /admin
+in the assistant. Needs meetdream.com's update (already live). Nothing to do
+after updating; see [Claude finishes it for you](#claude-finishes-it-for-you).
+
 **New in 2.17.0 — update PRs that build, one at a time.** An update that
 conflicts with your own changes no longer commits conflict markers: a
 `package.json` merges key by key, any other file keeps your version (a
