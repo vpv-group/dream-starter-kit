@@ -117,7 +117,7 @@ history (so kit updates merge cleanly), sets up the local stack and signs you in
 as a dev admin:
 
 ```bash
-npx dream-starter-kit my-app
+npm create dream my-app
 ```
 
 Or do it by hand: **fork → run locally → make it yours**, below. (Prefer to host

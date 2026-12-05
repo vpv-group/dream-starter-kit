@@ -1,11 +1,11 @@
 {
-  "name": "dream-starter-kit",
-  "version": "0.1.1",
-  "description": "Start a new app from the Dream Starter Kit, with its git history kept for updates.",
+  "name": "create-dream",
+  "version": "0.2.0",
+  "description": "npm create dream: start a new app from the Dream Starter Kit, with its git history kept for updates.",
   "type": "module",
   "license": "Apache-2.0",
   "bin": {
-    "dream-starter-kit": "dist/cli.js"
+    "create-dream": "dist/cli.js"
   },
   "files": [
     "dist"

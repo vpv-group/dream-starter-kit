@@ -1,5 +1,5 @@
 /**
- * `npx dream-starter-kit my-app` — what to run, as data. Pure, so every rule
+ * `npm create dream my-app` — what to run, as data. Pure, so every rule
  * is pinned by plan.test.ts; cli.ts executes the steps.
  *
  * The new app is a clone of the kit's newest RELEASE with its git history
@@ -45,9 +45,11 @@ export const DEFAULT_DIR = "my-app";
 
 const SLUG = /^[a-z][a-z0-9-]{0,63}$/;
 
-export const USAGE = `Usage: npx dream-starter-kit [directory] [options]
+export const USAGE = `Usage: npm create dream [directory] -- [options]
 
   Leave out the directory to be asked for one (default: ${DEFAULT_DIR}).
+  Put -- before the options so npm passes them on (pnpm, yarn and bun
+  don't need it; npx create-dream doesn't either).
 
   --name "<App name>"     Display name (default: from the directory)
   --modules a,b           Install these Dream catalog modules after setup
