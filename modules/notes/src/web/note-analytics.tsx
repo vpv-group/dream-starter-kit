@@ -227,10 +227,14 @@ function StatCard({
             </AvatarFallback>
           </Avatar>
         ) : null}
-        <p className="truncate text-sm font-semibold">{value}</p>
+        <p className="text-sm leading-snug font-semibold break-words">
+          {value}
+        </p>
       </div>
       {hint ? (
-        <p className="text-muted-foreground mt-0.5 truncate text-xs">{hint}</p>
+        <p className="text-muted-foreground mt-0.5 text-xs leading-snug break-words">
+          {hint}
+        </p>
       ) : null}
     </div>
   );

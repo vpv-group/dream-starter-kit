@@ -108,6 +108,7 @@ export function NoteEditorPage() {
   const markSeen = useMarkCommentsSeen();
   const viewRecorded = useRef<string | null>(null);
   const lastEditRecordedAt = useRef(0);
+  const allowEditTracking = useRef(false);
 
   const [title, setTitle] = useState("");
   const [icon, setIcon] = useState<string | null>(null);
@@ -167,6 +168,11 @@ export function NoteEditorPage() {
     setCoverUrl(note.cover_url ?? null);
     setContent(note.content);
     hydrated.current = true;
+    allowEditTracking.current = false;
+    const t = setTimeout(() => {
+      allowEditTracking.current = true;
+    }, 1500);
+    return () => clearTimeout(t);
   }, [note]);
 
   useEffect(() => {
@@ -214,7 +220,7 @@ export function NoteEditorPage() {
             patch.title !== undefined ||
             patch.icon !== undefined ||
             patch.coverUrl !== undefined;
-          if (!tracksEdit) return;
+          if (!tracksEdit || !allowEditTracking.current) return;
           const now = Date.now();
           if (now - lastEditRecordedAt.current < 15_000) return;
           lastEditRecordedAt.current = now;
