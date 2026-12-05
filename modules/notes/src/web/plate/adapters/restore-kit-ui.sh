@@ -12,9 +12,12 @@ write_adapter() {
 }
 
 mkdir -p "$UI"
+write_adapter alert-dialog "@acme/ui/alert-dialog"
 write_adapter avatar "@acme/ui/avatar"
 write_adapter button "@acme/ui/button"
+write_adapter calendar "@acme/ui/calendar"
 write_adapter checkbox "@acme/ui/checkbox"
+write_adapter command "@acme/ui/command"
 write_adapter dialog "@acme/ui/dialog"
 write_adapter dropdown-menu "@acme/ui/dropdown-menu"
 write_adapter input "@acme/ui/input"
