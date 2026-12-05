@@ -306,6 +306,37 @@ function ReactionPills({
   );
 }
 
+/**
+ * Notion-style thread rail: vertical stroke centered under the parent avatar,
+ * ending in a small L-curve that points into the View-reply control or Reply
+ * composer.
+ */
+function ThreadRail({
+  compact,
+  className,
+}: {
+  compact?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "pointer-events-none absolute z-0",
+        // Center under the parent avatar (size-7 / size-6), leave a hairline
+        // gap below the avatar, and stop at the vertical middle of the last
+        // thread row (View reply badge or Reply composer avatar).
+        compact ? "top-6 left-[11px]" : "top-7 left-[13px]",
+        "bottom-3 w-6",
+        className,
+      )}
+      aria-hidden
+    >
+      <div className="bg-border absolute top-0 bottom-2 left-0 w-px" />
+      <div className="border-border absolute bottom-0 left-0 h-2.5 w-6 rounded-bl-[8px] border-b border-l" />
+    </div>
+  );
+}
+
 export interface DiscussionCommentCardProps {
   comment: Comment;
   author?: ProfileLite | null;
@@ -363,18 +394,30 @@ export function DiscussionCommentCard({
   const isOwn = !!currentUserId && comment.created_by === currentUserId;
   const showToolbar = hover || menuOpen;
   const root = isRoot ?? !comment.parent_id;
+  const threadContentPad = compact ? "ps-9" : "ps-10";
+  const showCollapsedToggle = root && replies.length > 0 && !showReplies;
+  const showExpandedThread =
+    root && showReplies && (replies.length > 0 || Boolean(onReply));
+  const showRail = showCollapsedToggle || showExpandedThread;
 
   return (
-    <div id={`comment-${comment.id}`} className="group">
+    <div id={`comment-${comment.id}`} className="group relative">
+      {showRail ? <ThreadRail compact={compact} /> : null}
+
       <div
-        className="relative"
+        className="relative z-[1]"
         onMouseEnter={() => setHover(true)}
         onMouseLeave={() => {
           if (!menuOpen) setHover(false);
         }}
       >
         <div className="flex gap-3">
-          <Avatar className={cn("shrink-0", compact ? "size-6" : "size-7")}>
+          <Avatar
+            className={cn(
+              "bg-background shrink-0",
+              compact ? "size-6" : "size-7",
+            )}
+          >
             {author?.avatar_url ? (
               <AvatarImage src={author.avatar_url} alt="" />
             ) : null}
@@ -462,36 +505,6 @@ export function DiscussionCommentCard({
               commentId={comment.id}
               showAdd={!!onReact && !compact}
             />
-
-            {root && replies.length > 0 ? (
-              <button
-                type="button"
-                className="text-muted-foreground hover:text-foreground mt-2 inline-flex items-center gap-1.5 text-xs"
-                onClick={() => setShowReplies((v) => !v)}
-              >
-                <span className="bg-muted inline-flex size-4 items-center justify-center rounded-full">
-                  <ChevronDownIcon
-                    className={cn(
-                      "size-3 transition-transform",
-                      !showReplies && "-rotate-90",
-                    )}
-                  />
-                </span>
-                {showReplies
-                  ? `Hide ${replies.length === 1 ? "reply" : "replies"}`
-                  : null}
-                {!showReplies ? (
-                  <>
-                    <span className="bg-muted inline-flex size-5 items-center justify-center rounded-full text-[10px] font-medium">
-                      {replies.length}
-                    </span>
-                    <span>
-                      View {replies.length === 1 ? "reply" : "replies"}
-                    </span>
-                  </>
-                ) : null}
-              </button>
-            ) : null}
           </div>
         </div>
 
@@ -503,10 +516,14 @@ export function DiscussionCommentCard({
                   label="Reply"
                   onClick={() => {
                     setShowReplies(true);
-                    const el = document.getElementById(`comment-${comment.id}`);
-                    el?.querySelector<HTMLInputElement>(
-                      "input[aria-label='Reply...']",
-                    )?.focus();
+                    requestAnimationFrame(() => {
+                      const el = document.getElementById(
+                        `comment-${comment.id}`,
+                      );
+                      el?.querySelector<HTMLInputElement>(
+                        "input[aria-label='Reply...']",
+                      )?.focus();
+                    });
                   }}
                 >
                   <ReplyIcon className="size-3.5" />
@@ -597,12 +614,33 @@ export function DiscussionCommentCard({
         ) : null}
       </div>
 
-      {root && showReplies ? (
-        <div className="relative ms-10 mt-3">
-          <div
-            className="bg-border absolute -start-6 top-0 bottom-2 w-px"
-            aria-hidden
-          />
+      {showCollapsedToggle ? (
+        <div className={cn("relative z-[1] mt-2", threadContentPad)}>
+          <button
+            type="button"
+            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs"
+            onClick={() => setShowReplies(true)}
+          >
+            <span className="bg-muted inline-flex size-5 items-center justify-center rounded-full text-[10px] font-medium">
+              {replies.length}
+            </span>
+            <span>View {replies.length === 1 ? "reply" : "replies"}</span>
+          </button>
+        </div>
+      ) : null}
+
+      {showExpandedThread ? (
+        <div className={cn("relative z-[1] mt-2 space-y-3", threadContentPad)}>
+          {replies.length > 0 ? (
+            <button
+              type="button"
+              className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs"
+              onClick={() => setShowReplies(false)}
+            >
+              <ChevronDownIcon className="size-3.5" />
+              Hide {replies.length === 1 ? "reply" : "replies"}
+            </button>
+          ) : null}
           {replies.length > 0 ? (
             <ul className="space-y-3">
               {replies.map((reply) => (
@@ -633,7 +671,6 @@ export function DiscussionCommentCard({
           ) : null}
           {onReply ? (
             <DiscussionComposer
-              className={cn(replies.length > 0 && "mt-3")}
               currentUser={currentUser}
               placeholder="Reply..."
               bare
