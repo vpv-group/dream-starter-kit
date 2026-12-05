@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
 import type { Icon } from "@tabler/icons-react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
