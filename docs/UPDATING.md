@@ -80,6 +80,17 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.17.0 — update PRs that build, one at a time.** An update that
+conflicts with your own changes no longer commits conflict markers: a
+`package.json` merges key by key, any other file keeps your version (a
+module file takes the release's), and the other side's change is saved in
+`.dream-update/conflicts/` for one finishing step. Everything is
+regenerated either way, so the PR's checks test your app as it will be, and
+it never merges while `.dream-update/` is in it. **Update all** now starts
+one update at a time, the kit first, then modules in dependency order. Files
+you pinned with `merge=ours` are honored by the automatic kit update.
+Nothing to do after updating; see [Finishing an update](#finishing-an-update).
+
 **New in 2.11.7 — admin pages end above the phone's bottom bar.** On phones
 the last lines of a long admin page (Home's last card, the end of All
 Settings) sat behind the bottom bar and couldn't be scrolled into view.
