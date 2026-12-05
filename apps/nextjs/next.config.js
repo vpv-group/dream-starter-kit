@@ -34,6 +34,9 @@ const payloadUiEntry = createRequire(import.meta.url).resolve("@payloadcms/ui");
 
 /** @type {import("next").NextConfig} */
 const config = {
+  // Cloud / desktop agents often open http://127.0.0.1:3000; without this,
+  // Next 16 blocks HMR websockets from that Origin and the client never hydrates.
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
   turbopack: {
     resolveAlias: {
       "@payloadcms/ui": `./${path

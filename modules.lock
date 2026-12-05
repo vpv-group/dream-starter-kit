@@ -108,7 +108,8 @@
         "apps/nextjs/src/app/(frontend)/(app)/a/notes/page.tsx",
         "apps/nextjs/src/app/(frontend)/(app)/a/notes/templates/[id]/page.tsx",
         "apps/nextjs/src/app/(frontend)/(public)/notes/layout.tsx",
-        "apps/nextjs/src/app/(frontend)/(public)/notes/share/[token]/page.tsx"
+        "apps/nextjs/src/app/(frontend)/(public)/notes/share/[token]/page.tsx",
+        "apps/nextjs/src/payload/migrations/20261205_030649_mod_notes_notes_settings.ts"
       ],
       "edgeFunctions": []
     },

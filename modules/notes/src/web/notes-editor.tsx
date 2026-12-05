@@ -10,6 +10,7 @@ import { normalizeStaticValue } from "platejs";
 import { Plate, usePlateEditor } from "platejs/react";
 
 import { cn } from "@acme/ui";
+import { TooltipProvider } from "@acme/ui/tooltip";
 
 import type { Note } from "../validators/note";
 import { NotesEditorKit } from "./plate/adapters/notes-editor-kit";
@@ -74,26 +75,28 @@ export function NotesEditor({
 
   return (
     <div className={cn("relative", className)}>
-      <Plate
-        editor={editor}
-        readOnly={readOnly}
-        onChange={({ value: next }) => {
-          if (readOnly || !onChange) return;
-          lastExternal.current = JSON.stringify(next);
-          onChange(next);
-        }}
-      >
-        <EditorContainer>
-          <Editor
-            variant="demo"
-            readOnly={readOnly}
-            className={cn(readOnly && "min-h-[40vh] cursor-default")}
-          />
-        </EditorContainer>
-        {showAiSettings && useFullKit && !readOnly ? (
-          <NotesSettingsDialog />
-        ) : null}
-      </Plate>
+      <TooltipProvider delayDuration={300}>
+        <Plate
+          editor={editor}
+          readOnly={readOnly}
+          onChange={({ value: next }) => {
+            if (readOnly || !onChange) return;
+            lastExternal.current = JSON.stringify(next);
+            onChange(next);
+          }}
+        >
+          <EditorContainer>
+            <Editor
+              variant="demo"
+              readOnly={readOnly}
+              className={cn(readOnly && "min-h-[40vh] cursor-default")}
+            />
+          </EditorContainer>
+          {showAiSettings && useFullKit && !readOnly ? (
+            <NotesSettingsDialog />
+          ) : null}
+        </Plate>
+      </TooltipProvider>
     </div>
   );
 }

@@ -90,5 +90,5 @@ export default defineModule({
     ],
     dml: ["mod_notifications", "mod_notifications_push_tokens"],
   },
-  cms: { hasSettings: true },
+  cms: { hasSettings: true, hasMigrations: true },
 });

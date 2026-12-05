@@ -67,6 +67,7 @@ export const modPayloadMigrations: ModPayloadMigration[] = [
   ...payload_chat_adapter_sendblue.migrations,
   ...payload_chat_adapter_slack.migrations,
   ...payload_docs.migrations,
+  ...payload_notes.migrations,
 ];
 
 export const modSeedSteps: ModSeedStep[] = [
