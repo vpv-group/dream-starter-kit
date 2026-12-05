@@ -14,11 +14,11 @@ import type { NoteNotifyLevel } from "../validators/note";
 import type { DiscussionFilterState, ProfileLite } from "./discussion-board";
 import {
   DEFAULT_DISCUSSION_FILTER,
+  DiscussionBoard,
   DiscussionFilterMenu,
   PageNotificationSettingsMenu,
 } from "./discussion-board";
 import { NoteAnalytics } from "./note-analytics";
-import { NoteUpdates } from "./note-updates";
 
 export interface NoteCommentsPanelProps {
   open: boolean;
@@ -52,13 +52,12 @@ export interface NoteCommentsPanelProps {
 }
 
 /**
- * Docked right updates & analytics panel. Pushes the note so the page stays
- * fully visible.
+ * Docked right discussions & analytics panel. Discussions share
+ * DiscussionBoard with the in-page section (same styles + thread rail).
  */
 export function NoteCommentsPanel({
   open,
   onOpenChange,
-  noteTitle = "Untitled",
   comments,
   discussions = [],
   currentUserId,
@@ -73,6 +72,14 @@ export function NoteCommentsPanel({
   reads = [],
   notifyLevel = "mentions",
   onNotifyLevel,
+  onAddComment,
+  onReply,
+  onReact,
+  onResolve,
+  onEdit,
+  onDelete,
+  onCopyLink,
+  onMarkUnread,
   onOpenThread,
   className,
 }: NoteCommentsPanelProps) {
@@ -93,43 +100,6 @@ export function NoteCommentsPanel({
     );
     return rows;
   }, [comments, profiles]);
-
-  const filteredComments = useMemo(() => {
-    if (!filter.types.comments) return [];
-    const discussionById = new Map(discussions.map((d) => [d.id, d]));
-    const roots = comments.filter((c) => !c.parent_id);
-    const visibleRootIds = new Set(
-      roots
-        .filter((c) => {
-          const discussion = discussionById.get(c.discussion_id);
-          const resolved = !!discussion?.is_resolved;
-          if (resolved) return filter.status.resolved;
-          if (!filter.status.open) return false;
-          const seenMs = commentsSeenAt
-            ? new Date(commentsSeenAt).getTime()
-            : 0;
-          const unread =
-            !!currentUserId &&
-            c.created_by !== currentUserId &&
-            new Date(c.created_at).getTime() > seenMs;
-          if (unread && !filter.status.unread) return false;
-          if (!unread && !filter.status.read) return false;
-          if (
-            filter.personIds !== null &&
-            !filter.personIds.has(c.created_by)
-          ) {
-            return false;
-          }
-          return true;
-        })
-        .map((c) => c.id),
-    );
-    return comments.filter(
-      (c) =>
-        visibleRootIds.has(c.id) ||
-        (c.parent_id != null && visibleRootIds.has(c.parent_id)),
-    );
-  }, [comments, discussions, filter, commentsSeenAt, currentUserId]);
 
   const pageNotify =
     notifyLevel === "all" || notifyLevel === "important"
@@ -153,11 +123,11 @@ export function NoteCommentsPanel({
         "bg-background flex h-full min-h-full w-full max-w-full shrink-0 flex-col self-stretch border-l md:w-[22rem] lg:w-96",
         className,
       )}
-      aria-label="Updates"
+      aria-label="Discussions"
     >
       <div className="border-border flex h-12 max-h-12 min-h-12 shrink-0 items-center gap-1 overflow-hidden border-b px-3">
         <h2 className="truncate text-sm font-semibold tracking-tight">
-          Updates
+          Discussions
         </h2>
         <div className="ms-auto flex items-center gap-0.5">
           <DropdownMenu>
@@ -170,7 +140,7 @@ export function NoteCommentsPanel({
                   "size-8",
                   filterActive && "bg-sky-50 text-sky-600 hover:bg-sky-100",
                 )}
-                aria-label="Filter updates"
+                aria-label="Filter discussions"
               >
                 <ListFilterIcon className="size-4" />
               </Button>
@@ -204,7 +174,7 @@ export function NoteCommentsPanel({
             size="icon"
             variant="ghost"
             className="size-8"
-            aria-label="Close updates"
+            aria-label="Close discussions"
             onClick={() => onOpenChange(false)}
           >
             <XIcon className="size-4" />
@@ -213,7 +183,7 @@ export function NoteCommentsPanel({
       </div>
 
       <Tabs
-        defaultValue="updates"
+        defaultValue="discussions"
         className="flex min-h-0 flex-1 flex-col gap-0"
       >
         <div className="border-b px-3">
@@ -222,7 +192,7 @@ export function NoteCommentsPanel({
             className="h-10 w-full justify-start gap-4 rounded-none bg-transparent p-0"
           >
             <TabsTrigger
-              value="updates"
+              value="discussions"
               className="data-[state=active]:border-foreground h-10 flex-none rounded-none border-0 border-b-2 border-transparent px-0 pb-0 shadow-none data-[state=active]:shadow-none"
             >
               Updates
@@ -236,21 +206,30 @@ export function NoteCommentsPanel({
           </TabsList>
         </div>
         <TabsContent
-          value="updates"
+          value="discussions"
           className="mt-0 min-h-0 flex-1 overflow-y-auto data-[state=inactive]:hidden"
         >
-          <div className="px-3">
-            <NoteUpdates
-              noteTitle={noteTitle}
-              currentUserId={currentUserId}
+          <div className="px-3 py-3">
+            <DiscussionBoard
+              comments={comments}
+              discussions={discussions}
+              currentUserId={currentUserId ?? undefined}
               currentUser={currentUser}
               profiles={profiles}
-              comments={filteredComments}
-              activity={activity}
-              createdAt={createdAt}
-              createdBy={createdBy}
-              onReply={(parentId) => {
-                const c = comments.find((row) => row.id === parentId);
+              commentsSeenAt={commentsSeenAt}
+              showTitle={false}
+              sectionId={null}
+              filter={filter}
+              onAddComment={onAddComment}
+              onReply={onReply}
+              onReact={onReact}
+              onResolve={onResolve}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              onCopyLink={onCopyLink}
+              onMarkUnread={onMarkUnread}
+              onOpen={(commentId) => {
+                const c = comments.find((row) => row.id === commentId);
                 if (c) onOpenThread?.(c.discussion_id, c.id);
               }}
             />

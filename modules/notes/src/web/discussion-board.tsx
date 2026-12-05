@@ -865,6 +865,8 @@ export interface DiscussionBoardProps {
   commentsSeenAt?: string | null;
   title?: string;
   showTitle?: boolean;
+  /** Section element id. Pass `null` to omit (e.g. docked panel clone). */
+  sectionId?: string | null;
   draftMode?: boolean;
   className?: string;
   filter?: DiscussionFilterState;
@@ -894,6 +896,7 @@ export function DiscussionBoard({
   commentsSeenAt,
   title = "Discussions",
   showTitle = true,
+  sectionId = "discussions",
   draftMode,
   className,
   filter = DEFAULT_DISCUSSION_FILTER,
@@ -970,7 +973,7 @@ export function DiscussionBoard({
   ]);
 
   return (
-    <section id="discussions" className={cn("space-y-4", className)}>
+    <section id={sectionId ?? undefined} className={cn("space-y-4", className)}>
       {showTitle || headerActions ? (
         <div className="flex items-center gap-2">
           {showTitle ? (
