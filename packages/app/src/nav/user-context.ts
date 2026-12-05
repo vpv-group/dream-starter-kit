@@ -1,6 +1,6 @@
 import type { AppSupabaseClient } from "@acme/api";
 
-import type { NavUserContext } from "./native-nav";
+import type { NavUserContext, NavViewerKind } from "./native-nav";
 
 /**
  * Per-user inputs to menu filtering (shared by useNavMenu and useNativeNav):
@@ -44,6 +44,21 @@ export async function fetchDeniedModules(
   return denied;
 }
 
+/** The role's kind (Roles & Permissions); by `is_staff` on older kits. */
+export async function fetchRoleKind(
+  supabase: AppSupabaseClient,
+  isStaff: boolean,
+): Promise<NavViewerKind> {
+  const rpc = supabase.rpc.bind(supabase) as unknown as (
+    fn: string,
+  ) => Promise<{ data: unknown; error: unknown }>;
+  const { data, error } = await rpc("caller_role_kind");
+  if (!error && (data === "staff" || data === "partner" || data === "member")) {
+    return data;
+  }
+  return isStaff ? "staff" : "member";
+}
+
 export async function fetchNavUserContext(
   supabase: AppSupabaseClient,
   mods: { slug: string; accessCheck?: string | null }[],
@@ -52,5 +67,8 @@ export async function fetchNavUserContext(
     fetchIsStaff(supabase).catch(() => false),
     fetchDeniedModules(supabase, mods),
   ]);
-  return { isStaff, deniedModules };
+  const kind = await fetchRoleKind(supabase, isStaff).catch(
+    (): NavViewerKind => (isStaff ? "staff" : "member"),
+  );
+  return { isStaff, kind, deniedModules };
 }

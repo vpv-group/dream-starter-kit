@@ -1,0 +1,149 @@
+/*
+ * Settings → Roles & Permissions. Payload's variables, sizes and breakpoints.
+ */
+@layer payload-default {
+  .kit-roles {
+    display: grid;
+    grid-template-columns: minmax(200px, 260px) 1fr;
+    gap: calc(var(--base) * 1.5);
+    align-items: start;
+  }
+  .kit-roles__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--base);
+  }
+  .kit-roles__kind h3,
+  .kit-roles__category h3 {
+    margin: 0 0 calc(var(--base) * 0.4);
+    font-size: var(--font-size-small, 0.8125rem);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--theme-elevation-650);
+  }
+  .kit-roles__role {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: calc(var(--base) * 0.4) calc(var(--base) * 0.6);
+    border: 0;
+    border-radius: var(--style-radius-s);
+    background: transparent;
+    color: var(--theme-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .kit-roles__role:hover {
+    background: var(--theme-elevation-50);
+  }
+  .kit-roles__role[aria-pressed="true"] {
+    background: var(--theme-elevation-100);
+    font-weight: 600;
+  }
+  .kit-roles__count {
+    color: var(--theme-elevation-650);
+  }
+  .kit-roles__new {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.5);
+  }
+  .kit-roles__new label {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.2);
+    font-size: var(--font-size-small, 0.8125rem);
+  }
+  .kit-roles__new input,
+  .kit-roles__new select {
+    padding: calc(var(--base) * 0.4);
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-s);
+    background: var(--theme-input-bg, var(--theme-bg));
+    color: var(--theme-text);
+    font: inherit;
+  }
+  .kit-roles__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--base) * 0.5);
+  }
+  .kit-roles__buttons .btn {
+    margin: 0;
+  }
+  .kit-roles__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--base);
+    margin-bottom: var(--base);
+  }
+  .kit-roles__head h2 {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--base) * 0.4);
+    margin: 0;
+  }
+  .kit-roles__head p {
+    margin: calc(var(--base) * 0.3) 0 0;
+  }
+  .kit-roles__muted {
+    color: var(--theme-elevation-650);
+  }
+  .kit-roles__category {
+    margin-bottom: calc(var(--base) * 1.25);
+  }
+  .kit-roles__category table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .kit-roles__category th,
+  .kit-roles__category td {
+    padding: calc(var(--base) * 0.4) 0;
+    border-bottom: 1px solid var(--theme-elevation-100);
+    vertical-align: middle;
+  }
+  .kit-roles__category th {
+    font-weight: normal;
+    text-align: left;
+  }
+  .kit-roles__category th small {
+    display: block;
+    color: var(--theme-elevation-650);
+  }
+  .kit-roles__category td {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .kit-roles__levels {
+    display: inline-flex;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-s);
+    overflow: hidden;
+  }
+  .kit-roles__level {
+    padding: calc(var(--base) * 0.25) calc(var(--base) * 0.6);
+    border: 0;
+    background: transparent;
+    color: var(--theme-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .kit-roles__level + .kit-roles__level {
+    border-left: 1px solid var(--theme-elevation-150);
+  }
+  .kit-roles__level[aria-checked="true"] {
+    background: var(--theme-elevation-800);
+    color: var(--theme-elevation-0);
+  }
+  .kit-roles__level:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+  @media (max-width: 768px) {
+    .kit-roles {
+      grid-template-columns: 1fr;
+    }
+  }
+}

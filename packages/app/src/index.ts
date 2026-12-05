@@ -41,6 +41,7 @@ export {
   useCurrentWorkspace,
   useSetWorkspaceView,
   useStaffWorkspaces,
+  usePartnerWorkspaceIds,
   staffWorkspacesKey,
 } from "./hooks/use-workspace-view";
 export type { WorkspaceView, StaffWorkspace } from "./hooks/use-workspace-view";

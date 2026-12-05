@@ -233,10 +233,12 @@ export const NavItems: CollectionConfig = {
         { label: "Everyone signed in", value: "everyone" },
         { label: "Staff only", value: "staff" },
         { label: "Non-staff only (members, clients)", value: "members" },
+        { label: "Partners only", value: "partners" },
+        { label: "Staff and partners", value: "staff_partners" },
       ],
       admin: {
         description:
-          "Staff only = shown only to users with staff access (profiles.is_staff). Non-staff only = hidden from staff (e.g. a client portal's own pages). Applies on web and native. A module can also hide its entries for users it doesn't allow (its own access setting).",
+          "Staff only = shown only to users with a staff role. Non-staff only = members and clients only (e.g. a client portal's own pages). Partners only / Staff and partners = for Partner users (outside collaborators, docs/ROLES.md). Applies on web and native. A module can also hide its entries for users it doesn't allow (its own access setting).",
       },
     },
     { name: "enabled", type: "checkbox", defaultValue: true },

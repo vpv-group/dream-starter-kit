@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod/v4";
 
 import { makePasswordSchema } from "@acme/app";
+import { can, CORE_PERMISSIONS } from "@acme/mod-kit/permissions";
 
 import { getPayloadClient } from "~/lib/cms/payload-client";
 import { passwordSetByAdminEmail } from "~/lib/email/security-notices";
@@ -30,7 +31,7 @@ const bodySchema = z.object({
 export async function POST(request: Request) {
   const payload = await getPayloadClient();
   const { user } = await payload.auth({ headers: await headers() });
-  if (!user?.roles.includes("admin")) {
+  if (!user || !can(user, CORE_PERMISSIONS.people, "all")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "~/lib/supabase/admin";
+import { legacyRolesForRole } from "../../payload/access/roles";
 import { withCmsSchemaHeal } from "./ensure-schema";
 import { getPayloadClient } from "./payload-client";
 
@@ -99,20 +100,30 @@ export async function ensureCmsUser(user: {
       // out of /admin): let the error reach the catch below and skip the
       // create — the next mirror call, or the SSO bridge's JIT-provisioning,
       // creates the row with the right roles.
-      const { data: profile, error: profileError } = await createAdminClient()
+      const adminClient = createAdminClient();
+      const { data: profile, error: profileError } = await adminClient
         .from("profiles")
         .select("is_staff")
         .eq("id", user.id)
         .maybeSingle();
       if (profileError) throw profileError;
       const isStaff = Boolean(profile?.is_staff);
+      // Their role (Roles & Permissions): the database's, else what the
+      // staff flag implies (the founder → owner is set by the database).
+      const { data: roleRow } = await adminClient
+        .from("kit_user_roles")
+        .select("role_key")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      const role = roleRow?.role_key ?? (isStaff ? "admin" : "member");
       await payload.create({
         collection: "users",
         data: {
           supabaseUserId: user.id,
           email: user.email ?? `${user.id}@users.noreply.local`,
           name: user.name ?? undefined,
-          roles: isStaff ? ["admin"] : ["member"],
+          role,
+          roles: legacyRolesForRole(role),
           ...(phone ? { phone } : {}),
           ...(address ? { address } : {}),
         },
@@ -133,8 +144,20 @@ export async function ensureCmsUser(user: {
       displayName?: string | null;
       jobTitle?: string | null;
       address?: Record<string, string | null | undefined> | null;
+      role?: string | null;
     };
     const data: Record<string, unknown> = {};
+    // The role lives in the database (kit_user_roles — set by /admin, a
+    // partner invite, the founder rule): keep the CMS copy in step.
+    const { data: roleRow } = await createAdminClient()
+      .from("kit_user_roles")
+      .select("role_key")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (roleRow?.role_key && roleRow.role_key !== doc.role) {
+      data.role = roleRow.role_key;
+      data.roles = legacyRolesForRole(roleRow.role_key);
+    }
     // Supabase Auth owns the login email: after a confirmed email change (or an
     // admin edit, which writes through to Auth first) bring the CMS copy in
     // line so /admin never shows a stale address.

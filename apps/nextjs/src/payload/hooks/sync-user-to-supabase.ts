@@ -2,10 +2,18 @@ import type { CollectionBeforeChangeHook } from "payload";
 import { APIError } from "payload";
 
 import type { User } from "@acme/cms";
+import { CORE_PERMISSIONS } from "@acme/mod-kit/permissions";
 
 // Relative (not `~/`) so the unit test can vi.mock it.
 import { createAdminClient } from "../../lib/supabase/admin";
-import { hasStaffRole } from "../access";
+import { userCan } from "../access";
+import {
+  builtInBaseOf,
+  legacyRolesForRole,
+  loadRoles,
+  requestedRole,
+  roleChangeRefusal,
+} from "../access/roles";
 
 /** `req.context` flag: set by server-side writers whose values came FROM Supabase. */
 export const SKIP_SUPABASE_SYNC = "skipSupabaseSync";
@@ -27,14 +35,13 @@ const norm = (v: unknown): string | null =>
  *    title` (service role — the same columns the member edits on /profile) and
  *    `user_metadata.display_name / phone` (the app's sidebar + menus read it;
  *    GoTrue merges user_metadata).
- *  - `roles` → `profiles.is_staff` (true iff admin/editor/author). Roles are
- *    the single source of truth for CMS access: the SSO bridge gates on
- *    `is_staff`, so it must follow them. Written on EVERY admin save that
- *    carries `roles` (not only on a change), so re-saving a user also heals
- *    a legacy row whose flag drifted. Only admins may edit `roles` (field
- *    access in collections/Users.ts); the hook re-checks for defense in
- *    depth. An admin can't drop their own `admin` role — with `is_staff`
- *    following the roles that would lock them out of /admin on the spot.
+ *  - `role` → `public.kit_user_roles` through `kit_set_user_role` (Roles &
+ *    Permissions, docs/ROLES.md). The role is the single control for what a
+ *    person can do; `profiles.is_staff` follows its kind (a database
+ *    trigger) and the legacy `roles[]` is rewritten from it here. People
+ *    managers may change roles; only owners grant or remove Owner and Admin,
+ *    and nobody but an owner changes their own role (the same rules the
+ *    RPC enforces). There is always an owner while anyone else is staff.
  *
  * Passwords never live in the CMS — they're set from Change Password
  * (components/users/ChangePassword.tsx → /api/cms/user-password).
@@ -69,20 +76,21 @@ export const syncUserToSupabase: CollectionBeforeChangeHook<User> = async ({
   const phoneChanged = changed("phone");
   const titleChanged = changed("jobTitle");
 
-  const actorIsAdmin = req.user.roles.includes("admin");
-  const nextRoles =
-    actorIsAdmin && Array.isArray(data.roles) ? data.roles : null;
-  const syncStaff = nextRoles !== null;
-  if (
-    nextRoles &&
-    String(req.user.id) === String(originalDoc?.id) &&
-    originalDoc?.roles.includes("admin") &&
-    !nextRoles.includes("admin")
-  ) {
-    throw new APIError(
-      "You can't remove your own admin role — ask another admin to do it.",
-      400,
-    );
+  // The role asked for: `role`, or a changed legacy `roles[]` (older API
+  // clients). `roles[]` itself is derived from the role below.
+  const nextRole = requestedRole(data, originalDoc);
+  if ("roles" in data) delete (data as { roles?: unknown }).roles;
+  const roleChanged = nextRole !== null;
+  const syncStaff = roleChanged;
+  if (roleChanged) {
+    const refusal = roleChangeRefusal({
+      actorRole: (req.user as { role?: string | null }).role,
+      actorManagesPeople: userCan(req.user, CORE_PERMISSIONS.people, "all"),
+      actorIsTarget: String(req.user.id) === String(originalDoc?.id),
+      from: originalDoc?.role,
+      to: nextRole,
+    });
+    if (refusal) throw new APIError(refusal, 403);
   }
 
   if (
@@ -148,7 +156,6 @@ export const syncUserToSupabase: CollectionBeforeChangeHook<User> = async ({
   if (nameChanged && displayName) profile.display_name = displayName;
   if (phoneChanged) profile.phone = norm(data.phone);
   if (titleChanged) profile.title = norm(data.jobTitle);
-  if (nextRoles) profile.is_staff = hasStaffRole(nextRoles);
   if (Object.keys(profile).length) {
     const { error } = await admin
       .from("profiles")
@@ -162,13 +169,26 @@ export const syncUserToSupabase: CollectionBeforeChangeHook<User> = async ({
     }
   }
 
+  // 3. Role (kit_user_roles; is_staff follows in the database).
+  if (roleChanged) {
+    const { error } = await admin.rpc("kit_set_user_role", {
+      _user: supabaseUserId,
+      _role: nextRole,
+    });
+    if (error) {
+      throw new APIError(error.message, error.code === "42501" ? 403 : 400);
+    }
+    const roles = await loadRoles(admin);
+    data.roles = legacyRolesForRole(nextRole, builtInBaseOf(roles, nextRole));
+  }
+
   req.payload.logger.info(
     `[sync-user-to-supabase] updated ${supabaseUserId}: ${[
       emailChanged && "email",
       nameChanged && "displayName",
       phoneChanged && "phone",
       titleChanged && "jobTitle",
-      syncStaff && `is_staff=${String(profile.is_staff)}`,
+      syncStaff && `role=${String(nextRole)}`,
     ]
       .filter(Boolean)
       .join(", ")}`,

@@ -59,18 +59,19 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(signIn);
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("is_staff")
-    .eq("id", user.id)
-    .single();
+  // Staff and Partner users whose role holds `mcp.use` (Roles &
+  // Permissions, docs/ROLES.md) — asked as the person (their own session).
+  const [{ data: kind }, { data: canMcp }] = await Promise.all([
+    supabase.rpc("caller_role_kind"),
+    supabase.rpc("has_permission", { _key: "mcp.use" }),
+  ]);
 
-  if (!profile?.is_staff) {
-    // Authenticated but not staff: deny via the OAuth error redirect.
+  if ((kind !== "staff" && kind !== "partner") || canMcp !== true) {
+    // Authenticated but not allowed: deny via the OAuth error redirect.
     const denied = new OAuthRedirectError(
       validated.redirectUri,
       "access_denied",
-      "This account does not have access to the MCP server (staff only).",
+      "This account does not have access to the MCP server (it needs a staff or partner role that may connect an AI assistant).",
       validated.state,
     );
     return NextResponse.redirect(denied.toRedirectUrl());

@@ -132,6 +132,11 @@ export async function AllSettingsView(view: AdminViewServerProps) {
           {...card(profileFieldsStatus(profile))}
           title="Profile Fields"
         />
+        <SettingsCard
+          href={href("/roles-permissions")}
+          line="Owner, Admin, Editor, Author, Partner and your own roles"
+          title="Roles & Permissions"
+        />
       </CardGroup>
 
       {modules.some((m) => m.kind === "connector") ? (

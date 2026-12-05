@@ -5,6 +5,7 @@ import { childOf, inSection } from "@acme/mod-kit";
 
 import type { NavEntity, NavModelInput, NavModule } from "./nav-model";
 import { buildNavModel, formatBadgeCount, isNavItemActive } from "./nav-model";
+import { defaultPermissions } from "./role-visibility";
 
 const collection = (
   slug: string,
@@ -98,9 +99,12 @@ const shape = (model: ReturnType<typeof buildNavModel>) =>
 
 describe("buildNavModel by role (PLAN §25)", () => {
   const groupsFor = (role: "admin" | "editor" | "author") =>
-    buildNavModel(input({ role, isAdmin: role === "admin" })).map(
-      (g) => g.label,
-    );
+    buildNavModel(
+      input({
+        permissions: defaultPermissions(role),
+        isAdmin: role === "admin",
+      }),
+    ).map((g) => g.label);
 
   it("gives admins every section", () => {
     expect(groupsFor("admin")).toEqual(

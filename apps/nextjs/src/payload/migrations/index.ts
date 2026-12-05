@@ -50,6 +50,7 @@ import * as migration_20261129_165537_mod_chat_ai_models_5_5_defaults from './20
 import * as migration_20261129_174610_mod_chat_knowledge_paywall from './20261129_174610_mod_chat_knowledge_paywall';
 import * as migration_20261130_224820_workspace_on_signup from './20261130_224820_workspace_on_signup';
 import * as migration_20261204_214656_mod_chat_adapter_slack_daily_outbound_quota from './20261204_214656_mod_chat_adapter_slack_daily_outbound_quota';
+import * as migration_20261204_222731_roles_permissions from './20261204_222731_roles_permissions';
 
 export const migrations = [
   {
@@ -305,11 +306,16 @@ export const migrations = [
   {
     up: migration_20261130_224820_workspace_on_signup.up,
     down: migration_20261130_224820_workspace_on_signup.down,
-    name: '20261130_224820_workspace_on_signup'
+    name: '20261130_224820_workspace_on_signup',
   },
   {
     up: migration_20261204_214656_mod_chat_adapter_slack_daily_outbound_quota.up,
     down: migration_20261204_214656_mod_chat_adapter_slack_daily_outbound_quota.down,
-    name: '20261204_214656_mod_chat_adapter_slack_daily_outbound_quota'
+    name: '20261204_214656_mod_chat_adapter_slack_daily_outbound_quota',
+  },
+  {
+    up: migration_20261204_222731_roles_permissions.up,
+    down: migration_20261204_222731_roles_permissions.down,
+    name: '20261204_222731_roles_permissions'
   },
 ];

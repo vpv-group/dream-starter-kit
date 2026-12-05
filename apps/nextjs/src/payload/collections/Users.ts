@@ -7,8 +7,9 @@ import {
   adminFieldAccess,
   adminsDeleteOthers,
   canAccessAdmin,
-  isAdmin,
   isAdminOrSelf,
+  isPeopleManager,
+  peopleFieldAccess,
   staffFieldAccess,
 } from "../access";
 import { supabaseStrategy } from "../auth/supabase-strategy";
@@ -73,15 +74,16 @@ export const Users: CollectionConfig = {
     defaultColumns: [
       "displayName",
       "email",
-      "roles",
+      "role",
       "memberStatus",
       "lastActiveAt",
     ],
     listSearchableFields: ["email", "displayName", "username"],
     description:
       "Every app user: members and staff. Adding a user with a new email " +
-      "sends them an invite. Roles decide staff access: Admin, Editor and " +
-      "Author can sign in to /admin; Member is an app user only.",
+      "sends them an invite. Each person has one role (Settings → Roles & " +
+      "Permissions): staff roles can sign in to /admin, Partner roles see " +
+      "only their partner company's records, Member is an app user only.",
     components: {
       // Admins: Add Tag, Resend Invites, Backfill Users (PLAN §11.2).
       listMenuItems: [
@@ -122,7 +124,7 @@ export const Users: CollectionConfig = {
   },
   access: {
     admin: canAccessAdmin,
-    create: isAdmin,
+    create: isPeopleManager,
     read: isAdminOrSelf,
     update: isAdminOrSelf,
     // Admins, but never their own account (trashing checks this too).
@@ -162,30 +164,50 @@ export const Users: CollectionConfig = {
       admin: { position: "sidebar" },
     },
     {
-      // No `saveToJWT`: it is inert under the SSO strategy — Payload never
-      // mints its own token; the bridge resolves the user (and roles) from the
-      // Supabase session on every request.
+      // The person's role (Roles & Permissions, docs/ROLES.md): the single
+      // control for what they can do. A key of public.kit_roles; saving writes
+      // public.kit_user_roles (hooks/sync-user-to-supabase.ts), and
+      // profiles.is_staff follows the role's kind in the database.
+      name: "role",
+      type: "text",
+      defaultValue: "member",
+      index: true,
+      access: { update: peopleFieldAccess },
+      admin: {
+        position: "sidebar",
+        // One person at a time: a bulk edit could take Owner away from
+        // everyone selected at once.
+        disableBulkEdit: true,
+        components: {
+          Field: "~/payload/components/users/RoleField#RoleField",
+          Cell: "~/payload/components/users/RoleField#RoleCell",
+        },
+        description:
+          "Staff roles can sign in to /admin; Partner roles see only their " +
+          "partner company's records; Member is an app user only. Edit what " +
+          "each role can do in Settings → Roles & Permissions.",
+      },
+    },
+    {
+      // Legacy (pre Roles & Permissions): derived from `role` on every save
+      // and kept for older code that reads roles[]. Not edited directly.
+      // dream:contract remove once nothing reads roles[] (kit 3).
       name: "roles",
       type: "select",
       hasMany: true,
       required: true,
+      // Derived on every role save; the admin form doesn't submit hidden
+      // fields, so don't validate what it sends (the type stays non-null).
+      validate: () => true,
       defaultValue: ["member"],
-      access: { update: adminFieldAccess },
+      access: { update: peopleFieldAccess },
       options: [
         { label: "Admin", value: "admin" },
         { label: "Editor", value: "editor" },
         { label: "Author", value: "author" },
         { label: "Member", value: "member" },
       ],
-      admin: {
-        position: "sidebar",
-        // One person at a time: a bulk edit could take admin away from
-        // everyone selected at once.
-        disableBulkEdit: true,
-        description:
-          "Admin, Editor and Author can sign in to /admin; Member is an app " +
-          "user only. Saving updates their staff access.",
-      },
+      admin: { hidden: true, disableBulkEdit: true },
     },
     {
       name: "lastActiveAt",

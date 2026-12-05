@@ -51,6 +51,12 @@ export interface McpToolContext {
   extraCollections?: CollectionInfo[];
   /** Extra sentences for the server instructions. */
   extraInstructions?: string[];
+  /**
+   * Whether the kit's own CMS and notification tools are offered (default
+   * true). False for Partner callers (docs/ROLES.md), who get only the
+   * installed modules' tools their grants allow.
+   */
+  coreTools?: boolean;
 }
 
 /** Roles allowed to use the MCP at all — mirrors /admin's canAccessAdmin gate. */
@@ -80,6 +86,29 @@ export async function resolveStaffPayloadUser(
   if (doc.deletedAt) return null; // trashed staff are locked out
   const roles = doc.roles ?? [];
   if (!roles.some((r) => MCP_STAFF_ROLES.includes(r))) return null;
+  return { ...doc, collection: "users" };
+}
+
+/**
+ * The same lookup for any caller the host has already authorized (e.g. a
+ * Partner user, docs/ROLES.md): their `cms.users` row, or null when there is
+ * none or it is trashed. The host decides who may use the MCP (the
+ * `mcp.use` permission); this only identifies them.
+ */
+export async function resolvePayloadUser(
+  payload: Payload,
+  supabaseUserId: string,
+): Promise<TypedUser | null> {
+  const { docs } = await payload.find({
+    collection: "users",
+    where: { supabaseUserId: { equals: supabaseUserId } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  });
+  const doc = docs[0] as
+    { id: number | string; deletedAt?: string | null } | undefined;
+  if (!doc || doc.deletedAt) return null;
   return { ...doc, collection: "users" };
 }
 

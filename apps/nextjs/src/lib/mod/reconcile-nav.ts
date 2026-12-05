@@ -32,7 +32,7 @@ interface DesiredNavItem {
   /** Module slug — undefined for core entries. */
   module?: string;
   /** Default audience (manifest nav `audience`); staff own it afterwards. */
-  audience: "everyone" | "staff" | "members";
+  audience: "everyone" | "staff" | "members" | "partners" | "staff_partners";
   /**
    * Web submenu entry: the key of the row it's listed under (manifest nav
    * `children`). Set once on create, like every other staff-owned field.

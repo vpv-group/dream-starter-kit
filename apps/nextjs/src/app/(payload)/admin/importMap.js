@@ -38,6 +38,8 @@ import { DocumentStatusPill as DocumentStatusPill_f1d9e9b848b487b362e439faf41773
 import { ReportActionButtons as ReportActionButtons_89d8bcff8e21fd293ed63afc170a7e6a } from '~/payload/components/moderation/ReportActions'
 import { ReportMenuItems as ReportMenuItems_89d8bcff8e21fd293ed63afc170a7e6a } from '~/payload/components/moderation/ReportActions'
 import { InviteEmailField as InviteEmailField_9acdb407d98ad0468923b0d19192efbb } from '~/payload/components/users/InviteEmailField'
+import { RoleCell as RoleCell_773cadaef632598aa4e658df16ca19e7 } from '~/payload/components/users/RoleField'
+import { RoleField as RoleField_773cadaef632598aa4e658df16ca19e7 } from '~/payload/components/users/RoleField'
 import { CopyFieldValue as CopyFieldValue_a78e946d261ea5d0d0f40f541304c20c } from '~/payload/components/users/CopyFieldValue'
 import { UserTagsManager as UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce } from '~/payload/components/UserTagsManager'
 import { ModComponent as ModComponent_c57a070c3463fed80180124807797e9a } from '~/payload/components/ModComponent'
@@ -108,6 +110,7 @@ import { UpdatesView as UpdatesView_12eb572e6e090fae1d07aeebe9547c8d } from '~/p
 import { AllSettingsView as AllSettingsView_6c8f14418487eb15f5ca6a97403acb56 } from '~/payload/components/settings/AllSettingsView'
 import { ConnectionsView as ConnectionsView_c364be65154b2b2271e6b8e939519aca } from '~/payload/components/settings/ConnectionsView'
 import { ModuleOverviewView as ModuleOverviewView_3dce931c055143507a655cf1abcda581 } from '~/payload/components/settings/ModuleOverviewView'
+import { RolesPermissionsView as RolesPermissionsView_972adcfebad69c18ed9db00ee0019025 } from '~/payload/components/roles/RolesPermissionsView'
 import { ViewAsUserView as ViewAsUserView_964cb5d5c422c1d06f2edad3da989a24 } from '~/payload/components/view-as/ViewAsUserView'
 import { AiAgentsView as AiAgentsView_d5fb5399a0e7b7eafd226c2bd2f764cd } from '~/payload/components/ai-agents/AiAgentsView'
 import { AlertsView as AlertsView_a16350c91d2e76b331fa2d9ad88301de } from '~/payload/components/alerts/AlertsView'
@@ -165,6 +168,8 @@ export const importMap = {
   "~/payload/components/moderation/ReportActions#ReportActionButtons": ReportActionButtons_89d8bcff8e21fd293ed63afc170a7e6a,
   "~/payload/components/moderation/ReportActions#ReportMenuItems": ReportMenuItems_89d8bcff8e21fd293ed63afc170a7e6a,
   "~/payload/components/users/InviteEmailField#InviteEmailField": InviteEmailField_9acdb407d98ad0468923b0d19192efbb,
+  "~/payload/components/users/RoleField#RoleCell": RoleCell_773cadaef632598aa4e658df16ca19e7,
+  "~/payload/components/users/RoleField#RoleField": RoleField_773cadaef632598aa4e658df16ca19e7,
   "~/payload/components/users/CopyFieldValue#CopyFieldValue": CopyFieldValue_a78e946d261ea5d0d0f40f541304c20c,
   "~/payload/components/UserTagsManager#UserTagsManager": UserTagsManager_64b519a6bf17065a9701fc17ac4b5fce,
   "~/payload/components/ModComponent#ModComponent": ModComponent_c57a070c3463fed80180124807797e9a,
@@ -235,6 +240,7 @@ export const importMap = {
   "~/payload/components/settings/AllSettingsView#AllSettingsView": AllSettingsView_6c8f14418487eb15f5ca6a97403acb56,
   "~/payload/components/settings/ConnectionsView#ConnectionsView": ConnectionsView_c364be65154b2b2271e6b8e939519aca,
   "~/payload/components/settings/ModuleOverviewView#ModuleOverviewView": ModuleOverviewView_3dce931c055143507a655cf1abcda581,
+  "~/payload/components/roles/RolesPermissionsView#RolesPermissionsView": RolesPermissionsView_972adcfebad69c18ed9db00ee0019025,
   "~/payload/components/view-as/ViewAsUserView#ViewAsUserView": ViewAsUserView_964cb5d5c422c1d06f2edad3da989a24,
   "~/payload/components/ai-agents/AiAgentsView#AiAgentsView": AiAgentsView_d5fb5399a0e7b7eafd226c2bd2f764cd,
   "~/payload/components/alerts/AlertsView#AlertsView": AlertsView_a16350c91d2e76b331fa2d9ad88301de,

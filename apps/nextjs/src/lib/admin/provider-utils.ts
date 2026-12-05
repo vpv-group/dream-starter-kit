@@ -3,6 +3,9 @@ import "server-only";
 import type { Payload, PayloadRequest, TypedUser, Where } from "payload";
 import { createLocalReq } from "payload";
 
+import type { PermissionSubject } from "@acme/mod-kit/permissions";
+import { can, CORE_PERMISSIONS } from "@acme/mod-kit/permissions";
+
 /**
  * Shared by the admin's server-side providers (count pills, alerts, setup
  * steps, Home tiles): count as the user, give up after a time limit, and
@@ -79,8 +82,10 @@ export async function adminRequest(props: {
 }
 
 export function isAdminUser(user: unknown): boolean {
-  return ((user as { roles?: string[] | null } | null)?.roles ?? []).includes(
-    "admin",
+  return can(
+    user as PermissionSubject | null,
+    CORE_PERMISSIONS.settings,
+    "all",
   );
 }
 

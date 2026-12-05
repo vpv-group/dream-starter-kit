@@ -145,3 +145,26 @@ export function useStaffWorkspaces(
     },
   });
 }
+
+/**
+ * Partner companies (Roles & Permissions, docs/ROLES.md): workspaces of kind
+ * 'partner' the caller may see — all of them for staff who manage partners.
+ * The switcher marks them, and previewing one is a Partner preview
+ * (read/write, the partner's records only). Empty on kits before 2.16.
+ */
+export function usePartnerWorkspaceIds({ enabled = true } = {}) {
+  const supabase = useSupabase();
+  return useQuery({
+    queryKey: ["workspaces", "partners"],
+    enabled,
+    staleTime: 60_000,
+    queryFn: async (): Promise<ReadonlySet<string>> => {
+      const rpc = supabase.rpc.bind(supabase) as unknown as (
+        fn: string,
+      ) => Promise<{ data: { id: string }[] | null; error: unknown }>;
+      const { data, error } = await rpc("partner_workspaces");
+      if (error) return new Set();
+      return new Set((data ?? []).map((r) => r.id));
+    },
+  });
+}

@@ -598,7 +598,7 @@ export interface Post {
   _status?: ("draft" | "published") | null;
 }
 /**
- * Every app user: members and staff. Adding a user with a new email sends them an invite. Roles decide staff access: Admin, Editor and Author can sign in to /admin; Member is an app user only.
+ * Every app user: members and staff. Adding a user with a new email sends them an invite. Each person has one role (Settings → Roles & Permissions): staff roles can sign in to /admin, Partner roles see only their partner company's records, Member is an app user only.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
@@ -608,8 +608,9 @@ export interface User {
   avatar?: (number | null) | Media;
   memberStatus?: ("active" | "invited" | "suspended" | "banned") | null;
   /**
-   * Admin, Editor and Author can sign in to /admin; Member is an app user only. Saving updates their staff access.
+   * Staff roles can sign in to /admin; Partner roles see only their partner company's records; Member is an app user only. Edit what each role can do in Settings → Roles & Permissions.
    */
+  role?: string | null;
   roles: ("admin" | "editor" | "author" | "member")[];
   /**
    * Updated when they open the app.
@@ -2806,9 +2807,10 @@ export interface NavItem {
   icon?: string | null;
   platforms?: ("web" | "native")[] | null;
   /**
-   * Staff only = shown only to users with staff access (profiles.is_staff). Non-staff only = hidden from staff (e.g. a client portal's own pages). Applies on web and native. A module can also hide its entries for users it doesn't allow (its own access setting).
+   * Staff only = shown only to users with a staff role. Non-staff only = members and clients only (e.g. a client portal's own pages). Partners only / Staff and partners = for Partner users (outside collaborators, docs/ROLES.md). Applies on web and native. A module can also hide its entries for users it doesn't allow (its own access setting).
    */
-  audience?: ("everyone" | "staff" | "members") | null;
+  audience?:
+    ("everyone" | "staff" | "members" | "partners" | "staff_partners") | null;
   enabled?: boolean | null;
   updatedAt: string;
   createdAt: string;
@@ -4584,6 +4586,7 @@ export interface ReportsSelect<T extends boolean = true> {
 export interface UsersSelect<T extends boolean = true> {
   avatar?: T;
   memberStatus?: T;
+  role?: T;
   roles?: T;
   lastActiveAt?: T;
   supabaseUserId?: T;

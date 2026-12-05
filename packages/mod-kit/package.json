@@ -23,6 +23,10 @@
       "types": "./dist/payload.d.ts",
       "default": "./src/payload.ts"
     },
+    "./permissions": {
+      "types": "./dist/permissions.d.ts",
+      "default": "./src/permissions.ts"
+    },
     "./react": {
       "types": "./dist/react.d.ts",
       "default": "./src/react.tsx"

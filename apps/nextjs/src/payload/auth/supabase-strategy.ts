@@ -1,8 +1,14 @@
 import type { AuthStrategy } from "payload";
 
+import {
+  CORE_PERMISSIONS,
+  levelAllows,
+  toPermissionMap,
+} from "@acme/mod-kit/permissions";
+
 import { withCmsSchemaHeal } from "~/lib/cms/ensure-schema";
 import { createClient } from "~/lib/supabase/server";
-import { hasStaffRole } from "../access";
+import { legacyRolesForRole } from "../access/roles";
 
 /**
  * Supabase -> Payload SSO bridge.
@@ -14,10 +20,12 @@ import { hasStaffRole } from "../access";
  * the user's own JWT, RLS read-own), and provisions the `cms.users` row via Payload's
  * Local API. So the kit's schema isolation (payload_cms touches only `cms`) holds.
  *
- * Authorization is default-deny: only app users flagged `is_staff` (the first signup,
- * plus anyone an admin gives an admin/editor/author role — `is_staff` follows the CMS
- * roles, see hooks/sync-user-to-supabase.ts) are mapped to a Payload user. Everyone
- * else gets no CMS access.
+ * Authorization is default-deny: only app users flagged `is_staff` (which follows
+ * their role's kind — Roles & Permissions, docs/ROLES.md) AND holding
+ * `admin.access` are mapped to a Payload user. Partners and members never are.
+ * The person's role and permission map are loaded here, once per request, and
+ * ride on `req.user` (`role`, `_roleKind`, `_permissions`) for the access
+ * helpers in payload/access.
  */
 export const SUPABASE_STRATEGY_NAME = "supabase";
 
@@ -31,12 +39,18 @@ export const supabaseStrategy: AuthStrategy = {
     if (!user) return { user: null };
 
     // Authorization gate: only staff app users may enter the CMS.
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("is_staff")
-      .eq("id", user.id)
-      .single();
-    if (!profile?.is_staff) return { user: null };
+    const [{ data: profile }, { data: role }, { data: kind }, { data: perms }] =
+      await Promise.all([
+        supabase.from("profiles").select("is_staff").eq("id", user.id).single(),
+        supabase.rpc("caller_role"),
+        supabase.rpc("caller_role_kind"),
+        supabase.rpc("my_permissions"),
+      ]);
+    if (!profile?.is_staff || kind !== "staff") return { user: null };
+    const permissions = toPermissionMap(perms);
+    if (!levelAllows(permissions[CORE_PERMISSIONS.adminAccess], "all")) {
+      return { user: null };
+    }
 
     const findBySupabaseId = async () => {
       // `trash: true` includes soft-deleted rows: a trashed user must be
@@ -70,7 +84,8 @@ export const supabaseStrategy: AuthStrategy = {
             supabaseUserId: user.id,
             email: user.email ?? `${user.id}@users.noreply.local`,
             name,
-            roles: ["admin"],
+            role: role ?? "admin",
+            roles: legacyRolesForRole(role ?? "admin"),
           },
           overrideAccess: true,
         });
@@ -85,11 +100,15 @@ export const supabaseStrategy: AuthStrategy = {
     // admin Trash view — even if their profile is still flagged staff.
     if (cmsUser.deletedAt) return { user: null };
 
-    // The CMS roles are the source of truth for staff access. A row with no
-    // admin/editor/author role is a member even if a stale `is_staff` flag
-    // says otherwise (re-saving the user in /admin re-syncs the flag).
-    if (!hasStaffRole(cmsUser.roles)) return { user: null };
-
-    return { user: { ...cmsUser, collection: "users" as const } };
+    return {
+      user: {
+        ...cmsUser,
+        // The database's role wins over a stale CMS copy.
+        role: role ?? cmsUser.role,
+        _roleKind: "staff",
+        _permissions: permissions,
+        collection: "users" as const,
+      },
+    };
   },
 };

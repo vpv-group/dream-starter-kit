@@ -43,6 +43,12 @@ describe("ensureDevAdmin", () => {
       email_confirm: true,
     });
     expect(JSON.parse(calls[1]?.body ?? "{}")).toEqual({ is_staff: true });
+    // Then the Owner role (Roles & Permissions).
+    expect(calls[2]?.url).toBe("http://api/rest/v1/rpc/kit_set_user_role");
+    expect(JSON.parse(calls[2]?.body ?? "{}")).toEqual({
+      _user: "u1",
+      _role: "owner",
+    });
     const saved = JSON.parse(
       readFileSync(path.join(root, ".dream", "dev-admin.json"), "utf8"),
     ) as { password: string };
@@ -72,7 +78,13 @@ describe("ensureDevAdmin", () => {
       log: () => undefined,
     });
     expect(creds.password).toBe("kept");
-    expect(calls.map((c) => c.method)).toEqual(["POST", "GET", "PUT", "PATCH"]);
+    expect(calls.map((c) => c.method)).toEqual([
+      "POST",
+      "GET",
+      "PUT",
+      "PATCH",
+      "POST", // kit_set_user_role (404 here: an older kit, skipped)
+    ]);
     expect(JSON.parse(calls[2]?.body ?? "{}")).toMatchObject({
       password: "kept",
     });

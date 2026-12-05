@@ -1,8 +1,8 @@
 import type { AdminNavPlacement, AdminSection } from "@acme/mod-kit";
+import type { PermissionMap } from "@acme/mod-kit/permissions";
 import { ADMIN_SECTIONS } from "@acme/mod-kit";
 
-import type { StaffRole } from "./role-visibility";
-import { seesGroup, seesPath } from "./role-visibility";
+import { defaultPermissions, seesGroup, seesPath } from "./role-visibility";
 
 /**
  * The /admin sidebar as data (docs/design/admin-navigation/PLAN.md §5, §17).
@@ -82,11 +82,11 @@ export interface NavModelInput {
   /** Admins get the modules' settings links. */
   isAdmin: boolean;
   /**
-   * The person's highest staff role: the sidebar keeps to the sections and
-   * links that role works in (`lib/admin/role-visibility.ts`). Defaults to
-   * admin (everything).
+   * The person's permission map (Roles & Permissions): the sidebar keeps to
+   * the sections and links their role works in
+   * (`lib/admin/role-visibility.ts`). Defaults to an admin's (everything).
    */
-  role?: StaffRole;
+  permissions?: PermissionMap;
   /**
    * Custom-view paths that belong to a link, by its collection or global
    * slug (`NAV_EXTRA_PATHS`): the link stays active on them.
@@ -309,12 +309,12 @@ export function buildNavModel(input: NavModelInput): NavGroup[] {
       : -1;
     return index === -1 ? pins.length : index;
   };
-  const role = input.role ?? "admin";
+  const perms = input.permissions ?? defaultPermissions("admin");
   for (const group of groups.values()) {
-    group.items = group.items.filter((item) => seesPath(role, item.path));
+    group.items = group.items.filter((item) => seesPath(perms, item.path));
   }
   return [...groups.values()]
-    .filter((group) => group.items.length > 0 && seesGroup(role, group.key))
+    .filter((group) => group.items.length > 0 && seesGroup(perms, group.key))
     .sort(
       (a, b) =>
         zoneRank[a.zone] - zoneRank[b.zone] ||

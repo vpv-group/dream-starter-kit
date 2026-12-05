@@ -7,6 +7,8 @@ Read this first, then `docs/ARCHITECTURE.md` and `docs/ERD.md` — those two are
 touch Payload collections; `docs/MODULES.md` is the module framework
 reference; `docs/MCP.md` is the remote MCP server reference;
 `docs/WORKSPACES.md` is the account model / B2B workspaces reference;
+`docs/ROLES.md` is Roles & Permissions and Partners (permission keys,
+partner scoping for modules);
 `docs/BILLING.md` is the billing core + payment providers reference (Stripe
 setup is `docs/STRIPE.md`);
 `docs/NATIVE.md` is how modules bring native packages and config plugins;
@@ -509,10 +511,17 @@ the owner on create via `payload/hooks/assign-owner.ts`).
 **CMS auth is SSO from Supabase — there is no second login.** Payload's local strategy
 is disabled; `apps/nextjs/src/payload/auth/supabase-strategy.ts` authenticates each CMS
 request from the Supabase session and provisions a `cms.users` row (linked by
-`supabaseUserId`). Users carry **`roles[]`** (`admin`/`editor`/`author`/`member`,
-WordPress-style): every app signup is mirrored in as a `member`
-(`ensureCmsUser` in `lib/cms/mirror-user.ts`); staff get admin/editor and may enter
-`/admin`. **The mirror is wired at every point a session can first appear, because
+`supabaseUserId`). **Each person has one role** — Roles & Permissions
+(`docs/ROLES.md`, kit ≥ 2.16): `public.kit_user_roles` is the truth, a role has a
+kind (staff / partner / member) and a none/own/all level per permission key,
+edited in **/admin → Settings → Roles & Permissions** (owners and admins; only
+owners touch Owner/Admin). Built-ins: Owner, Admin, Editor, Author, Partner,
+Member; modules register their keys with `kit_register_permissions()`. The CMS
+keeps a `role` field (and a derived legacy `roles[]`); every app signup is
+mirrored in as a `member` (`ensureCmsUser` in `lib/cms/mirror-user.ts`), and the
+SSO strategy loads the person's permission map onto `req.user` so the access
+helpers (`payload/access`, `@acme/mod-kit/payload`) and the `/admin` sidebar
+follow it. **Partner** users (outside collaborators) never enter `/admin`. **The mirror is wired at every point a session can first appear, because
 `cms.users` must list ALL users, not just staff** (the SSO bridge only ever
 JIT-provisions staff): the server auth navigations `/welcome` + `/auth/callback`;
 the `/confirm-email` client page (the anon→permanent buyer conversion returns to its
@@ -536,13 +545,13 @@ the same in `/admin` → Users, written through to Supabase by
 **default-deny**: only users with `profiles.is_staff = true` get in — **the bridge
 authenticates staff only for now**; member-scoped collections carry correct
 owner-scoped access rules, but opening `/cms-api` to member sessions is a documented
-follow-up. **`is_staff` follows the CMS roles** — admin/editor/author ⇒ `true`,
-member only ⇒ `false` — written through on every admin save of a user
-(`sync-user-to-supabase.ts`); there is no separate "grant staff" step, and an admin
-can't drop their own `admin` role. The first signup is auto-flagged (and
-JIT-provisioned `admin`); further users are **invited from `/admin` → Users →
+follow-up. **`is_staff` follows the role's kind** (a database trigger on
+`kit_user_roles`) — a staff role ⇒ `true`, partner/member ⇒ `false`; roles change on
+Users → Role (`sync-user-to-supabase.ts` calls `kit_set_user_role`, which enforces
+the owner rules and keeps an owner while anyone else is staff). The first signup
+is the Owner; further users are **invited from `/admin` → Users →
 Create New** — a collection hook (`payload/hooks/invite-user.ts`) emails a Supabase
-invite and sets `is_staff` from the chosen roles via the service-role client
+invite and sets the chosen role via the service-role client
 (`lib/supabase/admin.ts`, server-only — the pattern golden rule #2 allows); the
 invitee sets a password on `/accept-invite`. Users are
 soft-deleted (`trash: true`): the bridge rejects trashed rows and the mirror won't
@@ -692,7 +701,8 @@ enters the Expo bundle). It's **gated by `MCP_JWT_SECRET`** (`isMcpConfigured`/`
   discovery, dynamic client registration (`/oauth/register`), and PKCE (S256-only)
   `/oauth/authorize` + `/oauth/token`. **`/oauth/authorize` reuses the existing Supabase
   `/sign-in`** (redirects anonymous users there with itself as `redirectTo`) and gates on
-  `profiles.is_staff` — signing in IS the consent, there's no second login UI. Access tokens
+  the `mcp.use` permission (staff roles, and Partner users — who only get modules'
+  partner-aware tools, docs/MCP.md) — signing in IS the consent, there's no second login UI. Access tokens
   are stateless **HS256 JWTs** (verified with `MCP_JWT_SECRET`, no DB hit); refresh tokens are
   opaque, hashed, and **rotate with reuse detection**. OAuth state lives in three **server-only,
   deny-all-RLS** `public.mcp_oauth_*` tables (see `docs/ERD.md`). `proxy.ts` bypasses session

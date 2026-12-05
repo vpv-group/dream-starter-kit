@@ -40,7 +40,7 @@ export interface ModWidgetMeta {
   description?: string;
   sizes: WidgetSize[];
   defaultSize: WidgetSize;
-  audience: "everyone" | "staff" | "members";
+  audience: "everyone" | "staff" | "members" | "partners" | "staff_partners";
   /** Position in the default layout, or null when it's Add widget only. */
   defaultOrder: number | null;
 }

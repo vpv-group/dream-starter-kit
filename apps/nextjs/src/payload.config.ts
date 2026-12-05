@@ -401,6 +401,13 @@ export default buildConfig({
             "~/payload/components/settings/ModuleOverviewView#ModuleOverviewView",
           path: "/modules/:slug/settings",
         },
+        // /admin/roles-permissions — Settings → Roles & Permissions
+        // (docs/ROLES.md; payload/components/roles/).
+        rolesPermissions: {
+          Component:
+            "~/payload/components/roles/RolesPermissionsView#RolesPermissionsView",
+          path: "/roles-permissions",
+        },
         // /admin/view-as/:id — Users → ⋯ → View as User: a read-only page of
         // what one member sees (payload/components/view-as/).
         viewAsUser: {

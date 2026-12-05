@@ -3,20 +3,28 @@
 import { useState } from "react";
 import { Eye } from "lucide-react";
 
-import { useCurrentWorkspace, useSetWorkspaceView } from "@acme/app";
+import {
+  useCurrentWorkspace,
+  usePartnerWorkspaceIds,
+  useSetWorkspaceView,
+} from "@acme/app";
 import { toast } from "@acme/ui/toast";
 
 import { Button } from "~/components/ui/button";
 
 /**
  * Shown on every app page while staff preview an account as its members see
- * it (docs/WORKSPACES.md → Previewing an account), with a way out.
+ * it (docs/WORKSPACES.md → Previewing an account), with a way out. On a
+ * partner company it is a Partner preview (docs/ROLES.md): what the partner
+ * sees, and staff keep read/write access.
  */
 export function MemberPreviewBanner() {
   const view = useCurrentWorkspace();
   const setView = useSetWorkspaceView();
+  const partners = usePartnerWorkspaceIds({ enabled: view.previewAsMember });
   const [busy, setBusy] = useState(false);
   if (!view.previewAsMember || !view.orgId) return null;
+  const partner = partners.data?.has(view.orgId) ?? false;
 
   async function exit() {
     setBusy(true);
@@ -37,8 +45,18 @@ export function MemberPreviewBanner() {
     >
       <Eye className="size-4 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">
-        You&apos;re seeing <strong>{view.name}</strong> as its members see it.
-        This preview is read-only.
+        {partner ? (
+          <>
+            <strong>Partner preview</strong> — you&apos;re seeing what{" "}
+            <strong>{view.name}</strong> can see. You have read and write access
+            in this view; changes are saved as you.
+          </>
+        ) : (
+          <>
+            You&apos;re seeing <strong>{view.name}</strong> as its members see
+            it. This preview is read-only.
+          </>
+        )}
       </span>
       <Button
         size="sm"

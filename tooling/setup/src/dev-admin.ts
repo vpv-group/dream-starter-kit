@@ -116,6 +116,19 @@ export async function ensureDevAdmin(deps: Deps): Promise<DevAdminCredentials> {
     );
   }
 
+  // Roles & Permissions (kit ≥ 2.16): the dev admin is an Owner, so they can
+  // manage every role locally. Older kits have no such RPC (404): skipped.
+  const owner = await f(`${deps.apiUrl}/rest/v1/rpc/kit_set_user_role`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ _user: userId, _role: "owner" }),
+  });
+  if (!owner.ok && owner.status !== 404) {
+    log(
+      `[dev:setup] warning: couldn't make ${creds.email} an owner (HTTP ${owner.status})`,
+    );
+  }
+
   const file = credentialsPath(deps.root);
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(creds, null, 2)}\n`, { mode: 0o600 });

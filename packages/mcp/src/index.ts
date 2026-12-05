@@ -53,7 +53,7 @@ export type {
   InMemoryMcpSession,
   InMemoryMcpTool,
 } from "./in-memory";
-export { resolveStaffPayloadUser } from "./payload-context";
+export { resolvePayloadUser, resolveStaffPayloadUser } from "./payload-context";
 export type { ExtraTool, McpToolContext } from "./payload-context";
 export { MCP_COLLECTIONS } from "./tools/registry";
 export type { CollectionInfo } from "./tools/registry";

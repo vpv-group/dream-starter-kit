@@ -24,12 +24,20 @@ export function buildMcpServer(ctx: McpToolContext): McpServer {
   const instructions = [INSTRUCTIONS, ...(ctx.extraInstructions ?? [])].join(
     " ",
   );
-  const server = new McpServer(SERVER_INFO, { instructions });
-  registerCollectionTools(server, ctx);
-  registerContentTools(server, ctx);
-  registerChatGptTools(server, ctx);
-  registerNotificationTools(server, ctx);
-  registerMediaTools(server, ctx);
+  const core = ctx.coreTools !== false;
+  const server = new McpServer(SERVER_INFO, {
+    instructions: core
+      ? instructions
+      : (ctx.extraInstructions ?? []).join(" ") ||
+        "Tools for the records you have access to.",
+  });
+  if (core) {
+    registerCollectionTools(server, ctx);
+    registerContentTools(server, ctx);
+    registerChatGptTools(server, ctx);
+    registerNotificationTools(server, ctx);
+    registerMediaTools(server, ctx);
+  }
   registerExtraTools(server, ctx);
   return server;
 }

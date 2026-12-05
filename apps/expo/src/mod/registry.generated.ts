@@ -40,7 +40,7 @@ export interface ModNavDefault {
   icon?: string;
   order: number;
   /** Default audience; omitted = everyone. */
-  audience?: "everyone" | "staff" | "members";
+  audience?: "everyone" | "staff" | "members" | "partners" | "staff_partners";
   /** Web submenu entry: the key of the entry it's listed under. */
   parent?: string;
 }

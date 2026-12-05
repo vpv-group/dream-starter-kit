@@ -13,7 +13,18 @@ vi.mock("./payload-client", () => ({
 vi.mock("./ensure-schema", () => ({
   withCmsSchemaHeal: (_payload: unknown, fn: () => Promise<unknown>) => fn(),
 }));
-vi.mock("~/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
+vi.mock("~/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    // kit_user_roles: no role row → the CMS copy is left alone.
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: () => Promise.resolve({ data: null, error: null }),
+        }),
+      }),
+    }),
+  }),
+}));
 
 const { ensureCmsUser } = await import("./mirror-user");
 

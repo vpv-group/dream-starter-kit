@@ -9,6 +9,20 @@ import { moduleMcpExtras, resetModMcpWriteLimits } from "./mcp-core";
 
 const ctx = {
   userId: "u1",
+  principal: { kind: "staff", userId: "u1", cmsRoles: ["admin"] },
+  callerAvailable: true,
+} as unknown as ModMcpBaseContext;
+
+const partnerCtx = {
+  userId: "p1",
+  principal: {
+    kind: "partner",
+    userId: "p1",
+    role: "partner",
+    permissions: { "mcp.use": "all" },
+    partnerOrgId: "org-1",
+    cmsRoles: [],
+  },
   callerAvailable: true,
 } as unknown as ModMcpBaseContext;
 
@@ -128,6 +142,46 @@ describe("moduleMcpExtras", () => {
       role: "read_only",
     });
     expect(grantOf).toHaveBeenCalledOnce();
+  });
+
+  it("offers partners only modules built for them (docs/ROLES.md)", async () => {
+    const tool = (name: string) =>
+      defineMcpTool({
+        name,
+        title: name,
+        description: name,
+        inputSchema: {},
+        readOnly: true,
+        run: () => Promise.resolve(null),
+      });
+    const authorize = vi.fn((c: ModMcpContext) =>
+      Promise.resolve(
+        c.principal.kind === "partner" ? { accounts: ["a1"] } : {},
+      ),
+    );
+    const mods = {
+      crm: { partners: true, authorize, tools: [tool("crm_search")] },
+      // Doesn't declare partner support: never offered to a partner.
+      billing: { authorize, tools: [tool("billing_list")] },
+      // Declares it but has no authorize hook to limit the grant: skipped.
+      notes: { partners: true, tools: [tool("notes_list")] },
+    };
+    const forPartner = await moduleMcpExtras(
+      mods,
+      () => Promise.resolve(true),
+      partnerCtx,
+    );
+    expect(forPartner.extraTools.map((t) => t.name)).toEqual(["crm_search"]);
+    const forStaff = await moduleMcpExtras(
+      mods,
+      () => Promise.resolve(true),
+      ctx,
+    );
+    expect(forStaff.extraTools.map((t) => t.name)).toEqual([
+      "crm_search",
+      "billing_list",
+      "notes_list",
+    ]);
   });
 
   it("leaves out asCaller tools when the site can't act as the caller", async () => {

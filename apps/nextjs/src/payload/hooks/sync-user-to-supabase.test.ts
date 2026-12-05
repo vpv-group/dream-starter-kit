@@ -17,6 +17,13 @@ const profileEq =
   vi.fn<
     (col: string, id: string) => Promise<{ error: { message: string } | null }>
   >();
+const rpc =
+  vi.fn<
+    (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => Promise<{ error: { code?: string; message: string } | null }>
+  >();
 
 vi.mock("../../lib/supabase/admin", () => ({
   createAdminClient: () => ({
@@ -26,7 +33,24 @@ vi.mock("../../lib/supabase/admin", () => ({
           updateUserById(id, attrs),
       },
     },
+    rpc: (fn: string, args: Record<string, unknown>) => rpc(fn, args),
     from: (table: string) => {
+      if (table === "kit_roles") {
+        return {
+          select: () =>
+            Promise.resolve({
+              data: [
+                { key: "owner", kind: "staff", based_on: null },
+                { key: "admin", kind: "staff", based_on: null },
+                { key: "editor", kind: "staff", based_on: null },
+                { key: "author", kind: "staff", based_on: null },
+                { key: "member", kind: "member", based_on: null },
+                { key: "reviewer", kind: "staff", based_on: "editor" },
+              ],
+              error: null,
+            }),
+        };
+      }
       if (table !== "profiles") throw new Error(`unexpected table ${table}`);
       return {
         update: (values: Record<string, unknown>) => {
@@ -45,12 +69,15 @@ const ORIGINAL = {
   displayName: "Old Name",
   phone: "+1 555 0100",
   jobTitle: "Engineer",
-  roles: ["member"],
+  role: "member",
 };
 
-// ORIGINAL without `roles`: an edit that doesn't touch the roles field, so
-// no `is_staff` reconciliation is expected.
-const { roles: _roles, ...FIELDS } = ORIGINAL;
+// ORIGINAL without `role`: an edit that doesn't touch the role.
+const { role: _role, ...FIELDS } = ORIGINAL;
+
+// A people manager (Admin's defaults) and an owner.
+const ADMIN = { id: 9, role: "admin", roles: ["admin"] };
+const OWNER = { id: 9, role: "owner", roles: ["admin"] };
 
 function run(
   data: Record<string, unknown>,
@@ -68,7 +95,7 @@ function run(
       originalDoc: opts.originalDoc ?? ORIGINAL,
       operation: opts.operation ?? "update",
       req: {
-        user: "user" in opts ? opts.user : { id: 9, roles: ["admin"] },
+        user: "user" in opts ? opts.user : ADMIN,
         context: opts.context ?? {},
         payload: { logger: { info: vi.fn() } },
       },
@@ -81,6 +108,7 @@ describe("syncUserToSupabase", () => {
     updateUserById.mockReset().mockResolvedValue({ error: null });
     profileUpdate.mockReset();
     profileEq.mockReset().mockResolvedValue({ error: null });
+    rpc.mockReset().mockResolvedValue({ error: null });
   });
 
   it("writes an admin email change through to Supabase Auth, pre-confirmed", async () => {
@@ -161,70 +189,101 @@ describe("syncUserToSupabase", () => {
     });
   });
 
-  describe("staff access follows roles", () => {
-    it.each([
-      [["editor"], true],
-      [["author"], true],
-      [["member", "admin"], true],
-      [["member"], false],
-    ])("roles %j → is_staff %s", async (roles, isStaff) => {
-      await run({ ...FIELDS, roles });
-      expect(profileUpdate).toHaveBeenCalledWith({ is_staff: isStaff });
-      expect(profileEq).toHaveBeenCalledWith("id", "auth-123");
-      expect(updateUserById).not.toHaveBeenCalled();
+  describe("the role (Roles & Permissions)", () => {
+    it("sets a changed role through kit_set_user_role and derives roles[]", async () => {
+      const data = (await run({ ...FIELDS, role: "editor" })) as {
+        roles?: string[];
+      };
+      expect(rpc).toHaveBeenCalledWith("kit_set_user_role", {
+        _user: "auth-123",
+        _role: "editor",
+      });
+      expect(data.roles).toEqual(["editor"]);
+      // is_staff follows the role in the database, not here.
+      expect(profileUpdate).not.toHaveBeenCalled();
     });
 
-    it("demoting a staff user to member clears is_staff", async () => {
+    it("maps a custom role's legacy roles[] through its base", async () => {
+      const data = (await run({ ...FIELDS, role: "reviewer" })) as {
+        roles?: string[];
+      };
+      expect(data.roles).toEqual(["editor"]);
+    });
+
+    it("does nothing when the role didn't change", async () => {
+      await run({ ...ORIGINAL });
+      expect(rpc).not.toHaveBeenCalled();
+    });
+
+    it("maps a changed legacy roles[] (older API clients) to the role", async () => {
+      const data = (await run(
+        { ...FIELDS, roles: ["editor"] },
+        { originalDoc: { ...ORIGINAL, roles: ["member"] } },
+      )) as { roles?: string[] };
+      expect(rpc).toHaveBeenCalledWith("kit_set_user_role", {
+        _user: "auth-123",
+        _role: "editor",
+      });
+      expect(data.roles).toEqual(["editor"]);
+    });
+
+    it("ignores roles[] re-sent unchanged by the /admin form", async () => {
       await run(
         { ...FIELDS, roles: ["member"] },
-        { originalDoc: { ...ORIGINAL, roles: ["editor"] } },
+        { originalDoc: { ...ORIGINAL, roles: ["member"] } },
       );
-      expect(profileUpdate).toHaveBeenCalledWith({ is_staff: false });
+      expect(rpc).not.toHaveBeenCalled();
     });
 
-    it("reconciles on every admin save that carries roles (heals drift)", async () => {
-      await run({ ...ORIGINAL });
-      expect(profileUpdate).toHaveBeenCalledWith({ is_staff: false });
+    it("refuses role changes from someone who can't manage people", async () => {
+      await expect(
+        run(
+          { ...FIELDS, role: "author" },
+          { user: { id: 9, role: "editor", roles: ["editor"] } },
+        ),
+      ).rejects.toMatchObject({ status: 403 });
+      expect(rpc).not.toHaveBeenCalled();
     });
 
-    it("folds is_staff into the same profiles write as other fields", async () => {
-      await run({ ...FIELDS, phone: "+1 555 0199", roles: ["editor"] });
-      expect(profileUpdate).toHaveBeenCalledTimes(1);
-      expect(profileUpdate).toHaveBeenCalledWith({
-        phone: "+1 555 0199",
-        is_staff: true,
+    it("only owners grant or remove Admin and Owner", async () => {
+      await expect(run({ ...FIELDS, role: "admin" })).rejects.toMatchObject({
+        status: 403,
+      });
+      await expect(
+        run(
+          { ...FIELDS, role: "editor" },
+          { originalDoc: { ...ORIGINAL, role: "admin" } },
+        ),
+      ).rejects.toMatchObject({ status: 403 });
+      await run({ ...FIELDS, role: "admin" }, { user: OWNER });
+      expect(rpc).toHaveBeenCalledWith("kit_set_user_role", {
+        _user: "auth-123",
+        _role: "admin",
       });
     });
 
-    it("leaves is_staff alone when roles aren't in the update", async () => {
-      await run({ phone: "+1 555 0199" });
-      expect(profileUpdate).toHaveBeenCalledWith({ phone: "+1 555 0199" });
-    });
-
-    it("ignores roles sent by a non-admin", async () => {
-      await run(
-        { ...FIELDS, roles: ["admin"] },
-        { user: { id: 9, roles: ["editor"] } },
-      );
-      expect(profileUpdate).not.toHaveBeenCalled();
-    });
-
-    it("refuses to let an admin remove their own admin role", async () => {
+    it("refuses people changing their own role unless they're an owner", async () => {
       await expect(
         run(
-          { ...FIELDS, roles: ["editor"] },
-          { originalDoc: { ...ORIGINAL, id: 9, roles: ["admin"] } },
+          { ...FIELDS, role: "editor" },
+          { originalDoc: { ...ORIGINAL, id: 9, role: "author" } },
         ),
-      ).rejects.toMatchObject({ status: 400 });
-      expect(profileUpdate).not.toHaveBeenCalled();
+      ).rejects.toMatchObject({ status: 403 });
     });
 
-    it("lets an admin demote another admin", async () => {
-      await run(
-        { ...FIELDS, roles: ["member"] },
-        { originalDoc: { ...ORIGINAL, roles: ["admin"] } },
-      );
-      expect(profileUpdate).toHaveBeenCalledWith({ is_staff: false });
+    it("surfaces the database's refusal (e.g. the last owner)", async () => {
+      rpc.mockResolvedValue({
+        error: {
+          code: "P0001",
+          message: "There must always be at least one owner.",
+        },
+      });
+      await expect(
+        run(
+          { ...FIELDS, role: "admin" },
+          { user: OWNER, originalDoc: { ...ORIGINAL, role: "owner" } },
+        ),
+      ).rejects.toMatchObject({ status: 400 });
     });
   });
 
