@@ -10,12 +10,16 @@ import {
   LinkIcon,
   MoreHorizontalIcon,
   PencilIcon,
+  PencilLineIcon,
   ReplyIcon,
   SmilePlusIcon,
   SquareIcon,
   Trash2Icon,
   UsersIcon,
+  XIcon,
 } from "lucide-react";
+
+import { parseSuggestionDocumentContent } from "../suggestion-utils";
 
 import { cn } from "@acme/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@acme/ui/avatar";
@@ -224,6 +228,10 @@ export interface DiscussionCommentCardProps {
   onCopyLink?: (commentId: string) => void;
   onMarkUnread?: (commentId: string) => void;
   onMuteReplies?: (discussionId: string) => void;
+  /** Accept a suggestion discussion (applies edit in the document). */
+  onAcceptSuggestion?: (discussionId: string, suggestionId: string) => void;
+  /** Decline a suggestion discussion (rejects edit in the document). */
+  onDeclineSuggestion?: (discussionId: string, suggestionId: string) => void;
 }
 
 export function DiscussionCommentCard({
@@ -247,6 +255,8 @@ export function DiscussionCommentCard({
   onCopyLink,
   onMarkUnread,
   onMuteReplies,
+  onAcceptSuggestion,
+  onDeclineSuggestion,
 }: DiscussionCommentCardProps) {
   const [hover, setHover] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -259,6 +269,10 @@ export function DiscussionCommentCard({
   const isOwn = !!currentUserId && comment.created_by === currentUserId;
   const showToolbar = hover || menuOpen;
   const root = isRoot ?? !comment.parent_id;
+  const suggestionId = parseSuggestionDocumentContent(
+    discussion?.document_content,
+  );
+  const isSuggestion = !!suggestionId;
   const threadContentPad = compact ? "ps-9" : "ps-10";
   const showCollapsedToggle = root && replies.length > 0 && !showReplies;
   const showExpandedThread =
@@ -277,19 +291,29 @@ export function DiscussionCommentCard({
         }}
       >
         <div className="flex gap-3">
-          <Avatar
-            className={cn(
-              "bg-background shrink-0",
-              compact ? "size-6" : "size-7",
-            )}
-          >
-            {author?.avatar_url ? (
-              <AvatarImage src={author.avatar_url} alt="" />
+          <div className="relative shrink-0">
+            <Avatar
+              className={cn(
+                "bg-background",
+                compact ? "size-6" : "size-7",
+              )}
+            >
+              {author?.avatar_url ? (
+                <AvatarImage src={author.avatar_url} alt="" />
+              ) : null}
+              <AvatarFallback className="text-[10px]">
+                {discussionInitials(name)}
+              </AvatarFallback>
+            </Avatar>
+            {isSuggestion ? (
+              <span
+                className="absolute -end-0.5 -bottom-0.5 flex size-3.5 items-center justify-center rounded-full bg-sky-500 text-white"
+                aria-hidden
+              >
+                <PencilLineIcon className="size-2" />
+              </span>
             ) : null}
-            <AvatarFallback className="text-[10px]">
-              {discussionInitials(name)}
-            </AvatarFallback>
-          </Avatar>
+          </div>
           <div className="min-w-0 flex-1 pe-10">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span className="text-sm font-medium">{name}</span>
@@ -394,6 +418,34 @@ export function DiscussionCommentCard({
                   <ReplyIcon className="size-3.5" />
                 </HoverIconButton>
               ) : null}
+              {isSuggestion &&
+              root &&
+              discussion &&
+              suggestionId &&
+              onAcceptSuggestion ? (
+                <HoverIconButton
+                  label="Accept"
+                  onClick={() =>
+                    onAcceptSuggestion(discussion.id, suggestionId)
+                  }
+                >
+                  <CheckIcon className="size-3.5" />
+                </HoverIconButton>
+              ) : null}
+              {isSuggestion &&
+              root &&
+              discussion &&
+              suggestionId &&
+              onDeclineSuggestion ? (
+                <HoverIconButton
+                  label="Reject"
+                  onClick={() =>
+                    onDeclineSuggestion(discussion.id, suggestionId)
+                  }
+                >
+                  <XIcon className="size-3.5" />
+                </HoverIconButton>
+              ) : null}
               {onReact ? (
                 <HoverIconButton
                   label="Add reaction"
@@ -404,7 +456,7 @@ export function DiscussionCommentCard({
                   <SmilePlusIcon className="size-3.5" />
                 </HoverIconButton>
               ) : null}
-              {root && discussion && onResolve ? (
+              {!isSuggestion && root && discussion && onResolve ? (
                 <HoverIconButton
                   label={discussion.is_resolved ? "Reopen" : "Resolve"}
                   onClick={() => void onResolve(discussion.id)}
@@ -748,6 +800,8 @@ export interface DiscussionBoardProps {
   onMarkUnread?: (commentId: string) => void;
   onMuteReplies?: (discussionId: string) => void;
   onOpen?: (commentId: string) => void;
+  onAcceptSuggestion?: (discussionId: string, suggestionId: string) => void;
+  onDeclineSuggestion?: (discussionId: string, suggestionId: string) => void;
   headerActions?: ReactNode;
   mutedDiscussionIds?: Set<string>;
 }
@@ -778,6 +832,8 @@ export function DiscussionBoard({
   onMarkUnread,
   onMuteReplies,
   onOpen,
+  onAcceptSuggestion,
+  onDeclineSuggestion,
   headerActions,
   mutedDiscussionIds,
 }: DiscussionBoardProps) {
@@ -805,9 +861,15 @@ export function DiscussionBoard({
   }, [comments]);
 
   const visibleRoots = useMemo(() => {
-    if (!filter.types.comments) return [];
+    if (!filter.types.comments && !filter.types.suggestions) return [];
     return roots.roots.filter((c) => {
       const discussion = discussionById.get(c.discussion_id);
+      const isSuggestion = !!parseSuggestionDocumentContent(
+        discussion?.document_content,
+      );
+      if (isSuggestion && !filter.types.suggestions) return false;
+      if (!isSuggestion && !filter.types.comments) return false;
+
       const resolved = !!discussion?.is_resolved;
       if (resolved) {
         if (!filter.status.resolved) return false;
@@ -883,6 +945,8 @@ export function DiscussionBoard({
                 onCopyLink={onCopyLink}
                 onMarkUnread={onMarkUnread}
                 onMuteReplies={onMuteReplies}
+                onAcceptSuggestion={onAcceptSuggestion}
+                onDeclineSuggestion={onDeclineSuggestion}
               />
             </li>
           );

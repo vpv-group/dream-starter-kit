@@ -53,7 +53,12 @@ export function plateValueToPlainText(nodes: unknown): string {
   if (Array.isArray(nodes)) {
     for (const node of nodes) walk(node);
   }
-  return parts.join("").replace(/\n+$/, "").trim();
+  // Trim trailing newlines without a quantified regex (CodeQL).
+  let joined = parts.join("");
+  let end = joined.length;
+  while (end > 0 && joined.charCodeAt(end - 1) === 10) end -= 1;
+  joined = joined.slice(0, end);
+  return joined.trim();
 }
 
 /** Merge base recipients with @mentioned users (never the actor). */

@@ -7,14 +7,11 @@ import type { ModPublicRouteTable, ModRouteTable } from "@acme/mod-kit/server";
 import { getModuleSettings } from "@acme/mod-kit/payload";
 
 import type { NotesSettings } from "../payload/settings";
+import { extractMentionUserIds, plateValueToPlainText } from "../mention-utils";
 import { settings } from "../payload/settings";
 import { createCommentInputSchema } from "../validators/comment";
 import { shareNoteInputSchema } from "../validators/grant";
 import { listNoteMentionables } from "./list-mentionables";
-import {
-  extractMentionUserIds,
-  plateValueToPlainText,
-} from "../mention-utils";
 import {
   notesServiceClient,
   notifyCommentRecipients,
@@ -254,6 +251,14 @@ export const routes: ModRouteTable = {
   "POST /ai/copilot": async (req) => {
     const { notesAiCopilot } = await import("./ai-adapters/copilot");
     return notesAiCopilot(req);
+  },
+  "POST /ai/ask": async (req) => {
+    const { notesAiAsk } = await import("./ai-adapters/ask");
+    return notesAiAsk(req);
+  },
+  "POST /ai/translate": async (req) => {
+    const { notesAiTranslate } = await import("./ai-adapters/translate");
+    return notesAiTranslate(req);
   },
 };
 

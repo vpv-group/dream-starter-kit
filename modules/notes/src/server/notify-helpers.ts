@@ -115,11 +115,7 @@ export async function notifyCommentRecipients(
   db: SupabaseClient<Database>,
   ctx: CommentNotifyContext,
 ): Promise<void> {
-  const baseIds = await collectCommentRecipientIds(
-    db,
-    ctx.noteId,
-    ctx.actorId,
-  );
+  const baseIds = await collectCommentRecipientIds(db, ctx.noteId, ctx.actorId);
   const recipientIds = mergeMentionRecipients(
     baseIds,
     ctx.mentionedUserIds ?? [],

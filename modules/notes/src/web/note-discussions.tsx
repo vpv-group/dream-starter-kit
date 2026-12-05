@@ -25,6 +25,8 @@ interface NoteDiscussionsProps {
   onCopyLink?: (commentId: string) => void;
   onMarkUnread?: (commentId: string) => void;
   onOpen?: (commentId: string) => void;
+  onAcceptSuggestion?: (discussionId: string, suggestionId: string) => void;
+  onDeclineSuggestion?: (discussionId: string, suggestionId: string) => void;
   className?: string;
   /** Draft create page: show composer only. */
   draftMode?: boolean;

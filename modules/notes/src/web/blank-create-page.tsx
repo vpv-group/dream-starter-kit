@@ -2,11 +2,10 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { HeartIcon, LayoutGridIcon, LinkIcon, Share2Icon } from "lucide-react";
+import { HeartIcon, LinkIcon, Share2Icon } from "lucide-react";
 
 import { Button } from "@acme/ui/button";
 import { Separator } from "@acme/ui/separator";
-import { toast } from "@acme/ui/toast";
 
 import type { ProfileLite } from "./note-discussions";
 import type { NotePropertiesValue } from "./note-properties";
@@ -129,18 +128,6 @@ export function BlankCreatePage({
           onCoverChange={onCoverChange}
           onIconChange={onIconChange}
           showAddActions
-          leadingActions={
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-8 px-2"
-              onClick={() => toast("Layout customization coming soon")}
-            >
-              <LayoutGridIcon className="size-4" />
-              Customize layout
-            </Button>
-          }
         />
 
         <input

@@ -56,12 +56,14 @@ export function useCreateNoteComment() {
       discussionId?: string;
       contentRich?: unknown;
       mentionedUserIds?: string[];
+      documentContent?: string;
     }) => {
       if (!user) throw new Error("Not authenticated");
       const body = input.body.trim();
       if (!body) throw new Error("Comment is empty");
-      const contentRich =
-        input.contentRich ?? [{ type: "p", children: [{ text: body }] }];
+      const contentRich = input.contentRich ?? [
+        { type: "p", children: [{ text: body }] },
+      ];
       const res = await fetch("/api/mod/notes/comments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -72,6 +74,7 @@ export function useCreateNoteComment() {
           parentId: input.parentId ?? null,
           discussionId: input.discussionId,
           contentRich,
+          documentContent: input.documentContent,
         }),
       });
       if (!res.ok) {

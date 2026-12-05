@@ -5,11 +5,17 @@ import * as React from 'react';
 
 import { acceptSuggestion, rejectSuggestion } from '@platejs/suggestion';
 import { SuggestionPlugin } from '@platejs/suggestion/react';
-import { CheckIcon, XIcon } from 'lucide-react';
+import { CheckIcon, ReplyIcon, SmilePlusIcon, XIcon } from 'lucide-react';
 import { useEditorPlugin, usePluginOption } from 'platejs/react';
 
 import { Avatar, AvatarFallback, AvatarImage } from './avatar';
 import { Button } from './button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from './tooltip';
 import {
   type TDiscussion,
   discussionPlugin,
@@ -179,27 +185,77 @@ export function BlockSuggestionCard({
           />
         ))}
 
-        {hovering && (
-          <div className="absolute top-4 right-4 flex gap-2">
-            <Button
-              variant="ghost"
-              className="size-6 p-1 text-muted-foreground"
-              onClick={() => accept(suggestion)}
-            >
-              <CheckIcon className="size-4" />
-            </Button>
-
-            <Button
-              variant="ghost"
-              className="size-6 p-1 text-muted-foreground"
-              onClick={() => reject(suggestion)}
-            >
-              <XIcon className="size-4" />
-            </Button>
+        {hovering ? (
+          <div className="bg-background absolute top-3 right-3 z-10 flex items-center rounded-md border shadow-sm">
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="size-7 p-0 text-muted-foreground"
+                    onClick={() => {
+                      // Focus the reply composer for this suggestion thread.
+                      const form = document.querySelector(
+                        `[data-suggestion-reply="${suggestion.suggestionId}"] textarea, [data-suggestion-reply="${suggestion.suggestionId}"] [data-slate-editor='true']`
+                      ) as HTMLElement | null;
+                      form?.focus();
+                    }}
+                    aria-label="Reply"
+                  >
+                    <ReplyIcon className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Reply</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="size-7 p-0 text-muted-foreground"
+                    onClick={() => accept(suggestion)}
+                    aria-label="Accept"
+                  >
+                    <CheckIcon className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Accept</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="size-7 p-0 text-muted-foreground"
+                    onClick={() => reject(suggestion)}
+                    aria-label="Reject"
+                  >
+                    <XIcon className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Reject</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="size-7 p-0 text-muted-foreground"
+                    aria-label="Add reaction"
+                    onClick={() => {
+                      // Reactions for Plate suggestion cards stay local until
+                      // discussion sync; keep the control for UX parity.
+                    }}
+                  >
+                    <SmilePlusIcon className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>React</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
-        )}
+        ) : null}
 
-        <CommentCreateForm discussionId={suggestion.suggestionId} />
+        <div data-suggestion-reply={suggestion.suggestionId}>
+          <CommentCreateForm discussionId={suggestion.suggestionId} />
+        </div>
       </div>
 
       {!isLast && <div className="h-px w-full bg-muted" />}

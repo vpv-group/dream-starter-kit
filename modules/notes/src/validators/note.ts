@@ -1,5 +1,16 @@
 import { z } from "zod";
 
+import { DEFAULT_NOTE_APPEARANCE, noteAppearanceSchema } from "./appearance";
+
+export {
+  DEFAULT_NOTE_APPEARANCE,
+  noteAppearanceSchema,
+  noteFontSchema,
+  parseNoteAppearance,
+  type NoteAppearance,
+  type NoteFont,
+} from "./appearance";
+
 /** Plate/Slate JSON document (array of element nodes). */
 export const plateValueSchema = z.array(z.record(z.string(), z.unknown()));
 
@@ -56,6 +67,7 @@ export const noteSchema = z.object({
   created_at: z.string(),
   updated_at: z.string(),
   updated_by: z.string().uuid().nullable().optional(),
+  appearance: noteAppearanceSchema.optional().default(DEFAULT_NOTE_APPEARANCE),
 });
 
 export type Note = z.infer<typeof noteSchema>;

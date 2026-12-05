@@ -63,9 +63,31 @@ export function CommentBody({
     );
   }
 
+  const body = comment.body?.trim() || "Comment";
+  const addMatch = /^Add:\s*"([\s\S]*)"$/.exec(body);
+  const deleteMatch = /^Delete:\s*"([\s\S]*)"$/.exec(body);
+  if (addMatch) {
+    return (
+      <p className={cn("mt-0.5 text-sm whitespace-pre-wrap", className)}>
+        <span className="text-sky-600">Add: </span>
+        <span className="text-sky-600">&quot;{addMatch[1]}&quot;</span>
+      </p>
+    );
+  }
+  if (deleteMatch) {
+    return (
+      <p className={cn("mt-0.5 text-sm whitespace-pre-wrap", className)}>
+        <span className="text-muted-foreground">Delete: </span>
+        <span className="text-muted-foreground">
+          &quot;{deleteMatch[1]}&quot;
+        </span>
+      </p>
+    );
+  }
+
   return (
     <p className={cn("mt-0.5 text-sm whitespace-pre-wrap", className)}>
-      {comment.body?.trim() || "Comment"}
+      {body}
     </p>
   );
 }

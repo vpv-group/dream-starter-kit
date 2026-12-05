@@ -53,6 +53,8 @@ export interface NoteCommentsPanelProps {
   onCopyLink?: (commentId: string) => void;
   onMarkUnread?: (commentId: string) => void;
   onOpenThread?: (discussionId: string, commentId: string) => void;
+  onAcceptSuggestion?: (discussionId: string, suggestionId: string) => void;
+  onDeclineSuggestion?: (discussionId: string, suggestionId: string) => void;
   className?: string;
 }
 
@@ -86,6 +88,8 @@ export function NoteCommentsPanel({
   onCopyLink,
   onMarkUnread,
   onOpenThread,
+  onAcceptSuggestion,
+  onDeclineSuggestion,
   className,
 }: NoteCommentsPanelProps) {
   const [filter, setFilter] = useState<DiscussionFilterState>(
@@ -241,6 +245,8 @@ export function NoteCommentsPanel({
               onDelete={onDelete}
               onCopyLink={onCopyLink}
               onMarkUnread={onMarkUnread}
+              onAcceptSuggestion={onAcceptSuggestion}
+              onDeclineSuggestion={onDeclineSuggestion}
               onOpen={(commentId) => {
                 const c = comments.find((row) => row.id === commentId);
                 if (c) onOpenThread?.(c.discussion_id, c.id);

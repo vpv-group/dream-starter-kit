@@ -56,7 +56,14 @@ export function useNoteAnalytics(noteId: string | undefined) {
         ]);
       if (aErr) throw aErr;
       if (rErr) throw rErr;
-      return { activity, reads };
+      const kinds = new Set(["created", "viewed", "edited"]);
+      return {
+        activity: (activity ?? []).map((row) => ({
+          ...row,
+          kind: (kinds.has(row.kind) ? row.kind : "edited") as NoteActivityKind,
+        })),
+        reads: reads as NoteReadRow[],
+      };
     },
   });
 }

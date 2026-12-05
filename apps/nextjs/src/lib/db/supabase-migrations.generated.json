@@ -363,5 +363,10 @@
     "version": "20261205181743",
     "name": "mod_notes_010_discussions_notify_default",
     "sql": "-- dream:expand Default page notify to replies/@mentions; split note_reads write\n-- policies so SELECT is not covered by a second permissive policy (advisor).\n\nalter table public.mod_notes_items\n  alter column notify_level set default 'mentions';\n\ndrop policy if exists \"mod_notes_note_reads: write own\" on public.mod_notes_note_reads;\n\ncreate policy \"mod_notes_note_reads: insert own\"\n  on public.mod_notes_note_reads for insert to authenticated\n  with check (user_id = (select auth.uid()));\n\ncreate policy \"mod_notes_note_reads: update own\"\n  on public.mod_notes_note_reads for update to authenticated\n  using (user_id = (select auth.uid()))\n  with check (user_id = (select auth.uid()));\n\ncreate policy \"mod_notes_note_reads: delete own\"\n  on public.mod_notes_note_reads for delete to authenticated\n  using (user_id = (select auth.uid()));\n"
+  },
+  {
+    "version": "20261205201824",
+    "name": "mod_notes_011_appearance",
+    "sql": "-- dream:expand Per-page Appearance & layout prefs (font, density, width, TOC).\n\nalter table public.mod_notes_items\n  add column if not exists appearance jsonb not null default '{}'::jsonb;\n\ncomment on column public.mod_notes_items.appearance is\n  'Page chrome prefs: { font, smallText, fullWidth, showToc }.';\n"
   }
 ]

@@ -1622,6 +1622,7 @@ export type Database = {
       };
       mod_notes_items: {
         Row: {
+          appearance: Json;
           content: Json;
           cover_url: string | null;
           created_at: string;
@@ -1647,6 +1648,7 @@ export type Database = {
           workspace_id: string;
         };
         Insert: {
+          appearance?: Json;
           content?: Json;
           cover_url?: string | null;
           created_at?: string;
@@ -1672,6 +1674,7 @@ export type Database = {
           workspace_id: string;
         };
         Update: {
+          appearance?: Json;
           content?: Json;
           cover_url?: string | null;
           created_at?: string;

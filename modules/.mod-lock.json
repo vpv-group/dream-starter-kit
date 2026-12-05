@@ -145,6 +145,11 @@
       "sha256": "b3c8c3f7abf9085978c1ef452c341920513a691e27d6afc36c9e4a6d5a33d47e",
       "target": "20261205181743_mod_notes_010_discussions_notify_default.sql"
     },
+    "notes/011_appearance.sql": {
+      "version": "20261205201824",
+      "sha256": "43a9896fd7d128fa17c1b28af14a1ee2f05ac5591003dff0d5316318d7ad66ec",
+      "target": "20261205201824_mod_notes_011_appearance.sql"
+    },
     "notifications/001_initial.sql": {
       "version": "20260612011540",
       "sha256": "99010f69124c6d4b6ec8a303848d41501a74e5a3866d06bac399c30774ddebc0",

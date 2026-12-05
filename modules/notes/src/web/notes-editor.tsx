@@ -17,6 +17,7 @@ import {
   NotesEditorKit,
   NotesEditorKitLocked,
 } from "./plate/adapters/notes-editor-kit";
+import { setNotesSuggesting } from "./plate/adapters/notes-suggestion-actions";
 import { NotesSettingsDialog } from "./plate/adapters/notes-settings-dialog";
 import { NotesToolbarVisibilityProvider } from "./plate/adapters/notes-toolbar-visibility";
 import { Editor, EditorContainer } from "./plate/components/ui/editor";
@@ -35,6 +36,8 @@ export interface NotesEditorProps {
    * appears when text is highlighted.
    */
   hideFixedToolbar?: boolean;
+  /** When true, edits are recorded as suggestions (Plate SuggestionPlugin). */
+  suggesting?: boolean;
   showAiSettings?: boolean;
   className?: string;
   editorRef?: React.MutableRefObject<ReturnType<typeof usePlateEditor> | null>;
@@ -55,6 +58,7 @@ export function NotesEditor({
   readOnly,
   hideToolbars,
   hideFixedToolbar,
+  suggesting = false,
   showAiSettings = true,
   className,
   editorRef,
@@ -83,6 +87,11 @@ export function NotesEditor({
   React.useEffect(() => {
     if (editorRef) editorRef.current = editor;
   }, [editor, editorRef]);
+
+  React.useEffect(() => {
+    if (!useFullKit || hideToolbars || readOnly) return;
+    setNotesSuggesting(editor as never, suggesting);
+  }, [editor, suggesting, useFullKit, hideToolbars, readOnly]);
 
   const lastExternal = React.useRef<string>("");
   React.useEffect(() => {

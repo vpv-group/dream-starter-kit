@@ -8,6 +8,7 @@ import { useSession, useSupabase } from "@acme/api";
 import type {
   CreateNoteInput,
   Note,
+  NoteAppearance,
   NoteNotifyLevel,
   NotePriority,
   NoteStatus,
@@ -228,6 +229,7 @@ export function useUpdateNote() {
       priority?: NotePriority;
       dueAt?: string | null;
       startAt?: string | null;
+      appearance?: NoteAppearance;
     }) => {
       const patch: NoteItemUpdate = {};
       if (input.title !== undefined) patch.title = input.title;
@@ -250,6 +252,9 @@ export function useUpdateNote() {
       if (input.priority !== undefined) patch.priority = input.priority;
       if (input.dueAt !== undefined) patch.due_at = input.dueAt;
       if (input.startAt !== undefined) patch.start_at = input.startAt;
+      if (input.appearance !== undefined) {
+        patch.appearance = input.appearance as unknown as Json;
+      }
       return updateNoteRow(supabase, input.id, patch);
     },
     onSuccess: (row) => {

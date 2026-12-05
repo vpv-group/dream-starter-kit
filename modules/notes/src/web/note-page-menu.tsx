@@ -42,7 +42,10 @@ import {
 import { Switch } from "@acme/ui/switch";
 import { toast } from "@acme/ui/toast";
 
+import type { NoteAppearance } from "../validators/appearance";
 import type { NoteNotifyLevel } from "../validators/note";
+import { NoteAppearanceSubmenu } from "./note-appearance-submenu";
+import { NoteTranslateSubmenu } from "./note-translate-submenu";
 
 export interface NotePageMenuProps {
   canLock?: boolean;
@@ -62,19 +65,27 @@ export interface NotePageMenuProps {
   currentFolderId?: string | null;
   onVersionHistory?: () => void;
   onUpdates?: () => void;
-  onAppearance?: () => void;
+  appearance?: NoteAppearance;
+  onAppearanceChange?: (next: NoteAppearance) => void;
   /** Whether the fixed formatting toolbar is visible. */
   showToolbar?: boolean;
   onShowToolbarChange?: (show: boolean) => void;
+  /** Opens the Ask AI sidepanel with this page as markdown context. */
   onUseWithAi?: () => void;
   onSuggestEdits?: () => void;
+  suggesting?: boolean;
   onNotifyLevel?: (level: NoteNotifyLevel) => void;
   onLockChange?: (locked: boolean) => void;
   onDelete?: () => void;
   onUndo?: () => void;
   onImport?: () => void;
   onExport?: (format: "markdown" | "html" | "pdf" | "csv" | "docx") => void;
-  onTranslate?: () => void;
+  /** Start translating the page into a target language. */
+  onTranslateTo?: (languageId: string, languageLabel: string) => void;
+  /** Clear the active translation overlay. */
+  onStopTranslate?: () => void;
+  translating?: boolean;
+  translatedToLabel?: string | null;
 }
 
 const ACTIONS = [
@@ -133,18 +144,23 @@ export function NotePageMenu({
   currentFolderId = null,
   onVersionHistory,
   onUpdates,
-  onAppearance,
+  appearance,
+  onAppearanceChange,
   showToolbar = true,
   onShowToolbarChange,
   onUseWithAi,
   onSuggestEdits,
+  suggesting = false,
   onNotifyLevel,
   onLockChange,
   onDelete,
   onUndo,
   onImport,
   onExport,
-  onTranslate,
+  onTranslateTo,
+  onStopTranslate,
+  translating = false,
+  translatedToLabel = null,
 }: NotePageMenuProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -256,11 +272,19 @@ export function NotePageMenu({
 
           <DropdownMenuSeparator className="mx-0" />
 
-          {show.has("appearance") ? (
-            <DropdownMenuItem onSelect={() => run(onAppearance, "Appearance")}>
-              <PaletteIcon />
-              Appearance
-            </DropdownMenuItem>
+          {show.has("appearance") && appearance && onAppearanceChange ? (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <PaletteIcon />
+                Appearance & layout
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="p-0">
+                <NoteAppearanceSubmenu
+                  value={appearance}
+                  onChange={onAppearanceChange}
+                />
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
           ) : null}
 
           {(showToolbar
@@ -275,18 +299,13 @@ export function NotePageMenu({
           ) : null}
 
           {show.has("use with ai") ? (
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger>
-                <SparklesIcon />
-                Use with AI
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent>
-                <DropdownMenuItem onSelect={() => run(onUseWithAi, "Ask AI")}>
-                  <SparklesIcon />
-                  Ask AI on selection
-                </DropdownMenuItem>
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
+            <DropdownMenuItem onSelect={() => run(onUseWithAi, "Use with AI")}>
+              <SparklesIcon />
+              Use with AI
+              <DropdownMenuShortcut className="text-muted-foreground ms-auto font-normal normal-case tracking-normal">
+                Skill
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
           ) : null}
 
           {show.has("suggest edits") ? (
@@ -294,7 +313,7 @@ export function NotePageMenu({
               onSelect={() => run(onSuggestEdits, "Suggest edits")}
             >
               <PencilLineIcon />
-              Suggest edits
+              {suggesting ? "Stop suggesting" : "Suggest edits"}
             </DropdownMenuItem>
           ) : null}
 
@@ -336,8 +355,10 @@ export function NotePageMenu({
               className="justify-between gap-2"
               disabled={!canLock}
               onSelect={(e) => {
+                // Toggle from the row; Switch uses onCheckedChange only.
                 e.preventDefault();
-                if (canLock) onLockChange?.(!locked);
+                if (!canLock) return;
+                onLockChange?.(!locked);
               }}
             >
               <LockIcon />
@@ -346,8 +367,14 @@ export function NotePageMenu({
                 size="sm"
                 checked={!!locked}
                 disabled={!canLock}
-                onCheckedChange={(v) => onLockChange?.(v)}
+                onCheckedChange={(v) => {
+                  if (!canLock) return;
+                  // Avoid double-toggle with the row onSelect: only fire when
+                  // the switch value actually differs from current locked.
+                  if (v !== !!locked) onLockChange?.(v);
+                }}
                 onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
                 aria-label="Lock page"
               />
             </DropdownMenuItem>
@@ -371,12 +398,43 @@ export function NotePageMenu({
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
               {show.has("translate") ? (
-                <DropdownMenuItem
-                  onSelect={() => run(onTranslate, "Translate")}
-                >
-                  <LanguagesIcon />
-                  Translate
-                </DropdownMenuItem>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger className="gap-2">
+                    <LanguagesIcon />
+                    <span className="flex-1">Translate</span>
+                    {translatedToLabel || translating ? (
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        className="text-destructive text-xs font-medium"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          onStopTranslate?.();
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onStopTranslate?.();
+                          }
+                        }}
+                      >
+                        Stop
+                      </span>
+                    ) : null}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent className="p-0">
+                    <NoteTranslateSubmenu
+                      translating={translating}
+                      translatedToLabel={translatedToLabel}
+                      onSelectLanguage={(id, label) =>
+                        onTranslateTo?.(id, label)
+                      }
+                      onStop={onStopTranslate}
+                    />
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
               ) : null}
               {show.has("undo") ? (
                 <DropdownMenuItem onSelect={() => run(onUndo, "Undo")}>
