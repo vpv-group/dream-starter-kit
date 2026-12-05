@@ -253,8 +253,33 @@ export function NoteEditorPage() {
         .then(() => setCommentsSeenAt(new Date().toISOString()));
   };
 
+  const currentUserProfile = profile.data
+    ? {
+        id: profile.data.id,
+        display_name: profile.data.display_name,
+        avatar_url: profile.data.avatar_url,
+      }
+    : null;
+
+  const postComment = async (
+    body: string,
+    opts?: { parentId?: string | null },
+  ) => {
+    const parent = opts?.parentId
+      ? (discussions.data?.comments ?? []).find((c) => c.id === opts.parentId)
+      : undefined;
+    await addComment.mutateAsync({
+      noteId: note!.id,
+      workspaceId: note!.workspace_id,
+      body,
+      parentId: opts?.parentId ?? null,
+      discussionId: parent?.discussion_id,
+    });
+  };
+
   return (
-    <div className="relative flex min-h-full flex-col">
+    <div className="relative flex min-h-full">
+      <div className="flex min-w-0 flex-1 flex-col">
       <NoteTocRail
         headings={headings}
         onNavigate={(hid) => {
@@ -463,15 +488,7 @@ export function NoteEditorPage() {
             comments={discussions.data?.comments ?? []}
             discussions={discussions.data?.discussions ?? []}
             currentUserId={user?.id}
-            currentUser={
-              profile.data
-                ? {
-                    id: profile.data.id,
-                    display_name: profile.data.display_name,
-                    avatar_url: profile.data.avatar_url,
-                  }
-                : null
-            }
+            currentUser={currentUserProfile}
             profiles={profiles}
             commentsSeenAt={commentsSeenAt}
             onOpen={() => openComments()}
@@ -479,11 +496,10 @@ export function NoteEditorPage() {
               void react.mutateAsync({ commentId, noteId: note.id, emoji })
             }
             onAddComment={async (body) => {
-              await addComment.mutateAsync({
-                noteId: note.id,
-                workspaceId: note.workspace_id,
-                body,
-              });
+              await postComment(body);
+            }}
+            onReply={async (parentId, body) => {
+              await postComment(body, { parentId });
             }}
           />
         </div>
@@ -515,19 +531,6 @@ export function NoteEditorPage() {
       </main>
 
       <ShareDialog note={note} open={shareOpen} onOpenChange={setShareOpen} />
-      <NoteCommentsPanel
-        open={commentsOpen}
-        onOpenChange={setCommentsOpen}
-        noteTitle={crumbTitle}
-        comments={discussions.data?.comments ?? []}
-        profiles={profiles}
-        onReply={() => {
-          setCommentsOpen(false);
-          document.getElementById("discussions")?.scrollIntoView({
-            behavior: "smooth",
-          });
-        }}
-      />
       <input
         ref={importRef}
         type="file"
@@ -543,6 +546,33 @@ export function NoteEditorPage() {
             scheduleSave({ content: ed.children });
           });
           e.target.value = "";
+        }}
+      />
+      </div>
+
+      <NoteCommentsPanel
+        open={commentsOpen}
+        onOpenChange={setCommentsOpen}
+        noteTitle={crumbTitle}
+        comments={discussions.data?.comments ?? []}
+        discussions={discussions.data?.discussions ?? []}
+        currentUserId={user?.id}
+        currentUser={currentUserProfile}
+        profiles={profiles}
+        commentsSeenAt={commentsSeenAt}
+        onAddComment={async (body) => {
+          await postComment(body);
+        }}
+        onReply={async (parentId, body) => {
+          await postComment(body, { parentId });
+        }}
+        onReact={(commentId, emoji) =>
+          void react.mutateAsync({ commentId, noteId: note.id, emoji })
+        }
+        onOpenThread={() => {
+          document.getElementById("discussions")?.scrollIntoView({
+            behavior: "smooth",
+          });
         }}
       />
     </div>

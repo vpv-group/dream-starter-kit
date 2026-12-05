@@ -52,6 +52,8 @@ export function useCreateNoteComment() {
       noteId: string;
       workspaceId: string;
       body: string;
+      parentId?: string | null;
+      discussionId?: string;
     }) => {
       if (!user) throw new Error("Not authenticated");
       const body = input.body.trim();
@@ -63,6 +65,8 @@ export function useCreateNoteComment() {
           noteId: input.noteId,
           workspaceId: input.workspaceId,
           body,
+          parentId: input.parentId ?? null,
+          discussionId: input.discussionId,
           contentRich: [{ type: "p", children: [{ text: body }] }],
         }),
       });
