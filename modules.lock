@@ -98,7 +98,13 @@
     "notes": {
       "version": "0.1.0-beta.1",
       "kitCompat": ">=2.16.0 <3",
-      "source": "local",
+      "source": {
+        "type": "github",
+        "repo": "https://github.com/vpv-group/dream-mod-notes.git",
+        "ref": "v0.1.0-beta.1",
+        "commit": "2f415eaca2dd30fe65617541deb05b1c53d71053"
+      },
+      "baseCommit": "d112086a819a2b8e33b23d13b78bfd44c13cacf3",
       "installedVia": "preinstalled",
       "stubs": [
         "apps/expo/src/app/(app)/a/notes/index.tsx",
