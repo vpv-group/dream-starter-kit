@@ -27,4 +27,10 @@ write_adapter tooltip "@acme/ui/tooltip"
 mkdir -p "$ROOT/lib"
 printf 'export { cn } from "@acme/ui";\n' >"$ROOT/lib/utils.ts"
 
+# Some registry files land with a bare `from "cn"` (broken alias). Point them
+# at the local utils shim so Turbopack can resolve.
+while IFS= read -r -d '' f; do
+  perl -pi -e 's/from ["'\'']cn["'\'']/from "..\/..\/lib\/utils"/g' "$f"
+done < <(find "$ROOT/components" -name '*.tsx' -print0 2>/dev/null)
+
 echo "Restored kit UI adapters under $UI"
