@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { extractTextFromPlate, parseDiscussions } from "./mcp-helpers";
+import { extractTextFromPlate, parseDiscussions } from "../src/server/mcp-helpers";
 
 describe("extractTextFromPlate", () => {
   it("walks nested Plate nodes", () => {

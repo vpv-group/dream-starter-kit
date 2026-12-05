@@ -90,9 +90,7 @@ export function extractTextFromPlate(nodes: unknown, maxLen = 8_000): string {
     if (typeof node === "object") {
       const rec = node as Record<string, unknown>;
       if (typeof rec.text === "string") parts.push(rec.text);
-      for (const child of Object.values(rec)) {
-        if (child !== rec.text) walk(child);
-      }
+      if (rec.children !== undefined) walk(rec.children);
     }
   };
   walk(nodes);
@@ -170,7 +168,6 @@ export function noteDetail(row: NoteItemRow) {
     content: row.content,
     template_id: row.template_id,
     created_at: row.created_at,
-    discussion_count: parseDiscussions(row.discussions).length,
   };
 }
 

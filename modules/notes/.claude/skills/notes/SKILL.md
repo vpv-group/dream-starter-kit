@@ -58,8 +58,9 @@ Categories (register in notifications module when wiring producers):
 | `notes.comment.created`  | Comment added on a note      | Workspace members − commenter (`notify-recipients.ts`) |
 | `notes.shared`           | New public share link created | Workspace members − sharer |
 
-Plate UI discussions are still largely in-editor; persisted rows use the note's
-`discussions` jsonb (MCP and future sync).
+Persisted comments live in `mod_notes_discussions` and `mod_notes_comments`
+(DB triggers emit `notes.comment.created`). Plate UI sync from editor state is
+still incomplete.
 
 ## Settings
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   commentCreatedRecipients,
   noteSharedRecipients,
-} from "./notify-recipients";
+} from "../src/server/notify-recipients";
 
 describe("commentCreatedRecipients", () => {
   it("drops the commenter and dedupes", () => {
