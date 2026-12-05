@@ -106,7 +106,7 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "notes": {
-      "version": "1.0.0",
+      "version": "0.1.0-beta.1",
       "kitCompat": ">=2.16.0 <3",
       "source": "local",
       "installedVia": "preinstalled",

@@ -18,7 +18,7 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "notes",
   name: "Notes",
-  version: "1.0.0",
+  version: "0.1.0-beta.1",
   kitCompat: ">=2.16.0 <3",
   requires: ["notifications"],
   description:

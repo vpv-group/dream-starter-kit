@@ -7,7 +7,7 @@
 | Field           | Value                                                        |
 | --------------- | ------------------------------------------------------------ |
 | Package         | `@acme/mod-notes`                                            |
-| Version         | 1.0.0                                                        |
+| Version         | 0.1.0-beta.1                                                 |
 | kitCompat       | `>=2.16.0 <3`                                                |
 | Requires        | `notifications`                                              |
 | Adapter for     | not an adapter                                               |
