@@ -61,6 +61,7 @@ export function NoteEditorPage() {
   const addComment = useCreateNoteComment();
 
   const [title, setTitle] = useState("");
+  const [icon, setIcon] = useState<string | null>(null);
   const [content, setContent] = useState<Note["content"]>([]);
   const [shareOpen, setShareOpen] = useState(false);
   const [commentDraft, setCommentDraft] = useState("");
@@ -72,12 +73,17 @@ export function NoteEditorPage() {
   useEffect(() => {
     if (!note || hydrated.current) return;
     setTitle(note.title);
+    setIcon(note.icon ?? null);
     setContent(note.content);
     hydrated.current = true;
   }, [note]);
 
   const scheduleSave = useCallback(
-    (patch: { title?: string; content?: Note["content"] }) => {
+    (patch: {
+      title?: string;
+      content?: Note["content"];
+      icon?: string | null;
+    }) => {
       if (!id) return;
       if (saveTimer.current) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => {
@@ -125,27 +131,31 @@ export function NoteEditorPage() {
     router.push(`/a/notes/${row.id}`);
   };
 
+  const crumbTitle = title.trim() || "Untitled";
+
   return (
     <div className="flex min-h-full flex-col">
-      <header className="border-b px-4 py-3 sm:px-6">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2">
-          <Link
-            href="/a/notes"
-            className="text-muted-foreground hover:text-foreground mr-2 hidden text-sm sm:inline"
+      <header className="border-b px-4 py-2.5 sm:px-6">
+        <div className="mx-auto flex max-w-3xl items-center gap-2">
+          <nav
+            aria-label="Breadcrumb"
+            className="text-muted-foreground min-w-0 flex-1 truncate text-sm"
           >
-            Notes
-          </Link>
-          <Input
-            value={title}
-            onChange={(e) => {
-              const next = e.target.value;
-              setTitle(next);
-              scheduleSave({ title: next || "Untitled" });
-            }}
-            className="h-auto flex-1 border-none text-lg font-semibold shadow-none focus-visible:ring-0"
-            placeholder="Untitled"
-          />
-          <Badge variant="secondary" className="capitalize">
+            <Link href="/a/notes" className="hover:text-foreground">
+              Notes
+            </Link>
+            <span className="mx-1.5" aria-hidden>
+              ›
+            </span>
+            <span className="text-foreground">
+              {icon ? <span className="mr-1">{icon}</span> : null}
+              {crumbTitle}
+            </span>
+          </nav>
+          <Badge
+            variant="secondary"
+            className="hidden capitalize sm:inline-flex"
+          >
             {note.visibility}
           </Badge>
           <Button
@@ -159,7 +169,12 @@ export function NoteEditorPage() {
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" size="icon" variant="ghost">
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                aria-label="More actions"
+              >
                 <MoreHorizontalIcon className="size-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -214,22 +229,58 @@ export function NoteEditorPage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">
-        <section className="text-muted-foreground mb-8 space-y-1 text-sm">
-          <h2 className="text-foreground mb-2 font-medium">Properties</h2>
-          <div className="grid grid-cols-[7rem_1fr] gap-y-1">
-            <span>Created</span>
-            <span>{formatWhen(note.created_at)}</span>
-            <span>Last edited</span>
-            <span>{formatWhen(note.updated_at)}</span>
-          </div>
-        </section>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
+        <div className="mb-2">
+          <Input
+            value={icon ?? ""}
+            onChange={(e) => {
+              const next = e.target.value.slice(0, 8) || null;
+              setIcon(next);
+              scheduleSave({ icon: next });
+            }}
+            className="h-auto w-16 border-none bg-transparent p-0 text-4xl shadow-none focus-visible:ring-0"
+            placeholder="📄"
+            aria-label="Note icon"
+          />
+        </div>
+        <Input
+          value={title}
+          onChange={(e) => {
+            const next = e.target.value;
+            setTitle(next);
+            scheduleSave({ title: next || "Untitled" });
+          }}
+          className="mb-6 h-auto border-none bg-transparent p-0 text-4xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
+          placeholder="Untitled"
+          aria-label="Note title"
+        />
 
-        <section className="mb-10">
-          <h2 className="mb-3 font-medium">Discussions</h2>
+        <dl className="text-muted-foreground mb-8 grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1 text-sm">
+          <dt>Created</dt>
+          <dd>{formatWhen(note.created_at)}</dd>
+          <dt>Last edited</dt>
+          <dd>{formatWhen(note.updated_at)}</dd>
+        </dl>
+
+        <NotesEditor
+          value={content}
+          onChange={(next) => {
+            setContent(next);
+            scheduleSave({ content: next });
+          }}
+          style="playground"
+        />
+
+        <Separator className="my-10" />
+
+        <section>
+          <h2 className="mb-3 text-sm font-medium">Discussions</h2>
           <ul className="mb-4 space-y-3">
             {(discussions.data?.comments ?? []).map((c) => (
-              <li key={c.id} className="rounded-md border px-3 py-2 text-sm">
+              <li
+                key={c.id}
+                className="border-border border-b py-2 text-sm last:border-0"
+              >
                 {c.body?.trim() ? c.body.trim() : "Comment"}
               </li>
             ))}
@@ -265,21 +316,10 @@ export function NoteEditorPage() {
             </div>
           </form>
         </section>
-
-        <Separator className="mb-8" />
-
-        <NotesEditor
-          value={content}
-          onChange={(next) => {
-            setContent(next);
-            scheduleSave({ content: next });
-          }}
-          style="playground"
-        />
       </main>
 
       <ShareDialog
-        note={{ ...note, title }}
+        note={{ ...note, title, icon }}
         open={shareOpen}
         onOpenChange={setShareOpen}
       />
