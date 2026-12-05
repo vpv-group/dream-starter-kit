@@ -105,7 +105,7 @@ Manifest: routes on, publicRoutes on, mcp on, services off. Keys found in `src/s
 
 - Columns: `id uuid`, `note_id uuid`, `workspace_id uuid`, `user_id uuid`, `role text`, `invited_by uuid`, `created_at timestamptz`
 - References: `note_id → mod_notes_items`, `workspace_id → mod_notes_workspaces`, `user_id → profiles`, `invited_by → profiles`
-- Policies: "mod_notes_grants: select member" (select, to authenticated); "mod_notes_grants: select invitee" (select, to authenticated); "mod_notes_grants: insert" (insert, to authenticated); "mod_notes_grants: update" (update, to authenticated); "mod_notes_grants: delete" (delete, to authenticated); "mod_notes_grants: no anon" (all, to authenticated, restrictive); "mod_notes_grants: no write in preview" (insert, to authenticated, restrictive); "mod_notes_grants: no update in preview" (update, to authenticated, restrictive); "mod_notes_grants: no delete in preview" (delete, to authenticated, restrictive)
+- Policies: "mod_notes_grants: insert" (insert, to authenticated); "mod_notes_grants: update" (update, to authenticated); "mod_notes_grants: delete" (delete, to authenticated); "mod_notes_grants: no anon" (all, to authenticated, restrictive); "mod_notes_grants: no write in preview" (insert, to authenticated, restrictive); "mod_notes_grants: no update in preview" (update, to authenticated, restrictive); "mod_notes_grants: no delete in preview" (delete, to authenticated, restrictive); "mod_notes_grants: select" (select, to authenticated)
 
 ### `mod_notes_items`
 
@@ -139,7 +139,7 @@ Manifest: routes on, publicRoutes on, mcp on, services off. Keys found in `src/s
 
 ### `mod_notes_workspaces`
 
-- Columns: `id uuid`, `kind text`, `owner_id uuid`, `org_id uuid`, `name text`, `archived_at timestamptz`, `created_at timestamptz`
+- Columns: `id uuid`, `kind text`, `owner_id uuid`, `org_id uuid`, `name text`, `archived_at timestamptz`, `created_at timestamptz`, `sample_notes_seeded boolean`
 - References: `owner_id → profiles`, `org_id → organizations`
 - Policies: "mod_notes_workspaces: select" (select, to authenticated); "mod_notes_workspaces: no anon" (all, to authenticated, restrictive)
 
@@ -167,6 +167,7 @@ Manifest: routes on, publicRoutes on, mcp on, services off. Keys found in `src/s
 | `mod_notes_mode`                       | definer  |
 | `mod_notes_my_workspace_ids`           | definer  |
 | `mod_notes_resolve_share`              | definer  |
+| `mod_notes_seed_sample_notes`          | definer  |
 | `mod_notes_set_mode`                   | definer  |
 | `mod_notes_template_before`            | definer  |
 | `mod_notes_view_before`                | definer  |
