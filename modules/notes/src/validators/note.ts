@@ -1,0 +1,56 @@
+import { z } from "zod";
+
+/** Plate/Slate JSON document (array of element nodes). */
+export const plateValueSchema = z.array(z.record(z.string(), z.unknown()));
+
+export const noteVisibilitySchema = z.enum(["private", "workspace"]);
+export type NoteVisibility = z.infer<typeof noteVisibilitySchema>;
+
+export const noteNotifyLevelSchema = z.enum([
+  "all",
+  "mentions",
+  "important",
+  "none",
+]);
+export type NoteNotifyLevel = z.infer<typeof noteNotifyLevelSchema>;
+
+export const noteSchema = z.object({
+  id: z.string().uuid(),
+  workspace_id: z.string().uuid(),
+  folder_id: z.string().uuid().nullable(),
+  created_by: z.string().uuid(),
+  title: z.string().trim().min(1).max(300),
+  content: plateValueSchema,
+  icon: z.string().max(32).nullable().optional(),
+  visibility: noteVisibilitySchema,
+  notify_level: noteNotifyLevelSchema.optional(),
+  template_id: z.string().uuid().nullable().optional(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+
+export type Note = z.infer<typeof noteSchema>;
+
+export const createNoteInputSchema = z.object({
+  workspaceId: z.string().uuid(),
+  title: z.string().trim().min(1).max(300).optional(),
+  folderId: z.string().uuid().nullable().optional(),
+  content: plateValueSchema.optional(),
+  visibility: noteVisibilitySchema.optional(),
+  templateId: z.string().uuid().nullable().optional(),
+  icon: z.string().max(32).nullable().optional(),
+});
+
+export type CreateNoteInput = z.infer<typeof createNoteInputSchema>;
+
+/** Turn plain text / markdown into a minimal Plate value (one paragraph per line). */
+export function textToPlateValue(text: string) {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  if (lines.length === 0 || (lines.length === 1 && lines[0] === "")) {
+    return [{ type: "p", children: [{ text: "" }] }];
+  }
+  return lines.map((line) => ({
+    type: "p",
+    children: [{ text: line }],
+  }));
+}
