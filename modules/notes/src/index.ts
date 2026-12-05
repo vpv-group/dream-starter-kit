@@ -5,6 +5,7 @@ export * from "./validators/template";
 export * from "./validators/comment";
 export * from "./validators/grant";
 export * from "./validators/view";
+export * from "./sample-notes";
 
 export * from "./hooks/use-workspace";
 export * from "./hooks/use-folders";

@@ -120,6 +120,11 @@
       "sha256": "7ae61e177a2498efb1484b48f1308230929ea88da5222acf16b2989581559121",
       "target": "20261205023355_mod_notes_005_rls_and_definer_guards.sql"
     },
+    "notes/006_sample_notes.sql": {
+      "version": "20261205025708",
+      "sha256": "c8fcaf73be8963f5bded36d623865daee0686baa92df9e7f29ebc290b64644c5",
+      "target": "20261205025708_mod_notes_006_sample_notes.sql"
+    },
     "notifications/001_initial.sql": {
       "version": "20260612011540",
       "sha256": "99010f69124c6d4b6ec8a303848d41501a74e5a3866d06bac399c30774ddebc0",

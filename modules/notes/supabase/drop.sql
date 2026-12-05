@@ -21,6 +21,7 @@ drop function if exists public.mod_notes_comment_before();
 drop function if exists public.mod_notes_discussion_before();
 
 drop function if exists public.mod_notes_resolve_share(text);
+drop function if exists public.mod_notes_seed_sample_notes(uuid, uuid);
 drop function if exists public.mod_notes_ensure_workspace(uuid);
 drop function if exists public.mod_notes_lock_mode(text, text);
 drop function if exists public.mod_notes_set_mode(text);
