@@ -4,13 +4,10 @@ import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   CalendarDays,
-  Columns3,
   GanttChart,
-  LayoutDashboard,
   LayoutGrid,
   List,
   Newspaper,
-  PieChart,
   Table2,
 } from "lucide-react";
 
@@ -29,20 +26,18 @@ import { cn } from "@acme/ui";
 
 import type { NoteViewLayout, OpenIn, ViewConfig } from "../validators/view";
 
+/** Only layouts with Notion HTML archives shared for this module. */
 const LAYOUT_OPTIONS: {
   layout: NoteViewLayout;
   label: string;
   icon: LucideIcon;
 }[] = [
-  { layout: "table", label: "Table", icon: Table2 },
-  { layout: "board", label: "Board", icon: Columns3 },
+  { layout: "list", label: "List", icon: List },
+  { layout: "feed", label: "Feed", icon: Newspaper },
   { layout: "timeline", label: "Timeline", icon: GanttChart },
   { layout: "calendar", label: "Calendar", icon: CalendarDays },
-  { layout: "list", label: "List", icon: List },
   { layout: "gallery", label: "Gallery", icon: LayoutGrid },
-  { layout: "chart", label: "Chart", icon: PieChart },
-  { layout: "feed", label: "Feed", icon: Newspaper },
-  { layout: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { layout: "table", label: "Table", icon: Table2 },
 ];
 
 export interface NewViewSheetProps {
@@ -66,8 +61,6 @@ export function NewViewSheet({
   const [layout, setLayout] = useState<NoteViewLayout>("list");
   const [showPageIcon, setShowPageIcon] = useState(true);
   const [showTimelineByDate, setShowTimelineByDate] = useState(true);
-  const [separateDates, setSeparateDates] = useState(false);
-  const [showTable, setShowTable] = useState(true);
   const [openIn, setOpenIn] = useState<OpenIn>("full_page");
 
   const reset = () => {
@@ -75,8 +68,6 @@ export function NewViewSheet({
     setLayout("list");
     setShowPageIcon(true);
     setShowTimelineByDate(true);
-    setSeparateDates(false);
-    setShowTable(true);
     setOpenIn("full_page");
   };
 
@@ -87,10 +78,7 @@ export function NewViewSheet({
     const config: ViewConfig = {
       showPageIcon,
       showTimelineBy: showTimelineByDate ? "due_at" : "created_at",
-      separateStartEndDates: separateDates,
-      showTable,
       openIn,
-      chartType: layout === "chart" ? "bar" : undefined,
     };
     await onCreate({ name: trimmed, layout, config });
     reset();
@@ -110,7 +98,7 @@ export function NewViewSheet({
               id="view-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Sprint board"
+              placeholder="e.g. Team calendar"
             />
           </div>
           <div className="space-y-2">
@@ -125,8 +113,9 @@ export function NewViewSheet({
                     type="button"
                     onClick={() => setLayout(opt.layout)}
                     className={cn(
-                      "border-border hover:bg-muted/60 flex flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-xs transition-colors",
-                      selected && "border-primary bg-primary/5 ring-primary/30 ring-1",
+                      "border-border bg-background hover:bg-muted/60 text-foreground flex flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-xs transition-colors",
+                      selected &&
+                        "border-primary bg-primary/5 ring-primary/30 text-foreground ring-1",
                     )}
                   >
                     <Icon className="size-5" />
@@ -142,21 +131,13 @@ export function NewViewSheet({
               checked={showPageIcon}
               onCheckedChange={setShowPageIcon}
             />
-            <ViewToggle
-              label="Show timeline by (Date)"
-              checked={showTimelineByDate}
-              onCheckedChange={setShowTimelineByDate}
-            />
-            <ViewToggle
-              label="Separate start/end dates"
-              checked={separateDates}
-              onCheckedChange={setSeparateDates}
-            />
-            <ViewToggle
-              label="Show table"
-              checked={showTable}
-              onCheckedChange={setShowTable}
-            />
+            {(layout === "timeline" || layout === "calendar") && (
+              <ViewToggle
+                label="Show by Due date"
+                checked={showTimelineByDate}
+                onCheckedChange={setShowTimelineByDate}
+              />
+            )}
             <div className="space-y-2">
               <Label>Open pages in</Label>
               <div className="flex gap-2">

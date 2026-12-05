@@ -61,44 +61,60 @@ export const createNoteViewInputSchema = z.object({
 
 export type CreateNoteViewInput = z.infer<typeof createNoteViewInputSchema>;
 
-export const DEFAULT_LIST_VIEW: Pick<
-  NoteView,
-  "name" | "icon" | "layout" | "config" | "position"
-> = {
-  name: "List view",
-  icon: "list",
-  layout: "list",
-  config: {},
-  position: 0,
-};
+/**
+ * Layouts with Notion HTML archives
+ * (List, Feed, Timeline, Calendar, Gallery, Table).
+ * Board / Chart / Dashboard stay in the schema for forward-compat only.
+ */
+export const ARCHIVED_VIEW_LAYOUTS = [
+  "list",
+  "feed",
+  "timeline",
+  "calendar",
+  "gallery",
+  "table",
+] as const satisfies readonly NoteViewLayout[];
 
-/** Matches the public Notes reference DB tabs when the views table is empty. */
 export const DEFAULT_SEED_VIEWS: Pick<
   NoteView,
   "name" | "icon" | "layout" | "config" | "position"
 >[] = [
-  DEFAULT_LIST_VIEW,
-  { name: "List", icon: "list", layout: "list", config: {}, position: 1 },
-  { name: "Feed", icon: "feed", layout: "feed", config: {}, position: 2 },
+  {
+    name: "List",
+    icon: "list",
+    layout: "list",
+    config: { showPageIcon: true },
+    position: 0,
+  },
+  { name: "Feed", icon: "feed", layout: "feed", config: {}, position: 1 },
   {
     name: "Timeline",
     icon: "timeline",
     layout: "timeline",
     config: { showTimelineBy: "due_at" },
-    position: 3,
+    position: 2,
   },
   {
     name: "Calendar",
     icon: "calendar",
     layout: "calendar",
     config: { showTimelineBy: "due_at", showPageIcon: true },
-    position: 4,
+    position: 3,
   },
   {
     name: "Gallery",
     icon: "gallery",
     layout: "gallery",
     config: { showPageIcon: true },
+    position: 4,
+  },
+  {
+    name: "Table",
+    icon: "table",
+    layout: "table",
+    config: { showPageIcon: true },
     position: 5,
   },
 ];
+
+export const DEFAULT_LIST_VIEW = DEFAULT_SEED_VIEWS[0]!;

@@ -31,12 +31,18 @@ import { useAllNotes, useCreateNote } from "../hooks/use-notes";
 import { useCreateView, useViews } from "../hooks/use-views";
 import { useNotesWorkspace } from "../hooks/use-workspace";
 import { textToPlateValue } from "../validators/note";
-import type { NoteViewLayout, ViewConfig } from "../validators/view";
+import {
+  ARCHIVED_VIEW_LAYOUTS,
+  type NoteViewLayout,
+  type ViewConfig,
+} from "../validators/view";
 import { NewNoteMenu } from "./new-note-menu";
 import { NewViewSheet } from "./new-view-sheet";
 import { NotesViewBody } from "./views";
 import type { NotesFilterStatus, NotesSortKey } from "./views";
 import { STATUS_OPTIONS } from "./views/helpers";
+
+const ARCHIVED = new Set<string>(ARCHIVED_VIEW_LAYOUTS);
 
 export function NotesLibraryPage() {
   const router = useRouter();
@@ -56,13 +62,19 @@ export function NotesLibraryPage() {
   const [newViewOpen, setNewViewOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const archivedViews = useMemo(
+    () => (views.data ?? []).filter((v) => ARCHIVED.has(v.layout)),
+    [views.data],
+  );
+
   const activeView = useMemo(() => {
-    const rows = views.data ?? [];
     if (viewParam) {
-      return rows.find((v) => v.id === viewParam) ?? rows[0];
+      return (
+        archivedViews.find((v) => v.id === viewParam) ?? archivedViews[0]
+      );
     }
-    return rows[0];
-  }, [views.data, viewParam]);
+    return archivedViews[0];
+  }, [archivedViews, viewParam]);
 
   const selectView = (id: string) => {
     const next = new URLSearchParams(params.toString());
@@ -167,20 +179,20 @@ export function NotesLibraryPage() {
 
         <div className="flex flex-col gap-3 border-b pb-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-            {(views.data ?? []).map((v) => (
-              <button
+            {archivedViews.map((v) => (
+              <Button
                 key={v.id}
                 type="button"
+                size="sm"
+                variant={activeView?.id === v.id ? "secondary" : "ghost"}
                 onClick={() => selectView(v.id)}
                 className={cn(
-                  "hover:bg-muted shrink-0 rounded-md px-3 py-1.5 text-sm transition-colors",
-                  activeView?.id === v.id
-                    ? "bg-muted font-medium"
-                    : "text-muted-foreground",
+                  "shrink-0",
+                  activeView?.id !== v.id && "text-muted-foreground",
                 )}
               >
                 {v.name}
-              </button>
+              </Button>
             ))}
             <Button
               type="button"
