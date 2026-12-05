@@ -2,6 +2,7 @@ import type { Payload, TypedUser, Where } from "payload";
 import type { z } from "zod";
 
 import type { CollectionInfo } from "./tools/registry";
+import type { KitUpdatesArgs, KitUpdatesReport } from "./tools/updates";
 
 /**
  * A host-supplied tool (e.g. contributed by an installed module). The host
@@ -45,6 +46,13 @@ export interface McpToolContext {
     format?: "hero" | "og" | "square";
     alt?: string;
   }) => Promise<{ id: number | string; url: string | null; alt: string }>;
+  /**
+   * Injected by the host: Dream's release notes (its changelog feed, the
+   * kit's GitHub releases) and this site's kit and module versions, fetched
+   * and cached outside this package. When unset, the `kit_updates` tool is
+   * not registered.
+   */
+  kitUpdates?: (args: KitUpdatesArgs) => Promise<KitUpdatesReport>;
   /** Extra tools (installed modules), registered after the built-in ones. */
   extraTools?: ExtraTool[];
   /** Extra Payload collections for the generic content tools. */

@@ -13,6 +13,11 @@ import "server-only";
 /** The kit's repository (module-ops.yml's UPSTREAM_URL). */
 export const KIT_REPOSITORY = "vpv-group/dream-starter-kit";
 
+/** Dream's changelog (the Feedback module on meetdream.com), read by `kit_updates`. */
+export const DREAM_CHANGELOG_FEED =
+  "https://www.meetdream.com/api/mod/feedback/changelog/rss.xml";
+export const DREAM_CHANGELOG_PAGE = "https://www.meetdream.com/changelog";
+
 export async function latestKitRelease(): Promise<string | null> {
   try {
     const res = await fetch(
