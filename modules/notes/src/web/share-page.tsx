@@ -207,14 +207,16 @@ export function NoteSharePage() {
               className="pl-8"
             />
             {query ? (
-              <button
+              <Button
                 type="button"
-                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2"
+                size="icon"
+                variant="ghost"
+                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 size-8 -translate-y-1/2"
                 aria-label="Clear"
                 onClick={() => setQuery("")}
               >
                 <XIcon className="size-4" />
-              </button>
+              </Button>
             ) : null}
           </div>
           <ul className="max-h-64 space-y-2 overflow-y-auto text-sm">

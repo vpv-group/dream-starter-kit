@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { isUrl, KEYS } from 'platejs';
 import { useEditorRef } from 'platejs/react';
-import { toast } from 'sonner';
+import { toast } from '@acme/ui/toast';
 import { useFilePicker } from 'use-file-picker';
 
 import {

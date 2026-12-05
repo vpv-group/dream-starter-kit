@@ -6,7 +6,7 @@ import {
   PencilIcon,
   PlusIcon,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@acme/ui/toast";
 
 import { cn } from "@acme/ui";
 import { Badge } from "@acme/ui/badge";
@@ -160,11 +160,12 @@ export function GalleryView({
         );
       })}
 
-      <button
+      <Button
         type="button"
+        variant="ghost"
         className={cn(
           "border-border/80 text-muted-foreground hover:bg-muted/40 hover:text-foreground",
-          "flex min-h-[280px] flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed",
+          "flex h-auto min-h-[280px] flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed",
         )}
         onClick={() => {
           void createNote
@@ -178,7 +179,7 @@ export function GalleryView({
       >
         <PlusIcon className="size-5 opacity-70" />
         <span className="text-sm">New page</span>
-      </button>
+      </Button>
 
       {filteredNotes.length === 0 ? null : null}
     </div>

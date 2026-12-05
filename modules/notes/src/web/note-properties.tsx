@@ -24,6 +24,7 @@ import {
   CommandItem,
   CommandList,
 } from "@acme/ui/command";
+import { Input } from "@acme/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@acme/ui/popover";
 import { toast } from "@acme/ui/toast";
 
@@ -105,9 +106,9 @@ export function NoteProperties({
         {readOnly ? (
           (formatWhen(value.dueAt, false) ?? <Empty />)
         ) : (
-          <input
+          <Input
             type="date"
-            className="placeholder:text-muted-foreground h-8 w-full max-w-xs bg-transparent outline-none"
+            className="h-8 max-w-xs border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
             value={value.dueAt ? value.dueAt.slice(0, 10) : ""}
             onChange={(e) => {
               const v = e.target.value;
@@ -142,8 +143,8 @@ export function NoteProperties({
             <Empty />
           )
         ) : (
-          <input
-            className="placeholder:text-muted-foreground h-8 w-full bg-transparent outline-none"
+          <Input
+            className="h-8 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
             placeholder="Empty"
             value={value.linkUrl ?? ""}
             onChange={(e) => onChange?.({ linkUrl: e.target.value || null })}
@@ -253,9 +254,11 @@ function TagsField({
       {selected.map((tag) => (
         <Badge key={tag} variant={tagVariant(tag)} className="pr-1">
           {tag}
-          <button
+          <Button
             type="button"
-            className="hover:bg-foreground/10 rounded-full p-0.5"
+            size="icon"
+            variant="ghost"
+            className="size-auto rounded-full p-0.5 hover:bg-foreground/10"
             aria-label={`Remove ${tag}`}
             onClick={(e) => {
               e.stopPropagation();
@@ -263,7 +266,7 @@ function TagsField({
             }}
           >
             <XIcon className="size-3" />
-          </button>
+          </Button>
         </Badge>
       ))}
       <Popover
@@ -274,10 +277,12 @@ function TagsField({
         }}
       >
         <PopoverTrigger asChild>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             className={cn(
-              "text-muted-foreground hover:text-foreground inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-sm",
+              "text-muted-foreground hover:text-foreground h-7 gap-1 px-1.5 text-sm font-normal",
               !selected.length && "text-muted-foreground",
             )}
             aria-label="Edit tags"
@@ -290,7 +295,7 @@ function TagsField({
             ) : (
               "Empty"
             )}
-          </button>
+          </Button>
         </PopoverTrigger>
         <PopoverContent
           align="start"
@@ -311,15 +316,17 @@ function TagsField({
                 {selected.map((tag) => (
                   <Badge key={tag} variant={tagVariant(tag)} className="pr-1">
                     {tag}
-                    <button
+                    <Button
                       type="button"
+                      size="icon"
+                      variant="ghost"
                       tabIndex={-1}
-                      className="hover:bg-foreground/10 rounded-full p-0.5"
+                      className="size-auto rounded-full p-0.5 hover:bg-foreground/10"
                       aria-label={`Remove ${tag}`}
                       onClick={() => remove(tag)}
                     >
                       <XIcon className="size-3" />
-                    </button>
+                    </Button>
                   </Badge>
                 ))}
               </div>
@@ -332,13 +339,14 @@ function TagsField({
             <CommandList>
               <CommandEmpty>
                 {query.trim() ? (
-                  <button
+                  <Button
                     type="button"
-                    className="hover:bg-accent w-full px-2 py-1.5 text-left text-sm"
+                    variant="ghost"
+                    className="h-auto w-full justify-start px-2 py-1.5 text-sm font-normal"
                     onClick={() => create(query)}
                   >
                     Create &ldquo;{query.trim()}&rdquo;
-                  </button>
+                  </Button>
                 ) : (
                   "No tags yet."
                 )}

@@ -85,17 +85,18 @@ export function FoldersSidebar({
         </Button>
       </div>
 
-      <button
+      <Button
         type="button"
+        variant="ghost"
         className={cn(
-          "hover:bg-muted/80 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm",
+          "hover:bg-muted/80 h-auto w-full justify-start gap-2 px-2 py-1.5 text-sm font-normal",
           activeFolderId === null && "bg-muted font-medium",
         )}
         onClick={() => onSelectFolder(null)}
       >
         <FolderIcon className="text-muted-foreground size-4 shrink-0" />
         All notes
-      </button>
+      </Button>
 
       {(folders.data ?? []).map((folder) => (
         <div key={folder.id} className="group flex items-center gap-0.5">
@@ -120,17 +121,18 @@ export function FoldersSidebar({
               }}
             />
           ) : (
-            <button
+            <Button
               type="button"
+              variant="ghost"
               className={cn(
-                "hover:bg-muted/80 flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm",
+                "hover:bg-muted/80 h-auto min-w-0 flex-1 justify-start gap-2 px-2 py-1.5 text-sm font-normal",
                 activeFolderId === folder.id && "bg-muted font-medium",
               )}
               onClick={() => onSelectFolder(folder.id)}
             >
               <FolderIcon className="text-muted-foreground size-4 shrink-0" />
               <span className="truncate">{folder.name}</span>
-            </button>
+            </Button>
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

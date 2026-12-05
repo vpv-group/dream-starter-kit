@@ -9,7 +9,7 @@ import {
   PlusIcon,
   Trash2Icon,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@acme/ui/toast";
 
 import { cn } from "@acme/ui";
 import { Button } from "@acme/ui/button";
@@ -64,10 +64,11 @@ export function ListView({
           key={note.id}
           className="group hover:bg-muted/60 relative my-px flex h-[30px] items-center rounded-md"
         >
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => onOpenNote(note.id)}
-            className="flex h-full min-w-0 flex-1 items-center gap-1.5 overflow-hidden rounded-md ps-1 pe-2 text-left"
+            className="h-full min-w-0 flex-1 justify-start gap-1.5 overflow-hidden rounded-md ps-1 pe-2"
           >
             {showIcon !== false && note.icon ? (
               <span
@@ -84,7 +85,7 @@ export function ListView({
             <span className="text-foreground truncate text-sm">
               {note.title}
             </span>
-          </button>
+          </Button>
 
           <div
             className={cn(

@@ -310,11 +310,12 @@ export function TimelineView({
                     className="relative h-9"
                     style={{ width: canvasWidth }}
                   >
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
                       onClick={() => onOpenNote(note.id)}
                       data-testid="timeline-item-bar"
-                      className="bg-card text-card-foreground hover:bg-accent hover:text-accent-foreground border-border absolute top-0.5 flex h-[34px] items-center gap-1.5 overflow-visible rounded-md border px-1.5 text-left text-sm font-medium shadow-sm"
+                      className="bg-card text-card-foreground hover:bg-accent hover:text-accent-foreground border-border absolute top-0.5 flex h-[34px] items-center gap-1.5 overflow-visible rounded-md px-1.5 text-left text-sm font-medium shadow-sm"
                       style={{
                         left: leftPx,
                         width: widthPx,
@@ -336,7 +337,7 @@ export function TimelineView({
                       >
                         {note.title}
                       </span>
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>

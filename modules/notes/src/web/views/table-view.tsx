@@ -115,10 +115,11 @@ export function TableView({
                     "bg-background sticky left-0 z-[1] font-medium",
                   )}
                 >
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
                     onClick={() => onOpenNote(note.id)}
-                    className="flex w-full min-w-0 items-center gap-2 text-left"
+                    className="h-auto w-full min-w-0 justify-start gap-2 px-0 font-normal"
                   >
                     {showIcon !== false && note.icon ? (
                       <span className="shrink-0 text-base leading-none">
@@ -130,7 +131,7 @@ export function TableView({
                     <span className="text-foreground truncate">
                       {note.title}
                     </span>
-                  </button>
+                  </Button>
                 </TableCell>
                 <TableCell>
                   <Select

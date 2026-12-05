@@ -155,14 +155,15 @@ export function NotesAiPanel({
             </p>
             <div className="flex flex-col gap-2">
               {STARTERS.map((s) => (
-                <button
+                <Button
                   key={s}
                   type="button"
-                  className="text-muted-foreground hover:border-foreground/30 hover:text-foreground rounded-md border px-3 py-2 text-left transition-colors"
+                  variant="outline"
+                  className="text-muted-foreground hover:border-foreground/30 hover:text-foreground h-auto justify-start px-3 py-2 text-left font-normal transition-colors"
                   onClick={() => submit(s)}
                 >
                   {s}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

@@ -6,6 +6,7 @@ import { ImageIcon, SmilePlusIcon, XIcon } from "lucide-react";
 
 import { cn } from "@acme/ui";
 import { Button } from "@acme/ui/button";
+import { Input } from "@acme/ui/input";
 
 interface NoteCoverProps {
   coverUrl?: string | null;
@@ -73,14 +74,14 @@ export function NoteCover({
 
       <div className={cn("relative", coverUrl ? "-mt-8 px-1" : undefined)}>
         {icon || coverUrl ? (
-          <input
+          <Input
             value={icon ?? ""}
             readOnly={readOnly}
             onChange={(e) => {
               if (readOnly) return;
               onIconChange?.(e.target.value.slice(0, 8) || null);
             }}
-            className="placeholder:text-muted-foreground mb-1 h-14 w-16 bg-transparent text-5xl outline-none"
+            className="placeholder:text-muted-foreground mb-1 h-14 w-16 border-0 bg-transparent px-0 text-5xl shadow-none focus-visible:ring-0"
             placeholder=""
             aria-label="Note icon"
           />

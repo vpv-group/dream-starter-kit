@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ALargeSmallIcon, ListIcon, MoveHorizontalIcon } from "lucide-react";
 
 import { cn } from "@acme/ui";
+import { Button } from "@acme/ui/button";
 import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -54,11 +55,12 @@ export function NoteAppearanceSubmenu({
         {FONTS.map((font) => {
           const active = value.font === font.id;
           return (
-            <button
+            <Button
               key={font.id}
               type="button"
+              variant="ghost"
               className={cn(
-                "hover:bg-muted flex flex-col items-center rounded-md border px-1 py-2 transition-colors",
+                "hover:bg-muted flex h-auto flex-col items-center rounded-md border px-1 py-2 transition-colors",
                 active && "border-sky-500 ring-1 ring-sky-500",
               )}
               onClick={() => set({ font: font.id })}
@@ -69,7 +71,7 @@ export function NoteAppearanceSubmenu({
               <span className="text-muted-foreground mt-1 text-[10px]">
                 {font.label}
               </span>
-            </button>
+            </Button>
           );
         })}
       </div>

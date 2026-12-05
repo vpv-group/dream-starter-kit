@@ -182,9 +182,10 @@ function TemplateRow({
 }) {
   return (
     <div className="hover:bg-accent flex items-center gap-1 rounded-sm px-1 py-0.5">
-      <button
+      <Button
         type="button"
-        className="text-muted-foreground hover:text-foreground flex min-w-0 flex-1 items-center gap-2 px-1 py-1.5 text-left text-sm"
+        variant="ghost"
+        className="text-muted-foreground hover:text-foreground h-auto min-w-0 flex-1 justify-start gap-2 px-1 py-1.5 text-sm font-normal"
         onClick={onPick}
       >
         <GripVerticalIcon className="size-3.5 shrink-0 opacity-40" />
@@ -197,7 +198,7 @@ function TemplateRow({
             Default
           </Badge>
         ) : null}
-      </button>
+      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

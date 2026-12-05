@@ -108,19 +108,20 @@ export function NewViewSheet({
                 const Icon = opt.icon;
                 const selected = layout === opt.layout;
                 return (
-                  <button
+                  <Button
                     key={opt.layout}
                     type="button"
+                    variant="outline"
                     onClick={() => setLayout(opt.layout)}
                     className={cn(
-                      "border-border bg-background hover:bg-muted/60 text-foreground flex flex-col items-center gap-1.5 rounded-lg border px-2 py-3 text-xs transition-colors",
+                      "border-border bg-background hover:bg-muted/60 text-foreground flex h-auto flex-col items-center gap-1.5 rounded-lg px-2 py-3 text-xs font-normal transition-colors",
                       selected &&
                         "border-primary bg-primary/5 ring-primary/30 text-foreground ring-1",
                     )}
                   >
                     <Icon className="size-5" />
                     {opt.label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>

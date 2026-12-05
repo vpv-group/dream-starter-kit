@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ChevronRightIcon, SearchIcon } from "lucide-react";
 
 import { cn } from "@acme/ui";
+import { Input } from "@acme/ui/input";
 import {
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -70,11 +71,11 @@ export function NoteTranslateSubmenu({
       </DropdownMenuLabel>
       <div className="flex items-center gap-2 border-b px-2 py-1.5">
         <SearchIcon className="text-muted-foreground size-3.5 shrink-0" />
-        <input
+        <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search languages…"
-          className="placeholder:text-muted-foreground h-7 w-full bg-transparent text-sm outline-none"
+          className="h-7 border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
           aria-label="Search languages"
           onKeyDown={(e) => e.stopPropagation()}
         />

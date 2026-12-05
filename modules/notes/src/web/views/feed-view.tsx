@@ -7,7 +7,7 @@ import {
   SmilePlusIcon,
   Trash2Icon,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@acme/ui/toast";
 
 import { cn } from "@acme/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@acme/ui/avatar";
@@ -169,10 +169,11 @@ function FeedCard({
         </div>
       </header>
 
-      <button
+      <Button
         type="button"
+        variant="ghost"
         onClick={onOpen}
-        className="w-full px-[30px] pt-1 pb-5 text-left"
+        className="h-auto w-full justify-start px-[30px] pt-1 pb-5"
       >
         <h3 className="text-foreground mb-2 text-[26px] leading-none font-semibold tracking-tight">
           {note.title}
@@ -188,7 +189,7 @@ function FeedCard({
             />
           </div>
         ) : null}
-      </button>
+      </Button>
 
       <div className="border-border/60 flex items-center gap-2 border-t px-4 py-2.5">
         <Avatar className="size-6 shrink-0">

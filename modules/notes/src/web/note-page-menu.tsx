@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@acme/ui/button";
+import { Input } from "@acme/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -193,11 +194,11 @@ export function NotePageMenu({
       <DropdownMenuContent align="end" className="w-72 p-0">
         <div className="flex items-center gap-2 border-b px-3 py-2.5">
           <SearchIcon className="text-muted-foreground size-4 shrink-0" />
-          <input
+          <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search actions…"
-            className="placeholder:text-muted-foreground h-8 w-full bg-transparent text-sm outline-none"
+            className="h-8 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
             aria-label="Search actions"
           />
         </div>

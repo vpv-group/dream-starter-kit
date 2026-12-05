@@ -23,6 +23,7 @@ import { cn } from "@acme/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@acme/ui/avatar";
 import { Badge } from "@acme/ui/badge";
 import { Button } from "@acme/ui/button";
+import { Textarea } from "@acme/ui/textarea";
 import { Checkbox } from "@acme/ui/checkbox";
 import {
   DropdownMenu,
@@ -146,26 +147,30 @@ function ReactionPills({
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1">
       {entries.map(([emoji, users]) => (
-        <button
+        <Button
           key={emoji}
           type="button"
-          className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs text-sky-900 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100"
+          variant="outline"
+          size="sm"
+          className="h-auto rounded-full border-sky-200 bg-sky-50 px-2 py-0.5 text-xs text-sky-900 hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-100"
           onClick={() => void onReact?.(commentId, emoji)}
         >
           {emoji} {users.length}
-        </button>
+        </Button>
       ))}
       {showAdd && onReact ? (
-        <button
+        <Button
           type="button"
-          className="text-muted-foreground hover:bg-muted inline-flex size-6 items-center justify-center rounded-full border"
+          size="icon"
+          variant="outline"
+          className="text-muted-foreground hover:bg-muted size-6 rounded-full"
           aria-label="Add reaction"
           onClick={() => {
             void onReact(commentId, "😝");
           }}
         >
           <SmilePlusIcon className="size-3.5" />
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -345,8 +350,8 @@ export function DiscussionCommentCard({
 
             {editing ? (
               <div className="mt-1 space-y-2">
-                <textarea
-                  className="border-input bg-background min-h-16 w-full rounded-md border px-2 py-1.5 text-sm outline-none"
+                <Textarea
+                  className="min-h-16"
                   value={editDraft}
                   onChange={(e) => setEditDraft(e.target.value)}
                   aria-label="Edit comment"
@@ -527,30 +532,34 @@ export function DiscussionCommentCard({
 
       {showCollapsedToggle ? (
         <div className={cn("relative z-[1] mt-2", threadContentPad)}>
-          <button
+          <Button
             type="button"
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs"
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground hover:text-foreground h-auto gap-1.5 px-0 text-xs"
             onClick={() => setShowReplies(true)}
           >
             <span className="bg-muted inline-flex size-5 items-center justify-center rounded-full text-[10px] font-medium">
               {replies.length}
             </span>
             <span>View {replies.length === 1 ? "reply" : "replies"}</span>
-          </button>
+          </Button>
         </div>
       ) : null}
 
       {showExpandedThread ? (
         <div className={cn("relative z-[1] mt-2 space-y-3", threadContentPad)}>
           {replies.length > 0 ? (
-            <button
+            <Button
               type="button"
-              className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs"
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground hover:text-foreground h-auto gap-1.5 px-0 text-xs"
               onClick={() => setShowReplies(false)}
             >
               <ChevronDownIcon className="size-3.5" />
               Hide {replies.length === 1 ? "reply" : "replies"}
-            </button>
+            </Button>
           ) : null}
           {replies.length > 0 ? (
             <ul className="space-y-3">

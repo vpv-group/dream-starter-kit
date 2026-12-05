@@ -95,13 +95,15 @@ export function CalendarView({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
+        <Button
           type="button"
-          className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-md px-2 py-1.5 text-sm"
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground hover:bg-muted hover:text-foreground h-auto font-normal"
           title="Notes without a date for this calendar"
         >
           No date ({noDateCount})
-        </button>
+        </Button>
         <div className="flex items-center gap-1">
           <h2 className="mr-2 text-sm font-medium tabular-nums">
             {format(month, "MMMM yyyy")}
@@ -182,23 +184,26 @@ export function CalendarView({
                       {dayLabel}
                     </div>
 
-                    <button
+                    <Button
                       type="button"
+                      size="icon"
+                      variant="ghost"
                       aria-label={`New note on ${format(day, "MMM d")}`}
-                      className="text-muted-foreground hover:bg-muted absolute top-1 left-1 flex size-6 items-center justify-center rounded opacity-0 transition-opacity group-hover:opacity-100"
+                      className="text-muted-foreground hover:bg-muted absolute top-1 left-1 size-6 rounded opacity-0 transition-opacity group-hover:opacity-100"
                       onClick={() => onCreateOnDay(day)}
                     >
                       <PlusIcon className="size-3.5" />
-                    </button>
+                    </Button>
 
                     <ul className="absolute inset-x-1 top-[30px] bottom-1 space-y-0.5 overflow-hidden">
                       {items.slice(0, 3).map((note) => (
                         <li key={note.id}>
-                          <button
+                          <Button
                             type="button"
+                            variant="ghost"
                             onClick={() => onOpenNote(note.id)}
                             className={cn(
-                              "bg-muted/80 hover:bg-muted w-full truncate rounded-md px-1.5 py-1 text-left text-[11px] font-medium shadow-sm",
+                              "bg-muted/80 hover:bg-muted h-auto w-full max-w-full justify-start truncate rounded-md px-1.5 py-1 text-[11px] font-medium shadow-sm",
                               "border-border/40 border",
                             )}
                             title={note.title}
@@ -207,7 +212,7 @@ export function CalendarView({
                               ? `${note.icon} `
                               : null}
                             {note.title}
-                          </button>
+                          </Button>
                         </li>
                       ))}
                       {items.length > 3 ? (

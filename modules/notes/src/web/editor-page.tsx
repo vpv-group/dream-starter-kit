@@ -18,6 +18,7 @@ import { useProfile } from "@acme/app";
 import { cn } from "@acme/ui";
 import { Badge } from "@acme/ui/badge";
 import { Button } from "@acme/ui/button";
+import { Input } from "@acme/ui/input";
 import { toast } from "@acme/ui/toast";
 
 import type { NoteAppearance } from "../validators/appearance";
@@ -619,14 +620,16 @@ export function NoteEditorPage() {
                 >
                   <PencilLineIcon className="size-3.5" />
                   <span className="text-xs font-medium">Suggesting</span>
-                  <button
+                  <Button
                     type="button"
-                    className="ms-0.5 rounded-full p-0.5 hover:bg-sky-100"
+                    size="icon"
+                    variant="ghost"
+                    className="ms-0.5 size-auto rounded-full p-0.5 hover:bg-sky-100"
                     aria-label="End suggesting"
                     onClick={stopSuggesting}
                   >
                     <XIcon className="size-3.5" />
-                  </button>
+                  </Button>
                 </div>
               ) : null}
               <Button
@@ -932,7 +935,7 @@ export function NoteEditorPage() {
                 scheduleSave({ icon: next });
               }}
             />
-            <input
+            <Input
               value={title}
               readOnly={editorReadOnly}
               onChange={(e) => {
@@ -940,7 +943,7 @@ export function NoteEditorPage() {
                 setTitle(next);
                 scheduleSave({ title: next || "Untitled" });
               }}
-              className="placeholder:text-muted-foreground mb-6 w-full bg-transparent text-4xl font-semibold tracking-tight outline-none"
+              className="placeholder:text-muted-foreground mb-6 h-auto border-0 bg-transparent px-0 text-4xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
               placeholder="Untitled"
               aria-label="Note title"
             />

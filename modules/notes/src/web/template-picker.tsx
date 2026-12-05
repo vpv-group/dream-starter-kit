@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FileTextIcon, PlusIcon } from "lucide-react";
 
 import { cn } from "@acme/ui";
+import { Button } from "@acme/ui/button";
 
 import type { NoteTemplate } from "../validators/template";
 import { useNotesTemplates } from "../hooks/use-templates";
@@ -77,12 +78,13 @@ export function TemplatePicker({
       >
         {items.map((choice, i) => (
           <li key={choiceKey(choice)}>
-            <button
+            <Button
               type="button"
+              variant="ghost"
               role="option"
               aria-selected={i === safeIndex}
               className={cn(
-                "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm",
+                "h-auto w-full justify-start gap-3 px-3 py-2 text-sm font-normal",
                 i === safeIndex ? "bg-accent" : "hover:bg-muted/60",
               )}
               onMouseEnter={() => setIndex(i)}
@@ -95,7 +97,7 @@ export function TemplatePicker({
               {choice.kind === "template" && choice.template.is_default ? (
                 <span className="text-muted-foreground text-xs">Default</span>
               ) : null}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

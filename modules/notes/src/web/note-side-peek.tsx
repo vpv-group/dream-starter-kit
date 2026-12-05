@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ExpandIcon } from "lucide-react";
 
 import { Button } from "@acme/ui/button";
+import { Input } from "@acme/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@acme/ui/sheet";
 
 import { useNote, useUpdateNote } from "../hooks/use-notes";
@@ -60,14 +61,14 @@ export function NoteSidePeek({
             <p className="text-muted-foreground text-sm">Note not found.</p>
           ) : note ? (
             <>
-              <input
+              <Input
                 value={note.title}
                 readOnly={locked}
                 onChange={(e) => {
                   const title = e.target.value || "Untitled";
                   void updateNote.mutateAsync({ id: note.id, title });
                 }}
-                className="placeholder:text-muted-foreground mb-4 w-full bg-transparent text-2xl font-semibold tracking-tight outline-none"
+                className="placeholder:text-muted-foreground mb-4 h-auto border-0 bg-transparent px-0 text-2xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
                 placeholder="Untitled"
                 aria-label="Note title"
               />

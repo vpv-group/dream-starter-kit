@@ -5,6 +5,7 @@ import Link from "next/link";
 import { HeartIcon, LinkIcon, Share2Icon } from "lucide-react";
 
 import { Button } from "@acme/ui/button";
+import { Input } from "@acme/ui/input";
 import { Separator } from "@acme/ui/separator";
 
 import type { ProfileLite } from "./note-discussions";
@@ -130,10 +131,10 @@ export function BlankCreatePage({
           showAddActions
         />
 
-        <input
+        <Input
           value={title}
           onChange={(e) => onTitleChange(e.target.value)}
-          className="placeholder:text-muted-foreground/60 mb-6 w-full bg-transparent text-4xl font-semibold tracking-tight outline-none"
+          className="placeholder:text-muted-foreground/60 mb-6 h-auto border-0 bg-transparent px-0 text-4xl font-semibold tracking-tight shadow-none focus-visible:ring-0"
           placeholder="New page"
           aria-label="Page title"
           autoFocus
@@ -162,14 +163,15 @@ export function BlankCreatePage({
 
         <p className="text-muted-foreground text-center text-sm">
           Press &apos;enter&apos; to continue with an empty page, or{" "}
-          <button
+          <Button
             type="button"
-            className="text-foreground underline underline-offset-2"
+            variant="link"
+            className="text-foreground h-auto p-0 underline underline-offset-2"
             disabled={creating}
             onClick={onCreateTemplate}
           >
             create a template
-          </button>
+          </Button>
         </p>
 
         {creating ? (

@@ -136,9 +136,10 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
                     const label = p.display_name?.trim() || "User";
                     return (
                       <li key={p.id}>
-                        <button
+                        <Button
                           type="button"
-                          className="hover:bg-muted flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm"
+                          variant="ghost"
+                          className="h-auto w-full justify-between gap-2 rounded-sm px-2 py-1.5 text-sm font-normal"
                           disabled={invite.isPending || !p.email}
                           onClick={() => {
                             if (p.email) shareWithEmail(p.email);
@@ -148,7 +149,7 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
                           <span className="text-muted-foreground shrink-0 text-xs capitalize">
                             {p.kind ?? "member"}
                           </span>
-                        </button>
+                        </Button>
                       </li>
                     );
                   })

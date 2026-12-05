@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@acme/ui";
+import { Button } from "@acme/ui/button";
 
 export interface TocHeading {
   id: string;
@@ -60,11 +61,13 @@ export function NoteTocRail({
       {!open ? (
         <div className="flex flex-col items-end gap-1.5 py-2 pe-1" aria-hidden>
           {headings.map((h) => (
-            <button
+            <Button
               key={h.id}
               type="button"
+              size="icon"
+              variant="ghost"
               className={cn(
-                "bg-muted-foreground/40 hover:bg-muted-foreground/70 h-0.5 rounded-full transition-all",
+                "bg-muted-foreground/40 hover:bg-muted-foreground/70 h-0.5 min-h-0 rounded-full p-0 transition-all",
                 h.id === activeId ? "bg-foreground w-4" : "w-2.5",
               )}
               aria-label={h.title || "Untitled"}
@@ -80,10 +83,11 @@ export function NoteTocRail({
           <ul className="space-y-0.5">
             {headings.map((h) => (
               <li key={h.id}>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   className={cn(
-                    "hover:bg-muted w-full rounded-md px-2 py-1.5 text-left text-sm",
+                    "h-auto w-full justify-start rounded-md px-2 py-1.5 text-sm font-normal",
                     h.id === activeId
                       ? "text-primary font-medium"
                       : "text-muted-foreground",
@@ -92,7 +96,7 @@ export function NoteTocRail({
                   onClick={() => onNavigate?.(h.id)}
                 >
                   {h.title || "Untitled"}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

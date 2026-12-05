@@ -8,7 +8,7 @@ import type {
 } from 'uploadthing/types';
 
 import { generateReactHelpers } from '@uploadthing/react';
-import { toast } from 'sonner';
+import { toast } from '@acme/ui/toast';
 import { z } from 'zod';
 
 export type UploadedFile<T = unknown> = ClientUploadedFileData<T>;
