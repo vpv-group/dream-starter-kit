@@ -150,13 +150,15 @@ export function NoteCommentsPanel({
   return (
     <aside
       className={cn(
-        "bg-background sticky top-0 flex h-[100dvh] w-full max-w-full shrink-0 flex-col border-l md:w-[22rem] lg:w-96",
+        "bg-background flex h-full min-h-full w-full max-w-full shrink-0 flex-col self-stretch border-l md:w-[22rem] lg:w-96",
         className,
       )}
       aria-label="Updates"
     >
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b px-3">
-        <h2 className="text-sm font-semibold tracking-tight">Updates</h2>
+      <div className="border-border flex h-12 max-h-12 min-h-12 shrink-0 items-center gap-1 overflow-hidden border-b px-3">
+        <h2 className="truncate text-sm font-semibold tracking-tight">
+          Updates
+        </h2>
         <div className="ms-auto flex items-center gap-0.5">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

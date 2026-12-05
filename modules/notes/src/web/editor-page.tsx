@@ -15,6 +15,7 @@ import { useSession, useSupabase } from "@acme/api";
 import { useProfile } from "@acme/app";
 import { Badge } from "@acme/ui/badge";
 import { Button } from "@acme/ui/button";
+
 import type { Note, NoteNotifyLevel } from "../validators/note";
 import type { TocHeading } from "./note-toc-rail";
 import {
@@ -377,8 +378,8 @@ export function NoteEditorPage() {
   };
 
   return (
-    <div className="relative flex min-h-full">
-      <div className="flex min-w-0 flex-1 flex-col">
+    <div className="relative flex min-h-full items-stretch">
+      <div className="flex min-h-full min-w-0 flex-1 flex-col">
         <NoteTocRail
           headings={headings}
           onNavigate={(hid) => {
@@ -387,8 +388,8 @@ export function NoteEditorPage() {
           }}
         />
 
-        <header className="flex h-12 shrink-0 items-center border-b px-4 sm:px-6">
-          <div className="mx-auto flex w-full max-w-3xl items-center gap-2">
+        <header className="border-border flex h-12 max-h-12 min-h-12 shrink-0 items-center overflow-hidden border-b px-4 sm:px-6">
+          <div className="mx-auto flex h-full w-full max-w-3xl items-center gap-2">
             <nav
               aria-label="Breadcrumb"
               className="text-muted-foreground min-w-0 flex-1 truncate text-sm"
