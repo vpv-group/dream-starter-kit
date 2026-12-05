@@ -1,3 +1,5 @@
+-- Teardown for the removed "notes" module (pnpm mod remove).
+-- dream:contract removes the module's tables (removal PRs never auto-merge)
 -- Teardown for `pnpm mod remove notes` (skipped with --keep-data).
 select public.mod_notifications_unregister_module('notes');
 
