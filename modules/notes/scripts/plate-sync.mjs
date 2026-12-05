@@ -105,8 +105,10 @@ function rewriteRegistryImports(source, filePath) {
 
   let out = source;
   for (const [prefix, absBase] of map) {
+    // Escape every RegExp metacharacter (incl. `\`) before interpolating.
+    const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const re = new RegExp(
-      `(from\\s+)(['"])${prefix.replace(/\//g, "\\/")}([^'"]+)\\2`,
+      `(from\\s+)(['"])${escaped}([^'"]+)\\2`,
       "g",
     );
     out = out.replace(re, (_m, fromKw, quote, rest) => {
