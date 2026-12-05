@@ -105,6 +105,18 @@ export const modulesLock = {
       ],
       "edgeFunctions": []
     },
+    "notes": {
+      "version": "1.0.0",
+      "kitCompat": ">=2.16.0 <3",
+      "source": "local",
+      "installedVia": "preinstalled",
+      "stubs": [
+        "apps/expo/src/app/(app)/a/notes/index.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/notes/layout.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/notes/page.tsx"
+      ],
+      "edgeFunctions": []
+    },
     "notifications": {
       "version": "1.6.0",
       "kitCompat": ">=2.13.0 <3",
