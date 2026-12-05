@@ -41,6 +41,7 @@ export const modInstalled: ModInstalled[] = [
   { slug: "chat-adapter-slack", name: "Slack Adapter", version: "1.1.0", system: false, requires: ["chat"] },
   { slug: "dashboard", name: "Dashboard", version: "1.1.0", system: true, tables: ["mod_dashboard_layouts", "mod_dashboard_defaults"] },
   { slug: "docs", name: "Docs", version: "1.1.0", system: true },
+  { slug: "notes", name: "Notes", version: "1.0.0", system: false, tables: ["mod_notes_items"] },
   { slug: "notifications", name: "Notifications", version: "1.6.0", system: false, tables: ["mod_notifications", "mod_notifications_push_tokens", "mod_notifications_push_tickets", "mod_notifications_categories"] },
   { slug: "reminders", name: "Reminders", version: "1.4.0", system: false, tables: ["mod_reminders"], requires: ["notifications"] },
 ];
@@ -53,12 +54,14 @@ export const modNavDefaults: { web: ModNavDefault[]; native: ModNavDefault[] } =
   web: [
     { key: "mod:chat:/a/chat", module: "chat", title: "Chat", href: "/a/chat", icon: "IconMessageCircle", order: 20 },
     { key: "mod:dashboard:/a", module: "dashboard", title: "Dashboard", href: "/a", icon: "IconDashboard", order: 10 },
+    { key: "mod:notes:/a/notes", module: "notes", title: "Notes", href: "/a/notes", order: 100 },
     { key: "mod:reminders:/a/reminders", module: "reminders", title: "Reminders", href: "/a/reminders", icon: "IconClock", order: 30 },
   ],
   native: [
     { key: "mod:billing:/a/billing", module: "billing", title: "Pricing", href: "/a/billing", icon: "IconCreditCard", order: 55 },
     { key: "mod:chat:/a/chat", module: "chat", title: "Chat", href: "/a/chat", icon: "IconMessageCircle", order: 20 },
     { key: "mod:dashboard:/home", module: "dashboard", title: "Home", href: "/home", icon: "IconHome", order: 0 },
+    { key: "mod:notes:/a/notes", module: "notes", title: "Notes", href: "/a/notes", order: 100 },
     { key: "mod:notifications:/a/notifications", module: "notifications", title: "Notifications", href: "/a/notifications", icon: "IconBell", order: 40 },
     { key: "mod:reminders:/a/reminders", module: "reminders", title: "Reminders", href: "/a/reminders", icon: "IconClock", order: 30 },
   ],
@@ -87,6 +90,7 @@ export const modDashboardCatalog: ModDashboardCatalogEntry[] = [
   { slug: "billing", id: "main", key: "billing:main", title: "Plan", description: "Your plan, with Upgrade or Manage billing.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 10, accessCheck: null, platforms: ["web", "native"] },
   { slug: "chat", id: "main", key: "chat:main", title: "AI Chat", description: "Your chats with the assistant; wide shows the latest.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 30, accessCheck: null, platforms: ["web", "native"] },
   { slug: "dashboard", id: "welcome", key: "dashboard:welcome", title: "Welcome", description: "A short welcome with a link to the public content.", sizes: ["1x1", "2x1"], defaultSize: "2x1", audience: "everyone", defaultOrder: 90, accessCheck: null, platforms: ["web"] },
+  { slug: "notes", id: "main", key: "notes:main", title: "Notes", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, accessCheck: null, platforms: ["web", "native"] },
   { slug: "notifications", id: "main", key: "notifications:main", title: "Notifications", description: "Unread count; wide shows the latest five.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 20, accessCheck: null, platforms: ["web", "native"] },
   { slug: "reminders", id: "main", key: "reminders:main", title: "Reminders", description: "How many reminders are coming up, and when.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 40, accessCheck: null, platforms: ["web", "native"] },
 ];

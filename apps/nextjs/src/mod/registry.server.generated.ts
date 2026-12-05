@@ -12,6 +12,7 @@ import { routes as routes_chat, publicRoutes as publicRoutes_chat } from "@acme/
 import { publicRoutes as publicRoutes_chat_adapter_sendblue } from "@acme/mod-chat-adapter-sendblue/server";
 import { publicRoutes as publicRoutes_chat_adapter_slack } from "@acme/mod-chat-adapter-slack/server";
 import { routes as routes_docs, publicRoutes as publicRoutes_docs } from "@acme/mod-docs/server";
+import { routes as routes_notes } from "@acme/mod-notes/server";
 import { routes as routes_notifications } from "@acme/mod-notifications/server";
 import { publicRoutes as publicRoutes_reminders } from "@acme/mod-reminders/server";
 
@@ -21,6 +22,7 @@ export const modServerRoutes: Record<string, ModRouteTable> = {
   "billing-adapter-stripe": routes_billing_adapter_stripe,
   "chat": routes_chat,
   "docs": routes_docs,
+  "notes": routes_notes,
   "notifications": routes_notifications,
 };
 
