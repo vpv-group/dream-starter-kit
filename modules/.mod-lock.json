@@ -150,6 +150,11 @@
       "sha256": "43a9896fd7d128fa17c1b28af14a1ee2f05ac5591003dff0d5316318d7ad66ec",
       "target": "20261205201824_mod_notes_011_appearance.sql"
     },
+    "notes/012_version_bookmarks.sql": {
+      "version": "20261205202110",
+      "sha256": "2cbf618212141a84d5783ecb61ea953e24ccd48831b31b654b579d35aebef043",
+      "target": "20261205202110_mod_notes_012_version_bookmarks.sql"
+    },
     "notifications/001_initial.sql": {
       "version": "20260612011540",
       "sha256": "99010f69124c6d4b6ec8a303848d41501a74e5a3866d06bac399c30774ddebc0",

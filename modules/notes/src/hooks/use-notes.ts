@@ -253,7 +253,7 @@ export function useUpdateNote() {
       if (input.dueAt !== undefined) patch.due_at = input.dueAt;
       if (input.startAt !== undefined) patch.start_at = input.startAt;
       if (input.appearance !== undefined) {
-        patch.appearance = input.appearance as unknown as Json;
+        patch.appearance = input.appearance;
       }
       return updateNoteRow(supabase, input.id, patch);
     },

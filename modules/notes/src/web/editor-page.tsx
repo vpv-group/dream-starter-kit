@@ -66,6 +66,7 @@ import { NotePageMenu } from "./note-page-menu";
 import { collectWorkspaceTags, NoteProperties } from "./note-properties";
 import { NoteTocRail } from "./note-toc-rail";
 import { NoteTranslationBanner } from "./note-translation-banner";
+import { NoteVersionHistory } from "./note-version-history";
 import { NotesAiPanel } from "./notes-ai-panel";
 import { NotesEditor } from "./notes-editor";
 import {
@@ -154,6 +155,7 @@ export function NoteEditorPage() {
   const [showFixedToolbar, setShowFixedToolbar] = useState(true);
   const [lockOverride, setLockOverride] = useState<boolean | null>(null);
   const [translating, setTranslating] = useState(false);
+  const [versionHistoryOpen, setVersionHistoryOpen] = useState(false);
   const [translation, setTranslation] = useState<{
     languageId: string;
     languageLabel: string;
@@ -226,25 +228,30 @@ export function NoteEditorPage() {
   }, [note]);
 
   // Reset ephemeral UI when navigating between notes.
-  useEffect(() => {
-    hydrated.current = false;
+  const [ephemeralNoteId, setEphemeralNoteId] = useState(id);
+  if (id !== ephemeralNoteId) {
+    setEphemeralNoteId(id);
     setSuggesting(false);
     setAiOpen(false);
     setLockOverride(null);
     setTranslation(null);
     setTranslating(false);
+    setVersionHistoryOpen(false);
+  }
+
+  // Clear optimistic lock once the server note catches up.
+  if (lockOverride !== null && lockOverride === lockedFromNote) {
+    setLockOverride(null);
+  }
+
+  useEffect(() => {
+    hydrated.current = false;
     sourceContentRef.current = null;
     sourceTitleRef.current = null;
     translateAbort.current?.abort();
     translateAbort.current = null;
     syncedSuggestionIds.current = new Set();
   }, [id]);
-
-  // Clear optimistic lock once the server note catches up.
-  useEffect(() => {
-    if (lockOverride === null) return;
-    if (lockOverride === lockedFromNote) setLockOverride(null);
-  }, [lockOverride, lockedFromNote]);
 
   useEffect(() => {
     void fetch("/api/mod/notes/config")
@@ -376,14 +383,6 @@ export function NoteEditorPage() {
 
   const crumbTitleLive = title.trim() || "Untitled";
   const pageMarkdown = useMemo(() => {
-    const ed = plateRef.current;
-    if (ed) {
-      try {
-        return serializeNoteMarkdown(ed as never);
-      } catch {
-        /* fall through */
-      }
-    }
     const lines: string[] = [`# ${crumbTitleLive}`, ""];
     const walk = (nodes: Note["content"]) => {
       for (const node of nodes) {
@@ -411,11 +410,11 @@ export function NoteEditorPage() {
 
   // Sync new Plate suggestions into discussion comments while suggesting
   // (or whenever content gains suggestion marks not yet on the server).
+  // Opening the comments panel happens when Suggest edits is toggled on.
   useEffect(() => {
     if (!note || !user || !discussions.isSuccess) return;
     const extracted = extractSuggestionsFromContent(content);
     if (extracted.length === 0) return;
-    let created = false;
     for (const s of extracted) {
       if (syncedSuggestionIds.current.has(s.suggestionId)) continue;
       syncedSuggestionIds.current.add(s.suggestionId);
@@ -427,13 +426,8 @@ export function NoteEditorPage() {
         contentRich: [{ type: "p", children: [{ text: body }] }],
         documentContent: suggestionDocumentContent(s.suggestionId),
       });
-      created = true;
     }
-    if (created && suggesting) {
-      setAiOpen(false);
-      setCommentsOpen(true);
-    }
-  }, [content, note, user, addComment, discussions.isSuccess, suggesting]);
+  }, [content, note, user, addComment, discussions.isSuccess]);
 
   if (noteQuery.isLoading) {
     return (
@@ -529,7 +523,7 @@ export function NoteEditorPage() {
     acceptNotesSuggestion(plateRef.current as never, suggestionId);
     const next = plateRef.current?.children;
     if (next) {
-      setContent(next as Note["content"]);
+      setContent(next);
       scheduleSave({ content: next });
     }
     void resolveDiscussion.mutateAsync({
@@ -546,7 +540,7 @@ export function NoteEditorPage() {
     rejectNotesSuggestion(plateRef.current as never, suggestionId);
     const next = plateRef.current?.children;
     if (next) {
-      setContent(next as Note["content"]);
+      setContent(next);
       scheduleSave({ content: next });
     }
     void resolveDiscussion.mutateAsync({
@@ -794,7 +788,7 @@ export function NoteEditorPage() {
                   void (async () => {
                     const ed = plateRef.current;
                     const markdown = ed
-                      ? serializeNoteMarkdown(ed as never)
+                      ? serializeNoteMarkdown(ed)
                       : pageMarkdown;
                     if (!markdown.trim()) {
                       toast.error("Nothing to translate");
@@ -827,8 +821,10 @@ export function NoteEditorPage() {
                         } | null;
                         throw new Error(err?.error ?? "Translation failed");
                       }
-                      const json = (await res.json()) as { markdown: string };
-                      const translatedMd = json.markdown?.trim() ?? "";
+                      const json = (await res.json()) as {
+                        markdown?: string;
+                      };
+                      const translatedMd = (json.markdown ?? "").trim();
                       let nextContent: Note["content"] = [
                         { type: "p", children: [{ text: translatedMd }] },
                       ];
@@ -858,10 +854,9 @@ export function NoteEditorPage() {
                           ? err.message
                           : "Translation failed",
                       );
-                      if (sourceContentRef.current) {
-                        setContent(sourceContentRef.current);
-                        plateRef.current?.tf.setValue(sourceContentRef.current);
-                      }
+                      const source = sourceContentRef.current ?? content;
+                      setContent(source);
+                      plateRef.current?.tf.setValue(source);
                       setTranslation(null);
                     } finally {
                       setTranslating(false);
@@ -869,7 +864,11 @@ export function NoteEditorPage() {
                     }
                   })();
                 }}
-                onVersionHistory={() => openComments()}
+                onVersionHistory={() => {
+                  setAiOpen(false);
+                  setCommentsOpen(false);
+                  setVersionHistoryOpen(true);
+                }}
               />
             </div>
           </header>
@@ -1133,6 +1132,26 @@ export function NoteEditorPage() {
           noteId={note.id}
           noteTitle={crumbTitle}
           pageMarkdown={pageMarkdown}
+        />
+        <NoteVersionHistory
+          open={versionHistoryOpen}
+          onOpenChange={setVersionHistoryOpen}
+          note={note}
+          liveTitle={title}
+          liveContent={content}
+          liveIcon={icon}
+          liveCoverUrl={coverUrl}
+          comments={discussions.data?.comments ?? []}
+          discussions={discussions.data?.discussions ?? []}
+          profiles={profiles}
+          currentUserId={user?.id}
+          onRestored={(next) => {
+            setTitle(next.title);
+            setContent(next.content);
+            setIcon(next.icon);
+            setCoverUrl(next.coverUrl);
+            plateRef.current?.tf.setValue(next.content);
+          }}
         />
       </div>
     </NotesMentionablesProvider>

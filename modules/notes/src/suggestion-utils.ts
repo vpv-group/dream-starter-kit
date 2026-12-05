@@ -2,27 +2,31 @@
  * Extract Plate suggestion marks from note content for discussion sync.
  */
 
-export type ExtractedSuggestion = {
+export interface ExtractedSuggestion {
   suggestionId: string;
   type: "insert" | "remove" | "update" | "replace";
   text: string;
   newText: string;
   userId?: string;
-};
+}
 
-type WalkNode = {
+interface WalkNode {
   text?: string;
   children?: WalkNode[];
   suggestion?: boolean;
   [key: string]: unknown;
-};
+}
 
-function suggestionEntries(node: WalkNode): Array<{
+function suggestionEntries(node: WalkNode): {
   id: string;
   type?: string;
   userId?: string;
-}> {
-  const out: Array<{ id: string; type?: string; userId?: string }> = [];
+}[] {
+  const out: {
+    id: string;
+    type?: string;
+    userId?: string;
+  }[] = [];
   for (const [key, value] of Object.entries(node)) {
     if (!key.startsWith("suggestion_") || key === "suggestion_history") {
       continue;

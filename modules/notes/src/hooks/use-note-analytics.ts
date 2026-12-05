@@ -6,7 +6,14 @@ import { useSession, useSupabase } from "@acme/api";
 
 import { notesKeys } from "./use-workspace";
 
-export type NoteActivityKind = "created" | "viewed" | "edited";
+export type NoteActivityKind =
+  | "created"
+  | "viewed"
+  | "edited"
+  | "commented"
+  | "replied"
+  | "reacted"
+  | "restored";
 
 export interface NoteActivityRow {
   id: string;
@@ -158,6 +165,9 @@ export function useRecordNoteEdit() {
     onSuccess: (_r, vars) => {
       void qc.invalidateQueries({
         queryKey: notesAnalyticsKeys.note(vars.noteId),
+      });
+      void qc.invalidateQueries({
+        queryKey: [...notesKeys.all, "versions", vars.noteId],
       });
     },
   });

@@ -1929,34 +1929,40 @@ export type Database = {
       };
       mod_notes_versions: {
         Row: {
+          bookmarked: boolean;
           content: Json;
           cover_url: string | null;
           created_at: string;
           created_by: string | null;
           icon: string | null;
           id: string;
+          locked: boolean;
           note_id: string;
           title: string;
           workspace_id: string;
         };
         Insert: {
+          bookmarked?: boolean;
           content?: Json;
           cover_url?: string | null;
           created_at?: string;
           created_by?: string | null;
           icon?: string | null;
           id?: string;
+          locked?: boolean;
           note_id: string;
           title: string;
           workspace_id: string;
         };
         Update: {
+          bookmarked?: boolean;
           content?: Json;
           cover_url?: string | null;
           created_at?: string;
           created_by?: string | null;
           icon?: string | null;
           id?: string;
+          locked?: boolean;
           note_id?: string;
           title?: string;
           workspace_id?: string;

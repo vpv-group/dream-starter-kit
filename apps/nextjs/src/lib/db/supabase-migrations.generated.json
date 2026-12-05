@@ -368,5 +368,10 @@
     "version": "20261205201824",
     "name": "mod_notes_011_appearance",
     "sql": "-- dream:expand Per-page Appearance & layout prefs (font, density, width, TOC).\n\nalter table public.mod_notes_items\n  add column if not exists appearance jsonb not null default '{}'::jsonb;\n\ncomment on column public.mod_notes_items.appearance is\n  'Page chrome prefs: { font, smallText, fullWidth, showToc }.';\n"
+  },
+  {
+    "version": "20261205202110",
+    "name": "mod_notes_012_version_bookmarks",
+    "sql": "-- dream:expand Version history bookmarks + lock flag for protected snapshots.\n\nalter table public.mod_notes_versions\n  add column if not exists bookmarked boolean not null default false,\n  add column if not exists locked boolean not null default false;\n\ncomment on column public.mod_notes_versions.bookmarked is\n  'User-bookmarked snapshot shown when grouping by Bookmarks.';\ncomment on column public.mod_notes_versions.locked is\n  'Protected snapshot (UI lock affordance; restore still allowed for editors).';\n\n-- Broader activity kinds for version-detail timelines.\nalter table public.mod_notes_activity\n  drop constraint if exists mod_notes_activity_kind_check;\n\nalter table public.mod_notes_activity\n  add constraint mod_notes_activity_kind_check\n  check (kind in (\n    'created',\n    'viewed',\n    'edited',\n    'commented',\n    'replied',\n    'reacted',\n    'restored'\n  ));\n"
   }
 ]

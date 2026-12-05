@@ -95,7 +95,7 @@ export const routes: ModRouteTable = {
 
     const mentionedUserIds = extractMentionUserIds(input.contentRich);
     const fromRich = plateValueToPlainText(input.contentRich);
-    const trimmedBody = (input.body?.trim() || fromRich).trim();
+    const trimmedBody = (input.body?.trim() ?? fromRich).trim();
     const bodyExcerpt =
       trimmedBody.length > 0 ? trimmedBody : "Someone commented on a note.";
     const svc = notesServiceClient();

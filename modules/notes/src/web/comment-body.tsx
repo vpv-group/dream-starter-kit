@@ -6,13 +6,13 @@ import { cn } from "@acme/ui";
 
 import type { Comment } from "../validators/comment";
 
-type RichNode = {
+interface RichNode {
   type?: string;
   key?: string;
   value?: string;
   text?: string;
   children?: RichNode[];
-};
+}
 
 function renderNodes(nodes: RichNode[] | undefined): ReactNode {
   if (!nodes?.length) return null;
@@ -63,7 +63,8 @@ export function CommentBody({
     );
   }
 
-  const body = comment.body?.trim() || "Comment";
+  const trimmed = comment.body?.trim();
+  const body = trimmed && trimmed.length > 0 ? trimmed : "Comment";
   const addMatch = /^Add:\s*"([\s\S]*)"$/.exec(body);
   const deleteMatch = /^Delete:\s*"([\s\S]*)"$/.exec(body);
   if (addMatch) {

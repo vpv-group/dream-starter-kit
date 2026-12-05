@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import {
@@ -31,6 +31,13 @@ const STARTERS = [
   "What decisions are open?",
 ];
 
+/** Latest page context for Ask AI sends (read at request time, not render). */
+const askContext = {
+  noteId: "",
+  noteTitle: "",
+  pageMarkdown: "",
+};
+
 /**
  * Docked Ask AI sidepanel (same streaming UX as Docs Ask AI / admin chat),
  * with the current note markdown attached as thread context.
@@ -45,32 +52,29 @@ export function NotesAiPanel({
 }: NotesAiPanelProps) {
   const [input, setInput] = useState("");
   const [chatKey, setChatKey] = useState(0);
-  const markdownRef = useRef(pageMarkdown);
-  markdownRef.current = pageMarkdown;
-  const titleRef = useRef(noteTitle);
-  titleRef.current = noteTitle;
-  const noteIdRef = useRef(noteId);
-  noteIdRef.current = noteId;
 
-  const transport = useMemo(
-    () =>
-      new DefaultChatTransport({
-        api: "/api/mod/notes/ai/ask",
-        prepareSendMessagesRequest({ messages }) {
-          return {
-            body: {
-              messages,
-              noteId: noteIdRef.current,
-              noteTitle: titleRef.current,
-              pageMarkdown: markdownRef.current,
-            },
-          };
-        },
-      }),
-    // Recreate when chat is reset so threads stay independent.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- chatKey forces fresh transport/session
-    [chatKey],
-  );
+  useEffect(() => {
+    askContext.noteId = noteId;
+    askContext.noteTitle = noteTitle;
+    askContext.pageMarkdown = pageMarkdown;
+  }, [noteId, noteTitle, pageMarkdown]);
+
+  const transport = useMemo(() => {
+    void chatKey; // force a fresh transport/session on New chat
+    return new DefaultChatTransport({
+      api: "/api/mod/notes/ai/ask",
+      prepareSendMessagesRequest({ messages }) {
+        return {
+          body: {
+            messages,
+            noteId: askContext.noteId,
+            noteTitle: askContext.noteTitle,
+            pageMarkdown: askContext.pageMarkdown,
+          },
+        };
+      },
+    });
+  }, [chatKey]);
 
   const { messages, sendMessage, status, setMessages } = useChat({
     transport,
