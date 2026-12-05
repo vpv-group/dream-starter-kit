@@ -1,0 +1,11 @@
+src/payload/migrations/2*
+# Vendored @plate/editor-ai (plate:sync) — keep upstream formatting.
+# Kit adapters + UPDATING.md stay formatted.
+src/web/plate/components/**
+src/web/plate/hooks/**
+src/web/plate/lib/**
+src/web/plate/blocks/**
+src/web/plate/app/**
+src/web/plate/components.json
+src/web/plate/tsconfig.json
+src/server/ai/**

@@ -1193,7 +1193,9 @@ export function buildStubs(mods: LoadedModule[]): GeneratedFile[] {
 
     if (m.platforms.web) {
       // One enabled-gating layout per distinct (group, mount base).
-      const bases = new Set<string>();
+      // A mount that is only public pages (share links) must not redirect
+      // anonymous visitors through the signed-in access check.
+      const bases = new Map<string, boolean>();
       for (const r of m.routes.web) {
         const group =
           r.area === "public"
@@ -1210,7 +1212,8 @@ export function buildStubs(mods: LoadedModule[]): GeneratedFile[] {
             : base
               ? [`a/${base}`, r.path ? `/${r.path}` : ""]
               : splitFirstSegment(r.path);
-        bases.add(`${group}/${dir}`);
+        const key = `${group}/${dir}`;
+        bases.set(key, (bases.get(key) ?? true) && r.area === "public");
         const entry = r.rsc ? "web-server" : "web";
         // rsc pages read live data via the Payload Local API — they must never
         // be prerendered at build time (no DB/secret exists yet on a fresh
@@ -1232,15 +1235,17 @@ export function buildStubs(mods: LoadedModule[]): GeneratedFile[] {
           content: `${ESLINT_OFF}${HEADER}export { ${r.component} as default } from "${e.packageName}/${entry}";\n${metadata}${generateMetadata}${dynamic}`,
         });
       }
-      for (const baseDir of [...bases].sort()) {
+      for (const baseDir of [...bases.keys()].sort()) {
+        const accessCheck = m.access.check;
+        const gate = Boolean(accessCheck) && bases.get(baseDir) !== true;
         files.push({
           path: `${baseDir}/layout.tsx`,
           slug,
           content: `${ESLINT_OFF}${HEADER}import type { ReactNode } from "react";
-import { ${m.access.check ? "notFound, redirect" : "notFound"} } from "next/navigation";
+import { ${gate ? "notFound, redirect" : "notFound"} } from "next/navigation";
 
 ${
-  m.access.check
+  gate
     ? `import { hasModuleAccess } from "~/lib/mod/access";
 `
     : ""
@@ -1253,10 +1258,10 @@ export default async function ModuleLayout({
   children: ReactNode;
 }) {
   if (!(await isModuleEnabled(${quote(slug)}))) notFound();${
-    m.access.check
+    gate
       ? `
   // Access gate (manifest access.check) — users without access go home.
-  if (!(await hasModuleAccess(${quote(m.access.check)}))) redirect("/a");`
+  if (!(await hasModuleAccess(${quote(accessCheck ?? "")}))) redirect("/a");`
       : ""
   }
   return children;

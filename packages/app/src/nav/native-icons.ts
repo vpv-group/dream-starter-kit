@@ -62,6 +62,7 @@ export const NATIVE_ICONS: Record<string, NativeIcon> = {
   IconChartBar: { sf: "chart.bar.fill", md: "bar_chart" },
   IconShoppingCart: { sf: "cart.fill", md: "shopping_cart" },
   IconFileText: { sf: "doc.text.fill", md: "description" },
+  IconNotes: { sf: "note.text", md: "sticky_note_2" },
   IconHelp: { sf: "questionmark.circle.fill", md: "help" },
 };
 

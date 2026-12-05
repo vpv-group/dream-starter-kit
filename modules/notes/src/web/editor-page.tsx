@@ -1,0 +1,544 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { formatDistanceToNow } from "date-fns";
+import {
+  LinkIcon,
+  MessageSquareIcon,
+  Share2Icon,
+  StarIcon,
+} from "lucide-react";
+
+import { useSession, useSupabase } from "@acme/api";
+import { useProfile } from "@acme/app";
+import { Badge } from "@acme/ui/badge";
+import { Button } from "@acme/ui/button";
+import { Separator } from "@acme/ui/separator";
+
+import type { Note, NoteNotifyLevel } from "../validators/note";
+import type { TocHeading } from "./note-toc-rail";
+import {
+  useMarkCommentsSeen,
+  useToggleCommentReaction,
+} from "../hooks/use-comment-reactions";
+import {
+  useCreateNoteComment,
+  useNoteDiscussions,
+} from "../hooks/use-comments";
+import { useAllFolders } from "../hooks/use-folders";
+import {
+  useCreateNote,
+  useDeleteNote,
+  useNote,
+  useUpdateNote,
+} from "../hooks/use-notes";
+import { NoteCommentsPanel } from "./note-comments-panel";
+import { NoteCover } from "./note-cover";
+import { NoteDiscussions } from "./note-discussions";
+import { NotePageMenu } from "./note-page-menu";
+import { NoteProperties } from "./note-properties";
+import { NoteTocRail } from "./note-toc-rail";
+import { NotesEditor } from "./notes-editor";
+import {
+  exportNoteCsv,
+  exportNoteDocx,
+  exportNoteHtml,
+  exportNoteMarkdown,
+  exportNotePdf,
+  importFileToNodes,
+  serializeNoteMarkdown,
+} from "./plate/adapters/notes-io";
+import { ShareDialog } from "./share-dialog";
+
+function extractHeadings(content: Note["content"]): TocHeading[] {
+  const out: TocHeading[] = [];
+  content.forEach((node, i) => {
+    const n = node as { type?: string; children?: { text?: string }[] };
+    if (!n.type?.startsWith("h")) return;
+    const level = Number(n.type.replace("h", "")) || 1;
+    const title =
+      (n.children ?? []).map((c) => c.text ?? "").join("") || "Untitled";
+    out.push({ id: `heading-${i}`, title, level });
+  });
+  return out;
+}
+
+function countWords(content: Note["content"]): number {
+  let text = "";
+  const walk = (nodes: Note["content"]) => {
+    for (const node of nodes) {
+      const n = node as { text?: string; children?: Note["content"] };
+      if (typeof n.text === "string") text += ` ${n.text}`;
+      if (n.children) walk(n.children);
+    }
+  };
+  walk(content);
+  return text.trim() ? text.trim().split(/\s+/).length : 0;
+}
+
+export function NoteEditorPage() {
+  const params = useParams();
+  const router = useRouter();
+  const supabase = useSupabase();
+  const { user } = useSession();
+  const profile = useProfile();
+  const id = typeof params.id === "string" ? params.id : undefined;
+  const noteQuery = useNote(id);
+  const updateNote = useUpdateNote();
+  const deleteNote = useDeleteNote();
+  const createNote = useCreateNote();
+  const discussions = useNoteDiscussions(id);
+  const addComment = useCreateNoteComment();
+  const react = useToggleCommentReaction();
+  const markSeen = useMarkCommentsSeen();
+
+  const [title, setTitle] = useState("");
+  const [icon, setIcon] = useState<string | null>(null);
+  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const [content, setContent] = useState<Note["content"]>([]);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentsSeenAt, setCommentsSeenAt] = useState<string | null>(null);
+  const [editorStyle, setEditorStyle] = useState<
+    "playground" | "editor-ai" | "basic"
+  >("playground");
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hydrated = useRef(false);
+  const plateRef = useRef<{
+    getApi: (p: unknown) => {
+      markdown: {
+        serialize: () => string;
+        deserialize: (t: string) => Note["content"];
+      };
+    };
+    api: {
+      html: { deserialize: (a: { element: HTMLElement }) => Note["content"] };
+    };
+    children: Note["content"];
+    tf: {
+      setValue: (v: Note["content"]) => void;
+      undo: () => void;
+      insertNodes: (n: Note["content"]) => void;
+    };
+  } | null>(null);
+  const importRef = useRef<HTMLInputElement>(null);
+  const editorDomRef = useRef<HTMLDivElement>(null);
+
+  const note = noteQuery.data;
+  const folders = useAllFolders(note?.workspace_id);
+  const [roleKind, setRoleKind] = useState<string | null>(null);
+  const locked = !!(note?.locked_by && note.locked_at);
+  const canLock =
+    !!profile.data?.is_staff || roleKind === "staff" || roleKind === "partner";
+
+  useEffect(() => {
+    if (!user) return;
+    void supabase.rpc("caller_role_kind").then(({ data }) => {
+      if (typeof data === "string") setRoleKind(data);
+    });
+  }, [user, supabase]);
+
+  useEffect(() => {
+    if (!note || hydrated.current) return;
+    setTitle(note.title);
+    setIcon(note.icon ?? null);
+    setCoverUrl(note.cover_url ?? null);
+    setContent(note.content);
+    hydrated.current = true;
+  }, [note]);
+
+  useEffect(() => {
+    void fetch("/api/mod/notes/config")
+      .then((r) => r.json())
+      .then((j: { defaultEditorStyle?: typeof editorStyle }) => {
+        if (j.defaultEditorStyle) setEditorStyle(j.defaultEditorStyle);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!id || !user) return;
+    void supabase
+      .from("mod_notes_note_reads")
+      .select("comments_seen_at")
+      .eq("user_id", user.id)
+      .eq("note_id", id)
+      .maybeSingle()
+      .then(({ data }) => {
+        setCommentsSeenAt(
+          (data as { comments_seen_at?: string } | null)?.comments_seen_at ??
+            null,
+        );
+      });
+  }, [id, user, supabase]);
+
+  const scheduleSave = useCallback(
+    (patch: Record<string, unknown>) => {
+      if (!id) return;
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      saveTimer.current = setTimeout(() => {
+        void updateNote.mutateAsync({ id, ...patch });
+      }, 600);
+    },
+    [id, updateNote],
+  );
+
+  useEffect(
+    () => () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    },
+    [],
+  );
+
+  const headings = useMemo(() => extractHeadings(content), [content]);
+  const wordCount = useMemo(() => countWords(content), [content]);
+  const unreadCount = useMemo(() => {
+    if (!user) return 0;
+    const seen = commentsSeenAt ? new Date(commentsSeenAt).getTime() : 0;
+    return (discussions.data?.comments ?? []).filter(
+      (c) =>
+        c.created_by !== user.id && new Date(c.created_at).getTime() > seen,
+    ).length;
+  }, [discussions.data?.comments, commentsSeenAt, user]);
+
+  const profiles = useMemo(() => {
+    const map: Record<
+      string,
+      { id: string; display_name?: string | null; avatar_url?: string | null }
+    > = {};
+    if (profile.data) {
+      map[profile.data.id] = {
+        id: profile.data.id,
+        display_name: profile.data.display_name,
+        avatar_url: profile.data.avatar_url,
+      };
+    }
+    return map;
+  }, [profile.data]);
+
+  if (noteQuery.isLoading) {
+    return (
+      <div className="text-muted-foreground p-8 text-sm">Loading note…</div>
+    );
+  }
+
+  if (!note) {
+    return (
+      <div className="p-8">
+        <p className="text-muted-foreground text-sm">Note not found.</p>
+        <Button asChild variant="link" className="mt-2 px-0">
+          <Link href="/a/notes">Back to library</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const crumbTitle = title.trim() || "Untitled";
+  const openComments = () => {
+    setCommentsOpen(true);
+    if (id)
+      void markSeen
+        .mutateAsync(id)
+        .then(() => setCommentsSeenAt(new Date().toISOString()));
+  };
+
+  return (
+    <div className="relative flex min-h-full flex-col">
+      <NoteTocRail
+        headings={headings}
+        onNavigate={(hid) => {
+          const el = document.getElementById(hid);
+          el?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+      />
+
+      <header className="border-b px-4 py-2.5 sm:px-6">
+        <div className="mx-auto flex max-w-3xl items-center gap-2">
+          <nav
+            aria-label="Breadcrumb"
+            className="text-muted-foreground min-w-0 flex-1 truncate text-sm"
+          >
+            <Link href="/a/notes" className="hover:text-foreground">
+              Notes
+            </Link>
+            <span className="mx-1.5" aria-hidden>
+              ›
+            </span>
+            <span className="text-foreground">
+              {icon ? <span className="mr-1">{icon}</span> : null}
+              {crumbTitle}
+            </span>
+          </nav>
+          <span className="text-muted-foreground hidden text-xs sm:inline">
+            Edited{" "}
+            {formatDistanceToNow(new Date(note.updated_at), {
+              addSuffix: true,
+            })}
+          </span>
+          <Badge
+            variant="secondary"
+            className="hidden capitalize sm:inline-flex"
+          >
+            {note.visibility}
+          </Badge>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setShareOpen(true)}
+          >
+            <Share2Icon className="mr-1 size-4" />
+            Share
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label="Copy link"
+            onClick={() =>
+              void navigator.clipboard.writeText(
+                `${window.location.origin}/a/notes/${note.id}`,
+              )
+            }
+          >
+            <LinkIcon className="size-4" />
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label="Comments"
+            className="relative"
+            onClick={openComments}
+          >
+            <MessageSquareIcon className="size-4" />
+            {unreadCount > 0 ? (
+              <span className="bg-destructive text-destructive-foreground absolute -end-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full text-[10px]">
+                {unreadCount}
+              </span>
+            ) : null}
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label="Favorite"
+            disabled
+          >
+            <StarIcon className="size-4" />
+          </Button>
+          <NotePageMenu
+            canLock={canLock}
+            locked={locked}
+            notifyLevel={note.notify_level}
+            lastEditedAt={note.updated_at}
+            editorName={profile.data?.display_name ?? undefined}
+            wordCount={wordCount}
+            onCopyLink={() =>
+              void navigator.clipboard.writeText(
+                `${window.location.origin}/a/notes/${note.id}`,
+              )
+            }
+            onCopyMarkdown={() => {
+              const ed = plateRef.current;
+              if (!ed) return;
+              void navigator.clipboard.writeText(serializeNoteMarkdown(ed));
+            }}
+            onDuplicate={() => {
+              void createNote
+                .mutateAsync({
+                  workspaceId: note.workspace_id,
+                  folderId: note.folder_id,
+                  title: `Copy of ${note.title}`,
+                  content: note.content,
+                  icon: note.icon,
+                  coverUrl: note.cover_url,
+                  visibility: note.visibility,
+                })
+                .then((row) => router.push(`/a/notes/${row.id}`));
+            }}
+            folders={(folders.data ?? []).map((f) => ({
+              id: f.id,
+              name: f.name,
+            }))}
+            currentFolderId={note.folder_id}
+            onMoveTo={(folderId) => {
+              void updateNote.mutateAsync({ id: note.id, folderId });
+            }}
+            onUpdates={openComments}
+            onNotifyLevel={(level: NoteNotifyLevel) =>
+              void updateNote.mutateAsync({ id: note.id, notifyLevel: level })
+            }
+            onLockChange={(next) => {
+              if (!canLock || !user) return;
+              void updateNote.mutateAsync({
+                id: note.id,
+                lockedBy: next ? user.id : null,
+                lockedAt: next ? new Date().toISOString() : null,
+              });
+            }}
+            onDelete={() =>
+              void deleteNote.mutateAsync(note.id).then(() => {
+                router.push("/a/notes");
+              })
+            }
+            onUndo={() => plateRef.current?.tf.undo()}
+            onImport={() => importRef.current?.click()}
+            onExport={(format) => {
+              const ed = plateRef.current;
+              if (!ed) return;
+              const value = ed.children as never;
+              if (format === "markdown") void exportNoteMarkdown(ed);
+              else if (format === "html") void exportNoteHtml(value);
+              else if (format === "csv") void exportNoteCsv(value);
+              else if (format === "docx") void exportNoteDocx(value);
+              else if (editorDomRef.current) {
+                void exportNotePdf(editorDomRef.current);
+              }
+            }}
+            onTranslate={() => undefined}
+            onVersionHistory={() => openComments()}
+          />
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
+        <NoteCover
+          coverUrl={coverUrl}
+          icon={icon}
+          readOnly={locked}
+          onCoverChange={(url) => {
+            setCoverUrl(url);
+            scheduleSave({ coverUrl: url });
+          }}
+          onIconChange={(next) => {
+            setIcon(next);
+            scheduleSave({ icon: next });
+          }}
+        />
+        <input
+          value={title}
+          readOnly={locked}
+          onChange={(e) => {
+            const next = e.target.value;
+            setTitle(next);
+            scheduleSave({ title: next || "Untitled" });
+          }}
+          className="placeholder:text-muted-foreground mb-6 w-full bg-transparent text-4xl font-semibold tracking-tight outline-none"
+          placeholder="Untitled"
+          aria-label="Note title"
+        />
+
+        <NoteProperties
+          readOnly={locked}
+          value={{
+            createdAt: note.created_at,
+            dueAt: note.due_at,
+            place: note.place,
+            tags: note.tags,
+            linkUrl: note.link_url,
+          }}
+          onChange={(patch) => {
+            if (patch.dueAt !== undefined) scheduleSave({ dueAt: patch.dueAt });
+            if (patch.place !== undefined) {
+              scheduleSave({ place: patch.place });
+            }
+            if (patch.tags !== undefined) scheduleSave({ tags: patch.tags });
+            if (patch.linkUrl !== undefined) {
+              scheduleSave({ linkUrl: patch.linkUrl });
+            }
+          }}
+        />
+
+        <div className="mt-8 mb-8">
+          <NoteDiscussions
+            comments={discussions.data?.comments ?? []}
+            discussions={discussions.data?.discussions ?? []}
+            currentUserId={user?.id}
+            currentUser={
+              profile.data
+                ? {
+                    id: profile.data.id,
+                    display_name: profile.data.display_name,
+                    avatar_url: profile.data.avatar_url,
+                  }
+                : null
+            }
+            profiles={profiles}
+            commentsSeenAt={commentsSeenAt}
+            onOpen={() => openComments()}
+            onReact={(commentId, emoji) =>
+              void react.mutateAsync({ commentId, noteId: note.id, emoji })
+            }
+            onAddComment={async (body) => {
+              await addComment.mutateAsync({
+                noteId: note.id,
+                workspaceId: note.workspace_id,
+                body,
+              });
+            }}
+          />
+        </div>
+
+        <Separator className="my-8" />
+
+        <div ref={editorDomRef}>
+          {content.map((node, i) => {
+            const n = node as { type?: string };
+            if (n.type?.startsWith("h")) {
+              return (
+                <div key={i} id={`heading-${i}`} className="scroll-mt-24" />
+              );
+            }
+            return null;
+          })}
+          <NotesEditor
+            value={content}
+            style={editorStyle}
+            readOnly={locked}
+            hideToolbars={locked}
+            editorRef={plateRef as never}
+            onChange={(next) => {
+              setContent(next);
+              scheduleSave({ content: next });
+            }}
+          />
+        </div>
+      </main>
+
+      <ShareDialog note={note} open={shareOpen} onOpenChange={setShareOpen} />
+      <NoteCommentsPanel
+        open={commentsOpen}
+        onOpenChange={setCommentsOpen}
+        noteTitle={crumbTitle}
+        comments={discussions.data?.comments ?? []}
+        profiles={profiles}
+        onReply={() => {
+          setCommentsOpen(false);
+          document.getElementById("discussions")?.scrollIntoView({
+            behavior: "smooth",
+          });
+        }}
+      />
+      <input
+        ref={importRef}
+        type="file"
+        className="hidden"
+        accept=".md,.mdx,.txt,.html,.htm,.docx,.csv,.pdf,.epub"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          const ed = plateRef.current;
+          if (!file || !ed) return;
+          void importFileToNodes(ed as never, file).then((nodes) => {
+            ed.tf.insertNodes(nodes);
+            setContent(ed.children);
+            scheduleSave({ content: ed.children });
+          });
+          e.target.value = "";
+        }}
+      />
+    </div>
+  );
+}

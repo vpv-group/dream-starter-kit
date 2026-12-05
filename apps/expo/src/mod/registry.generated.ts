@@ -7,13 +7,16 @@ import type { ModWidgetEntry } from "@acme/mod-kit/react";
 import "@acme/mod-dashboard/native";
 import { BillingWidget as widget_billing_main } from "@acme/mod-billing/native";
 import { ChatWidget as widget_chat_main } from "@acme/mod-chat/native";
+import { NotesWidget as widget_notes_main } from "@acme/mod-notes/native";
 import { NotificationsWidget as widget_notifications_main } from "@acme/mod-notifications/native";
 import { RemindersWidget as widget_reminders_main } from "@acme/mod-reminders/native";
 import { PricingScreen as screen_billing_0 } from "@acme/mod-billing/native";
 import { ChatListScreen as screen_chat_0 } from "@acme/mod-chat/native";
 import { HomeScreen as screen_dashboard_0 } from "@acme/mod-dashboard/native";
+import { NotesScreen as screen_notes_0 } from "@acme/mod-notes/native";
 import { NotificationsScreen as screen_notifications_0 } from "@acme/mod-notifications/native";
 import { RemindersScreen as screen_reminders_0 } from "@acme/mod-reminders/native";
+import { withModuleAccess } from "./access-gate";
 
 export interface ModInstalled {
   slug: string;
@@ -53,6 +56,7 @@ export const modInstalled: ModInstalled[] = [
   { slug: "chat-adapter-slack", name: "Slack Adapter", version: "1.1.0", system: false, requires: ["chat"] },
   { slug: "dashboard", name: "Dashboard", version: "1.1.0", system: true, tables: ["mod_dashboard_layouts", "mod_dashboard_defaults"] },
   { slug: "docs", name: "Docs", version: "1.1.0", system: true },
+  { slug: "notes", name: "Notes", version: "0.1.0-beta.1", system: true, accessCheck: "mod_notes_access_ok", tables: ["mod_notes_site", "mod_notes_workspaces", "mod_notes_folders", "mod_notes_items", "mod_notes_views", "mod_notes_share_links", "mod_notes_templates", "mod_notes_discussions", "mod_notes_comments", "mod_notes_grants", "mod_notes_note_reads", "mod_notes_versions"], requires: ["notifications"] },
   { slug: "notifications", name: "Notifications", version: "1.6.0", system: false, tables: ["mod_notifications", "mod_notifications_push_tokens", "mod_notifications_push_tickets", "mod_notifications_categories"] },
   { slug: "reminders", name: "Reminders", version: "1.4.0", system: false, tables: ["mod_reminders"], requires: ["notifications"] },
 ];
@@ -63,6 +67,7 @@ export const modNavDefaults: { native: ModNavDefault[] } = {
     { key: "mod:billing:/a/billing", module: "billing", title: "Pricing", href: "/a/billing", icon: "IconCreditCard", order: 55 },
     { key: "mod:chat:/a/chat", module: "chat", title: "Chat", href: "/a/chat", icon: "IconMessageCircle", order: 20 },
     { key: "mod:dashboard:/home", module: "dashboard", title: "Home", href: "/home", icon: "IconHome", order: 0 },
+    { key: "mod:notes:/a/notes", module: "notes", title: "Notes", href: "/a/notes", icon: "IconNotes", order: 40 },
     { key: "mod:notifications:/a/notifications", module: "notifications", title: "Notifications", href: "/a/notifications", icon: "IconBell", order: 40 },
     { key: "mod:reminders:/a/reminders", module: "reminders", title: "Reminders", href: "/a/reminders", icon: "IconClock", order: 30 },
   ],
@@ -76,6 +81,7 @@ export const modNativeScreens: Record<string, React.ComponentType> = {
   "/a/billing": screen_billing_0,
   "/a/chat": screen_chat_0,
   "/home": screen_dashboard_0,
+  "/a/notes": withModuleAccess("mod_notes_access_ok", screen_notes_0),
   "/a/notifications": screen_notifications_0,
   "/a/reminders": screen_reminders_0,
 };
@@ -84,6 +90,7 @@ export const modNativeScreens: Record<string, React.ComponentType> = {
 export const modWidgets: ModWidgetEntry[] = [
   { slug: "billing", id: "main", key: "billing:main", title: "Plan", description: "Your plan, with Upgrade or Manage billing.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 10, Widget: widget_billing_main },
   { slug: "chat", id: "main", key: "chat:main", title: "AI Chat", description: "Your chats with the assistant; wide shows the latest.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 30, Widget: widget_chat_main },
+  { slug: "notes", id: "main", key: "notes:main", title: "Notes", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, Widget: widget_notes_main },
   { slug: "notifications", id: "main", key: "notifications:main", title: "Notifications", description: "Unread count; wide shows the latest five.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 20, Widget: widget_notifications_main },
   { slug: "reminders", id: "main", key: "reminders:main", title: "Reminders", description: "How many reminders are coming up, and when.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 40, Widget: widget_reminders_main },
 ];

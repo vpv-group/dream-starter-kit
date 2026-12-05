@@ -10,12 +10,14 @@ import { AdminSettings as admin_billing, adminComponents as parts_billing } from
 import { AdminSettings as admin_billing_adapter_stripe } from "@acme/mod-billing-adapter-stripe/admin";
 import { adminComponents as parts_chat } from "@acme/mod-chat/admin";
 import { AdminSettings as admin_dashboard } from "@acme/mod-dashboard/admin";
+import { AdminSettings as admin_notes } from "@acme/mod-notes/admin";
 
 /** slug → the module's `./admin` AdminSettings component. */
 export const modAdminComponents: Record<string, ComponentType> = {
   billing: admin_billing,
   "billing-adapter-stripe": admin_billing_adapter_stripe,
   dashboard: admin_dashboard,
+  notes: admin_notes,
 };
 
 /**

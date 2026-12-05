@@ -316,6 +316,6 @@ export const migrations = [
   {
     up: migration_20261204_222731_roles_permissions.up,
     down: migration_20261204_222731_roles_permissions.down,
-    name: '20261204_222731_roles_permissions'
+    name: '20261204_222731_roles_permissions',
   },
 ];

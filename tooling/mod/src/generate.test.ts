@@ -526,6 +526,38 @@ describe("module access + admin settings", () => {
     expect(plain?.content).not.toContain("hasModuleAccess");
   });
 
+  it("skips the access redirect on a public-only mount", () => {
+    const notes = loaded({
+      slug: "notes",
+      name: "Notes",
+      version: "1.0.0",
+      kitCompat: ">=2.16.0 <3",
+      access: { check: "mod_notes_access_ok" },
+      routes: {
+        web: [
+          { path: "", component: "NotesLibraryPage" },
+          {
+            path: "share/[token]",
+            component: "NoteSharePage",
+            area: "public",
+            mount: "/notes",
+          },
+        ],
+      },
+    });
+    const stubs = buildStubs([notes]);
+    const appLayout = stubs.find((f) => f.path.endsWith("/a/notes/layout.tsx"));
+    const publicLayout = stubs.find((f) =>
+      f.path.endsWith("/(public)/notes/layout.tsx"),
+    );
+    expect(appLayout?.content).toContain(
+      'if (!(await hasModuleAccess("mod_notes_access_ok"))) redirect("/a");',
+    );
+    expect(publicLayout?.content).toContain("isModuleEnabled");
+    expect(publicLayout?.content).not.toContain("hasModuleAccess");
+    expect(publicLayout?.content).not.toContain("redirect");
+  });
+
   it("wraps native screens in the access gate", () => {
     const screen = buildStubs([crm]).find(
       (f) => f.path === "apps/expo/src/app/(app)/a/crm/index.tsx",
