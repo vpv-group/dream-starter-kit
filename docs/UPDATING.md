@@ -559,6 +559,28 @@ Never merge an update PR while `.dream-update/` is in it or its checks are
 red: the merge job refuses either way. An AI coding agent can do all of
 this; give it the PR link and this section.
 
+### Claude finishes it for you
+
+With **Let Claude finish updates automatically** on (/admin → Updates, right
+after Merge updates automatically), the `finish` job in `module-ops.yml`
+does the steps above on GitHub whenever an update PR has records in
+`.dream-update/` or a failing check. It runs Claude Code through **your own
+Vercel AI Gateway** (the `AI_GATEWAY_API_KEY` GitHub Actions secret; usage
+shows in your AI Gateway dashboard), pushes its fix, and the checks run
+again. Meanwhile /admin just shows the update as **in progress**.
+
+- The setting is on by default once the repository has the
+  `AI_GATEWAY_API_KEY` secret (Settings → Secrets and variables → Actions;
+  create the key in Vercel → AI Gateway → API keys).
+- It tries twice on its own. After that, or without a key, the update shows
+  **Needs attention** with **Finish update**: Let Claude finish it,
+  GitHub Copilot (the prompt is copied; paste it as a comment on the PR),
+  Claude Code, Cursor or Codex (they open on your computer with the prompt
+  filled in), or Copy prompt.
+- When a choice is yours (keep a customization or take the release's
+  version), Claude asks instead of guessing: **Answer questions** opens
+  them beside /admin in the assistant, and your answers go back to Claude.
+
 ---
 
 ## Conflict hotspots
