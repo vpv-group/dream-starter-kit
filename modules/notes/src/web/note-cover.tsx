@@ -32,7 +32,7 @@ export function NoteCover({
 }: NoteCoverProps) {
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const onPickFile = async (files: FileList | null) => {
+  const onPickFile = (files: FileList | null) => {
     const file = files?.[0];
     if (!file || !onCoverChange) return;
     const reader = new FileReader();
@@ -46,7 +46,6 @@ export function NoteCover({
     <div className={cn("relative", className)}>
       {coverUrl ? (
         <div className="group relative -mx-4 h-48 overflow-hidden sm:-mx-6 sm:h-56">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={coverUrl} alt="" className="size-full object-cover" />
           {!readOnly ? (
             <div className="absolute end-3 top-3 flex gap-2 opacity-0 transition-opacity group-hover:opacity-100">
@@ -121,7 +120,7 @@ export function NoteCover({
         type="file"
         accept="image/*"
         className="hidden"
-        onChange={(e) => void onPickFile(e.target.files)}
+        onChange={(e) => onPickFile(e.target.files)}
       />
     </div>
   );

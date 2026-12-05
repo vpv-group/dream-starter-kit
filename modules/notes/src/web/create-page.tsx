@@ -30,7 +30,7 @@ export function NoteCreatePage() {
   const createNote = useCreateNote();
   const createTemplate = useCreateTemplate();
   const booting = useRef(false);
-  const creating = useRef(false);
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [icon, setIcon] = useState<string | null>(null);
@@ -48,8 +48,8 @@ export function NoteCreatePage() {
   const waitingTemplates = templates.isLoading && !templates.data;
 
   const createEmpty = useCallback(async () => {
-    if (!ws.data?.id || creating.current) return;
-    creating.current = true;
+    if (!ws.data?.id || creating) return;
+    setCreating(true);
     setError(null);
     try {
       const row = await createNote.mutateAsync({
@@ -66,11 +66,12 @@ export function NoteCreatePage() {
       });
       router.replace(`/a/notes/${row.id}`);
     } catch (e) {
-      creating.current = false;
+      setCreating(false);
       setError(e instanceof Error ? e.message : "Could not create note");
     }
   }, [
-    ws.data?.id,
+    ws.data,
+    creating,
     createNote,
     folderId,
     title,
@@ -128,7 +129,7 @@ export function NoteCreatePage() {
         setError(e instanceof Error ? e.message : "Could not create note");
       }
     },
-    [ws.data?.id, createTemplate, router, createEmpty, createNote, folderId],
+    [ws.data, createTemplate, router, createEmpty, createNote, folderId],
   );
 
   if (!forcePicker && templateId) {
@@ -193,7 +194,7 @@ export function NoteCreatePage() {
           : null
       }
       error={error}
-      creating={creating.current || createNote.isPending}
+      creating={creating || createNote.isPending}
     />
   );
 }

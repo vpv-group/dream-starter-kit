@@ -3,9 +3,9 @@
  * vendored Plate import/export toolbar logic so upstream sync can replace
  * those UI files without breaking kit chrome.
  */
+import type { SlatePlugin, Value } from "platejs";
 import { exportToDocx, importDocx } from "@platejs/docx-io";
 import { MarkdownPlugin } from "@platejs/markdown";
-import type { SlatePlugin, Value } from "platejs";
 import { createSlateEditor } from "platejs";
 import { getEditorDOMFromHtmlString, serializeHtml } from "platejs/static";
 
@@ -84,7 +84,10 @@ export async function exportNoteCsv(value: Value, filename = "note.csv") {
   );
 }
 
-export async function exportNotePdf(editorDom: HTMLElement, filename = "note.pdf") {
+export async function exportNotePdf(
+  editorDom: HTMLElement,
+  filename = "note.pdf",
+) {
   const { default: html2canvas } = await import("html2canvas-pro");
   const canvas = await html2canvas(editorDom);
   const PDFLib = await import("pdf-lib");
@@ -137,7 +140,9 @@ export async function importFileToNodes(
   // PDF / EPUB: best-effort as plain text extract if browser can read
   if (name.endsWith(".pdf") || name.endsWith(".epub")) {
     const text = await file.text();
-    const cleaned = text.replace(/[^\x09\x0A\x0D\x20-\x7E]/g, " ").slice(0, 20_000);
+    const cleaned = text
+      .replace(/[^\x09\x0A\x0D\x20-\x7E]/g, " ")
+      .slice(0, 20_000);
     return [
       {
         type: "p",

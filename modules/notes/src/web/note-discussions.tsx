@@ -16,11 +16,11 @@ import { Button } from "@acme/ui/button";
 
 import type { Comment, Discussion } from "../validators/comment";
 
-export type ProfileLite = {
+export interface ProfileLite {
   id: string;
   display_name?: string | null;
   avatar_url?: string | null;
-};
+}
 
 interface NoteDiscussionsProps {
   comments: Comment[];
@@ -77,7 +77,7 @@ export function NoteDiscussions({
       <ul className="space-y-3">
         {comments.map((c) => {
           const author = profiles[c.created_by];
-          const name = author?.display_name?.trim() || "Member";
+          const name = author?.display_name?.trim() ?? "Member";
           const unread =
             !!currentUserId &&
             c.created_by !== currentUserId &&
@@ -112,7 +112,7 @@ export function NoteDiscussions({
                   ) : null}
                 </div>
                 <p className="text-sm whitespace-pre-wrap">
-                  {c.body?.trim() || "Comment"}
+                  {c.body?.trim() ?? "Comment"}
                 </p>
                 <div className="mt-1 flex flex-wrap items-center gap-1">
                   {Object.entries(reactions).map(([emoji, users]) =>
@@ -132,7 +132,10 @@ export function NoteDiscussions({
                       type="button"
                       className="text-muted-foreground hover:bg-muted rounded-full p-1"
                       aria-label="Add reaction"
-                      onClick={() => void onReact(c.id, QUICK_EMOJIS[0]!)}
+                      onClick={() => {
+                        const emoji = QUICK_EMOJIS[0];
+                        if (emoji) void onReact(c.id, emoji);
+                      }}
                     >
                       <SmilePlusIcon className="size-3.5" />
                     </button>
@@ -202,7 +205,7 @@ export function NoteDiscussions({
       <div className="flex items-start gap-3">
         <Avatar className="size-7">
           <AvatarFallback className="text-xs">
-            {initials(currentUser?.display_name?.trim() || "You")}
+            {initials(currentUser?.display_name?.trim() ?? "You")}
           </AvatarFallback>
         </Avatar>
         <input

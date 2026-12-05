@@ -39,8 +39,11 @@ export function NoteSidePeek({
           <div className="flex items-start justify-between gap-2 pe-8">
             <SheetTitle className="truncate text-base font-semibold">
               {note?.icon ? <span className="me-1">{note.icon}</span> : null}
-              {note?.title?.trim() ||
-                (noteQuery.isLoading ? "Loading…" : "Untitled")}
+              {note?.title.trim()
+                ? note.title.trim()
+                : noteQuery.isLoading
+                  ? "Loading…"
+                  : "Untitled"}
             </SheetTitle>
             {note ? (
               <Button asChild type="button" size="sm" variant="outline">

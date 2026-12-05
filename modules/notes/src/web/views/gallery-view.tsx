@@ -67,7 +67,6 @@ export function GalleryView({
           >
             <div className="bg-muted/50 relative h-[222px] overflow-hidden border-b px-2 pt-2">
               {note.cover_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={note.cover_url}
                   alt=""

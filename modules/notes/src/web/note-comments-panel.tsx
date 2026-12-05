@@ -96,7 +96,7 @@ export function NoteCommentsPanel({
                 const isYou = currentUserId && c.created_by === currentUserId;
                 const name = isYou
                   ? "You"
-                  : author?.display_name?.trim() || "Member";
+                  : (author?.display_name?.trim() ?? "Member");
                 return (
                   <div key={c.id} className="space-y-2">
                     <button
@@ -124,7 +124,7 @@ export function NoteCommentsPanel({
                           })}
                         </p>
                         <p className="mt-2 text-sm whitespace-pre-wrap">
-                          {c.body?.trim() || "Comment"}
+                          {c.body?.trim() ?? "Comment"}
                         </p>
                       </div>
                     </button>

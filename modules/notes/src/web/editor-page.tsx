@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { MarkdownPlugin } from "@platejs/markdown";
 import { formatDistanceToNow } from "date-fns";
 import {
   LinkIcon,
@@ -108,7 +107,7 @@ export function NoteEditorPage() {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hydrated = useRef(false);
   const plateRef = useRef<{
-    getApi: (p: typeof MarkdownPlugin) => {
+    getApi: (p: unknown) => {
       markdown: {
         serialize: () => string;
         deserialize: (t: string) => Note["content"];
@@ -180,7 +179,7 @@ export function NoteEditorPage() {
       if (!id) return;
       if (saveTimer.current) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => {
-        void updateNote.mutateAsync({ id, ...patch } as never);
+        void updateNote.mutateAsync({ id, ...patch });
       }, 600);
     },
     [id, updateNote],
@@ -378,7 +377,7 @@ export function NoteEditorPage() {
                 id: note.id,
                 lockedBy: next ? user.id : null,
                 lockedAt: next ? new Date().toISOString() : null,
-              } as never);
+              });
             }}
             onDelete={() =>
               void deleteNote.mutateAsync(note.id).then(() => {
@@ -395,7 +394,7 @@ export function NoteEditorPage() {
               else if (format === "html") void exportNoteHtml(value);
               else if (format === "csv") void exportNoteCsv(value);
               else if (format === "docx") void exportNoteDocx(value);
-              else if (format === "pdf" && editorDomRef.current) {
+              else if (editorDomRef.current) {
                 void exportNotePdf(editorDomRef.current);
               }
             }}

@@ -399,7 +399,7 @@ export function NotePageMenu({
             Last edited
           </DropdownMenuLabel>
           <p>
-            {editorName?.trim() || "Someone"}
+            {editorName?.trim() ?? "Someone"}
             {lastEditedAt
               ? ` · ${format(new Date(lastEditedAt), "MMM d, yyyy h:mm a")}`
               : null}

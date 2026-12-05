@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { format, isValid, parseISO } from "date-fns";
 import {
   CalendarIcon,
@@ -61,11 +61,13 @@ export function NoteProperties({
   className,
   showAddProperty = true,
 }: NotePropertiesProps) {
-  const [tagDraft, setTagDraft] = useState((value.tags ?? []).join(", "));
-
-  useEffect(() => {
-    setTagDraft((value.tags ?? []).join(", "));
-  }, [value.tags]);
+  const tagsJoined = (value.tags ?? []).join(", ");
+  const [tagDraft, setTagDraft] = useState(tagsJoined);
+  const [prevTagsJoined, setPrevTagsJoined] = useState(tagsJoined);
+  if (tagsJoined !== prevTagsJoined) {
+    setPrevTagsJoined(tagsJoined);
+    setTagDraft(tagsJoined);
+  }
 
   const createdLabel = formatWhen(value.createdAt);
 

@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@acme/ui";
 
-export type TocHeading = {
+export interface TocHeading {
   id: string;
   title: string;
   level: number;
-};
+}
 
 interface NoteTocRailProps {
   headings: TocHeading[];
