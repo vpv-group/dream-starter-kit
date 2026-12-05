@@ -96,6 +96,7 @@ export const modAdminSettings: { slug: string; page?: string }[] = [
   { slug: "billing" },
   { slug: "billing-adapter-stripe", page: "billing" },
   { slug: "dashboard" },
+  { slug: "notes" },
 ];
 
 /**

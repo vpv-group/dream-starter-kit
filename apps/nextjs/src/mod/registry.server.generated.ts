@@ -34,8 +34,8 @@ export const modPublicRoutes: Record<string, ModPublicRouteTable> = {
   "chat-adapter-sendblue": publicRoutes_chat_adapter_sendblue,
   "chat-adapter-slack": publicRoutes_chat_adapter_slack,
   "docs": publicRoutes_docs,
-  "reminders": publicRoutes_reminders,
   "notes": publicRoutes_notes,
+  "reminders": publicRoutes_reminders,
 };
 
 /** slug → MCP tools/collections, added to /mcp while the module is enabled. */

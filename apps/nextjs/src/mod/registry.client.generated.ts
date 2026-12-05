@@ -3,7 +3,7 @@
 // Recomputed from modules/*/module.config.ts; a stale copy fails
 // `pnpm test` via apps/nextjs/src/mod/registry-drift.test.ts.
 import type * as React from "react";
-import { IconClock, IconDashboard, IconMessageCircle } from "@tabler/icons-react";
+import { IconClock, IconDashboard, IconFiles, IconMessageCircle, IconNotes, IconPlus } from "@tabler/icons-react";
 import type { ModWidgetEntry } from "@acme/mod-kit/react";
 import { BillingWidget as widget_billing_main } from "@acme/mod-billing/web";
 import { ChatWidget as widget_chat_main } from "@acme/mod-chat/web";
@@ -13,6 +13,8 @@ import { NotificationsWidget as widget_notifications_main } from "@acme/mod-noti
 import { RemindersWidget as widget_reminders_main } from "@acme/mod-reminders/web";
 import { webProvider as adapter_billing_adapter_stripe } from "@acme/mod-billing-adapter-stripe/web";
 import { PremiumContent as slot_billing_premium_content } from "@acme/mod-billing/web";
+import { PortalNotes as slot_notes_client_portal_notes } from "@acme/mod-notes/web";
+import { PortalNotesOverview as slot_notes_client_portal_overview_notes } from "@acme/mod-notes/web";
 
 // Plain data (installed set, nav defaults, hasModule) lives in the data
 // registry so server code can import it without the web UI below.
@@ -32,7 +34,10 @@ export const modWidgets: ModWidgetEntry[] = [
 export const modIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   IconClock: IconClock,
   IconDashboard: IconDashboard,
+  IconFiles: IconFiles,
   IconMessageCircle: IconMessageCircle,
+  IconNotes: IconNotes,
+  IconPlus: IconPlus,
 };
 
 /**
@@ -46,4 +51,6 @@ export const modClientAdapters: { slug: string; target: string; adapter: unknown
 /** Host-rendered UI slots (manifest slots.web) — see <ModSlot />. */
 export const modSlots: { slug: string; name: string; Component: React.ComponentType<Record<string, unknown>> }[] = [
   { slug: "billing", name: "premium-content", Component: slot_billing_premium_content as unknown as React.ComponentType<Record<string, unknown>> },
+  { slug: "notes", name: "client-portal.notes", Component: slot_notes_client_portal_notes as unknown as React.ComponentType<Record<string, unknown>> },
+  { slug: "notes", name: "client-portal.overview-notes", Component: slot_notes_client_portal_overview_notes as unknown as React.ComponentType<Record<string, unknown>> },
 ];

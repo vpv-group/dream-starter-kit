@@ -97,8 +97,18 @@
     },
     "notes/001_initial.sql": {
       "version": "20261205011827",
-      "sha256": "53822fd6f77e29ea7d609a71e285447bef5e2080ce5cd53cc7432882ec9f6b6f",
+      "sha256": "d49e414ee41bf7fc3d04197fa56ee137431c65cf5b8b4aaf6f1ab41125286e96",
       "target": "20261205011827_mod_notes_001_initial.sql"
+    },
+    "notes/002_comments_shares_notify.sql": {
+      "version": "20261205014308",
+      "sha256": "25d403a69ec85a01c8c8ae6fa8d9cf3980a552d4ed329b6287a5956915dc0664",
+      "target": "20261205014308_mod_notes_002_comments_shares_notify.sql"
+    },
+    "notes/003_database_views.sql": {
+      "version": "20261205014309",
+      "sha256": "e53adebdec1f3a969a88425f8badf25805c44b64f8b8a3c8335952176ec1009c",
+      "target": "20261205014309_mod_notes_003_database_views.sql"
     },
     "notifications/001_initial.sql": {
       "version": "20260612011540",

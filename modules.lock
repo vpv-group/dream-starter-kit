@@ -102,8 +102,13 @@
       "installedVia": "preinstalled",
       "stubs": [
         "apps/expo/src/app/(app)/a/notes/index.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/notes/[id]/page.tsx",
         "apps/nextjs/src/app/(frontend)/(app)/a/notes/layout.tsx",
-        "apps/nextjs/src/app/(frontend)/(app)/a/notes/page.tsx"
+        "apps/nextjs/src/app/(frontend)/(app)/a/notes/new/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/notes/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/notes/templates/[id]/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(public)/notes/layout.tsx",
+        "apps/nextjs/src/app/(frontend)/(public)/notes/share/[token]/page.tsx"
       ],
       "edgeFunctions": []
     },
