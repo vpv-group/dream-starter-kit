@@ -4,7 +4,10 @@ import type { ReactNode } from "react";
 import { ALargeSmallIcon, ListIcon, MoveHorizontalIcon } from "lucide-react";
 
 import { cn } from "@acme/ui";
-import { DropdownMenuLabel, DropdownMenuSeparator } from "@acme/ui/dropdown-menu";
+import {
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "@acme/ui/dropdown-menu";
 import { Switch } from "@acme/ui/switch";
 
 import type { NoteAppearance, NoteFont } from "../validators/appearance";

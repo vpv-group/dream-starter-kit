@@ -19,8 +19,6 @@ import {
   XIcon,
 } from "lucide-react";
 
-import { parseSuggestionDocumentContent } from "../suggestion-utils";
-
 import { cn } from "@acme/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@acme/ui/avatar";
 import { Badge } from "@acme/ui/badge";
@@ -42,12 +40,13 @@ import {
 } from "@acme/ui/tooltip";
 
 import type { Comment, Discussion } from "../validators/comment";
-import { CommentBody } from "./comment-body";
-import {
-  DiscussionComposer,
-  type DiscussionCommentDraft,
-  type ProfileLite,
+import type {
+  DiscussionCommentDraft,
+  ProfileLite,
 } from "./discussion-composer";
+import { parseSuggestionDocumentContent } from "../suggestion-utils";
+import { CommentBody } from "./comment-body";
+import { DiscussionComposer } from "./discussion-composer";
 
 export type { DiscussionCommentDraft, ProfileLite };
 export { DiscussionComposer };
@@ -293,10 +292,7 @@ export function DiscussionCommentCard({
         <div className="flex gap-3">
           <div className="relative shrink-0">
             <Avatar
-              className={cn(
-                "bg-background",
-                compact ? "size-6" : "size-7",
-              )}
+              className={cn("bg-background", compact ? "size-6" : "size-7")}
             >
               {author?.avatar_url ? (
                 <AvatarImage src={author.avatar_url} alt="" />
@@ -407,11 +403,9 @@ export function DiscussionCommentCard({
                       const el = document.getElementById(
                         `comment-${comment.id}`,
                       );
-                      el
-                        ?.querySelector<HTMLElement>(
-                          "[data-slate-editor='true']",
-                        )
-                        ?.focus();
+                      el?.querySelector<HTMLElement>(
+                        "[data-slate-editor='true']",
+                      )?.focus();
                     });
                   }}
                 >

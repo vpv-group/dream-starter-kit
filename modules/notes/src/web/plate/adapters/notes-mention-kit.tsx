@@ -4,11 +4,9 @@
  * Kit-owned MentionKit: real workspace people instead of Plate demo names.
  * `pnpm plate:sync` never overwrites this file.
  */
-import * as React from "react";
-
 import type { TComboboxInputElement, TMentionElement } from "platejs";
 import type { PlateElementProps } from "platejs/react";
-
+import * as React from "react";
 import { getMentionOnSelectItem } from "@platejs/mention";
 import { MentionInputPlugin, MentionPlugin } from "@platejs/mention/react";
 import { IS_APPLE, KEYS } from "platejs";
@@ -19,9 +17,6 @@ import {
   useSelected,
 } from "platejs/react";
 
-import { cn } from "../lib/utils";
-import { useMounted } from "../hooks/use-mounted";
-import { inlineSuggestionVariants } from "../lib/suggestion";
 import {
   InlineCombobox,
   InlineComboboxContent,
@@ -30,6 +25,9 @@ import {
   InlineComboboxInput,
   InlineComboboxItem,
 } from "../components/ui/inline-combobox";
+import { useMounted } from "../hooks/use-mounted";
+import { inlineSuggestionVariants } from "../lib/suggestion";
+import { cn } from "../lib/utils";
 import { useNotesMentionables } from "./notes-mentionables";
 
 export function NotesMentionElement(

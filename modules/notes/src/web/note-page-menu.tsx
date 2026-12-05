@@ -302,7 +302,7 @@ export function NotePageMenu({
             <DropdownMenuItem onSelect={() => run(onUseWithAi, "Use with AI")}>
               <SparklesIcon />
               Use with AI
-              <DropdownMenuShortcut className="text-muted-foreground ms-auto font-normal normal-case tracking-normal">
+              <DropdownMenuShortcut className="text-muted-foreground ms-auto font-normal tracking-normal normal-case">
                 Skill
               </DropdownMenuShortcut>
             </DropdownMenuItem>

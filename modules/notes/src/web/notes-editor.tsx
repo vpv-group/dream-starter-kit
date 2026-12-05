@@ -17,8 +17,8 @@ import {
   NotesEditorKit,
   NotesEditorKitLocked,
 } from "./plate/adapters/notes-editor-kit";
-import { setNotesSuggesting } from "./plate/adapters/notes-suggestion-actions";
 import { NotesSettingsDialog } from "./plate/adapters/notes-settings-dialog";
+import { setNotesSuggesting } from "./plate/adapters/notes-suggestion-actions";
 import { NotesToolbarVisibilityProvider } from "./plate/adapters/notes-toolbar-visibility";
 import { Editor, EditorContainer } from "./plate/components/ui/editor";
 

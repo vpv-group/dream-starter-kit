@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import type { Value } from "platejs";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { AtSignIcon, PaperclipIcon, ReplyIcon } from "lucide-react";
 import { KEYS, NodeApi } from "platejs";
 import { ParagraphPlugin, Plate, usePlateEditor } from "platejs/react";
@@ -10,14 +10,11 @@ import { cn } from "@acme/ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@acme/ui/avatar";
 import { Button } from "@acme/ui/button";
 
-import { BasicMarksKit } from "./plate/components/editor/plugins/basic-marks-kit";
-import { ParagraphElement } from "./plate/components/ui/paragraph-node";
-import { Editor, EditorContainer } from "./plate/components/ui/editor";
+import { extractMentionUserIds, plateValueToPlainText } from "../mention-utils";
 import { NotesMentionKit } from "./plate/adapters/notes-mention-kit";
-import {
-  extractMentionUserIds,
-  plateValueToPlainText,
-} from "../mention-utils";
+import { BasicMarksKit } from "./plate/components/editor/plugins/basic-marks-kit";
+import { Editor, EditorContainer } from "./plate/components/ui/editor";
+import { ParagraphElement } from "./plate/components/ui/paragraph-node";
 
 export interface ProfileLite {
   id: string;
@@ -102,7 +99,8 @@ export function DiscussionComposer({
   }, [autoFocus, editor]);
 
   const draft = useMemo(() => draftFromValue(value), [value]);
-  const canSend = draft.body.length > 0 && !busy && onSubmit != null && !disabled;
+  const canSend =
+    draft.body.length > 0 && !busy && onSubmit != null && !disabled;
 
   const submit = useCallback(async () => {
     if (!canSend || onSubmit == null) return;
@@ -128,7 +126,10 @@ export function DiscussionComposer({
         setValue(next);
       }}
     >
-      <EditorContainer variant="comment" className="min-w-0 flex-1 border-0 p-0">
+      <EditorContainer
+        variant="comment"
+        className="min-w-0 flex-1 border-0 p-0"
+      >
         <Editor
           variant="comment"
           className="min-h-7 px-0 py-1 text-sm"

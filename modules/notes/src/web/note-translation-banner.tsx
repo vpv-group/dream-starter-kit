@@ -29,8 +29,7 @@ export function NoteTranslationBanner({
           <>Translating to {languageLabel}…</>
         ) : (
           <>
-            Translated to{" "}
-            <span className="font-medium">{languageLabel}</span>
+            Translated to <span className="font-medium">{languageLabel}</span>
           </>
         )}
       </span>

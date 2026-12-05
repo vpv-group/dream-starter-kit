@@ -1,13 +1,8 @@
-import {
-  acceptSuggestion,
-  rejectSuggestion,
-} from "@platejs/suggestion";
+import { acceptSuggestion, rejectSuggestion } from "@platejs/suggestion";
 import { SuggestionPlugin } from "@platejs/suggestion/react";
 
-import {
-  extractSuggestionsFromContent,
-  type ExtractedSuggestion,
-} from "../../../suggestion-utils";
+import type { ExtractedSuggestion } from "../../../suggestion-utils";
+import { extractSuggestionsFromContent } from "../../../suggestion-utils";
 
 type SuggestionEditor = {
   children: unknown;
@@ -16,7 +11,11 @@ type SuggestionEditor = {
       withoutSuggestions: (fn: () => void) => void;
     };
   };
-  setOption: (plugin: typeof SuggestionPlugin, key: string, value: unknown) => void;
+  setOption: (
+    plugin: typeof SuggestionPlugin,
+    key: string,
+    value: unknown,
+  ) => void;
 };
 
 function toResolved(s: ExtractedSuggestion) {
