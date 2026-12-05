@@ -59,6 +59,12 @@ describe("forCiRunner", () => {
   it("serial: only the projects that change site-wide settings, after the founder setup", () => {
     const serial = forCiRunner(FIXTURE, "serial");
     expect(serial.shard).toBeUndefined();
+    // Their pages compile on first visit here, inside the tests.
+    expect(serial.timeout).toBe(60_000);
+    expect(
+      forCiRunner({ ...FIXTURE, timeout: 120_000 }, "serial").timeout,
+    ).toBe(240_000);
+    expect(forCiRunner(FIXTURE, "2/3").timeout).toBeUndefined();
     expect(names(serial)).toEqual([
       "setup",
       "chat-paywall",

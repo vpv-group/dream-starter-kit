@@ -155,9 +155,15 @@ jobs:
       # space … 75 MB" followed by a runner shutdown — surfacing as a hung E2E
       # step killed at the job cap, with no report uploaded. Dropping the
       # preinstalled toolchains this job never uses (dotnet, Android, GHC,
-      # CodeQL) frees ~25GB up front.
+      # CodeQL) frees ~25GB up front. That takes ~2 minutes, so it's skipped
+      # on a runner that already has room (a public repo's has far more).
       - name: Free runner disk space
         run: |
+          free_gb=$(df --output=avail -BG / | tail -1 | tr -dc '0-9')
+          if [ "$free_gb" -ge 40 ]; then
+            echo "${free_gb}GB free already, nothing to remove"
+            exit 0
+          fi
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
             /opt/hostedtoolcache/CodeQL
           sudo docker image prune -af >/dev/null
@@ -194,9 +200,10 @@ jobs:
       - name: Bootstrap (pnpm dev:setup --profile ci)
         run: pnpm dev:setup --profile ci
 
-      # Shard-independent checks run once, on shard 1.
+      # Shard-independent checks run once, on the serial runner: it has the
+      # fewest tests, so they stay off the longest runner's path.
       - name: RLS isolation regression
-        if: matrix.shard == 1
+        if: matrix.part == 'serial'
         run: pnpm test:rls
 
       # Bundle-safety backstop for the module framework (MODULES-PLAN.md
@@ -204,7 +211,7 @@ jobs:
       # `server-only` / payload poison pills) leaks into the Metro graph —
       # e.g. via a bad import in a third-party module's client barrel.
       - name: Expo export smoke check (native graph stays server-free)
-        if: matrix.shard == 1
+        if: matrix.part == 'serial'
         run: pnpm -F @acme/expo smoke:export
 
       # `next dev` compiling the app from an empty .next is what fills these
@@ -297,8 +304,8 @@ jobs:
         if: always()
         run: supabase stop --no-backup
 
-  # Single integration gate: green only when every e2e runner (and the shard-1
-  # RLS + Expo checks) passed.
+  # Single integration gate: green only when every e2e runner (and the RLS +
+  # Expo checks on the serial runner) passed.
   integration:
     needs: integration-e2e
     if: ${{ !cancelled() }}

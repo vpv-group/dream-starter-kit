@@ -5,6 +5,9 @@ type Project = NonNullable<PlaywrightTestConfig["projects"]>[number];
 /** The parallel suite that most specs belong to. */
 export const MAIN_SUITE = "chromium";
 
+/** Playwright's test timeout when the config sets none. */
+const DEFAULT_TIMEOUT = 30_000;
+
 /**
  * The projects that must not run beside the main suite, because they change
  * site-wide settings (the chat paywall, the site license key, the account
@@ -43,7 +46,11 @@ export function afterMainSuite(projects: readonly Project[]): Set<string> {
  *   module specs, after the founder setup), without those projects.
  * - `E2E_SHARD=serial`: only those projects, in their usual order. In place
  *   of the main suite (it runs on the other runners) they wait for what the
- *   main suite waits for: the founder setup.
+ *   main suite waits for: the founder setup. Behind the main suite they found
+ *   the pages they visit already compiled; here `next dev` compiles each one
+ *   on its first visit, inside the test (15–30s a page on a CI runner: one
+ *   chat-paywall test spent 97s of its 120s on compiles and timed out twice).
+ *   So their test timeout is doubled.
  */
 export function forCiRunner<T extends PlaywrightTestConfig>(
   config: T,
@@ -61,6 +68,7 @@ export function forCiRunner<T extends PlaywrightTestConfig>(
     for (const dep of mainDeps) needed.add(dep);
     return {
       ...config,
+      timeout: (config.timeout ?? DEFAULT_TIMEOUT) * 2,
       projects: projects
         .filter((project) => project.name && needed.has(project.name))
         .map((project) =>
