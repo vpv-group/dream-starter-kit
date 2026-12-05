@@ -1,6 +1,6 @@
 // GENERATED copy (`pnpm mod sync`) of modules/notes/src/payload/migrations/20261205_030649_mod_notes_notes_settings.ts
 // so the local `payload migrate` CLI applies it — do not edit.
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
+import { MigrateDownArgs, MigrateUpArgs, sql } from "@payloadcms/db-postgres";
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -28,10 +28,14 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "cms"."kit_modules" ADD COLUMN "mod_notes_default_editor_style" "cms"."enum_kit_modules_mod_notes_default_editor_style" DEFAULT 'playground';
   ALTER TABLE "cms"."kit_modules" ADD COLUMN "mod_notes_allow_public_share_links" boolean DEFAULT true;
   CREATE INDEX "_mod_notes_settings_v_created_at_idx" ON "cms"."_mod_notes_settings_v" USING btree ("created_at");
-  CREATE INDEX "_mod_notes_settings_v_updated_at_idx" ON "cms"."_mod_notes_settings_v" USING btree ("updated_at");`)
+  CREATE INDEX "_mod_notes_settings_v_updated_at_idx" ON "cms"."_mod_notes_settings_v" USING btree ("updated_at");`);
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+export async function down({
+  db,
+  payload,
+  req,
+}: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    DROP TABLE "cms"."mod_notes_settings" CASCADE;
   DROP TABLE "cms"."_mod_notes_settings_v" CASCADE;
@@ -39,5 +43,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "cms"."kit_modules" DROP COLUMN "mod_notes_allow_public_share_links";
   DROP TYPE "cms"."enum_kit_modules_mod_notes_default_editor_style";
   DROP TYPE "cms"."enum_mod_notes_settings_default_editor_style";
-  DROP TYPE "cms"."enum__mod_notes_settings_v_version_default_editor_style";`)
+  DROP TYPE "cms"."enum__mod_notes_settings_v_version_default_editor_style";`);
 }
