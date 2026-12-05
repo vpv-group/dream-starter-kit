@@ -60,24 +60,40 @@ function oneLine(text: string): string {
 }
 
 /**
+ * Remove every match of `pattern`, again and again until nothing changes:
+ * one pass can leave pieces that join into a new match
+ * ("<scr<script></script>ipt>" → "<script>").
+ */
+function removeAll(text: string, pattern: RegExp): string {
+  let previous: string;
+  let current = text;
+  do {
+    previous = current;
+    current = current.replace(pattern, "");
+  } while (current !== previous);
+  return current;
+}
+
+/**
  * The changelog's rich-text HTML as plain text: images and media dropped,
  * list items as "- " lines, paragraphs and headings on their own lines.
+ * The result is text for the model, never HTML: every tag is removed.
  */
 export function htmlToText(html: string): string {
-  const text = html
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(
-      /<(picture|script|style|svg|video|audio|iframe|figure)\b[\s\S]*?<\/\1>/gi,
-      "",
-    )
-    .replace(/<(img|source)\b[^>]*>/gi, "")
+  let text = removeAll(html, /<!--[\s\S]*?-->/g);
+  text = removeAll(
+    text,
+    /<(picture|script|style|svg|video|audio|iframe|figure)\b[\s\S]*?<\/\1\s*>/gi,
+  );
+  text = text
     .replace(/<li\b[^>]*>\s*/gi, "\n- ")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(
       /<\/?(p|div|h[1-6]|ul|ol|li|blockquote|pre|table|tr)\b[^>]*>/gi,
       "\n",
-    )
-    .replace(/<[^>]+>/g, "");
+    );
+  // Any other tag (img, source, strong, a…), and any "<" left without a tag.
+  text = removeAll(text, /<[^>]*>/g).replace(/</g, "");
   return tidyLines(decodeEntities(text));
 }
 

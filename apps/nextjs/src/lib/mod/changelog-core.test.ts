@@ -140,6 +140,22 @@ describe("text helpers", () => {
     );
   });
 
+  it("leaves no markup, even when removals would join into new tags", () => {
+    for (const html of [
+      "<scr<script>x</script>ipt>alert(1)</script>",
+      "<<script>script>alert(1)<</script>/script>",
+      "<!<!-- a -->-- b -->ok",
+      "<img src=x onerror=alert(1)//",
+      "<b<i>>bold</b>",
+    ]) {
+      const text = htmlToText(html);
+      expect(text).not.toMatch(/<|<script|<!--/i);
+    }
+    expect(htmlToText("<p>Kept &lt;b&gt; as text</p>")).toBe(
+      "Kept <b> as text",
+    );
+  });
+
   it("cleans GitHub's generated release notes", () => {
     expect(cleanReleaseBody(RELEASES[0]?.body ?? "")).toBe(
       "- feat(updates): Claude finishes update PRs (#334)",
