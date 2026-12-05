@@ -1,8 +1,9 @@
-import { execFileSync, execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   cpSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -1034,7 +1035,7 @@ export async function payloadMigrate(
   desc: string,
 ): Promise<void> {
   const name = `mod_${slug.replace(/-/g, "_")}_${desc}`;
-  execSync(`pnpm cms:migrate:create ${name}`, {
+  execFileSync("pnpm", ["cms:migrate:create", name], {
     cwd: repoRoot,
     stdio: "inherit",
   });
@@ -1049,7 +1050,7 @@ export async function payloadMigrate(
   // Relocate the .ts into the module (the .json snapshot stays in the host
   // dir for schema-diff continuity) and deregister it from the core index.
   const modMigDir = toAbs(repoRoot, `modules/${slug}/src/payload/migrations`);
-  execSync(`mkdir -p ${JSON.stringify(modMigDir)}`);
+  mkdirSync(modMigDir, { recursive: true });
   cpSync(path.join(hostDir, created), path.join(modMigDir, created));
   rmSync(path.join(hostDir, created));
   const indexFile = path.join(hostDir, "index.ts");
