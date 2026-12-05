@@ -48,6 +48,12 @@ export async function githubConnected(): Promise<boolean> {
   return (await siteGithubToken()).status === "ok";
 }
 
+/** owner/repo of the connected repository, or null. */
+export async function siteRepo(): Promise<string | null> {
+  const res = await siteGithubToken();
+  return res.status === "ok" && "token" in res ? res.token.repo : null;
+}
+
 /**
  * Paid modules (`dream:<slug>`) install through module-ops.yml, which needs
  * GitHub connected; the registry then checks this site's entitlements.

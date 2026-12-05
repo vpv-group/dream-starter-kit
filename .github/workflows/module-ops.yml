@@ -68,6 +68,10 @@ on:
         description: "merge: the PR an admin chose with Merge now in /admin (counts as approved). finish: the update PR to finish"
         required: false
         type: string
+      answers:
+        description: 'finish: the owner''s answers to Claude''s questions, {"id","answers":[{"question","answer"}]}'
+        required: false
+        type: string
       then:
         description: "queue: what to update (slugs, `kit`). update/kit-update: the updates queued behind this one, started when its PR merges"
         required: false
@@ -712,6 +716,24 @@ jobs:
             fi
           fi
           { echo "run=true"; echo "pr=$PR"; echo "branch=$HEAD"; } >> "$GITHUB_OUTPUT"
+
+      - name: Post the owner's answers
+        if: steps.plan.outputs.run == 'true' && inputs.answers != ''
+        env:
+          GH_TOKEN: ${{ steps.dream.outputs.token }}
+          PR: ${{ steps.plan.outputs.pr }}
+          ANSWERS: ${{ inputs.answers }}
+        run: |
+          set -euo pipefail
+          # Validated JSON only, so the comment marker can't be broken out of.
+          JSON=$(jq -c '{id: (.id | tostring), answers: [.answers[] | {question: (.question | tostring), answer: (.answer | tostring)}]}' <<< "$ANSWERS" | sed 's/-->/--\\u003e/g')
+          LIST=$(jq -r '.answers[] | "- \(.question) → **\(.answer)**"' <<< "$JSON")
+          gh pr comment "$PR" --body "The site owner answered in /admin:
+
+          $LIST
+
+          <!-- dream-answers $JSON -->"
+          gh pr edit "$PR" --remove-label dream-needs-answer || true
 
       - name: Check out the PR's branch
         if: steps.plan.outputs.run == 'true'

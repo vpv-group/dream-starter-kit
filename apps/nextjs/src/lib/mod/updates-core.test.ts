@@ -37,6 +37,7 @@ describe("Meet Dream AI client", () => {
       settings: {
         autoUpdate: true,
         autoMerge: false,
+        autoFinish: null,
         paused: [],
         skipped: [],
         pausedReason: null,

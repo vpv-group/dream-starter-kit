@@ -41,6 +41,7 @@ const opSchema = z.object({
     "check",
     "merge",
     "queue",
+    "finish",
   ]),
   /** add: dream:<slug>[@x.y.z]. update: optional dream:<slug> to switch to. */
   source: z.string().regex(DREAM_SOURCE).optional(),
@@ -49,8 +50,23 @@ const opSchema = z.object({
   slug: z.string().regex(SLUG).optional(),
   version: z.string().max(40).optional(),
   keepData: z.boolean().optional(),
-  /** merge: the PR an admin chose with "Merge now". */
+  /** merge: the PR an admin chose with "Merge now". finish: the PR. */
   pr: z.number().int().positive().optional(),
+  /** finish: the owner's answers to Claude's questions on that PR. */
+  answers: z
+    .object({
+      id: z.string().max(64),
+      answers: z
+        .array(
+          z.object({
+            question: z.string().max(500),
+            answer: z.string().min(1).max(2000),
+          }),
+        )
+        .min(1)
+        .max(10),
+    })
+    .optional(),
   /** queue: modules to update (`kit` for the kit), started in order. */
   then: z.array(z.string().regex(SLUG)).min(1).max(50).optional(),
 });
@@ -63,8 +79,11 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return Response.json({ error: "Invalid op" }, { status: 400 });
   }
-  const { op, source, sources, slug, version, keepData, pr, then } =
+  const { op, source, sources, slug, version, keepData, pr, then, answers } =
     parsed.data;
+  if (op === "finish" && !pr) {
+    return Response.json({ error: "Which update?" }, { status: 400 });
+  }
   if (op === "queue" && !then) {
     return Response.json({ error: "Nothing to update." }, { status: 400 });
   }
@@ -129,6 +148,7 @@ export async function POST(req: Request) {
           keepData,
           pr,
           ...(then ? { then } : {}),
+          ...(answers ? { answers: JSON.stringify(answers) } : {}),
           approved: true,
         },
         defaultBranch,

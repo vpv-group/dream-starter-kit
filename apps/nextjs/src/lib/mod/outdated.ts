@@ -2,7 +2,7 @@ import "server-only";
 
 import { KIT_VERSION } from "@acme/config";
 
-import type { GithubPr } from "./ops-core";
+import type { GithubPr, OpsPr } from "./ops-core";
 import type { OutdatedInput, OutdatedState } from "./outdated-core";
 import { modulesLock } from "~/mod/lock.generated";
 import { modInstalled } from "~/mod/registry.data.generated";
@@ -35,7 +35,12 @@ async function catalog(): Promise<OutdatedInput["catalog"]> {
 }
 
 export async function loadOutdated(): Promise<
-  OutdatedState & { githubConnected: boolean }
+  OutdatedState & {
+    githubConnected: boolean;
+    /** Open update PRs, for their progress (lib/mod/update-progress.ts). */
+    prs: OpsPr[];
+    settings: { autoMerge: boolean; autoFinish: boolean | null } | null;
+  }
 > {
   const connected = await githubConnected();
   const [latest, entries, entitlements, updates, prs, runs] = await Promise.all(
@@ -80,5 +85,20 @@ export async function loadOutdated(): Promise<
     runs,
   });
 
-  return { ...state, githubConnected: connected };
+  return {
+    ...state,
+    githubConnected: connected,
+    prs,
+    settings:
+      updates.status === "ok"
+        ? {
+            // Paused after a failed deploy, or held: only approved PRs merge.
+            autoMerge:
+              updates.settings.autoMerge &&
+              !updates.settings.pausedReason &&
+              !updates.hold,
+            autoFinish: updates.settings.autoFinish,
+          }
+        : null,
+  };
 }

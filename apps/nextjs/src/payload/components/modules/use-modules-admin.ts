@@ -90,6 +90,9 @@ interface OpsPrView {
   conflicts: boolean;
   needsReview: boolean;
   approved: boolean;
+  /** Claude is finishing it / asked the owner something (ops-core.ts). */
+  finishing?: boolean;
+  needsAnswer?: boolean;
   /** From the PR marker: the module, its version and what it brings along. */
   slug: string | null;
   to: string | null;

@@ -19,7 +19,7 @@ export interface GithubPr {
   html_url: string;
   body?: string | null;
   labels: { name: string }[];
-  head: { ref: string };
+  head: { ref: string; sha?: string };
   /** Closed PRs only: when it merged (null = closed without merging). */
   merged_at?: string | null;
 }
@@ -35,6 +35,12 @@ export interface OpsPr {
   needsReview: boolean;
   /** An admin approved it in /admin: it merges once checks pass. */
   approved: boolean;
+  /** Claude is finishing it now (module-ops.yml → finish). */
+  finishing: boolean;
+  /** Claude asked the owner something and waits for the answer. */
+  needsAnswer: boolean;
+  /** The head commit, for its check runs. */
+  sha: string | null;
   /** From the PR's hidden marker: `kit` or the module slug, and versions. */
   slug: string | null;
   to: string | null;
@@ -127,6 +133,9 @@ export function toOpsPrs(prs: GithubPr[]): OpsPr[] {
       conflicts: pr.labels.some((l) => l.name.endsWith("-conflicts")),
       needsReview: pr.labels.some((l) => l.name === "dream-review"),
       approved: pr.labels.some((l) => l.name === "dream-approved"),
+      finishing: pr.labels.some((l) => l.name === "dream-finishing"),
+      needsAnswer: pr.labels.some((l) => l.name === "dream-needs-answer"),
+      sha: pr.head.sha ?? null,
       ...prTarget(pr.body),
     });
   }
@@ -136,7 +145,14 @@ export function toOpsPrs(prs: GithubPr[]): OpsPr[] {
 }
 
 export type OpName =
-  "add" | "update" | "remove" | "kit-update" | "check" | "merge" | "queue";
+  | "add"
+  | "update"
+  | "remove"
+  | "kit-update"
+  | "check"
+  | "merge"
+  | "queue"
+  | "finish";
 
 export interface OpInput {
   op: OpName;
@@ -149,8 +165,10 @@ export interface OpInput {
   keepData?: boolean;
   /** An admin clicked Install or Update: the PR merges once checks pass. */
   approved?: boolean;
-  /** merge: the PR an admin chose with "Merge now". */
+  /** merge: the PR an admin chose with "Merge now". finish: the PR. */
   pr?: number;
+  /** finish: the owner's answers to Claude's questions (JSON). */
+  answers?: string;
   /**
    * queue: what to update, in any order (`kit` for the kit); module-ops.yml
    * starts them dependencies first (tooling/mod/src/ops/queue.ts).
@@ -184,7 +202,13 @@ export function dispatchBody(input: OpInput, defaultBranch: string | null) {
         (input.op === "add" || input.op === "update" || input.op === "queue")
           ? "true"
           : "false",
-      pr: input.op === "merge" && input.pr ? String(input.pr) : "",
+      pr:
+        (input.op === "merge" || input.op === "finish") && input.pr
+          ? String(input.pr)
+          : "",
+      ...(input.op === "finish" && input.answers
+        ? { answers: input.answers }
+        : {}),
       ...(input.op === "queue"
         ? { then: [...new Set(input.then ?? [])].join(" ") }
         : {}),
@@ -199,3 +223,134 @@ export function dispatchBody(input: OpInput, defaultBranch: string | null) {
  */
 export const bulkMergeable = (prs: OpsPr[]): OpsPr[] =>
   prs.filter((pr) => !pr.conflicts && !pr.needsReview);
+
+/** A PR head's check runs, summed up for /admin. */
+export interface CheckProgress {
+  total: number;
+  done: number;
+  failed: number;
+  /** One check still running, by name, for "Running checks 3/7 · e2e". */
+  running: string | null;
+  /** The first failed check, by name, with its page. */
+  failedName: string | null;
+  failedUrl: string | null;
+}
+
+interface RawCheckRun {
+  name: string;
+  status: string;
+  conclusion: string | null;
+  html_url?: string | null;
+}
+
+const FAILED = new Set(["failure", "timed_out", "action_required"]);
+
+export function summarizeChecks(runs: RawCheckRun[]): CheckProgress {
+  // A re-run leaves the old run in the list: the latest per name counts
+  // (GitHub lists newest first).
+  const latest = new Map<string, RawCheckRun>();
+  for (const run of runs) if (!latest.has(run.name)) latest.set(run.name, run);
+  const all = [...latest.values()];
+  const failed = all.filter((r) => r.conclusion && FAILED.has(r.conclusion));
+  return {
+    total: all.length,
+    done: all.filter((r) => r.status === "completed").length,
+    failed: failed.length,
+    running: all.find((r) => r.status !== "completed")?.name ?? null,
+    failedName: failed[0]?.name ?? null,
+    failedUrl: failed[0]?.html_url ?? null,
+  };
+}
+
+/**
+ * Where an update stands, in the words /admin shows. Never alarming: a
+ * failure Claude is handling is "in progress"; only what needs the owner is
+ * "needs attention", and then with something to click.
+ */
+export type UpdateStage =
+  | "preparing"
+  | "checks"
+  | "finishing"
+  | "question"
+  | "attention"
+  | "ready"
+  | "merging";
+
+export interface StageInfo {
+  stage: UpdateStage;
+  /** Short status line: "Running checks 3/7". */
+  label: string;
+  /** Small text under it, if any. */
+  detail: string | null;
+}
+
+export function prStage(
+  pr: Pick<
+    OpsPr,
+    "conflicts" | "needsReview" | "approved" | "finishing" | "needsAnswer"
+  >,
+  checks: CheckProgress | null,
+  opts: { autoMerge: boolean; autoFinish: boolean },
+): StageInfo {
+  if (pr.needsAnswer) {
+    return {
+      stage: "question",
+      label: "Claude has a question about this update",
+      detail: "Answer it and Claude carries on.",
+    };
+  }
+  if (pr.finishing) {
+    return {
+      stage: "finishing",
+      label: "Update in progress",
+      detail: "Claude is finishing it.",
+    };
+  }
+  const pending = checks ? checks.done < checks.total : true;
+  if (checks && pending) {
+    return {
+      stage: "checks",
+      label:
+        checks.total > 0
+          ? `Running checks ${checks.done}/${checks.total}`
+          : "Starting checks",
+      detail: checks.running,
+    };
+  }
+  const failed = (checks?.failed ?? 0) > 0;
+  if (pr.conflicts || failed) {
+    if (opts.autoFinish) {
+      return {
+        stage: "finishing",
+        label: "Update in progress",
+        detail: failed
+          ? "Claude is fixing a check."
+          : "Claude is bringing in the last changes.",
+      };
+    }
+    return {
+      stage: "attention",
+      label: failed ? "Checks need a look" : "An update needs a finishing step",
+      detail: failed
+        ? `${checks?.failedName ?? "A check"} didn't pass.`
+        : "Some of your own changes overlap with this update.",
+    };
+  }
+  if (!checks) {
+    return { stage: "checks", label: "Starting checks", detail: null };
+  }
+  if (pr.needsReview || !(pr.approved || opts.autoMerge)) {
+    return {
+      stage: "ready",
+      label: "Ready to merge — checks passed",
+      detail: pr.needsReview
+        ? "Needs your OK before it goes live."
+        : "Merge updates automatically is off.",
+    };
+  }
+  return {
+    stage: "merging",
+    label: "Merging",
+    detail: "Checks passed. It merges itself in a moment.",
+  };
+}

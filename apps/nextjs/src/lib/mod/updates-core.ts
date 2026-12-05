@@ -19,6 +19,12 @@ import { z } from "zod/v4";
 export const updateSettingsSchema = z.object({
   autoUpdate: z.boolean().default(true),
   autoMerge: z.boolean().default(true),
+  /**
+   * Let Claude finish update PRs that need it (module-ops.yml → finish).
+   * null = never chosen: on whenever the repo has the AI_GATEWAY_API_KEY
+   * Actions secret.
+   */
+  autoFinish: z.boolean().nullable().default(null),
   paused: z.array(z.string()).default([]),
   skipped: z.array(z.string()).default([]),
   /** Set by Meet Dream after a failed deploy; cleared by `resume: true`. */
@@ -147,7 +153,10 @@ export async function fetchUpdates(
 
 export async function saveSettings(
   opts: CallOpts,
-  settings: Omit<UpdateSettings, "pausedReason"> & { resume?: boolean },
+  settings: Omit<UpdateSettings, "pausedReason" | "autoFinish"> & {
+    autoFinish?: boolean | null;
+    resume?: boolean;
+  },
 ): Promise<{ status: "ok"; settings: UpdateSettings } | UpdatesProblem> {
   const res = await call(opts, "/sites/settings", {
     method: "PUT",

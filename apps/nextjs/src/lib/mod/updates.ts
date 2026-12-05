@@ -40,7 +40,10 @@ export async function getUpdates() {
 }
 
 export async function putUpdateSettings(
-  settings: Omit<UpdateSettings, "pausedReason"> & { resume?: boolean },
+  settings: Omit<UpdateSettings, "pausedReason" | "autoFinish"> & {
+    autoFinish?: boolean | null;
+    resume?: boolean;
+  },
 ) {
   const key = await siteKey();
   if (!key) return NO_KEY;
