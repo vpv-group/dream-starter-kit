@@ -155,30 +155,36 @@ export default async function AppLayout({
             } as React.CSSProperties
           }
         >
-          <AppSidebar
-            variant="inset"
-            navItems={navItems}
-            workspaces={sidebarWorkspaces}
-          />
-          {/* --app-bottom-inset: room the bottom tab bar takes below `lg`
-            (62px bar + its bottom offset + a 12px gap); 0 on desktop.
-            Full-height screens (chat) subtract it. */}
-          <SidebarInset className="[--app-bottom-inset:calc(62px_+_max(20px,env(safe-area-inset-bottom))_+_12px)] lg:[--app-bottom-inset:0px]">
-            <MemberPreviewBanner />
-            <SiteHeader isStaff={isStaff} navItems={flatNav} />
-            <AppModWidgetsProvider
-              disabledSlugs={disabledSlugs}
-              deniedSlugs={deniedSlugs}
-              viewerIsStaff={isStaff && !view.previewAsMember}
-            >
+          {/* Providers wrap the sidebar so module slots (quick feedback)
+              see the same enabled-module set as the page. */}
+          <AppModWidgetsProvider
+            disabledSlugs={disabledSlugs}
+            deniedSlugs={deniedSlugs}
+            viewerIsStaff={isStaff && !view.previewAsMember}
+          >
+            <AppSidebar
+              variant="inset"
+              navItems={navItems}
+              workspaces={sidebarWorkspaces}
+            />
+            {/* --app-bottom-inset: room the bottom tab bar takes below `lg`
+              (62px bar + its bottom offset + a 12px gap); 0 on desktop.
+              Full-height screens (chat) subtract it. */}
+            <SidebarInset className="[--app-bottom-inset:calc(62px_+_max(20px,env(safe-area-inset-bottom))_+_12px)] lg:[--app-bottom-inset:0px]">
+              <MemberPreviewBanner />
+              <SiteHeader isStaff={isStaff} navItems={flatNav} />
               {gettingStarted ? (
                 <HomeGettingStarted data={gettingStarted} />
               ) : null}
               {children}
-            </AppModWidgetsProvider>
-            <div aria-hidden className="h-(--app-bottom-inset) shrink-0" />
-          </SidebarInset>
-          <GlassTabBar tabs={tabMenu.tabs} all={tabMenu.all} routes={flatNav} />
+              <div aria-hidden className="h-(--app-bottom-inset) shrink-0" />
+            </SidebarInset>
+            <GlassTabBar
+              tabs={tabMenu.tabs}
+              all={tabMenu.all}
+              routes={flatNav}
+            />
+          </AppModWidgetsProvider>
         </SidebarProvider>
       </WorkspaceViewClientProvider>
     </BrandingProvider>
