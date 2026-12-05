@@ -12,7 +12,12 @@
 /** The single scope this server issues. Fine-grained authz is Payload's job. */
 export const MCP_SCOPE = "mcp";
 
-const trimSlash = (origin: string) => origin.replace(/\/+$/, "");
+/** Strip trailing slashes (a loop: `/\/+$/` backtracks on long runs). */
+const trimSlash = (origin: string) => {
+  let end = origin.length;
+  while (end > 0 && origin.charCodeAt(end - 1) === 47 /* "/" */) end--;
+  return origin.slice(0, end);
+};
 
 export interface ProtectedResourceMetadata {
   resource: string;

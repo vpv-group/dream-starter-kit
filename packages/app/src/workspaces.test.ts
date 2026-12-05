@@ -8,6 +8,7 @@ import {
 import {
   activeOnboardingSteps,
   defaultWorkspaceName,
+  flattenNamedAddresses,
   labelPlural,
   labelWithArticle,
   nextOnboardingStep,
@@ -227,5 +228,62 @@ describe("defaultWorkspaceName", () => {
     );
     expect(defaultWorkspaceName("x@gmail.com", "", "Team")).toBe("My team");
     expect(defaultWorkspaceName(null, null)).toBe("My workspace");
+  });
+});
+
+describe("linear-time string helpers (CodeQL polynomial-redos)", () => {
+  // Deterministic PRNG so a failure is reproducible.
+  function rng(seed: number) {
+    return () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    };
+  }
+  const ALPHABET = ["a", " ", "<", ">", "@", ",", ";", "\n", "-", "é", "x.y"];
+  function randomString(next: () => number, len: number) {
+    let out = "";
+    for (let i = 0; i < len; i++) {
+      out += ALPHABET[Math.floor(next() * ALPHABET.length)];
+    }
+    return out;
+  }
+
+  it("flattenNamedAddresses matches the regex it replaced", () => {
+    const legacy = (s: string) =>
+      s.replace(/[^,;\n<>@]*<([^<>]+)>/g, " $1 ");
+    expect(flattenNamedAddresses("Ana Lopez <ana@x.com>, b@y.com")).toBe(
+      " ana@x.com , b@y.com",
+    );
+    const next = rng(42);
+    for (let n = 0; n < 5000; n++) {
+      const s = randomString(next, Math.floor(next() * 24));
+      expect(flattenNamedAddresses(s), JSON.stringify(s)).toBe(legacy(s));
+    }
+  });
+
+  it("slugifyWorkspaceName matches the regex chain it replaced", () => {
+    const legacy = (name: string) => {
+      const base = name
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      const cut = base.slice(0, 39).replace(/-+$/g, "");
+      return cut.length >= 2 ? cut : "";
+    };
+    const next = rng(7);
+    for (let n = 0; n < 5000; n++) {
+      const s = randomString(next, Math.floor(next() * 60));
+      expect(slugifyWorkspaceName(s), JSON.stringify(s)).toBe(legacy(s));
+    }
+  });
+
+  it("stays fast on pathological input", () => {
+    const start = performance.now();
+    flattenNamedAddresses("a".repeat(50_000) + "<");
+    flattenNamedAddresses("<".repeat(50_000) + ">");
+    slugifyWorkspaceName("-".repeat(50_000) + "x");
+    expect(performance.now() - start).toBeLessThan(200);
   });
 });
