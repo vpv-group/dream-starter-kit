@@ -115,8 +115,7 @@ select w.id, s.name, s.icon, s.layout, s.position
       ('List', 'list', 'list', 1),
       ('Feed', 'feed', 'feed', 2),
       ('Timeline', 'timeline', 'timeline', 3),
-      ('Calendar', 'calendar', 'calendar', 4),
-      ('Gallery', 'gallery', 'gallery', 5)
+      ('Calendar', 'calendar', 'calendar', 4)
   ) as s(name, icon, layout, position)
  where not exists (
    select 1 from public.mod_notes_views v

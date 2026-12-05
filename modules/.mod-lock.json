@@ -107,8 +107,13 @@
     },
     "notes/003_database_views.sql": {
       "version": "20261205014309",
-      "sha256": "e53adebdec1f3a969a88425f8badf25805c44b64f8b8a3c8335952176ec1009c",
+      "sha256": "6683976ffffcbc4a082dd5fc37cba0f8054092204184debd6e4a11977a843ed4",
       "target": "20261205014309_mod_notes_003_database_views.sql"
+    },
+    "notes/004_archived_view_seeds.sql": {
+      "version": "20261205022028",
+      "sha256": "40042d568a05b22a811afacdba0b3b1800db7c39a5678e9b7940cba5d6122308",
+      "target": "20261205022028_mod_notes_004_archived_view_seeds.sql"
     },
     "notifications/001_initial.sql": {
       "version": "20260612011540",
