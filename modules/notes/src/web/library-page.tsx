@@ -3,7 +3,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowDownAZIcon,
   FilterIcon,
   NotebookIcon,
   PlusIcon,
@@ -249,9 +248,11 @@ export function NotesLibraryPage() {
                   <DropdownMenuRadioItem value="updated">
                     Last updated
                   </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="title">
-                    <ArrowDownAZIcon className="size-4" />
-                    Title
+                  <DropdownMenuRadioItem value="title_asc">
+                    Sort A to Z
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="title_desc">
+                    Sort Z to A
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="due">
                     Due date

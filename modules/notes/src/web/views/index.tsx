@@ -13,7 +13,7 @@ import { ListView } from "./list-view";
 import { TableView } from "./table-view";
 import { TimelineView } from "./timeline-view";
 
-export type NotesSortKey = "updated" | "title" | "due";
+export type NotesSortKey = "updated" | "title_asc" | "title_desc" | "due";
 export type NotesFilterStatus = "all" | NoteStatus;
 
 export interface NotesViewBodyProps {
@@ -57,8 +57,11 @@ export function NotesViewBody({
     }
     const sorted = [...rows];
     sorted.sort((a, b) => {
-      if (sortKey === "title") {
+      if (sortKey === "title_asc") {
         return a.title.localeCompare(b.title);
+      }
+      if (sortKey === "title_desc") {
+        return b.title.localeCompare(a.title);
       }
       if (sortKey === "due") {
         const ad = a.due_at ? new Date(a.due_at).getTime() : Infinity;
