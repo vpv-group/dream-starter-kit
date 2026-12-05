@@ -29,6 +29,7 @@ import {
 } from "../hooks/use-comments";
 import { useAllFolders } from "../hooks/use-folders";
 import {
+  useAllNotes,
   useCreateNote,
   useDeleteNote,
   useNote,
@@ -38,7 +39,10 @@ import { NoteCommentsPanel } from "./note-comments-panel";
 import { NoteCover } from "./note-cover";
 import { NoteDiscussions } from "./note-discussions";
 import { NotePageMenu } from "./note-page-menu";
-import { NoteProperties } from "./note-properties";
+import {
+  collectWorkspaceTags,
+  NoteProperties,
+} from "./note-properties";
 import { NoteTocRail } from "./note-toc-rail";
 import { NotesEditor } from "./notes-editor";
 import {
@@ -128,6 +132,11 @@ export function NoteEditorPage() {
 
   const note = noteQuery.data;
   const folders = useAllFolders(note?.workspace_id);
+  const allNotes = useAllNotes(note?.workspace_id);
+  const workspaceTags = useMemo(
+    () => collectWorkspaceTags(allNotes.data ?? []),
+    [allNotes.data],
+  );
   const [roleKind, setRoleKind] = useState<string | null>(null);
   const locked = !!(note?.locked_by && note.locked_at);
   const canLock =
@@ -433,18 +442,15 @@ export function NoteEditorPage() {
 
         <NoteProperties
           readOnly={locked}
+          availableTags={workspaceTags}
           value={{
             createdAt: note.created_at,
             dueAt: note.due_at,
-            place: note.place,
             tags: note.tags,
             linkUrl: note.link_url,
           }}
           onChange={(patch) => {
             if (patch.dueAt !== undefined) scheduleSave({ dueAt: patch.dueAt });
-            if (patch.place !== undefined) {
-              scheduleSave({ place: patch.place });
-            }
             if (patch.tags !== undefined) scheduleSave({ tags: patch.tags });
             if (patch.linkUrl !== undefined) {
               scheduleSave({ linkUrl: patch.linkUrl });

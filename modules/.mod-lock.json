@@ -130,6 +130,11 @@
       "sha256": "43b59419ea7e9b52e8b21bc07cf75f3ee10a7dd94663db7c16d6e2efcdc304a8",
       "target": "20261205043224_mod_notes_007_page_chrome.sql"
     },
+    "notes/008_sample_tags.sql": {
+      "version": "20261205171409",
+      "sha256": "5b4551ea29b771600a8c0d53012fa344371bb293b8b094e311da5ad86e1d47f9",
+      "target": "20261205171409_mod_notes_008_sample_tags.sql"
+    },
     "notifications/001_initial.sql": {
       "version": "20260612011540",
       "sha256": "99010f69124c6d4b6ec8a303848d41501a74e5a3866d06bac399c30774ddebc0",
