@@ -15,6 +15,8 @@ import {
   notifyShareRecipient,
 } from "./notify-helpers";
 
+export { mcp } from "./mcp";
+
 const json = (status: number, body: Record<string, unknown>) =>
   Response.json(body, { status });
 
