@@ -122,6 +122,7 @@ export function NoteEditorPage() {
   const [editorStyle, setEditorStyle] = useState<
     "playground" | "editor-ai" | "basic"
   >("playground");
+  const [showFixedToolbar, setShowFixedToolbar] = useState(true);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hydrated = useRef(false);
   const plateRef = useRef<{
@@ -470,6 +471,8 @@ export function NoteEditorPage() {
               lastEditedAt={note.updated_at}
               editorName={profile.data?.display_name ?? undefined}
               wordCount={wordCount}
+              showToolbar={showFixedToolbar}
+              onShowToolbarChange={setShowFixedToolbar}
               onCopyLink={() =>
                 void navigator.clipboard.writeText(
                   `${window.location.origin}/a/notes/${note.id}`,
@@ -645,6 +648,7 @@ export function NoteEditorPage() {
               style={editorStyle}
               readOnly={locked}
               hideToolbars={locked}
+              hideFixedToolbar={!showFixedToolbar}
               editorRef={plateRef as never}
               onChange={(next) => {
                 setContent(next);

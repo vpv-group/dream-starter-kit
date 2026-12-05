@@ -17,6 +17,7 @@ import {
   LockIcon,
   MoreHorizontalIcon,
   PaletteIcon,
+  PanelTopIcon,
   PencilLineIcon,
   SearchIcon,
   SparklesIcon,
@@ -62,6 +63,9 @@ export interface NotePageMenuProps {
   onVersionHistory?: () => void;
   onUpdates?: () => void;
   onAppearance?: () => void;
+  /** Whether the fixed formatting toolbar is visible. */
+  showToolbar?: boolean;
+  onShowToolbarChange?: (show: boolean) => void;
   onUseWithAi?: () => void;
   onSuggestEdits?: () => void;
   onNotifyLevel?: (level: NoteNotifyLevel) => void;
@@ -81,6 +85,8 @@ const ACTIONS = [
   "version history",
   "updates",
   "appearance",
+  "show toolbar",
+  "hide toolbar",
   "use with ai",
   "suggest edits",
   "notify me",
@@ -128,6 +134,8 @@ export function NotePageMenu({
   onVersionHistory,
   onUpdates,
   onAppearance,
+  showToolbar = true,
+  onShowToolbarChange,
   onUseWithAi,
   onSuggestEdits,
   onNotifyLevel,
@@ -252,6 +260,17 @@ export function NotePageMenu({
             <DropdownMenuItem onSelect={() => run(onAppearance, "Appearance")}>
               <PaletteIcon />
               Appearance
+            </DropdownMenuItem>
+          ) : null}
+
+          {(showToolbar
+            ? show.has("hide toolbar")
+            : show.has("show toolbar")) && onShowToolbarChange ? (
+            <DropdownMenuItem
+              onSelect={() => onShowToolbarChange(!showToolbar)}
+            >
+              <PanelTopIcon />
+              {showToolbar ? "Hide toolbar" : "Show toolbar"}
             </DropdownMenuItem>
           ) : null}
 

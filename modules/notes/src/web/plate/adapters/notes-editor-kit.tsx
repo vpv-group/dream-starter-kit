@@ -27,7 +27,6 @@ import { DndKit } from "../components/editor/plugins/dnd-kit";
 import { DocxKit } from "../components/editor/plugins/docx-kit";
 import { EmojiKit } from "../components/editor/plugins/emoji-kit";
 import { ExitBreakKit } from "../components/editor/plugins/exit-break-kit";
-import { FixedToolbarKit } from "../components/editor/plugins/fixed-toolbar-kit";
 import { FloatingToolbarKit } from "../components/editor/plugins/floating-toolbar-kit";
 import { FontKit } from "../components/editor/plugins/font-kit";
 import { LineHeightKit } from "../components/editor/plugins/line-height-kit";
@@ -44,6 +43,7 @@ import { TocKit } from "../components/editor/plugins/toc-kit";
 import { ToggleKit } from "../components/editor/plugins/toggle-kit";
 import { NotesAIKit } from "./notes-ai-kit";
 import { NotesCopilotKit } from "./notes-copilot-kit";
+import { NotesFixedToolbarKit } from "./notes-fixed-toolbar-kit";
 
 /**
  * Matches Potion playground feature surface:
@@ -103,7 +103,7 @@ const NotesEditorKitCore = [
 /** Full playground surface including fixed + floating toolbars. */
 export const NotesEditorKit = [
   ...NotesEditorKitCore,
-  ...FixedToolbarKit,
+  ...NotesFixedToolbarKit,
   ...FloatingToolbarKit,
 ];
 

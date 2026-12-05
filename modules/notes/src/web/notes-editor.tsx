@@ -18,6 +18,7 @@ import {
   NotesEditorKitLocked,
 } from "./plate/adapters/notes-editor-kit";
 import { NotesSettingsDialog } from "./plate/adapters/notes-settings-dialog";
+import { NotesToolbarVisibilityProvider } from "./plate/adapters/notes-toolbar-visibility";
 import { Editor, EditorContainer } from "./plate/components/ui/editor";
 
 export type NotesEditorStyle = "playground" | "editor-ai" | "basic";
@@ -29,6 +30,11 @@ export interface NotesEditorProps {
   readOnly?: boolean;
   /** Hide fixed/floating toolbars (page lock). */
   hideToolbars?: boolean;
+  /**
+   * Hide only the fixed formatting bar. Selection floating toolbar still
+   * appears when text is highlighted.
+   */
+  hideFixedToolbar?: boolean;
   showAiSettings?: boolean;
   className?: string;
   editorRef?: React.MutableRefObject<ReturnType<typeof usePlateEditor> | null>;
@@ -48,6 +54,7 @@ export function NotesEditor({
   style = "playground",
   readOnly,
   hideToolbars,
+  hideFixedToolbar,
   showAiSettings = true,
   className,
   editorRef,
@@ -91,26 +98,28 @@ export function NotesEditor({
   return (
     <div className={cn("relative", className)}>
       <TooltipProvider delayDuration={300}>
-        <Plate
-          editor={editor}
-          readOnly={readOnly}
-          onChange={({ value: next }) => {
-            if (readOnly || !onChange) return;
-            lastExternal.current = JSON.stringify(next);
-            onChange(next);
-          }}
-        >
-          <EditorContainer>
-            <Editor
-              variant="demo"
-              readOnly={readOnly}
-              className={cn(readOnly && "min-h-[40vh] cursor-default")}
-            />
-          </EditorContainer>
-          {showAiSettings && useFullKit && !readOnly && !hideToolbars ? (
-            <NotesSettingsDialog />
-          ) : null}
-        </Plate>
+        <NotesToolbarVisibilityProvider showFixedToolbar={!hideFixedToolbar}>
+          <Plate
+            editor={editor}
+            readOnly={readOnly}
+            onChange={({ value: next }) => {
+              if (readOnly || !onChange) return;
+              lastExternal.current = JSON.stringify(next);
+              onChange(next);
+            }}
+          >
+            <EditorContainer>
+              <Editor
+                variant="demo"
+                readOnly={readOnly}
+                className={cn(readOnly && "min-h-[40vh] cursor-default")}
+              />
+            </EditorContainer>
+            {showAiSettings && useFullKit && !readOnly && !hideToolbars ? (
+              <NotesSettingsDialog />
+            ) : null}
+          </Plate>
+        </NotesToolbarVisibilityProvider>
       </TooltipProvider>
     </div>
   );
