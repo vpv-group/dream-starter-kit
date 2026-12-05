@@ -15,8 +15,6 @@ import { useSession, useSupabase } from "@acme/api";
 import { useProfile } from "@acme/app";
 import { Badge } from "@acme/ui/badge";
 import { Button } from "@acme/ui/button";
-import { Separator } from "@acme/ui/separator";
-
 import type { Note, NoteNotifyLevel } from "../validators/note";
 import type { TocHeading } from "./note-toc-rail";
 import {
@@ -585,7 +583,7 @@ export function NoteEditorPage() {
             }}
           />
 
-          <div className="mt-8 mb-8">
+          <div className="mt-8">
             <NoteDiscussions
               comments={discussions.data?.comments ?? []}
               discussions={discussions.data?.discussions ?? []}
@@ -631,9 +629,7 @@ export function NoteEditorPage() {
             />
           </div>
 
-          <Separator className="my-8" />
-
-          <div ref={editorDomRef}>
+          <div ref={editorDomRef} className="mt-8">
             {content.map((node, i) => {
               const n = node as { type?: string };
               if (n.type?.startsWith("h")) {
