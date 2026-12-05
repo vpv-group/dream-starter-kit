@@ -1,7 +1,7 @@
 "use client";
 
 import type { Comment, Discussion } from "../validators/comment";
-import type { ProfileLite } from "./discussion-board";
+import type { DiscussionCommentDraft, ProfileLite } from "./discussion-board";
 import { DiscussionBoard } from "./discussion-board";
 
 export type { ProfileLite } from "./discussion-board";
@@ -13,8 +13,11 @@ interface NoteDiscussionsProps {
   currentUser?: ProfileLite | null;
   profiles?: Record<string, ProfileLite>;
   commentsSeenAt?: string | null;
-  onAddComment?: (body: string) => Promise<void> | void;
-  onReply?: (parentId: string, body: string) => Promise<void> | void;
+  onAddComment?: (draft: DiscussionCommentDraft) => Promise<void> | void;
+  onReply?: (
+    parentId: string,
+    draft: DiscussionCommentDraft,
+  ) => Promise<void> | void;
   onReact?: (commentId: string, emoji: string) => Promise<void> | void;
   onResolve?: (discussionId: string) => Promise<void> | void;
   onEdit?: (commentId: string, body: string) => Promise<void> | void;

@@ -39,8 +39,13 @@ export interface NoteCommentsPanelProps {
   reads?: NoteReadRow[];
   notifyLevel?: NoteNotifyLevel;
   onNotifyLevel?: (level: NoteNotifyLevel) => void;
-  onAddComment?: (body: string) => Promise<void> | void;
-  onReply?: (parentId: string, body: string) => Promise<void> | void;
+  onAddComment?: (
+    draft: import("./discussion-board").DiscussionCommentDraft,
+  ) => Promise<void> | void;
+  onReply?: (
+    parentId: string,
+    draft: import("./discussion-board").DiscussionCommentDraft,
+  ) => Promise<void> | void;
   onReact?: (commentId: string, emoji: string) => Promise<void> | void;
   onResolve?: (discussionId: string) => Promise<void> | void;
   onEdit?: (commentId: string, body: string) => Promise<void> | void;

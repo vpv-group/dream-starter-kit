@@ -49,6 +49,7 @@ import { NoteDiscussions } from "./note-discussions";
 import { NotePageMenu } from "./note-page-menu";
 import { collectWorkspaceTags, NoteProperties } from "./note-properties";
 import { NoteTocRail } from "./note-toc-rail";
+import type { DiscussionCommentDraft } from "./discussion-composer";
 import { NotesEditor } from "./notes-editor";
 import {
   exportNoteCsv,
@@ -59,6 +60,7 @@ import {
   importFileToNodes,
   serializeNoteMarkdown,
 } from "./plate/adapters/notes-io";
+import { NotesMentionablesProvider } from "./plate/adapters/notes-mentionables";
 import { ShareDialog } from "./share-dialog";
 
 function extractHeadings(content: Note["content"]): TocHeading[] {
@@ -339,7 +341,7 @@ export function NoteEditorPage() {
     : null;
 
   const postComment = async (
-    body: string,
+    draft: DiscussionCommentDraft,
     opts?: { parentId?: string | null },
   ) => {
     const parent = opts?.parentId
@@ -348,7 +350,9 @@ export function NoteEditorPage() {
     await addComment.mutateAsync({
       noteId: note.id,
       workspaceId: note.workspace_id,
-      body,
+      body: draft.body,
+      contentRich: draft.contentRich,
+      mentionedUserIds: draft.mentionedUserIds,
       parentId: opts?.parentId ?? null,
       discussionId: parent?.discussion_id,
     });
@@ -379,6 +383,7 @@ export function NoteEditorPage() {
   };
 
   return (
+    <NotesMentionablesProvider noteId={note.id}>
     <div className="relative flex min-h-full items-stretch">
       <div className="flex min-h-full min-w-0 flex-1 flex-col">
         <NoteTocRail
@@ -624,11 +629,11 @@ export function NoteEditorPage() {
               }
               onCopyLink={copyCommentLink}
               onMarkUnread={markCommentUnread}
-              onAddComment={async (body) => {
-                await postComment(body);
+              onAddComment={async (draft) => {
+                await postComment(draft);
               }}
-              onReply={async (parentId, body) => {
-                await postComment(body, { parentId });
+              onReply={async (parentId, draft) => {
+                await postComment(draft, { parentId });
               }}
             />
           </div>
@@ -698,11 +703,11 @@ export function NoteEditorPage() {
         onNotifyLevel={(level: NoteNotifyLevel) =>
           void updateNote.mutateAsync({ id: note.id, notifyLevel: level })
         }
-        onAddComment={async (body) => {
-          await postComment(body);
+        onAddComment={async (draft) => {
+          await postComment(draft);
         }}
-        onReply={async (parentId, body) => {
-          await postComment(body, { parentId });
+        onReply={async (parentId, draft) => {
+          await postComment(draft, { parentId });
         }}
         onReact={(commentId, emoji) =>
           void react.mutateAsync({ commentId, noteId: note.id, emoji })
@@ -739,5 +744,6 @@ export function NoteEditorPage() {
         }}
       />
     </div>
+    </NotesMentionablesProvider>
   );
 }

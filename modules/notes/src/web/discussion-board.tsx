@@ -4,13 +4,11 @@ import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { format, formatDistanceToNowStrict, isValid, parseISO } from "date-fns";
 import {
-  AtSignIcon,
   BellOffIcon,
   CheckIcon,
   ChevronDownIcon,
   LinkIcon,
   MoreHorizontalIcon,
-  PaperclipIcon,
   PencilIcon,
   ReplyIcon,
   SmilePlusIcon,
@@ -40,13 +38,15 @@ import {
 } from "@acme/ui/tooltip";
 
 import type { Comment, Discussion } from "../validators/comment";
+import { CommentBody } from "./comment-body";
+import {
+  DiscussionComposer,
+  type DiscussionCommentDraft,
+  type ProfileLite,
+} from "./discussion-composer";
 
-export interface ProfileLite {
-  id: string;
-  display_name?: string | null;
-  avatar_url?: string | null;
-  deactivated?: boolean;
-}
+export type { DiscussionCommentDraft, ProfileLite };
+export { DiscussionComposer };
 
 export interface DiscussionFilterState {
   types: { comments: boolean; suggestions: boolean };
@@ -95,144 +95,6 @@ function isCommentUnread(
   if (!currentUserId || comment.created_by === currentUserId) return false;
   const seenMs = commentsSeenAt ? new Date(commentsSeenAt).getTime() : 0;
   return new Date(comment.created_at).getTime() > seenMs;
-}
-
-export interface DiscussionComposerProps {
-  currentUser?: ProfileLite | null;
-  placeholder?: string;
-  disabled?: boolean;
-  autoFocus?: boolean;
-  bare?: boolean;
-  onSubmit?: (body: string) => Promise<void> | void;
-  className?: string;
-}
-
-/** Bordered reply/composer field matching the Notion-style discussion UX. */
-export function DiscussionComposer({
-  currentUser,
-  placeholder = "Add a comment...",
-  disabled,
-  autoFocus,
-  bare,
-  onSubmit,
-  className,
-}: DiscussionComposerProps) {
-  const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState(false);
-  const name = currentUser?.display_name?.trim() ?? "You";
-
-  const submit = async () => {
-    const body = draft.trim();
-    if (!body || onSubmit == null || busy || disabled) return;
-    setBusy(true);
-    try {
-      await onSubmit(body);
-      setDraft("");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (bare) {
-    return (
-      <div className={cn("flex items-center gap-2", className)}>
-        <Avatar className="size-5 shrink-0">
-          {currentUser?.avatar_url ? (
-            <AvatarImage src={currentUser.avatar_url} alt="" />
-          ) : null}
-          <AvatarFallback className="text-[9px]">
-            {discussionInitials(name)}
-          </AvatarFallback>
-        </Avatar>
-        <input
-          autoFocus={autoFocus}
-          className="placeholder:text-muted-foreground min-h-7 min-w-0 flex-1 bg-transparent text-sm outline-none"
-          placeholder={placeholder}
-          value={draft}
-          disabled={Boolean(disabled) || busy || onSubmit == null}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              void submit();
-            }
-          }}
-          aria-label={placeholder}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className={cn(
-        "border-input bg-background flex items-center gap-2 rounded-lg border px-2 py-1.5",
-        className,
-      )}
-    >
-      <Avatar className="size-6 shrink-0">
-        {currentUser?.avatar_url ? (
-          <AvatarImage src={currentUser.avatar_url} alt="" />
-        ) : null}
-        <AvatarFallback className="text-[10px]">
-          {discussionInitials(name)}
-        </AvatarFallback>
-      </Avatar>
-      <input
-        autoFocus={autoFocus}
-        className="placeholder:text-muted-foreground min-h-7 min-w-0 flex-1 bg-transparent text-sm outline-none"
-        placeholder={placeholder}
-        value={draft}
-        disabled={Boolean(disabled) || busy || onSubmit == null}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            void submit();
-          }
-        }}
-        aria-label={placeholder}
-      />
-      <div className="text-muted-foreground flex shrink-0 items-center gap-0.5">
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className="size-7"
-          disabled
-          aria-label="Attach"
-        >
-          <PaperclipIcon className="size-3.5" />
-        </Button>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className="size-7"
-          disabled
-          aria-label="Mention"
-        >
-          <AtSignIcon className="size-3.5" />
-        </Button>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className={cn(
-            "size-7 rounded-full",
-            draft.trim()
-              ? "bg-primary text-primary-foreground hover:bg-primary/90"
-              : "",
-          )}
-          disabled={!draft.trim() || busy || onSubmit == null}
-          aria-label="Send"
-          onClick={() => void submit()}
-        >
-          <ReplyIcon className="size-3.5 rotate-[-90deg]" />
-        </Button>
-      </div>
-    </div>
-  );
 }
 
 function HoverIconButton({
@@ -353,7 +215,10 @@ export interface DiscussionCommentCardProps {
   onResolve?: (discussionId: string) => Promise<void> | void;
   onUnresolve?: (discussionId: string) => Promise<void> | void;
   onOpen?: (commentId: string) => void;
-  onReply?: (parentId: string, body: string) => Promise<void> | void;
+  onReply?: (
+    parentId: string,
+    draft: DiscussionCommentDraft,
+  ) => Promise<void> | void;
   onEdit?: (commentId: string, body: string) => Promise<void> | void;
   onDelete?: (commentId: string) => Promise<void> | void;
   onCopyLink?: (commentId: string) => void;
@@ -494,9 +359,7 @@ export function DiscussionCommentCard({
                 </div>
               </div>
             ) : (
-              <p className="mt-0.5 text-sm whitespace-pre-wrap">
-                {comment.body?.trim() ?? "Comment"}
-              </p>
+              <CommentBody comment={comment} />
             )}
 
             <ReactionPills
@@ -520,9 +383,11 @@ export function DiscussionCommentCard({
                       const el = document.getElementById(
                         `comment-${comment.id}`,
                       );
-                      el?.querySelector<HTMLInputElement>(
-                        "input[aria-label='Reply...']",
-                      )?.focus();
+                      el
+                        ?.querySelector<HTMLElement>(
+                          "[data-slate-editor='true']",
+                        )
+                        ?.focus();
                     });
                   }}
                 >
@@ -674,8 +539,8 @@ export function DiscussionCommentCard({
               currentUser={currentUser}
               placeholder="Reply..."
               bare
-              onSubmit={async (body) => {
-                await onReply(comment.id, body);
+              onSubmit={async (draft) => {
+                await onReply(comment.id, draft);
                 setShowReplies(true);
               }}
             />
@@ -870,8 +735,11 @@ export interface DiscussionBoardProps {
   draftMode?: boolean;
   className?: string;
   filter?: DiscussionFilterState;
-  onAddComment?: (body: string) => Promise<void> | void;
-  onReply?: (parentId: string, body: string) => Promise<void> | void;
+  onAddComment?: (draft: DiscussionCommentDraft) => Promise<void> | void;
+  onReply?: (
+    parentId: string,
+    draft: DiscussionCommentDraft,
+  ) => Promise<void> | void;
   onReact?: (commentId: string, emoji: string) => Promise<void> | void;
   onResolve?: (discussionId: string) => Promise<void> | void;
   onEdit?: (commentId: string, body: string) => Promise<void> | void;
