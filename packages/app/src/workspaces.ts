@@ -313,7 +313,19 @@ export const FREE_MAIL_DOMAINS: readonly string[] = [
   "fastmail.com",
 ];
 
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+/**
+ * `local@domain.tld` with no whitespace and exactly one `@`, and a dot inside
+ * the domain (not first or last). Same rule as `/^[^@\s]+@[^@\s]+\.[^@\s]+$/`,
+ * checked with string ops because that regex backtracks polynomially.
+ * @internal exported for tests
+ */
+export function looksLikeEmail(s: string): boolean {
+  if (/\s/.test(s)) return false;
+  const at = s.indexOf("@");
+  if (at < 1 || at !== s.lastIndexOf("@")) return false;
+  const domain = s.slice(at + 1);
+  return domain.length >= 3 && domain.slice(1, -1).includes(".");
+}
 const DOMAIN_RE = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
 
 /** Max addresses per invite request (mirrors create_invitations). */
@@ -368,7 +380,7 @@ export function parseEmailList(input: string): {
     if (!candidate) continue;
     if (seen.has(candidate)) continue;
     seen.add(candidate);
-    (EMAIL_RE.test(candidate) ? valid : invalid).push(candidate);
+    (looksLikeEmail(candidate) ? valid : invalid).push(candidate);
   }
   return { valid, invalid };
 }

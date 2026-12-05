@@ -11,6 +11,7 @@ import {
   flattenNamedAddresses,
   labelPlural,
   labelWithArticle,
+  looksLikeEmail,
   nextOnboardingStep,
   normalizeSlugInput,
   parseAllowedDomains,
@@ -278,11 +279,24 @@ describe("linear-time string helpers (CodeQL polynomial-redos)", () => {
     }
   });
 
+  it("looksLikeEmail matches the regex it replaced", () => {
+    const legacy = (s: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s);
+    const next = rng(99);
+    for (let n = 0; n < 5000; n++) {
+      const s = randomString(next, Math.floor(next() * 16));
+      expect(looksLikeEmail(s), JSON.stringify(s)).toBe(legacy(s));
+    }
+    expect(looksLikeEmail("ana@x.com")).toBe(true);
+    expect(looksLikeEmail("ana@x.")).toBe(false);
+    expect(looksLikeEmail("ana@.x")).toBe(false);
+  });
+
   it("stays fast on pathological input", () => {
     const start = performance.now();
     flattenNamedAddresses("a".repeat(50_000) + "<");
     flattenNamedAddresses("<".repeat(50_000) + ">");
     slugifyWorkspaceName("-".repeat(50_000) + "x");
+    looksLikeEmail("!@!" + ".!".repeat(50_000));
     expect(performance.now() - start).toBeLessThan(200);
   });
 });
