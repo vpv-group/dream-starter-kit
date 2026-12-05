@@ -177,25 +177,31 @@ export interface UpdateAnswers {
   answers: { question: string; answer: string }[];
 }
 
-const QUESTIONS_RE = /<!-- dream-questions (\{[\s\S]*?\}) -->/;
-const ANSWERS_RE = /<!-- dream-answers (\{[\s\S]*?\}) -->/;
+const QUESTIONS_TAG = "<!-- dream-questions ";
+const ANSWERS_TAG = "<!-- dream-answers ";
+const END = " -->";
 
 /** `-->` can't appear inside the comment marker. */
 const safe = (json: string) => json.replaceAll("-->", "--\\u003e");
 
 export function questionsMarker(q: UpdateQuestions): string {
-  return `<!-- dream-questions ${safe(JSON.stringify(q))} -->`;
+  return `${QUESTIONS_TAG}${safe(JSON.stringify(q))}${END}`;
 }
 
 export function answersMarker(a: UpdateAnswers): string {
-  return `<!-- dream-answers ${safe(JSON.stringify(a))} -->`;
+  return `${ANSWERS_TAG}${safe(JSON.stringify(a))}${END}`;
 }
 
-function parseMarker<T>(re: RegExp, body: string | null): T | null {
-  const m = body ? re.exec(body) : null;
-  if (!m?.[1]) return null;
+/** The JSON between a marker's tag and ` -->` (string search, no regex). */
+function parseMarker<T>(tag: string, body: string | null): T | null {
+  if (!body) return null;
+  const start = body.indexOf(tag);
+  if (start === -1) return null;
+  const from = start + tag.length;
+  const end = body.indexOf(END, from);
+  if (end === -1) return null;
   try {
-    return JSON.parse(m[1]) as T;
+    return JSON.parse(body.slice(from, end)) as T;
   } catch {
     return null;
   }
@@ -203,7 +209,7 @@ function parseMarker<T>(re: RegExp, body: string | null): T | null {
 
 /** Validated: anything malformed is ignored rather than shown. */
 export function parseQuestions(body: string | null): UpdateQuestions | null {
-  const q = parseMarker<UpdateQuestions>(QUESTIONS_RE, body);
+  const q = parseMarker<UpdateQuestions>(QUESTIONS_TAG, body);
   if (!q || typeof q.id !== "string" || !Array.isArray(q.questions))
     return null;
   const questions = q.questions.filter(
@@ -232,7 +238,7 @@ export function parseQuestions(body: string | null): UpdateQuestions | null {
 }
 
 export function parseAnswers(body: string | null): UpdateAnswers | null {
-  const a = parseMarker<UpdateAnswers>(ANSWERS_RE, body);
+  const a = parseMarker<UpdateAnswers>(ANSWERS_TAG, body);
   if (!a || typeof a.id !== "string" || !Array.isArray(a.answers)) return null;
   return {
     id: a.id,

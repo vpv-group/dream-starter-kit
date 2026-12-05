@@ -43,7 +43,19 @@ let startedAt = 0;
 async function fetchStatus(): Promise<UpdatesStatus | null> {
   try {
     const res = await fetch("/api/modules/outdated", { cache: "no-store" });
-    return res.ok ? ((await res.json()) as UpdatesStatus) : null;
+    if (!res.ok) return null;
+    // Older servers (a deploy in progress) and tests send fewer fields.
+    const raw = (await res.json()) as Partial<UpdatesStatus>;
+    return {
+      kit: raw.kit ?? null,
+      modules: raw.modules ?? [],
+      running: raw.running ?? false,
+      githubConnected: raw.githubConnected ?? false,
+      ops: raw.ops ?? [],
+      progress: raw.progress ?? [],
+      autoFinish: raw.autoFinish ?? false,
+      aiKey: raw.aiKey ?? "unknown",
+    };
   } catch {
     return null;
   }
