@@ -389,8 +389,8 @@ export function NoteEditorPage() {
           }}
         />
 
-        <header className="border-b px-4 py-2.5 sm:px-6">
-          <div className="mx-auto flex max-w-3xl items-center gap-2">
+        <header className="flex h-12 shrink-0 items-center border-b px-4 sm:px-6">
+          <div className="mx-auto flex w-full max-w-3xl items-center gap-2">
             <nav
               aria-label="Breadcrumb"
               className="text-muted-foreground min-w-0 flex-1 truncate text-sm"
