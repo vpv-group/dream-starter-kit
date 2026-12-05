@@ -28,9 +28,9 @@ describe("continueTo (confirm-email open-redirect guard)", () => {
   });
 
   it("follows a same-origin redirect_to and unwraps /confirm-email", () => {
-    expect(go(`redirect_to=${encodeURIComponent(`${ORIGIN}/profile?t=1`)}`)).toBe(
-      `${ORIGIN}/profile?t=1`,
-    );
+    expect(
+      go(`redirect_to=${encodeURIComponent(`${ORIGIN}/profile?t=1`)}`),
+    ).toBe(`${ORIGIN}/profile?t=1`);
     const wrapped = `${ORIGIN}/confirm-email?next=${encodeURIComponent("/p/1")}`;
     expect(go(`redirect_to=${encodeURIComponent(wrapped)}`)).toBe(
       `${ORIGIN}/p/1`,

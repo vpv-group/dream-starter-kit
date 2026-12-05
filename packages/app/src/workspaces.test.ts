@@ -249,8 +249,7 @@ describe("linear-time string helpers (CodeQL polynomial-redos)", () => {
   }
 
   it("flattenNamedAddresses matches the regex it replaced", () => {
-    const legacy = (s: string) =>
-      s.replace(/[^,;\n<>@]*<([^<>]+)>/g, " $1 ");
+    const legacy = (s: string) => s.replace(/[^,;\n<>@]*<([^<>]+)>/g, " $1 ");
     expect(flattenNamedAddresses("Ana Lopez <ana@x.com>, b@y.com")).toBe(
       " ana@x.com , b@y.com",
     );

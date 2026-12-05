@@ -331,7 +331,7 @@ export function flattenNamedAddresses(input: string): string {
   let out = "";
   let emitted = 0;
   let close = -1;
-  for (let i = input.indexOf("<"); i !== -1; ) {
+  for (let i = input.indexOf("<"); i !== -1;) {
     const next = input.indexOf("<", i + 1);
     if (close <= i) close = input.indexOf(">", i + 1);
     if (close === -1) break;
