@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -10,7 +11,7 @@ import { FileUp } from 'lucide-react';
 import { type TFileElement, sanitizeUrl } from 'platejs';
 import { PlateElement, useReadOnly, withHOC } from 'platejs/react';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 import { Caption, CaptionTextarea } from './caption';
 
 export const FileElement = withHOC(

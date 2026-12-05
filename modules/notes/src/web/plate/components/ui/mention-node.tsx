@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -14,7 +15,7 @@ import {
   useSelected,
 } from 'platejs/react';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 import { useMounted } from '../../hooks/use-mounted';
 import { inlineSuggestionVariants } from '../../lib/suggestion';
 

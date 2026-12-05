@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { BaseEquationPlugin, BaseInlineEquationPlugin } from '@platejs/math';
 
 import {

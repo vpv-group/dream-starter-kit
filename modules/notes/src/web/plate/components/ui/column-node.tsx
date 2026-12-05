@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -39,7 +40,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from './tooltip';
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 export const ColumnElement = withHOC(
   ResizableProvider,

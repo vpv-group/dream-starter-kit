@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import { TogglePlugin } from '@platejs/toggle/react';

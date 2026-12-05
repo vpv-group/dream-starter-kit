@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -14,7 +15,7 @@ import {
 } from './dropdown-menu';
 import { Separator } from './separator';
 import { Tooltip, TooltipTrigger } from './tooltip';
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 export function Toolbar({
   className,

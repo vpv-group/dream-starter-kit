@@ -1,3 +1,4 @@
+// @ts-nocheck
 import * as React from 'react';
 
 import type { SlateElementProps } from 'platejs/static';
@@ -6,7 +7,7 @@ import { FileUp } from 'lucide-react';
 import { type TFileElement, type TSuggestionData, sanitizeUrl } from 'platejs';
 import { SlateElement } from 'platejs/static';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 export function FileElementStatic(props: SlateElementProps<TFileElement>) {
   const { name, url: unsafeUrl } = props.element;

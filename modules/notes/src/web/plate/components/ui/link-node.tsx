@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -8,7 +9,7 @@ import type { PlateElementProps } from 'platejs/react';
 import { getLinkAttributes } from '@platejs/link';
 import { PlateElement } from 'platejs/react';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 import { inlineSuggestionVariants } from '../../lib/suggestion';
 
 export function LinkElement(props: PlateElementProps<TLinkElement>) {

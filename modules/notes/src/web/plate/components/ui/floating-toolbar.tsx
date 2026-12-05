@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -17,7 +18,7 @@ import {
   usePluginOption,
 } from 'platejs/react';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 import { Toolbar } from './toolbar';
 

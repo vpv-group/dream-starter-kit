@@ -25,8 +25,10 @@ Reference files (read the one you need):
 | `module.config.ts`     | Manifest (`server.mcp: true`)         |
 | `src/index.ts`         | Validators and hooks                  |
 | `src/web/`             | Plate editor, library, templates      |
+| `src/web/plate/`       | Vendored `@plate/editor-ai` (see `UPDATING.md`) |
+| `src/web/plate/adapters/` | Kit-only wiring (AI paths, `@acme/ui`) |
 | `src/native/`          | Notes screen + widget                 |
-| `src/server/`          | API routes, `mcp.ts`, AI routes       |
+| `src/server/`          | API routes, `mcp.ts`, AI adapters     |
 | `src/payload/`         | Modules → Notes settings              |
 | `supabase/migrations/` | Schema (append-only)                  |
 
@@ -68,6 +70,17 @@ still incomplete.
 
 - Default editor style (playground / editor-ai / basic).
 - Allow public share links (checkbox).
+
+## AI (Vercel AI SDK / Gateway)
+
+Editor AI and Copilot use the **same kit path as Chat**: `gateway.languageModel`
+from the `ai` package, slugs from `@acme/config` (`DEFAULT_AI_MODEL`,
+`CHAT_MODELS`, `ROUTING_AI_MODEL`). Handlers live in
+`src/server/ai-adapters/` and mount at authed
+`POST /api/mod/notes/ai/command` and `…/ai/copilot`. Client adapters under
+`src/web/plate/adapters/` point the Plate kits at those routes and never send
+browser API keys. Synced Plate demo routes under `src/server/ai/` are not
+mounted.
 
 ## Connectors
 

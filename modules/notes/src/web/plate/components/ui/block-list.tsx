@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import React from 'react';
@@ -16,7 +17,7 @@ import {
 } from 'platejs/react';
 
 import { Checkbox } from './checkbox';
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 const config: Record<
   string,

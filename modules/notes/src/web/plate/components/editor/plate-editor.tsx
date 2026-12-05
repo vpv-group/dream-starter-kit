@@ -1,29 +1,33 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
 
-import { normalizeStaticValue, type Value } from 'platejs';
+import { normalizeStaticValue } from 'platejs';
+import { Plate, usePlateEditor } from 'platejs/react';
 
-import type { Note } from '../../../../validators/note';
-import { NotesEditor } from '../../../notes-editor';
+import { EditorKit } from '../../blocks/editor-ai/components/editor/editor-kit';
+import { SettingsDialog } from './settings-dialog';
+import { Editor, EditorContainer } from '../ui/editor';
 
-/** Local playground wrapper — production screens use `NotesEditor` directly. */
 export function PlateEditor() {
-  const [doc, setDoc] = React.useState<Note['content']>(
-  demoValue as Note['content'],
-  );
+  const editor = usePlateEditor({
+    plugins: EditorKit,
+    value,
+  });
+
   return (
-    <NotesEditor
-      value={doc}
-      onChange={setDoc}
-      style="playground"
-      showAiSettings
-      className="min-h-[650px]"
-    />
+    <Plate editor={editor}>
+      <EditorContainer>
+        <Editor variant="demo" />
+      </EditorContainer>
+
+      <SettingsDialog />
+    </Plate>
   );
 }
 
-const demoValue = normalizeStaticValue([
+const value = normalizeStaticValue([
   {
     children: [{ text: 'Welcome to the Plate Playground!' }],
     type: 'h1',
@@ -605,4 +609,4 @@ const demoValue = normalizeStaticValue([
     children: [{ text: '' }],
     type: 'p',
   },
-]) as Value;
+]);

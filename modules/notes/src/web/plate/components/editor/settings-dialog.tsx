@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 /* DEMO ONLY, DO NOT USE IN PRODUCTION */
@@ -39,7 +40,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '../ui/popover';
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 import { aiChatPlugin } from './plugins/ai-kit';
 

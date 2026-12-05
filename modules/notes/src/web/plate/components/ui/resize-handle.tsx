@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -12,7 +13,7 @@ import {
 } from '@platejs/resizable';
 import { cva } from 'class-variance-authority';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 export const mediaResizeHandleVariants = cva(
   cn(

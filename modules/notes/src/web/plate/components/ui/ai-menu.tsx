@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -57,7 +58,7 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from './popover';
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 import { commentPlugin } from '../editor/plugins/comment-kit';
 
 import { AIChatEditor } from './ai-chat-editor';

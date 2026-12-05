@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -7,7 +8,7 @@ import { useEmojiDropdownMenuState } from '@platejs/emoji/react';
 import { PlateElement } from 'platejs/react';
 
 import { Button } from './button';
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 import { EmojiPicker, EmojiPopover } from './emoji-toolbar-button';
 

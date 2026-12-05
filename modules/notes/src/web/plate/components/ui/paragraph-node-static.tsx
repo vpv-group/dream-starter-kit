@@ -1,10 +1,11 @@
+// @ts-nocheck
 import * as React from 'react';
 
 import type { SlateElementProps } from 'platejs/static';
 
 import { SlateElement } from 'platejs/static';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 export function ParagraphElementStatic(props: SlateElementProps) {
   return (

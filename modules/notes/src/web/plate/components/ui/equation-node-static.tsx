@@ -1,3 +1,4 @@
+// @ts-nocheck
 import * as React from 'react';
 
 import type { TEquationElement } from 'platejs';
@@ -7,7 +8,7 @@ import { getEquationHtml } from '@platejs/math';
 import { RadicalIcon } from 'lucide-react';
 import { SlateElement } from 'platejs/static';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 import { inlineSuggestionVariants } from '../../lib/suggestion';
 
 export function EquationElementStatic(

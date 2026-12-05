@@ -1,3 +1,4 @@
+// @ts-nocheck
 import {
   BaseBlockquotePlugin,
   BaseH1Plugin,

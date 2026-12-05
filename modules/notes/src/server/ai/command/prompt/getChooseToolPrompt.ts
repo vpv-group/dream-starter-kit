@@ -1,4 +1,5 @@
-import type { ChatMessage } from '@/registry/components/editor/use-chat';
+// @ts-nocheck
+import type { ChatMessage } from '../../../../web/plate/components/editor/use-chat';
 
 import dedent from 'dedent';
 

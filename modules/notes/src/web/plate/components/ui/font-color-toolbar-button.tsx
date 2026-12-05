@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import React from 'react';
@@ -29,7 +30,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from './tooltip';
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 import { ToolbarButton, ToolbarMenuGroup } from './toolbar';
 

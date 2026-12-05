@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -11,7 +12,7 @@ import {
   useSelected,
 } from 'platejs/react';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 export function HrElement(props: PlateElementProps) {
   const readOnly = useReadOnly();

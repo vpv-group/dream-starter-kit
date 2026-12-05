@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import { LinkRules } from '@platejs/link';

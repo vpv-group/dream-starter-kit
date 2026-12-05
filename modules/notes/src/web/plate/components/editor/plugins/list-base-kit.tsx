@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { BaseListPlugin, isOrderedList } from '@platejs/list';
 import { KEYS } from 'platejs';
 

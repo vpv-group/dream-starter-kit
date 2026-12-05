@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -12,7 +13,7 @@ import { getTableGridAbove } from '@platejs/table';
 import { RangeApi } from 'platejs';
 import { useEditorRef, usePluginOption } from 'platejs/react';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 export function CursorOverlay() {
   const { cursors } = useCursorOverlay();

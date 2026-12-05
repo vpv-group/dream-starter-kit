@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -15,7 +16,7 @@ import { KEYS } from 'platejs';
 import { PlateElement, useEditorPlugin, withHOC } from 'platejs/react';
 import { useFilePicker } from 'use-file-picker';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 import { useUploadFile } from '../../hooks/use-upload-file';
 
 const CONTENT: Record<

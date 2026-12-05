@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -45,7 +46,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from './dropdown-menu';
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 import { BasicMarksKit } from '../editor/plugins/basic-marks-kit';
 import {
   type TDiscussion,

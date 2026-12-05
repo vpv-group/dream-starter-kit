@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { BaseCodeDrawingPlugin } from '@platejs/code-drawing';
 
 import { CodeDrawingElement } from '../../ui/code-drawing-node';

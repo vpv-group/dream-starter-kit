@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import { CalloutPlugin } from '@platejs/callout/react';

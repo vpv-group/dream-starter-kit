@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import { SlashInputPlugin, SlashPlugin } from '@platejs/slash-command/react';

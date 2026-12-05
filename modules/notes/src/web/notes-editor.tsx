@@ -3,12 +3,16 @@
 import * as React from "react";
 
 import { BasicBlocksPlugin, BasicMarksPlugin } from "@platejs/basic-nodes/react";
-import { DEFAULT_AI_MODEL } from "@acme/config";
+import type { Value } from "platejs";
+import { normalizeStaticValue } from "platejs";
+import { Plate, usePlateEditor } from "platejs/react";
+
 import { cn } from "@acme/ui";
-import { normalizeStaticValue, type Value } from "platejs";
-import { Plate, PlateContent, usePlateEditor } from "platejs/react";
 
 import type { Note } from "../validators/note";
+import { NotesEditorKit } from "./plate/adapters/notes-editor-kit";
+import { NotesSettingsDialog } from "./plate/adapters/notes-settings-dialog";
+import { Editor, EditorContainer } from "./plate/components/ui/editor";
 
 export type NotesEditorStyle = "playground" | "editor-ai" | "basic";
 
@@ -23,29 +27,36 @@ export interface NotesEditorProps {
 
 const EMPTY: Note["content"] = [{ type: "p", children: [{ text: "" }] }];
 
-const minimalEditorPlugins = [BasicBlocksPlugin, BasicMarksPlugin];
+const basicPlugins = [BasicBlocksPlugin, BasicMarksPlugin];
 
+/**
+ * Notes ↔ Plate adapter. All Potion playground features (AI, Copilot, slash,
+ * callout, equation, media, TOC, toolbars, discussions…) come from the
+ * vendored `@plate/editor-ai` kits via `NotesEditorKit`. Kit-specific wiring
+ * (API routes, @acme/ui theme) lives only under `plate/adapters/`.
+ */
 export function NotesEditor({
   value,
   onChange,
   style = "playground",
   readOnly,
-  showAiSettings = false,
+  showAiSettings = true,
   className,
 }: NotesEditorProps) {
-  void style;
   const normalized = React.useMemo(
-    () => normalizeStaticValue((value?.length ? value : EMPTY) as Value),
+    () => normalizeStaticValue((value.length ? value : EMPTY) as Value),
     [value],
   );
 
+  const useFullKit = style === "playground" || style === "editor-ai";
+
   const editor = usePlateEditor(
     {
-      plugins: minimalEditorPlugins,
+      plugins: useFullKit ? NotesEditorKit : basicPlugins,
       value: normalized,
       readOnly: !!readOnly,
     },
-    [readOnly],
+    [readOnly, useFullKit],
   );
 
   const lastExternal = React.useRef<string>("");
@@ -60,28 +71,25 @@ export function NotesEditor({
   }, [normalized, editor]);
 
   return (
-    <div className={className}>
+    <div className={cn("relative", className)}>
       <Plate
         editor={editor}
         readOnly={readOnly}
         onChange={({ value: next }) => {
           if (readOnly || !onChange) return;
           lastExternal.current = JSON.stringify(next);
-          onChange(next as Note["content"]);
+          onChange(next);
         }}
       >
-        <PlateContent
-          readOnly={readOnly}
-          className={cn(
-            "min-h-[50vh] w-full cursor-text select-text caret-primary outline-none",
-            readOnly && "min-h-[40vh] cursor-default",
-          )}
-        />
-        {showAiSettings && style === "editor-ai" ? (
-          <p className="text-muted-foreground fixed right-4 bottom-4 z-40 max-w-xs rounded-md border bg-background/95 p-2 text-xs shadow-sm">
-            AI uses the gateway model{" "}
-            <code className="font-mono">{DEFAULT_AI_MODEL}</code>.
-          </p>
+        <EditorContainer>
+          <Editor
+            variant="demo"
+            readOnly={readOnly}
+            className={cn(readOnly && "min-h-[40vh] cursor-default")}
+          />
+        </EditorContainer>
+        {showAiSettings && useFullKit && !readOnly ? (
+          <NotesSettingsDialog />
         ) : null}
       </Plate>
     </div>

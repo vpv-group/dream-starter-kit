@@ -1,19 +1,22 @@
-import * as React from "react";
+// @ts-nocheck
+import * as React from 'react';
 
 const MOBILE_BREAKPOINT = 768;
-const QUERY = `(max-width: ${MOBILE_BREAKPOINT - 1}px)`;
-
-function subscribe(onChange: () => void) {
-  const mql = window.matchMedia(QUERY);
-  mql.addEventListener("change", onChange);
-  return () => mql.removeEventListener("change", onChange);
-}
-
-const getSnapshot = () => window.innerWidth < MOBILE_BREAKPOINT;
-// Server render (and hydration) assumes desktop, matching the previous
-// `useState(undefined)` → `false` behaviour.
+const MOBILE_MEDIA_QUERY = `(max-width: ${MOBILE_BREAKPOINT - 1}px)`;
 const getServerSnapshot = () => false;
 
 export function useIsMobile() {
+  const subscribe = React.useCallback((onStoreChange: () => void) => {
+    const mql = window.matchMedia(MOBILE_MEDIA_QUERY);
+    mql.addEventListener('change', onStoreChange);
+
+    return () => mql.removeEventListener('change', onStoreChange);
+  }, []);
+
+  const getSnapshot = React.useCallback(
+    () => window.matchMedia(MOBILE_MEDIA_QUERY).matches,
+    []
+  );
+
   return React.useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

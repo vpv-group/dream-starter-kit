@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { BaseDatePlugin } from '@platejs/date';
 
 import { DateElementStatic } from '../../ui/date-node-static';

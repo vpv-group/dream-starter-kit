@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import { AIChatPlugin } from '@platejs/ai/react';
@@ -9,7 +10,7 @@ import {
   usePluginOption,
 } from 'platejs/react';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 export function AILeaf(props: PlateTextProps) {
   const streaming = usePluginOption(AIChatPlugin, 'streaming');

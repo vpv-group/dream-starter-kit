@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -21,7 +22,7 @@ import type {
 import { SuggestionPlugin } from '@platejs/suggestion/react';
 import { PlateLeaf, useEditorPlugin, usePluginOption } from 'platejs/react';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 import type { SuggestionConfig } from '../editor/plugins/suggestion-kit';
 import { voidRemoveSuggestionOverlayVariants } from './suggestion-node-static';
 

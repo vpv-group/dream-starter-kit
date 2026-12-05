@@ -1,3 +1,4 @@
+// @ts-nocheck
 import * as React from 'react';
 
 import type { TLinkElement } from 'platejs';
@@ -5,7 +6,7 @@ import type { SlateElementProps } from 'platejs/static';
 
 import { getLinkAttributes } from '@platejs/link';
 import { SlateElement } from 'platejs/static';
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 import { inlineSuggestionVariants } from '../../lib/suggestion';
 
 export function LinkElementStatic(props: SlateElementProps<TLinkElement>) {

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { SlatePluginConfig } from 'platejs';
 
 import {

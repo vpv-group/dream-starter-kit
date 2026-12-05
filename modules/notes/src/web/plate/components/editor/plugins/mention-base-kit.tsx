@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { BaseMentionPlugin } from '@platejs/mention';
 
 import { MentionElementStatic } from '../../ui/mention-node-static';

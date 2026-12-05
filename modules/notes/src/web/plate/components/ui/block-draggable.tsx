@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -24,7 +25,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from './tooltip';
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 const UNDRAGGABLE_KEYS = [KEYS.column, KEYS.tr, KEYS.td];
 

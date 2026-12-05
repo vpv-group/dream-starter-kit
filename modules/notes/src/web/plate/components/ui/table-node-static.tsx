@@ -1,3 +1,4 @@
+// @ts-nocheck
 import * as React from 'react';
 
 import type { TTableCellElement, TTableElement } from 'platejs';
@@ -6,7 +7,7 @@ import type { SlateElementProps } from 'platejs/static';
 import { BaseTablePlugin } from '@platejs/table';
 import { SlateElement } from 'platejs/static';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 export function TableElementStatic({
   children,

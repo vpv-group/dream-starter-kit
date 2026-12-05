@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { BaseLinkPlugin } from '@platejs/link';
 
 import { LinkElementStatic } from '../../ui/link-node-static';

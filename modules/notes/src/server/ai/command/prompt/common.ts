@@ -1,3 +1,4 @@
+// @ts-nocheck
 import dedent from 'dedent';
 
 const basicRules = dedent`

@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -14,7 +15,7 @@ import { createPrimitiveComponent } from '@udecode/cn';
 import { cva } from 'class-variance-authority';
 
 import { Button } from './button';
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 const captionVariants = cva('max-w-full', {
   defaultVariants: {

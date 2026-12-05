@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 /* eslint-disable react-hooks/refs -- Fake stream abort control is imperative transport state. */

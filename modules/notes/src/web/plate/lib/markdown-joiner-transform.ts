@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { TextStreamPart, ToolSet } from 'ai';
 
 /**

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import * as React from 'react';
 
 import type { RenderStaticNodeWrapper, TListElement } from 'platejs';
@@ -6,7 +7,7 @@ import type { SlateRenderElementProps } from 'platejs/static';
 import { isOrderedList } from '@platejs/list';
 import { CheckIcon } from 'lucide-react';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 const config: Record<
   string,

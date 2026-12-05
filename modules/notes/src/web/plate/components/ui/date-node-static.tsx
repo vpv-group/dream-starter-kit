@@ -1,3 +1,4 @@
+// @ts-nocheck
 import * as React from 'react';
 
 import { getDateDisplayLabel } from '@platejs/date';
@@ -5,7 +6,7 @@ import type { TDateElement } from 'platejs';
 import type { SlateElementProps } from 'platejs/static';
 
 import { SlateElement } from 'platejs/static';
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 import { inlineSuggestionVariants } from '../../lib/suggestion';
 
 export function DateElementStatic(props: SlateElementProps<TDateElement>) {

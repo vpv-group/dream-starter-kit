@@ -40,3 +40,6 @@
   `textToPlateValue` or accept `content_json` in MCP.
 - **Partners without `authorize`:** modules with `partners: true` but no
   `authorize` hook are hidden from partners entirely.
+- **Notes AI:** change `src/server/ai-adapters/` and `src/web/plate/adapters/`
+  only — never mount Plate's synced `src/server/ai/*/route.ts` demos (they want
+  a browser API key). Model ids come from `@acme/config`, not hardcoded slugs.

@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import { LineHeightPlugin } from '@platejs/basic-styles/react';

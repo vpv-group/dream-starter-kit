@@ -218,11 +218,14 @@ export const routes: ModRouteTable = {
     return Response.json({ grant });
   },
 
-  // Plate AI routes use Next-specific imports; wire when adapted to ModRouteTable.
-  "POST /ai/command": async () =>
-    json(501, { error: "AI command route not wired yet" }),
-  "POST /ai/copilot": async () =>
-    json(501, { error: "AI copilot route not wired yet" }),
+  "POST /ai/command": async (req) => {
+    const { notesAiCommand } = await import("./ai-adapters/command");
+    return notesAiCommand(req);
+  },
+  "POST /ai/copilot": async (req) => {
+    const { notesAiCopilot } = await import("./ai-adapters/copilot");
+    return notesAiCopilot(req);
+  },
 };
 
 /** Public view-only note by share token (hashed server-side). */

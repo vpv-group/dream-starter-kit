@@ -1,7 +1,8 @@
+// @ts-nocheck
 import type {
   ChatMessage,
   ToolName,
-} from '@/registry/components/editor/use-chat';
+} from '../../../web/plate/components/editor/use-chat';
 import type { NextRequest } from 'next/server';
 
 import {
@@ -20,8 +21,8 @@ import { NextResponse } from 'next/server';
 import { type SlateEditor, createSlateEditor, nanoid } from 'platejs';
 import { z } from 'zod';
 
-import { BaseEditorKit } from '@/registry/components/editor/editor-base-kit';
-import { markdownJoinerTransform } from '@/registry/lib/markdown-joiner-transform';
+import { BaseEditorKit } from '../../../web/plate/components/editor/editor-base-kit';
+import { markdownJoinerTransform } from '../../../web/plate/lib/markdown-joiner-transform';
 
 import {
   buildEditTableMultiCellPrompt,

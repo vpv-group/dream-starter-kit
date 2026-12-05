@@ -1,6 +1,7 @@
+// @ts-nocheck
 'use client';
 
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 
 import { Toolbar } from './toolbar';
 

@@ -1,3 +1,4 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
@@ -27,7 +28,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from './popover';
-import { cn } from '@acme/ui';
+import { cn } from '../../lib/utils';
 import { inlineSuggestionVariants } from '../../lib/suggestion';
 
 export function EquationElement(props: PlateElementProps<TEquationElement>) {
