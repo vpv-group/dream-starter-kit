@@ -32,6 +32,7 @@ function session(over: Partial<OpsSession> = {}): OpsSession {
     settings: {
       autoUpdate: true,
       autoMerge: true,
+      autoFinish: null,
       paused: [],
       skipped: [],
       pausedReason: null,

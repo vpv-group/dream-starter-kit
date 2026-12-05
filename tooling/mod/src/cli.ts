@@ -2,6 +2,15 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import type { FinishInput, UpdateQuestion } from "@acme/mod-kit";
+import {
+  buildFinishPrompt,
+  buildShortFinishPrompt,
+  parseQuestions,
+  QUESTIONS_FILE,
+  questionsMarker,
+} from "@acme/mod-kit";
+
 import type { ModulesLock } from "./lock";
 import { applyLocal } from "./apply";
 import { ci, planKitRefs, readModuleBasics } from "./ci";
@@ -128,6 +137,11 @@ Commands:
                              key by key and keep the app's side of the rest,
                              recording the release's change under
                              .dream-update/conflicts/ (prints kept=<files>).
+  ops finish-prompt --input <json> [--short]
+                             The prompt for finishing an update PR
+                             (FinishInput JSON, @acme/mod-kit update-finish).
+  ops finish-questions [--input <file>] [--id <id>]
+                             The agent's questions.json as a PR marker.
   ops merge [--approve <pr>] Merge the update PRs that are ready (decideMerge),
                              one per run; label the rest for review; watch
                              the production deploy and report to Meet Dream.
@@ -300,6 +314,38 @@ async function main(): Promise<void> {
         process.stdout.write(
           `resolved=${[...resolved, ...merged].join(" ")}\nremaining=\nkept=${kept.join(" ")}\n`,
         );
+        return;
+      }
+      if (args[0] === "finish-prompt") {
+        // module-ops.yml's finish job: the prompt for the agent, from a JSON
+        // file of FinishInput gathered with gh (docs/UPDATING.md →
+        // Finishing an update).
+        const file = flagValue("--input");
+        if (!file)
+          throw new Error("usage: mod ops finish-prompt --input <json>");
+        const input = JSON.parse(readFileSync(file, "utf8")) as FinishInput;
+        process.stdout.write(
+          flags.has("--short")
+            ? buildShortFinishPrompt(input)
+            : buildFinishPrompt(input),
+        );
+        return;
+      }
+      if (args[0] === "finish-questions") {
+        // The agent's .dream-update/questions.json → the PR comment marker
+        // /admin shows as questions (empty output when there are none).
+        const file = flagValue("--input") ?? QUESTIONS_FILE;
+        let raw: unknown;
+        try {
+          raw = JSON.parse(readFileSync(path.join(root, file), "utf8"));
+        } catch {
+          return;
+        }
+        const marker = questionsMarker({
+          id: flagValue("--id") ?? String(Date.now()),
+          questions: (raw as { questions?: UpdateQuestion[] }).questions ?? [],
+        });
+        if (parseQuestions(marker)) process.stdout.write(`${marker}\n`);
         return;
       }
       if (args[0] === "verify-route-stubs") {

@@ -15,6 +15,11 @@ import { actionsOidcToken, registryAudience } from "../registry-auth";
 const settingsSchema = z.object({
   autoUpdate: z.boolean().default(true),
   autoMerge: z.boolean().default(true),
+  /**
+   * Let Claude finish update PRs (module-ops.yml → finish). null = never
+   * chosen: on when the repo has an AI_GATEWAY_API_KEY secret.
+   */
+  autoFinish: z.boolean().nullable().default(null),
   paused: z.array(z.string()).default([]),
   skipped: z.array(z.string()).default([]),
   pausedReason: z.string().nullable().default(null),
@@ -131,6 +136,7 @@ export function sessionOutputs(result: SessionResult): {
     `repo=${session.repo}`,
     `auto_update=${String(session.settings.autoUpdate)}`,
     `auto_merge=${String(session.settings.autoMerge && !session.settings.pausedReason)}`,
+    `auto_finish=${session.settings.autoFinish === null ? "default" : String(session.settings.autoFinish)}`,
     `paused=${session.settings.paused.join(",")}`,
     `hold=${oneLine(session.hold ?? "")}`,
   ];

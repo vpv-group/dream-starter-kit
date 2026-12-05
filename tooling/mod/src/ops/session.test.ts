@@ -26,6 +26,7 @@ const SESSION = {
   settings: {
     autoUpdate: true,
     autoMerge: true,
+    autoFinish: null,
     paused: ["crm"],
     skipped: [],
     pausedReason: null,

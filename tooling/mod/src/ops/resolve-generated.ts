@@ -9,6 +9,8 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { CONFLICTS_DIR } from "@acme/mod-kit";
+
 import type { MigrationPins } from "../lock";
 import { writePins } from "../lock";
 import { MOD_PATHS } from "../paths";
@@ -189,7 +191,7 @@ export function resolveGeneratedConflicts(repoRoot: string): {
  * applies these (docs/UPDATING.md → Finishing an update) and deletes the
  * folder. While it exists the PR never merges itself (decide-merge.ts).
  */
-export const CONFLICTS_DIR = ".dream-update/conflicts";
+export { CONFLICTS_DIR };
 
 type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 
