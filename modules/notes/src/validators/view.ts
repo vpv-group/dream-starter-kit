@@ -87,4 +87,11 @@ export const DEFAULT_SEED_VIEWS: Pick<
     config: { showTimelineBy: "due_at" },
     position: 3,
   },
+  {
+    name: "Calendar",
+    icon: "calendar",
+    layout: "calendar",
+    config: { showTimelineBy: "due_at", showPageIcon: true },
+    position: 4,
+  },
 ];

@@ -9,7 +9,9 @@ import {
   format,
   isSameDay,
   isSameMonth,
+  isValid,
   parseISO,
+  startOfDay,
   startOfMonth,
   startOfWeek,
   subMonths,
@@ -23,37 +25,59 @@ import { useCreateNote } from "../../hooks/use-notes";
 import type { Note } from "../../validators/note";
 import type { NotesViewContext } from "./types";
 
-function noteDay(note: Note): Date {
-  const raw = note.due_at ?? note.created_at;
-  return parseISO(raw);
-}
-
+/**
+ * Notion-style Calendar view (UX from the saved Calendar HTML export).
+ * Month grid · Sun–Sat header · day number top-right · "Mon D" on the 1st ·
+ * event pills · No date (N) · hover "+" to create on that day.
+ * Original implementation — no third-party CSS/JS copied.
+ */
 export function CalendarView({
   filteredNotes,
   workspaceId,
   folderId,
   onOpenNote,
+  config,
 }: NotesViewContext) {
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const createNote = useCreateNote();
+  const dateProp = config.showTimelineBy ?? "due_at";
 
-  const days = useMemo(() => {
+  const { byDay, noDateCount, weeks } = useMemo(() => {
     const start = startOfWeek(startOfMonth(month));
     const end = endOfWeek(endOfMonth(month));
-    return eachDayOfInterval({ start, end });
-  }, [month]);
+    const allDays = eachDayOfInterval({ start, end });
 
-  const byDay = useMemo(() => {
     const map = new Map<string, Note[]>();
+    let noDate = 0;
     for (const note of filteredNotes) {
-      const d = noteDay(note);
-      const key = format(d, "yyyy-MM-dd");
+      const raw =
+        dateProp === "created_at"
+          ? note.created_at
+          : dateProp === "start_at"
+            ? note.start_at ?? note.due_at
+            : note.due_at ?? note.start_at;
+      if (!raw) {
+        noDate++;
+        continue;
+      }
+      const d = parseISO(raw);
+      if (!isValid(d)) {
+        noDate++;
+        continue;
+      }
+      const key = format(startOfDay(d), "yyyy-MM-dd");
       const list = map.get(key) ?? [];
       list.push(note);
       map.set(key, list);
     }
-    return map;
-  }, [filteredNotes]);
+
+    const weeks: Date[][] = [];
+    for (let i = 0; i < allDays.length; i += 7) {
+      weeks.push(allDays.slice(i, i + 7));
+    }
+
+    return { byDay: map, noDateCount: noDate, weeks };
+  }, [dateProp, filteredNotes, month]);
 
   const onCreateOnDay = (day: Date) => {
     const dueAt = new Date(day);
@@ -70,87 +94,134 @@ export function CalendarView({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">{format(month, "MMMM yyyy")}</h2>
-        <div className="flex gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          className="text-muted-foreground hover:bg-muted hover:text-foreground rounded-md px-2 py-1.5 text-sm"
+          title="Notes without a date for this calendar"
+        >
+          No date ({noDateCount})
+        </button>
+        <div className="flex items-center gap-1">
+          <h2 className="mr-2 text-sm font-medium tabular-nums">
+            {format(month, "MMMM yyyy")}
+          </h2>
           <Button
             type="button"
             size="icon"
             variant="ghost"
+            className="size-8"
+            aria-label="Previous Month"
             onClick={() => setMonth((m) => subMonths(m, 1))}
           >
             <ChevronLeftIcon className="size-4" />
           </Button>
           <Button
             type="button"
+            size="sm"
+            variant="outline"
+            className="h-8"
+            onClick={() => setMonth(startOfMonth(new Date()))}
+          >
+            Today
+          </Button>
+          <Button
+            type="button"
             size="icon"
             variant="ghost"
+            className="size-8"
+            aria-label="Next Month"
             onClick={() => setMonth((m) => addMonths(m, 1))}
           >
             <ChevronRightIcon className="size-4" />
           </Button>
         </div>
       </div>
-      <div className="grid grid-cols-7 gap-px rounded-lg border bg-border text-center text-xs font-medium">
-        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-          <div key={d} className="bg-muted/40 text-muted-foreground py-2">
-            {d}
-          </div>
-        ))}
-        {days.map((day) => {
-          const key = format(day, "yyyy-MM-dd");
-          const items = byDay.get(key) ?? [];
-          const inMonth = isSameMonth(day, month);
-          return (
+
+      <div className="bg-border overflow-hidden rounded-md border">
+        <div className="bg-background text-muted-foreground grid grid-cols-7 border-b text-center text-xs">
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+            <div key={d} className="h-6 leading-6">
+              {d}
+            </div>
+          ))}
+        </div>
+
+        <div className="bg-background flex flex-col">
+          {weeks.map((week) => (
             <div
-              key={key}
-              className={cn(
-                "bg-background group min-h-24 p-1 text-left",
-                !inMonth && "bg-muted/20 text-muted-foreground",
-              )}
+              key={week[0]?.toISOString() ?? "w"}
+              className="grid min-h-[124px] grid-cols-7"
             >
-              <div className="flex items-center justify-between gap-1">
-                <span
-                  className={cn(
-                    "tabular-nums",
-                    isSameDay(day, new Date()) &&
-                      "bg-primary text-primary-foreground inline-flex size-6 items-center justify-center rounded-full text-xs",
-                  )}
-                >
-                  {format(day, "d")}
-                </span>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="size-6 opacity-0 group-hover:opacity-100"
-                  onClick={() => onCreateOnDay(day)}
-                >
-                  <PlusIcon className="size-3.5" />
-                </Button>
-              </div>
-              <ul className="mt-1 space-y-0.5">
-                {items.slice(0, 3).map((note) => (
-                  <li key={note.id}>
+              {week.map((day) => {
+                const key = format(day, "yyyy-MM-dd");
+                const items = byDay.get(key) ?? [];
+                const inMonth = isSameMonth(day, month);
+                const today = isSameDay(day, new Date());
+                const isMonthStart = format(day, "d") === "1";
+                const dayLabel = isMonthStart
+                  ? format(day, "MMM d")
+                  : format(day, "d");
+
+                return (
+                  <div
+                    key={key}
+                    className={cn(
+                      "group relative border-r border-b last:border-r-0",
+                      !inMonth && "bg-muted/30",
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        "absolute top-1 right-2.5 text-sm leading-6 tabular-nums",
+                        !inMonth && "text-muted-foreground",
+                        today &&
+                          "bg-destructive text-destructive-foreground rounded-full px-1.5 font-semibold",
+                      )}
+                    >
+                      {dayLabel}
+                    </div>
+
                     <button
                       type="button"
-                      onClick={() => onOpenNote(note.id)}
-                      className="bg-muted hover:bg-muted/80 w-full truncate rounded px-1 py-0.5 text-left text-[11px]"
+                      aria-label={`New note on ${format(day, "MMM d")}`}
+                      className="text-muted-foreground hover:bg-muted absolute top-1 left-1 flex size-6 items-center justify-center rounded opacity-0 transition-opacity group-hover:opacity-100"
+                      onClick={() => onCreateOnDay(day)}
                     >
-                      {note.icon ? `${note.icon} ` : null}
-                      {note.title}
+                      <PlusIcon className="size-3.5" />
                     </button>
-                  </li>
-                ))}
-                {items.length > 3 ? (
-                  <li className="text-muted-foreground text-[10px]">
-                    +{items.length - 3} more
-                  </li>
-                ) : null}
-              </ul>
+
+                    <ul className="absolute inset-x-1 top-[30px] bottom-1 space-y-0.5 overflow-hidden">
+                      {items.slice(0, 3).map((note) => (
+                        <li key={note.id}>
+                          <button
+                            type="button"
+                            onClick={() => onOpenNote(note.id)}
+                            className={cn(
+                              "bg-muted/80 hover:bg-muted w-full truncate rounded-md px-1.5 py-1 text-left text-[11px] font-medium shadow-sm",
+                              "border-border/40 border",
+                            )}
+                            title={note.title}
+                          >
+                            {config.showPageIcon !== false && note.icon
+                              ? `${note.icon} `
+                              : null}
+                            {note.title}
+                          </button>
+                        </li>
+                      ))}
+                      {items.length > 3 ? (
+                        <li className="text-muted-foreground px-1 text-[10px]">
+                          +{items.length - 3} more
+                        </li>
+                      ) : null}
+                    </ul>
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
+          ))}
+        </div>
       </div>
     </div>
   );

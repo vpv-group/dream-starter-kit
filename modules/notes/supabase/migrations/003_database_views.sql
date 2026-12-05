@@ -105,7 +105,7 @@ create trigger mod_notes_views_before
   before insert or update on public.mod_notes_views
   for each row execute function public.mod_notes_view_before();
 
--- Seed the same starter tabs as the reference Notes DB: List view, List, Feed, Timeline.
+-- Seed starter tabs aligned with the reference Notes DB (+ Calendar).
 insert into public.mod_notes_views (workspace_id, name, icon, layout, position)
 select w.id, s.name, s.icon, s.layout, s.position
   from public.mod_notes_workspaces w
@@ -114,7 +114,8 @@ select w.id, s.name, s.icon, s.layout, s.position
       ('List view', 'list', 'list', 0),
       ('List', 'list', 'list', 1),
       ('Feed', 'feed', 'feed', 2),
-      ('Timeline', 'timeline', 'timeline', 3)
+      ('Timeline', 'timeline', 'timeline', 3),
+      ('Calendar', 'calendar', 'calendar', 4)
   ) as s(name, icon, layout, position)
  where not exists (
    select 1 from public.mod_notes_views v
