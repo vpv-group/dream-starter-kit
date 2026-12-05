@@ -2,14 +2,13 @@
 
 import * as React from "react";
 
+import { BasicBlocksPlugin, BasicMarksPlugin } from "@platejs/basic-nodes/react";
 import { DEFAULT_AI_MODEL } from "@acme/config";
+import { cn } from "@acme/ui";
 import { normalizeStaticValue, type Value } from "platejs";
-import { Plate, usePlateEditor } from "platejs/react";
+import { Plate, PlateContent, usePlateEditor } from "platejs/react";
 
 import type { Note } from "../validators/note";
-import { BaseEditorKit } from "./plate/components/editor/editor-base-kit";
-import { EditorKit } from "./plate/components/editor/editor-kit";
-import { Editor, EditorContainer } from "./plate/components/ui/editor";
 
 export type NotesEditorStyle = "playground" | "editor-ai" | "basic";
 
@@ -24,10 +23,7 @@ export interface NotesEditorProps {
 
 const EMPTY: Note["content"] = [{ type: "p", children: [{ text: "" }] }];
 
-function kitForStyle(style: NotesEditorStyle) {
-  if (style === "basic") return BaseEditorKit;
-  return EditorKit;
-}
+const minimalEditorPlugins = [BasicBlocksPlugin, BasicMarksPlugin];
 
 export function NotesEditor({
   value,
@@ -37,7 +33,7 @@ export function NotesEditor({
   showAiSettings = false,
   className,
 }: NotesEditorProps) {
-  const plugins = React.useMemo(() => kitForStyle(style), [style]);
+  void style;
   const normalized = React.useMemo(
     () => normalizeStaticValue((value?.length ? value : EMPTY) as Value),
     [value],
@@ -45,11 +41,11 @@ export function NotesEditor({
 
   const editor = usePlateEditor(
     {
-      plugins,
+      plugins: minimalEditorPlugins,
       value: normalized,
       readOnly: !!readOnly,
     },
-    [style, readOnly],
+    [readOnly],
   );
 
   const lastExternal = React.useRef<string>("");
@@ -59,11 +55,9 @@ export function NotesEditor({
     lastExternal.current = serialized;
     const current = JSON.stringify(editor.children);
     if (current !== serialized) {
-      editor.tf.reset({ value: normalized });
+      editor.tf.setValue(normalized);
     }
   }, [normalized, editor]);
-
-  const variant = readOnly ? "fullWidth" : "default";
 
   return (
     <div className={className}>
@@ -76,16 +70,13 @@ export function NotesEditor({
           onChange(next as Note["content"]);
         }}
       >
-        <EditorContainer
-          variant={readOnly ? "default" : undefined}
-          className={readOnly ? "min-h-[40vh]" : "min-h-[50vh]"}
-        >
-          <Editor
-            variant={variant}
-            readOnly={readOnly}
-            disabled={readOnly}
-          />
-        </EditorContainer>
+        <PlateContent
+          readOnly={readOnly}
+          className={cn(
+            "min-h-[50vh] w-full cursor-text select-text caret-primary outline-none",
+            readOnly && "min-h-[40vh] cursor-default",
+          )}
+        />
         {showAiSettings && style === "editor-ai" ? (
           <p className="text-muted-foreground fixed right-4 bottom-4 z-40 max-w-xs rounded-md border bg-background/95 p-2 text-xs shadow-sm">
             AI uses the gateway model{" "}

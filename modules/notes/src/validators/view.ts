@@ -71,3 +71,20 @@ export const DEFAULT_LIST_VIEW: Pick<
   config: {},
   position: 0,
 };
+
+/** Matches the public Notes reference DB tabs when the views table is empty. */
+export const DEFAULT_SEED_VIEWS: Pick<
+  NoteView,
+  "name" | "icon" | "layout" | "config" | "position"
+>[] = [
+  DEFAULT_LIST_VIEW,
+  { name: "List", icon: "list", layout: "list", config: {}, position: 1 },
+  { name: "Feed", icon: "feed", layout: "feed", config: {}, position: 2 },
+  {
+    name: "Timeline",
+    icon: "timeline",
+    layout: "timeline",
+    config: { showTimelineBy: "due_at" },
+    position: 3,
+  },
+];

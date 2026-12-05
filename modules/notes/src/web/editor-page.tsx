@@ -36,9 +36,8 @@ import {
   useDeleteNote,
   useNote,
   useUpdateNote,
-  type NoteNotifyLevel,
 } from "../hooks/use-notes";
-import type { Note } from "../validators/note";
+import type { Note, NoteNotifyLevel } from "../validators/note";
 import { NotesEditor } from "./notes-editor";
 import { ShareDialog } from "./share-dialog";
 

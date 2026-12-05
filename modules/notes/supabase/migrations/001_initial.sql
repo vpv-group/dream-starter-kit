@@ -158,26 +158,45 @@ $$;
 -- else Notes mode.
 create or replace function public.mod_notes_effective_mode()
 returns text
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $$
-  select case
-    when coalesce((select auth.role()), '') = 'anon' then null
-    when exists (
-      select 1 from public.mod_notes_site s
-       where s.id and s.locked_by is not null and s.locked_mode is not null
-    ) then (select s.locked_mode from public.mod_notes_site s where s.id)
-    when to_regclass('public.mod_projects_site') is not null
-     and exists (
-       select 1 from public.mod_projects_site p
-        where p.id and p.locked_by = 'client-portal' and p.locked_mode is not null
-     ) then (
-       select p.locked_mode from public.mod_projects_site p where p.id
-     )
-    else coalesce((select s.mode from public.mod_notes_site s where s.id), 'individual')
-  end;
+declare
+  notes_lock text;
+  projects_lock text;
+  notes_mode text;
+begin
+  if coalesce((select auth.role()), '') = 'anon' then
+    return null;
+  end if;
+
+  select s.locked_mode into notes_lock
+    from public.mod_notes_site s
+   where s.id and s.locked_by is not null and s.locked_mode is not null;
+  if notes_lock is not null then
+    return notes_lock;
+  end if;
+
+  -- Projects may not be installed. A static reference fails at parse time
+  -- even behind to_regclass, so the lookup is dynamic SQL.
+  if to_regclass('public.mod_projects_site') is not null then
+    execute $q$
+      select p.locked_mode
+        from public.mod_projects_site p
+       where p.id
+         and p.locked_by = 'client-portal'
+         and p.locked_mode is not null
+    $q$ into projects_lock;
+    if projects_lock is not null then
+      return projects_lock;
+    end if;
+  end if;
+
+  select s.mode into notes_mode from public.mod_notes_site s where s.id;
+  return coalesce(notes_mode, 'individual');
+end;
 $$;
 
 create or replace function public.mod_notes_my_workspace_ids()
@@ -435,19 +454,19 @@ create policy "mod_notes_site: read"
 drop policy if exists "mod_notes_workspaces: select" on public.mod_notes_workspaces;
 create policy "mod_notes_workspaces: select"
   on public.mod_notes_workspaces for select to authenticated
-  using (id = any ((select public.mod_notes_my_workspace_ids())));
+  using (id = any ((select unnest((select public.mod_notes_my_workspace_ids())))));
 
 drop policy if exists "mod_notes_folders: all" on public.mod_notes_folders;
 create policy "mod_notes_folders: all"
   on public.mod_notes_folders for all to authenticated
-  using (workspace_id = any ((select public.mod_notes_my_workspace_ids())))
-  with check (workspace_id = any ((select public.mod_notes_my_workspace_ids())));
+  using (workspace_id = any ((select unnest((select public.mod_notes_my_workspace_ids())))))
+  with check (workspace_id = any ((select unnest((select public.mod_notes_my_workspace_ids())))));
 
 drop policy if exists "mod_notes_items: select" on public.mod_notes_items;
 create policy "mod_notes_items: select"
   on public.mod_notes_items for select to authenticated
   using (
-    workspace_id = any ((select public.mod_notes_my_workspace_ids()))
+    workspace_id = any ((select unnest((select public.mod_notes_my_workspace_ids()))))
     and (
       visibility = 'workspace'
       or public.mod_notes_is_staff()
@@ -459,7 +478,7 @@ drop policy if exists "mod_notes_items: insert" on public.mod_notes_items;
 create policy "mod_notes_items: insert"
   on public.mod_notes_items for insert to authenticated
   with check (
-    workspace_id = any ((select public.mod_notes_my_workspace_ids()))
+    workspace_id = any ((select unnest((select public.mod_notes_my_workspace_ids()))))
     and created_by = (select auth.uid())
   );
 
@@ -469,7 +488,7 @@ drop policy if exists "mod_notes_items: update" on public.mod_notes_items;
 create policy "mod_notes_items: update"
   on public.mod_notes_items for update to authenticated
   using (
-    workspace_id = any ((select public.mod_notes_my_workspace_ids()))
+    workspace_id = any ((select unnest((select public.mod_notes_my_workspace_ids()))))
     and (
       visibility = 'workspace'
       or public.mod_notes_is_staff()
@@ -477,14 +496,14 @@ create policy "mod_notes_items: update"
     )
   )
   with check (
-    workspace_id = any ((select public.mod_notes_my_workspace_ids()))
+    workspace_id = any ((select unnest((select public.mod_notes_my_workspace_ids()))))
   );
 
 drop policy if exists "mod_notes_items: delete" on public.mod_notes_items;
 create policy "mod_notes_items: delete"
   on public.mod_notes_items for delete to authenticated
   using (
-    workspace_id = any ((select public.mod_notes_my_workspace_ids()))
+    workspace_id = any ((select unnest((select public.mod_notes_my_workspace_ids()))))
     and (created_by = (select auth.uid()) or public.mod_notes_is_staff())
   );
 
@@ -604,7 +623,7 @@ drop policy if exists "mod_notes_share_links: select" on public.mod_notes_share_
 create policy "mod_notes_share_links: select"
   on public.mod_notes_share_links for select to authenticated
   using (
-    workspace_id = any ((select public.mod_notes_my_workspace_ids()))
+    workspace_id = any ((select unnest((select public.mod_notes_my_workspace_ids()))))
     and (
       created_by = (select auth.uid())
       or public.mod_notes_is_staff()
@@ -621,7 +640,7 @@ create policy "mod_notes_share_links: insert"
   on public.mod_notes_share_links for insert to authenticated
   with check (
     created_by = (select auth.uid())
-    and workspace_id = any ((select public.mod_notes_my_workspace_ids()))
+    and workspace_id = any ((select unnest((select public.mod_notes_my_workspace_ids()))))
     and exists (
       select 1 from public.mod_notes_items n
        where n.id = note_id
@@ -750,8 +769,8 @@ alter table public.mod_notes_templates enable row level security;
 drop policy if exists "mod_notes_templates: all" on public.mod_notes_templates;
 create policy "mod_notes_templates: all"
   on public.mod_notes_templates for all to authenticated
-  using (workspace_id = any ((select public.mod_notes_my_workspace_ids())))
-  with check (workspace_id = any ((select public.mod_notes_my_workspace_ids())));
+  using (workspace_id = any ((select unnest((select public.mod_notes_my_workspace_ids())))))
+  with check (workspace_id = any ((select unnest((select public.mod_notes_my_workspace_ids())))));
 
 drop policy if exists "mod_notes_templates: no anon" on public.mod_notes_templates;
 create policy "mod_notes_templates: no anon"

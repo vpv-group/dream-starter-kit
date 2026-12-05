@@ -2,9 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import type { Database, Json } from "@acme/api";
 import { useSession, useSupabase } from "@acme/api";
 
 import type { CreateTemplateInput, NoteTemplate } from "../validators/template";
+
+type TemplateUpdate =
+  Database["public"]["Tables"]["mod_notes_templates"]["Update"];
 
 export const notesTemplateKeys = {
   all: ["mod-notes", "templates"] as const,
@@ -53,7 +57,9 @@ export function useCreateTemplate() {
           workspace_id: input.workspaceId,
           name: input.name,
           icon: input.icon ?? null,
-          content: input.content ?? [{ type: "p", children: [{ text: "" }] }],
+          content: (input.content ?? [
+            { type: "p", children: [{ text: "" }] },
+          ]) as unknown as Json,
           is_default: input.isDefault ?? false,
           position: (maxPos?.position ?? -1) + 1,
           created_by: user.id,
@@ -151,10 +157,12 @@ export function useUpdateTemplate() {
       icon?: string | null;
       content?: NoteTemplate["content"];
     }) => {
-      const patch: Record<string, unknown> = {};
+      const patch: TemplateUpdate = {};
       if (input.name !== undefined) patch.name = input.name;
       if (input.icon !== undefined) patch.icon = input.icon;
-      if (input.content !== undefined) patch.content = input.content;
+      if (input.content !== undefined) {
+        patch.content = input.content as unknown as Json;
+      }
       const { data, error } = await supabase
         .from("mod_notes_templates")
         .update(patch)

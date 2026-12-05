@@ -74,17 +74,14 @@ export function AdminSettings() {
               cannot change the mode until the lock is cleared.
             </Banner>
           ) : null}
-          <ul className="flex flex-col gap-2">
+          <ul>
             {MODES.map((m) => (
-              <li
-                key={m.value}
-                className="flex flex-wrap items-center justify-between gap-2 rounded border px-3 py-2"
-              >
+              <li key={m.value}>
                 <div>
-                  <p className="font-medium">{m.label}</p>
-                  <p className="kit-panel__small text-muted-foreground">
-                    {m.hint}
+                  <p>
+                    <strong>{m.label}</strong>
                   </p>
+                  <p className="kit-panel__small">{m.hint}</p>
                 </div>
                 <Button
                   buttonStyle={current === m.value ? "primary" : "secondary"}
