@@ -122,12 +122,24 @@ jobs:
   # hence three. Each shard boots its own stack + dev server (founder setup
   # included) and compiles only its share of the app. The `integration` job
   # below is the single gate.
+  #
+  # A fourth runner (`serial`) takes the projects that change site-wide
+  # settings (chat paywall, Connect with Stripe, workspaces). They depend on
+  # the main suite so they never run beside it, and Playwright never splits a
+  # project that another depends on: with them in the run, `--shard` put
+  # nearly the whole suite on shard 1 (142 of 147 tests). E2E_SHARD tells the
+  # Playwright config which part this runner takes
+  # (tooling/web-e2e/src/helpers/ci-runner.ts).
   integration-e2e:
-    name: integration (e2e ${{ matrix.shard }}/3)
+    name: integration (e2e ${{ matrix.part }})
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        include:
+          - { shard: 1, part: "1/3" }
+          - { shard: 2, part: "2/3" }
+          - { shard: 3, part: "3/3" }
+          - { shard: 4, part: serial }
     runs-on: ubuntu-latest
     # Playwright's globalTimeout (35min) fails the e2e first, and the E2E step
     # has its own 40m cap; this job cap only catches a wedge OUTSIDE the test
@@ -247,7 +259,7 @@ jobs:
           mem_watch &
           watch_pid=$!
           trap 'kill "$watch_pid" 2>/dev/null' EXIT
-          pnpm test:e2e --shard=${{ matrix.shard }}/3
+          pnpm test:e2e
         timeout-minutes: 40
         env:
           # `prod` (release.yml) runs the suite against `next build && next
@@ -260,6 +272,8 @@ jobs:
           # Chromium on top, the runner runs out of memory and GitHub shuts it
           # down mid-run. `next start` serves prebuilt pages and stays small.
           E2E_SERVER: ${{ inputs.e2e_server || (github.event.repository.private && 'prod') || 'dev' }}
+          # Which part of the suite this runner takes (see the job's note).
+          E2E_SHARD: ${{ matrix.part }}
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
@@ -283,7 +297,7 @@ jobs:
         if: always()
         run: supabase stop --no-backup
 
-  # Single integration gate: green only when every e2e shard (and the shard-1
+  # Single integration gate: green only when every e2e runner (and the shard-1
   # RLS + Expo checks) passed.
   integration:
     needs: integration-e2e

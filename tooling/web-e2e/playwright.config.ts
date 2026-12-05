@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { forCiRunner } from "./src/helpers/ci-runner";
 import { APP_URL, STUB_PORT, STUB_URL } from "./src/helpers/stack";
 
 // From .env / the environment (src/helpers/stack.ts); the defaults are the
@@ -7,7 +8,7 @@ import { APP_URL, STUB_PORT, STUB_URL } from "./src/helpers/stack";
 // STUB_SERVICES_PORT) so its run doesn't reuse the first one's servers.
 const baseURL = APP_URL;
 
-export default defineConfig({
+const config = defineConfig({
   testDir: "./src",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -156,3 +157,7 @@ export default defineConfig({
     },
   ],
 });
+
+// CI runs the suite on several runners (E2E_SHARD, ci.yml): see
+// src/helpers/ci-runner.ts. Unset, as in local runs, nothing changes.
+export default forCiRunner(config, process.env.E2E_SHARD);

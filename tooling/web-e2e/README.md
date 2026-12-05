@@ -4,10 +4,15 @@ Browser tests for the web app, run against a **live local Supabase** + the Next.
 app. CI provisions both automatically (see `.github/workflows/ci.yml` → the
 `integration-e2e` shards, gated by the `integration` job); the steps below are for
 running them on your machine. CI splits the suite across three runners
-(`pnpm -F @acme/web-e2e test:e2e --shard=N/3`) because a single `next dev` that
-compiles every route outgrows the 2-core/~8GB runner; each shard runs the founder
-setup against its own fresh database, and restores the `apps/nextjs/.next/dev`
-cache main's last CI run saved for it, since a cold compile costs the most memory.
+(`E2E_SHARD=N/3`) because a single `next dev` that compiles every route outgrows
+the 2-core/~8GB runner; each shard runs the founder setup against its own fresh
+database, and restores the `apps/nextjs/.next/dev` cache main's last CI run saved
+for it, since a cold compile costs the most memory. A fourth runner
+(`E2E_SHARD=serial`) runs the projects that change site-wide settings
+(`chat-paywall`, `stripe-connect`, the workspaces chain): Playwright never splits
+a project another one depends on, so they can't share a sharded run with the
+main suite (`src/helpers/ci-runner.ts`). To run one part locally:
+`E2E_SHARD=2/3 pnpm test:e2e` or `E2E_SHARD=serial pnpm test:e2e`.
 
 ## Run locally
 
