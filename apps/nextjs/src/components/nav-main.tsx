@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { Icon } from "@tabler/icons-react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
@@ -39,12 +40,15 @@ export function NavMain({
   activeUrl,
   label,
   className,
+  end,
 }: {
   items: NavMainItem[];
   activeUrl: string | undefined;
   /** A small heading above the group (e.g. "Staff"). */
   label?: string;
   className?: string;
+  /** Last row in this group. Quick feedback uses it under Staff, or alone. */
+  end?: ReactNode;
 }) {
   return (
     <SidebarGroup className={className}>
@@ -69,6 +73,7 @@ export function NavMain({
               </SidebarMenuItem>
             ),
           )}
+          {end}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>
