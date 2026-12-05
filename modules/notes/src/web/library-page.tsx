@@ -4,81 +4,84 @@ import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  FileTextIcon,
-  FolderIcon,
-  FolderPlusIcon,
-  MoreHorizontalIcon,
+  ArrowDownAZIcon,
+  FilterIcon,
+  NotebookIcon,
+  PlusIcon,
   SearchIcon,
+  SlidersHorizontalIcon,
   UploadIcon,
 } from "lucide-react";
 
+import { useSession } from "@acme/api";
 import { Button } from "@acme/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@acme/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@acme/ui/dropdown-menu";
 import { Input } from "@acme/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@acme/ui/table";
+import { cn } from "@acme/ui";
 
-import { useCreateFolder, useDeleteFolder, useFolders } from "../hooks/use-folders";
-import { useCreateNote, useDeleteNote, useNotes } from "../hooks/use-notes";
+import { useAllNotes, useCreateNote } from "../hooks/use-notes";
+import { useCreateView, useViews } from "../hooks/use-views";
 import { useNotesWorkspace } from "../hooks/use-workspace";
 import { textToPlateValue } from "../validators/note";
+import type { NoteViewLayout, ViewConfig } from "../validators/view";
 import { NewNoteMenu } from "./new-note-menu";
+import { NewViewSheet } from "./new-view-sheet";
+import { NotesViewBody } from "./views";
+import type { NotesFilterStatus, NotesSortKey } from "./views";
+import { STATUS_OPTIONS } from "./views/helpers";
 
-/**
- * View All Notes — file-manager style browser (folders + notes).
- * Original UI; not copied from third-party kits.
- */
 export function NotesLibraryPage() {
   const router = useRouter();
   const params = useSearchParams();
   const folderId = params.get("folder");
+  const viewParam = params.get("view");
   const ws = useNotesWorkspace();
-  const folders = useFolders(ws.data?.id, folderId);
-  const notes = useNotes(ws.data?.id, folderId);
-  const createFolder = useCreateFolder();
-  const deleteFolder = useDeleteFolder();
+  const { user } = useSession();
+  const views = useViews(ws.data?.id);
+  const notes = useAllNotes(ws.data?.id);
+  const createView = useCreateView();
   const createNote = useCreateNote();
-  const deleteNote = useDeleteNote();
+
   const [query, setQuery] = useState("");
-  const [folderOpen, setFolderOpen] = useState(false);
-  const [folderName, setFolderName] = useState("");
+  const [sortKey, setSortKey] = useState<NotesSortKey>("updated");
+  const [filterStatus, setFilterStatus] = useState<NotesFilterStatus>("all");
+  const [newViewOpen, setNewViewOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const filteredFolders = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const rows = folders.data ?? [];
-    return q ? rows.filter((f) => f.name.toLowerCase().includes(q)) : rows;
-  }, [folders.data, query]);
+  const activeView = useMemo(() => {
+    const rows = views.data ?? [];
+    if (viewParam) {
+      return rows.find((v) => v.id === viewParam) ?? rows[0];
+    }
+    return rows[0];
+  }, [views.data, viewParam]);
 
-  const filteredNotes = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const rows = notes.data ?? [];
-    return q ? rows.filter((n) => n.title.toLowerCase().includes(q)) : rows;
-  }, [notes.data, query]);
+  const selectView = (id: string) => {
+    const next = new URLSearchParams(params.toString());
+    next.set("view", id);
+    router.replace(`/a/notes?${next.toString()}`);
+  };
+
+  const onOpenNote = (noteId: string) => {
+    router.push(`/a/notes/${noteId}`);
+  };
 
   const onUpload = async (files: FileList | null) => {
     if (!files || !ws.data?.id) return;
     for (const file of Array.from(files)) {
-      if (!/\.(md|txt)$/i.test(file.name) && file.type !== "text/plain" && file.type !== "text/markdown") {
+      if (
+        !/\.(md|txt)$/i.test(file.name) &&
+        file.type !== "text/plain" &&
+        file.type !== "text/markdown"
+      ) {
         continue;
       }
       const text = await file.text();
@@ -94,214 +97,188 @@ export function NotesLibraryPage() {
     }
   };
 
+  const onCreateView = async (input: {
+    name: string;
+    layout: NoteViewLayout;
+    config: ViewConfig;
+  }) => {
+    if (!ws.data?.id) return;
+    const row = await createView.mutateAsync({
+      workspaceId: ws.data.id,
+      name: input.name,
+      layout: input.layout,
+      config: input.config,
+    });
+    selectView(row.id);
+  };
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-4 md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Notes</h1>
-          <p className="text-muted-foreground text-sm">
-            {ws.data ? ws.data.name : "Loading workspace…"}
-          </p>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:p-6">
+      <header className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="bg-muted flex size-10 items-center justify-center rounded-lg">
+              <NotebookIcon className="size-5" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight">Notes</h1>
+              <p className="text-muted-foreground text-sm">
+                {ws.data?.name ?? "Loading workspace…"}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="outline" size="sm">
+                  <UploadIcon className="size-4" />
+                  More
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => fileRef.current?.click()}>
+                  Upload .md / .txt
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".md,.txt,text/plain,text/markdown"
+              className="hidden"
+              onChange={(e) => void onUpload(e.target.files)}
+            />
+            <NewNoteMenu workspaceId={ws.data?.id} folderId={folderId} />
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={!ws.data?.id}
-            onClick={() => setFolderOpen(true)}
-          >
-            <FolderPlusIcon className="size-4" />
-            New folder
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={!ws.data?.id}
-            onClick={() => fileRef.current?.click()}
-          >
-            <UploadIcon className="size-4" />
-            Upload
-          </Button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".md,.txt,text/plain,text/markdown"
-            className="hidden"
-            onChange={(e) => void onUpload(e.target.files)}
-          />
-          <NewNoteMenu workspaceId={ws.data?.id} folderId={folderId} />
-        </div>
-      </div>
 
-      {folderId ? (
-        <div className="text-muted-foreground text-sm">
-          <Link href="/a/notes" className="hover:text-foreground underline-offset-4 hover:underline">
-            All notes
-          </Link>
-          <span className="mx-1">/</span>
-          <span>Folder</span>
-        </div>
-      ) : null}
+        {folderId ? (
+          <div className="text-muted-foreground text-sm">
+            <Link
+              href="/a/notes"
+              className="hover:text-foreground underline-offset-4 hover:underline"
+            >
+              All notes
+            </Link>
+            <span className="mx-1">/</span>
+            <span>Folder filter (legacy)</span>
+          </div>
+        ) : null}
 
-      <div className="relative max-w-sm">
-        <SearchIcon className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search…"
-          className="pl-8"
-        />
-      </div>
-
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead className="w-36">Visibility</TableHead>
-              <TableHead className="w-44">Updated</TableHead>
-              <TableHead className="w-12" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredFolders.map((f) => (
-              <TableRow key={f.id} className="cursor-pointer">
-                <TableCell>
-                  <Link
-                    href={`/a/notes?folder=${f.id}`}
-                    className="flex items-center gap-2 font-medium"
-                  >
-                    <FolderIcon className="size-4 shrink-0" />
-                    {f.name}
-                  </Link>
-                </TableCell>
-                <TableCell className="text-muted-foreground">Folder</TableCell>
-                <TableCell className="text-muted-foreground text-sm">
-                  {formatDay(f.updated_at)}
-                </TableCell>
-                <TableCell>
-                  <RowMenu
-                    onDelete={() => void deleteFolder.mutateAsync(f.id)}
-                  />
-                </TableCell>
-              </TableRow>
+        <div className="flex flex-col gap-3 border-b pb-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+            {(views.data ?? []).map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => selectView(v.id)}
+                className={cn(
+                  "hover:bg-muted shrink-0 rounded-md px-3 py-1.5 text-sm transition-colors",
+                  activeView?.id === v.id
+                    ? "bg-muted font-medium"
+                    : "text-muted-foreground",
+                )}
+              >
+                {v.name}
+              </button>
             ))}
-            {filteredNotes.map((n) => (
-              <TableRow key={n.id}>
-                <TableCell>
-                  <Link
-                    href={`/a/notes/${n.id}`}
-                    className="flex items-center gap-2 font-medium"
-                  >
-                    <FileTextIcon className="size-4 shrink-0" />
-                    <span className="truncate">{n.title}</span>
-                  </Link>
-                </TableCell>
-                <TableCell className="capitalize text-muted-foreground">
-                  {n.visibility}
-                </TableCell>
-                <TableCell className="text-muted-foreground text-sm">
-                  {formatDay(n.updated_at)}
-                </TableCell>
-                <TableCell>
-                  <RowMenu
-                    onDelete={() => void deleteNote.mutateAsync(n.id)}
-                  />
-                </TableCell>
-              </TableRow>
-            ))}
-            {!folders.isLoading &&
-            !notes.isLoading &&
-            filteredFolders.length === 0 &&
-            filteredNotes.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={4}
-                  className="text-muted-foreground py-10 text-center"
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="size-8 shrink-0"
+              onClick={() => setNewViewOpen(true)}
+              aria-label="New view"
+            >
+              <PlusIcon className="size-4" />
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="outline" size="sm">
+                  <FilterIcon className="size-4" />
+                  Filter
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuLabel>Status</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={filterStatus}
+                  onValueChange={(v) =>
+                    setFilterStatus(v as NotesFilterStatus)
+                  }
                 >
-                  No notes yet. Create one or upload a .md / .txt file.
-                </TableCell>
-              </TableRow>
-            ) : null}
-          </TableBody>
-        </Table>
-      </div>
+                  <DropdownMenuRadioItem value="all">All</DropdownMenuRadioItem>
+                  {STATUS_OPTIONS.map((opt) => (
+                    <DropdownMenuRadioItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
-      <Dialog open={folderOpen} onOpenChange={setFolderOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>New folder</DialogTitle>
-          </DialogHeader>
-          <Input
-            value={folderName}
-            onChange={(e) => setFolderName(e.target.value)}
-            placeholder="Folder name"
-            autoFocus
-          />
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setFolderOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              disabled={!folderName.trim() || !ws.data?.id || createFolder.isPending}
-              onClick={() => {
-                void createFolder
-                  .mutateAsync({
-                    workspaceId: ws.data!.id,
-                    name: folderName,
-                    parentId: folderId,
-                  })
-                  .then(() => {
-                    setFolderName("");
-                    setFolderOpen(false);
-                  });
-              }}
-            >
-              Create
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="outline" size="sm">
+                  <SlidersHorizontalIcon className="size-4" />
+                  Sort
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuRadioGroup
+                  value={sortKey}
+                  onValueChange={(v) => setSortKey(v as NotesSortKey)}
+                >
+                  <DropdownMenuRadioItem value="updated">
+                    Last updated
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="title">
+                    <ArrowDownAZIcon className="size-4" />
+                    Title
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="due">Due date</DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <div className="relative w-full min-w-[140px] sm:w-44">
+              <SearchIcon className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search"
+                className="h-9 pl-8"
+              />
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {activeView && ws.data?.id ? (
+        <NotesViewBody
+          view={activeView}
+          notes={notes.data ?? []}
+          workspaceId={ws.data.id}
+          folderId={folderId}
+          searchQuery={query}
+          sortKey={sortKey}
+          filterStatus={filterStatus}
+          currentUserId={user?.id}
+          onOpenNote={onOpenNote}
+        />
+      ) : (
+        <p className="text-muted-foreground text-sm">Loading views…</p>
+      )}
+
+      <NewViewSheet
+        open={newViewOpen}
+        onOpenChange={setNewViewOpen}
+        pending={createView.isPending}
+        onCreate={onCreateView}
+      />
     </div>
   );
-}
-
-function RowMenu({ onDelete }: { onDelete: () => void }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button type="button" size="icon" variant="ghost" className="size-8">
-          <MoreHorizontalIcon className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem
-          className="text-destructive focus:text-destructive"
-          onSelect={onDelete}
-        >
-          Delete
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function formatDay(iso: string) {
-  try {
-    return new Date(iso).toLocaleString(undefined, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  } catch {
-    return iso;
-  }
 }

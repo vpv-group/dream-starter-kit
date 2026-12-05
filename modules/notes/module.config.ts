@@ -37,7 +37,7 @@ export default defineModule({
       {
         title: "Notes",
         href: "/a/notes-menu",
-        icon: "IconFileText",
+        icon: "IconNotes",
         order: 40,
         children: [
           { title: "Create Note", href: "/a/notes/new", icon: "IconPlus" },
@@ -53,7 +53,7 @@ export default defineModule({
       {
         title: "Notes",
         href: "/a/notes",
-        icon: "IconFileText",
+        icon: "IconNotes",
         order: 40,
       },
     ],
@@ -81,6 +81,7 @@ export default defineModule({
       "mod_notes_workspaces",
       "mod_notes_folders",
       "mod_notes_items",
+      "mod_notes_views",
       "mod_notes_share_links",
       "mod_notes_templates",
       "mod_notes_discussions",
