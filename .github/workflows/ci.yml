@@ -19,6 +19,11 @@ on:
         type: boolean
         default: false
 
+# Least privilege: no job writes to the repo (checkout only; module repos use
+# DREAM_MODULES_TOKEN). Add a job-level block if one ever needs more.
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
