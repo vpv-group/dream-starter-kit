@@ -854,9 +854,9 @@ export function NoteEditorPage() {
                           ? err.message
                           : "Translation failed",
                       );
-                      const source = sourceContentRef.current ?? content;
-                      setContent(source);
-                      plateRef.current?.tf.setValue(source);
+                      // sourceContentRef is seeded before the request starts.
+                      setContent(sourceContentRef.current);
+                      plateRef.current?.tf.setValue(sourceContentRef.current);
                       setTranslation(null);
                     } finally {
                       setTranslating(false);
