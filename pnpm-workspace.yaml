@@ -135,7 +135,7 @@ overrides:
   # the parent now ships the patched version and drop the entry.
   'dompurify@<3.4.17': ^3.4.17
   'fast-xml-parser@<5.12.0': ^5.12.0
-  'minimatch@>=7 <11.0.1': ^11.0.1
+  'minimatch@>=7 <11.0.10': ^11.0.10
   'happy-dom@<21.0.4': ^21.0.4
   'katex@<0.18.2': ^0.18.2
   'esbuild@<0.25.0': ^0.25.0
