@@ -25,7 +25,7 @@ import {
 test.describe.configure({ mode: "default" });
 
 const uniqueEmail = (tag: string) =>
-  `e2e+${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
+  `e2e+${tag}-${Date.now()}-${crypto.randomUUID().slice(0, 5)}@example.com`;
 
 /** Sonner's top-center toaster (account confirmations land there). */
 const topCenterToasts = (page: Page) =>

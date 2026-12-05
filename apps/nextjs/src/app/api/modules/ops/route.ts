@@ -89,9 +89,12 @@ export async function POST(req: Request) {
   // Never start a second install of a module that is already on its way
   // (a run, an open PR, or a merge still deploying).
   if (op === "add") {
-    const requested = addSources.map((s) =>
-      s.replace(/^dream:/, "").replace(/@.*$/, ""),
-    );
+    // "dream:crm@1.2.0" → "crm" (string ops: a `/@.*$/` regex is polynomial).
+    const requested = addSources.map((s) => {
+      const name = s.startsWith("dream:") ? s.slice("dream:".length) : s;
+      const at = name.indexOf("@");
+      return at === -1 ? name : name.slice(0, at);
+    });
     const busy = slugsInFlight(await opsState(), requested);
     if (busy.length > 0) {
       return Response.json(

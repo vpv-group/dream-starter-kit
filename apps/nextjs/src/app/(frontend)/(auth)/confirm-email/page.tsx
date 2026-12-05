@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
+import { continueTo } from "~/lib/auth/continue-to";
 import { createClient } from "~/lib/supabase/client";
 
 /**
@@ -16,37 +17,6 @@ async function mirrorSelf(): Promise<void> {
   } catch {
     /* best-effort */
   }
-}
-
-/**
- * The same-origin path to continue to after confirming. `next` is a relative
- * path; `redirect_to` is the caller's full `emailRedirectTo` URL (the kit's
- * email_change template carries it). Cross-origin / protocol-relative targets
- * are ignored (open-redirect guard). A `redirect_to` that points back at this
- * page (the paywall conversion's `/confirm-email?next=…`) is unwrapped.
- */
-function continueTo(query: URLSearchParams, fallback: string): string {
-  const isPath = (v: string | null): v is string =>
-    !!v && /^\/(?!\/)/.test(v) && !v.startsWith("/\\");
-  const nextParam = query.get("next");
-  if (isPath(nextParam)) return nextParam;
-  const redirectTo = query.get("redirect_to");
-  if (redirectTo) {
-    try {
-      const url = new URL(redirectTo, window.location.origin);
-      if (url.origin === window.location.origin) {
-        if (url.pathname === "/confirm-email") {
-          const inner = url.searchParams.get("next");
-          if (isPath(inner)) return inner;
-        } else {
-          return url.pathname + url.search;
-        }
-      }
-    } catch {
-      /* malformed — fall through */
-    }
-  }
-  return fallback;
 }
 
 /**
@@ -98,7 +68,11 @@ export default function ConfirmEmailPage() {
       // started (a paid, now-permanent user). Same-origin relative paths only
       // (open-redirect guard); default to /welcome (routes by role), or back to
       // /profile for an account-settings email change.
-      const next = continueTo(query, isEmailChange ? "/profile" : "/welcome");
+      const next = continueTo(
+        query,
+        isEmailChange ? "/profile" : "/welcome",
+        window.location.origin,
+      );
       history.replaceState(null, "", window.location.pathname);
 
       if (tokenHash) {

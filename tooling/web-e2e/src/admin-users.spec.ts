@@ -25,7 +25,7 @@ test("admin edits a member's email, phone and password → member signs in", asy
   browser,
 }) => {
   test.setTimeout(240_000);
-  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const stamp = `${Date.now()}-${crypto.randomUUID().slice(0, 5)}`;
   const oldEmail = `e2e+member-${stamp}@example.com`;
   const newEmail = `e2e+renamed-${stamp}@example.com`;
   const newPassword = "admin-set-passw0rd";
@@ -104,7 +104,7 @@ test("admin sends a reset email instead → member chooses a new password", asyn
   browser,
 }) => {
   test.setTimeout(240_000);
-  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const stamp = `${Date.now()}-${crypto.randomUUID().slice(0, 5)}`;
   const email = `e2e+reset-${stamp}@example.com`;
   const newPassword = "member-chose-passw0rd";
 

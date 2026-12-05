@@ -268,7 +268,7 @@ export async function insertMcpConnection(
   clientName: string,
   supabaseUserId: string,
 ): Promise<string> {
-  const clientId = `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+  const clientId = `e2e-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
   const post = async (table: string, row: Record<string, unknown>) => {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
       method: "POST",

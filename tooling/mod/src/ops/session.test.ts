@@ -12,7 +12,7 @@ const ACTIONS = {
 function registryFetch(status: number, body: unknown) {
   return vi.fn((url: URL | string) =>
     Promise.resolve(
-      String(url).startsWith("https://token.actions.example")
+      new URL(String(url)).host === "token.actions.example"
         ? Response.json({ value: "jwt" })
         : Response.json(body, { status }),
     ),

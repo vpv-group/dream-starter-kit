@@ -36,7 +36,7 @@ async function fixtures(request: APIRequestContext) {
       data: { commentsEnabled: true },
     }),
   );
-  const stamp = `${Date.now()}-${Math.floor(Math.random() * 1e4)}`;
+  const stamp = `${Date.now()}-${crypto.randomUUID().slice(0, 4)}`;
   const member = await json<{ doc: Doc }>(
     await request.post("/cms-api/users", {
       data: {

@@ -64,8 +64,11 @@ export function slugifyWorkspaceName(name: string): string {
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  const cut = base.slice(0, WORKSPACE_SLUG_MAX).replace(/-+$/g, "");
+    // Runs are already one hyphen, so single-character trims suffice (and
+    // stay linear on long input).
+    .replace(/^-/, "")
+    .replace(/-$/, "");
+  const cut = base.slice(0, WORKSPACE_SLUG_MAX).replace(/-$/, "");
   return cut.length >= 2 ? cut : "";
 }
 
@@ -316,6 +319,37 @@ const DOMAIN_RE = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
 /** Max addresses per invite request (mirrors create_invitations). */
 export const MAX_INVITES_PER_REQUEST = 50;
 
+const NAME_STOP = new Set([",", ";", "\n", "<", ">", "@"]);
+
+/**
+ * Replace each `Name <addr>` with ` addr ` (the name being the run of
+ * characters before `<` up to a separator, `@` or angle bracket). A linear
+ * scan: the equivalent regex backtracks polynomially on long runs.
+ * @internal exported for tests
+ */
+export function flattenNamedAddresses(input: string): string {
+  let out = "";
+  let emitted = 0;
+  let close = -1;
+  for (let i = input.indexOf("<"); i !== -1;) {
+    const next = input.indexOf("<", i + 1);
+    if (close <= i) close = input.indexOf(">", i + 1);
+    if (close === -1) break;
+    if (close > i + 1 && (next === -1 || next > close)) {
+      let start = i;
+      while (start > emitted && !NAME_STOP.has(input.charAt(start - 1))) {
+        start--;
+      }
+      out += `${input.slice(emitted, start)} ${input.slice(i + 1, close)} `;
+      emitted = close + 1;
+      i = input.indexOf("<", emitted);
+    } else {
+      i = next;
+    }
+  }
+  return out + input.slice(emitted);
+}
+
 /**
  * Split pasted text into distinct, lower-cased addresses (commas, semicolons,
  * whitespace and newlines all separate). "Name <a@b.com>" keeps the address.
@@ -328,7 +362,7 @@ export function parseEmailList(input: string): {
   const valid: string[] = [];
   const invalid: string[] = [];
   // "Ana Lopez <ana@x.com>" → "ana@x.com" before splitting on separators.
-  const flattened = input.replace(/[^,;\n<>@]*<([^<>]+)>/g, " $1 ");
+  const flattened = flattenNamedAddresses(input);
   for (const raw of flattened.split(/[\s,;]+/)) {
     const candidate = raw.trim().toLowerCase();
     if (!candidate) continue;

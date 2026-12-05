@@ -134,7 +134,9 @@ async function deliver(type, object, opts = {}) {
     body = await res.text();
   } catch (err) {
     status = 0;
-    body = String(err);
+    // The error's name only: this log is served over HTTP (/__log), and a
+    // stub has no reason to hand out stack or host details.
+    body = `delivery failed: ${err instanceof Error ? err.name : "error"}`;
   }
   state.log.push({
     type: "delivery",
