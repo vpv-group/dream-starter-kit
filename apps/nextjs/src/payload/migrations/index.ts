@@ -52,6 +52,8 @@ import * as migration_20261130_224820_workspace_on_signup from './20261130_22482
 import * as migration_20261204_214656_mod_chat_adapter_slack_daily_outbound_quota from './20261204_214656_mod_chat_adapter_slack_daily_outbound_quota';
 import * as migration_20261204_222731_roles_permissions from './20261204_222731_roles_permissions';
 
+import * as migration_20261205_210704_drop_mod_notes from "./20261205_210704_drop_mod_notes";
+
 export const migrations = [
   {
     up: migration_20260609_224708_initial.up,
@@ -317,5 +319,10 @@ export const migrations = [
     up: migration_20261204_222731_roles_permissions.up,
     down: migration_20261204_222731_roles_permissions.down,
     name: '20261204_222731_roles_permissions',
+  },
+  {
+    up: migration_20261205_210704_drop_mod_notes.up,
+    down: migration_20261205_210704_drop_mod_notes.down,
+    name: "20261205_210704_drop_mod_notes",
   },
 ];

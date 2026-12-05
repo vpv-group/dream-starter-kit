@@ -6,7 +6,6 @@
   "@acme/mod-chat-adapter-slack",
   "@acme/mod-dashboard",
   "@acme/mod-docs",
-  "@acme/mod-notes",
   "@acme/mod-notifications",
   "@acme/mod-reminders"
 ]

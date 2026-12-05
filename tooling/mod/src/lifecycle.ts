@@ -816,6 +816,7 @@ export async function remove(
 // (pnpm mod remove). VERIFY the table list — array/child tables may differ.
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql\`
+  -- dream:contract removes the module's cms tables (removal PRs never auto-merge)
 ${drops}
   \`);
 }
