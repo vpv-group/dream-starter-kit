@@ -50,7 +50,7 @@ import { NotesCopilotKit } from "./notes-copilot-kit";
  * AI · Copilot · Callout · Equation (Math) · Upload/Media · Slash · Block menu ·
  * Floating + Fixed toolbars · TOC · Comments/Suggestions · DnD · Emoji · etc.
  */
-export const NotesEditorKit = [
+const NotesEditorKitCore = [
   ...NotesCopilotKit,
   ...NotesAIKit,
 
@@ -98,9 +98,17 @@ export const NotesEditorKit = [
 
   // UI
   ...BlockPlaceholderKit,
+] as const;
+
+/** Full playground surface including fixed + floating toolbars. */
+export const NotesEditorKit = [
+  ...NotesEditorKitCore,
   ...FixedToolbarKit,
   ...FloatingToolbarKit,
 ];
+
+/** Locked / read-only surface — same plugins minus chrome toolbars. */
+export const NotesEditorKitLocked = [...NotesEditorKitCore];
 
 export type NotesPlateEditor = TPlateEditor<
   Value,

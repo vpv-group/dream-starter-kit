@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowDownAZIcon,
@@ -34,8 +33,10 @@ import { useCreateView, useViews } from "../hooks/use-views";
 import { useNotesWorkspace } from "../hooks/use-workspace";
 import { textToPlateValue } from "../validators/note";
 import { ARCHIVED_VIEW_LAYOUTS } from "../validators/view";
+import { FoldersSidebar } from "./folders-sidebar";
 import { NewNoteMenu } from "./new-note-menu";
 import { NewViewSheet } from "./new-view-sheet";
+import { NoteSidePeek } from "./note-side-peek";
 import { NotesViewBody } from "./views";
 import { STATUS_OPTIONS } from "./views/helpers";
 
@@ -57,6 +58,7 @@ export function NotesLibraryPage() {
   const [sortKey, setSortKey] = useState<NotesSortKey>("updated");
   const [filterStatus, setFilterStatus] = useState<NotesFilterStatus>("all");
   const [newViewOpen, setNewViewOpen] = useState(false);
+  const [peekNoteId, setPeekNoteId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const archivedViews = useMemo(
@@ -77,9 +79,29 @@ export function NotesLibraryPage() {
     router.replace(`/a/notes?${next.toString()}`);
   };
 
+  const openInSidePeek = activeView?.config.openIn === "side_peek";
+
+  const selectFolder = (nextFolderId: string | null) => {
+    const next = new URLSearchParams(params.toString());
+    if (nextFolderId) next.set("folder", nextFolderId);
+    else next.delete("folder");
+    const qs = next.toString();
+    router.replace(qs ? `/a/notes?${qs}` : "/a/notes");
+  };
+
   const onOpenNote = (noteId: string) => {
+    if (openInSidePeek) {
+      setPeekNoteId(noteId);
+      return;
+    }
     router.push(`/a/notes/${noteId}`);
   };
+
+  const folderNotes = useMemo(() => {
+    const rows = notes.data ?? [];
+    if (!folderId) return rows;
+    return rows.filter((n) => n.folder_id === folderId);
+  }, [notes.data, folderId]);
 
   const onUpload = async (files: FileList | null) => {
     if (!files || !ws.data?.id) return;
@@ -158,19 +180,6 @@ export function NotesLibraryPage() {
             <NewNoteMenu workspaceId={ws.data?.id} folderId={folderId} />
           </div>
         </div>
-
-        {folderId ? (
-          <div className="text-muted-foreground text-sm">
-            <Link
-              href="/a/notes"
-              className="hover:text-foreground underline-offset-4 hover:underline"
-            >
-              All notes
-            </Link>
-            <span className="mx-1">/</span>
-            <span>Folder filter (legacy)</span>
-          </div>
-        ) : null}
 
         <div className="flex flex-col gap-3 border-b pb-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
@@ -264,27 +273,43 @@ export function NotesLibraryPage() {
         </div>
       </header>
 
-      {activeView && ws.data?.id ? (
-        <NotesViewBody
-          view={activeView}
-          notes={notes.data ?? []}
-          workspaceId={ws.data.id}
-          folderId={folderId}
-          searchQuery={query}
-          sortKey={sortKey}
-          filterStatus={filterStatus}
-          currentUserId={user?.id}
-          onOpenNote={onOpenNote}
+      <div className="flex flex-col gap-4 md:flex-row md:items-start">
+        <FoldersSidebar
+          workspaceId={ws.data?.id}
+          activeFolderId={folderId}
+          onSelectFolder={selectFolder}
         />
-      ) : (
-        <p className="text-muted-foreground text-sm">Loading views…</p>
-      )}
+        <div className="min-w-0 flex-1">
+          {activeView && ws.data?.id ? (
+            <NotesViewBody
+              view={activeView}
+              notes={folderNotes}
+              workspaceId={ws.data.id}
+              folderId={folderId}
+              searchQuery={query}
+              sortKey={sortKey}
+              filterStatus={filterStatus}
+              currentUserId={user?.id}
+              onOpenNote={onOpenNote}
+            />
+          ) : (
+            <p className="text-muted-foreground text-sm">Loading views…</p>
+          )}
+        </div>
+      </div>
 
       <NewViewSheet
         open={newViewOpen}
         onOpenChange={setNewViewOpen}
         pending={createView.isPending}
         onCreate={onCreateView}
+      />
+      <NoteSidePeek
+        noteId={peekNoteId}
+        open={!!peekNoteId}
+        onOpenChange={(open) => {
+          if (!open) setPeekNoteId(null);
+        }}
       />
     </div>
   );

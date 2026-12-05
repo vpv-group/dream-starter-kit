@@ -10,7 +10,7 @@ export const BlockPlaceholderKit = [
       className:
         'before:absolute before:cursor-text before:text-muted-foreground/80 before:content-[attr(placeholder)]',
       placeholders: {
-        [KEYS.p]: 'Type something...',
+        [KEYS.p]: "Press / to insert blocks",
       },
       query: ({ path }) => path.length === 1,
     },

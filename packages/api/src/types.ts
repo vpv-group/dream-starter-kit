@@ -1337,6 +1337,7 @@ export type Database = {
           id: string;
           note_id: string;
           parent_id: string | null;
+          reactions: Json;
           updated_at: string;
           workspace_id: string;
         };
@@ -1349,6 +1350,7 @@ export type Database = {
           id?: string;
           note_id: string;
           parent_id?: string | null;
+          reactions?: Json;
           updated_at?: string;
           workspace_id: string;
         };
@@ -1361,6 +1363,7 @@ export type Database = {
           id?: string;
           note_id?: string;
           parent_id?: string | null;
+          reactions?: Json;
           updated_at?: string;
           workspace_id?: string;
         };
@@ -1571,16 +1574,22 @@ export type Database = {
       mod_notes_items: {
         Row: {
           content: Json;
+          cover_url: string | null;
           created_at: string;
           created_by: string;
           due_at: string | null;
           folder_id: string | null;
           icon: string | null;
           id: string;
+          link_url: string | null;
+          locked_at: string | null;
+          locked_by: string | null;
           notify_level: string;
+          place: string | null;
           priority: string;
           start_at: string | null;
           status: string;
+          tags: string[];
           template_id: string | null;
           title: string;
           updated_at: string;
@@ -1589,16 +1598,22 @@ export type Database = {
         };
         Insert: {
           content?: Json;
+          cover_url?: string | null;
           created_at?: string;
           created_by: string;
           due_at?: string | null;
           folder_id?: string | null;
           icon?: string | null;
           id?: string;
+          link_url?: string | null;
+          locked_at?: string | null;
+          locked_by?: string | null;
           notify_level?: string;
+          place?: string | null;
           priority?: string;
           start_at?: string | null;
           status?: string;
+          tags?: string[];
           template_id?: string | null;
           title: string;
           updated_at?: string;
@@ -1607,16 +1622,22 @@ export type Database = {
         };
         Update: {
           content?: Json;
+          cover_url?: string | null;
           created_at?: string;
           created_by?: string;
           due_at?: string | null;
           folder_id?: string | null;
           icon?: string | null;
           id?: string;
+          link_url?: string | null;
+          locked_at?: string | null;
+          locked_by?: string | null;
           notify_level?: string;
+          place?: string | null;
           priority?: string;
           start_at?: string | null;
           status?: string;
+          tags?: string[];
           template_id?: string | null;
           title?: string;
           updated_at?: string;
@@ -1639,6 +1660,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "mod_notes_items_locked_by_fkey";
+            columns: ["locked_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "mod_notes_items_template_id_fkey";
             columns: ["template_id"];
             isOneToOne: false;
@@ -1650,6 +1678,39 @@ export type Database = {
             columns: ["workspace_id"];
             isOneToOne: false;
             referencedRelation: "mod_notes_workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_notes_note_reads: {
+        Row: {
+          comments_seen_at: string;
+          note_id: string;
+          user_id: string;
+        };
+        Insert: {
+          comments_seen_at?: string;
+          note_id: string;
+          user_id: string;
+        };
+        Update: {
+          comments_seen_at?: string;
+          note_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_notes_note_reads_note_id_fkey";
+            columns: ["note_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_notes_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_notes_note_reads_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
         ];
@@ -1798,6 +1859,64 @@ export type Database = {
           },
         ];
       };
+      mod_notes_versions: {
+        Row: {
+          content: Json;
+          cover_url: string | null;
+          created_at: string;
+          created_by: string | null;
+          icon: string | null;
+          id: string;
+          note_id: string;
+          title: string;
+          workspace_id: string;
+        };
+        Insert: {
+          content?: Json;
+          cover_url?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          icon?: string | null;
+          id?: string;
+          note_id: string;
+          title: string;
+          workspace_id: string;
+        };
+        Update: {
+          content?: Json;
+          cover_url?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          icon?: string | null;
+          id?: string;
+          note_id?: string;
+          title?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_notes_versions_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_notes_versions_note_id_fkey";
+            columns: ["note_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_notes_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_notes_versions_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_notes_workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       mod_notes_views: {
         Row: {
           config: Json;
@@ -1861,6 +1980,7 @@ export type Database = {
           name: string;
           org_id: string | null;
           owner_id: string | null;
+          sample_notes_seeded: boolean;
         };
         Insert: {
           archived_at?: string | null;
@@ -1870,6 +1990,7 @@ export type Database = {
           name: string;
           org_id?: string | null;
           owner_id?: string | null;
+          sample_notes_seeded?: boolean;
         };
         Update: {
           archived_at?: string | null;
@@ -1879,6 +2000,7 @@ export type Database = {
           name?: string;
           org_id?: string | null;
           owner_id?: string | null;
+          sample_notes_seeded?: boolean;
         };
         Relationships: [
           {
@@ -2778,6 +2900,7 @@ export type Database = {
           name: string;
           org_id: string | null;
           owner_id: string | null;
+          sample_notes_seeded: boolean;
         };
         SetofOptions: {
           from: "*";
@@ -2803,6 +2926,10 @@ export type Database = {
           updated_at: string;
           workspace_id: string;
         }[];
+      };
+      mod_notes_seed_sample_notes: {
+        Args: { _created_by: string; _workspace_id: string };
+        Returns: undefined;
       };
       mod_notes_set_mode: { Args: { _mode: string }; Returns: undefined };
       mod_notifications_audience: {

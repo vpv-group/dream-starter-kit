@@ -13,7 +13,10 @@ import { cn } from "@acme/ui";
 import { TooltipProvider } from "@acme/ui/tooltip";
 
 import type { Note } from "../validators/note";
-import { NotesEditorKit } from "./plate/adapters/notes-editor-kit";
+import {
+  NotesEditorKit,
+  NotesEditorKitLocked,
+} from "./plate/adapters/notes-editor-kit";
 import { NotesSettingsDialog } from "./plate/adapters/notes-settings-dialog";
 import { Editor, EditorContainer } from "./plate/components/ui/editor";
 
@@ -24,8 +27,11 @@ export interface NotesEditorProps {
   onChange?: (value: Note["content"]) => void;
   style?: NotesEditorStyle;
   readOnly?: boolean;
+  /** Hide fixed/floating toolbars (page lock). */
+  hideToolbars?: boolean;
   showAiSettings?: boolean;
   className?: string;
+  editorRef?: React.MutableRefObject<ReturnType<typeof usePlateEditor> | null>;
 }
 
 const EMPTY: Note["content"] = [{ type: "p", children: [{ text: "" }] }];
@@ -33,18 +39,18 @@ const EMPTY: Note["content"] = [{ type: "p", children: [{ text: "" }] }];
 const basicPlugins = [BasicBlocksPlugin, BasicMarksPlugin];
 
 /**
- * Notes ↔ Plate adapter. All Potion playground features (AI, Copilot, slash,
- * callout, equation, media, TOC, toolbars, discussions…) come from the
- * vendored `@plate/editor-ai` kits via `NotesEditorKit`. Kit-specific wiring
- * (API routes, @acme/ui theme) lives only under `plate/adapters/`.
+ * Notes ↔ Plate adapter. Potion playground features come from the vendored
+ * kits via `NotesEditorKit`. Kit wiring lives under `plate/adapters/`.
  */
 export function NotesEditor({
   value,
   onChange,
   style = "playground",
   readOnly,
+  hideToolbars,
   showAiSettings = true,
   className,
+  editorRef,
 }: NotesEditorProps) {
   const normalized = React.useMemo(
     () => normalizeStaticValue((value.length ? value : EMPTY) as Value),
@@ -52,15 +58,24 @@ export function NotesEditor({
   );
 
   const useFullKit = style === "playground" || style === "editor-ai";
+  const plugins = !useFullKit
+    ? basicPlugins
+    : hideToolbars || readOnly
+      ? NotesEditorKitLocked
+      : NotesEditorKit;
 
   const editor = usePlateEditor(
     {
-      plugins: useFullKit ? NotesEditorKit : basicPlugins,
+      plugins,
       value: normalized,
       readOnly: !!readOnly,
     },
-    [readOnly, useFullKit],
+    [readOnly, useFullKit, hideToolbars],
   );
+
+  React.useEffect(() => {
+    if (editorRef) editorRef.current = editor;
+  }, [editor, editorRef]);
 
   const lastExternal = React.useRef<string>("");
   React.useEffect(() => {
@@ -92,7 +107,7 @@ export function NotesEditor({
               className={cn(readOnly && "min-h-[40vh] cursor-default")}
             />
           </EditorContainer>
-          {showAiSettings && useFullKit && !readOnly ? (
+          {showAiSettings && useFullKit && !readOnly && !hideToolbars ? (
             <NotesSettingsDialog />
           ) : null}
         </Plate>

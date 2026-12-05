@@ -15,6 +15,12 @@ export const discussionSchema = z.object({
 
 export type Discussion = z.infer<typeof discussionSchema>;
 
+/** emoji → profile ids */
+export const commentReactionsSchema = z.record(
+  z.string(),
+  z.array(z.string().uuid()),
+);
+
 export const commentSchema = z.object({
   id: z.string().uuid(),
   discussion_id: z.string().uuid(),
@@ -24,6 +30,7 @@ export const commentSchema = z.object({
   created_by: z.string().uuid(),
   content_rich: plateValueSchema,
   body: z.string().nullable().optional(),
+  reactions: commentReactionsSchema.optional(),
   created_at: z.string(),
   updated_at: z.string(),
 });

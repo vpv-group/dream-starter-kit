@@ -22,6 +22,8 @@ export const notesFolderKeys = {
   all: [...notesKeys.all, "folders"] as const,
   list: (workspaceId: string | undefined, parentId: string | null) =>
     [...notesFolderKeys.all, workspaceId, parentId] as const,
+  allInWorkspace: (workspaceId: string | undefined) =>
+    [...notesFolderKeys.all, "all", workspaceId] as const,
 };
 
 export function useFolders(
@@ -42,6 +44,26 @@ export function useFolders(
         .order("name", { ascending: true });
       q = parentId ? q.eq("parent_id", parentId) : q.is("parent_id", null);
       const { data, error } = await q;
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** Flat list of every folder in the workspace (Move to / sidebar). */
+export function useAllFolders(workspaceId: string | undefined) {
+  const supabase = useSupabase();
+  const { user } = useSession();
+  return useQuery({
+    queryKey: notesFolderKeys.allInWorkspace(workspaceId),
+    enabled: !!user && !!workspaceId,
+    queryFn: async (): Promise<NotesFolder[]> => {
+      if (!workspaceId) return [];
+      const { data, error } = await supabase
+        .from("mod_notes_folders")
+        .select("*")
+        .eq("workspace_id", workspaceId)
+        .order("name", { ascending: true });
       if (error) throw error;
       return data;
     },

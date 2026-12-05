@@ -66,7 +66,14 @@ export function GalleryView({
             onClick={() => onOpenNote(note.id)}
           >
             <div className="bg-muted/50 relative h-[222px] overflow-hidden border-b px-2 pt-2">
-              {preview ? (
+              {note.cover_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={note.cover_url}
+                  alt=""
+                  className="absolute inset-0 size-full object-cover"
+                />
+              ) : preview ? (
                 <p className="text-muted-foreground/80 line-clamp-9 px-1 pt-2 text-[11px] leading-relaxed whitespace-pre-wrap">
                   {preview}
                 </p>

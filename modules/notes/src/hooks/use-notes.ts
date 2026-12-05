@@ -97,6 +97,12 @@ const SOFT_FAIL_COLUMNS = [
   "priority",
   "due_at",
   "start_at",
+  "cover_url",
+  "place",
+  "tags",
+  "link_url",
+  "locked_by",
+  "locked_at",
 ] as const;
 
 function isUnknownColumnError(
@@ -165,7 +171,7 @@ export function useCreateNote() {
         if (!input.title?.trim() && row.name) title = row.name;
       }
 
-      const row: NoteItemInsert = {
+      const row: NoteItemInsert & Record<string, unknown> = {
         workspace_id: input.workspaceId,
         folder_id: input.folderId ?? null,
         created_by: user.id,
@@ -181,10 +187,14 @@ export function useCreateNote() {
       if (input.priority !== undefined) row.priority = input.priority;
       if (input.dueAt !== undefined) row.due_at = input.dueAt;
       if (input.startAt !== undefined) row.start_at = input.startAt;
+      if (input.coverUrl !== undefined) row.cover_url = input.coverUrl;
+      if (input.place !== undefined) row.place = input.place;
+      if (input.tags !== undefined) row.tags = input.tags;
+      if (input.linkUrl !== undefined) row.link_url = input.linkUrl;
 
       const { data, error } = await supabase
         .from("mod_notes_items")
-        .insert(row)
+        .insert(row as NoteItemInsert)
         .select("*")
         .single();
       if (error) throw error;
@@ -205,6 +215,12 @@ export function useUpdateNote() {
       title?: string;
       content?: Note["content"];
       icon?: string | null;
+      coverUrl?: string | null;
+      place?: string | null;
+      tags?: string[];
+      linkUrl?: string | null;
+      lockedBy?: string | null;
+      lockedAt?: string | null;
       visibility?: NoteVisibility;
       folderId?: string | null;
       notifyLevel?: NoteNotifyLevel;
@@ -219,6 +235,12 @@ export function useUpdateNote() {
         patch.content = input.content as unknown as Json;
       }
       if (input.icon !== undefined) patch.icon = input.icon;
+      if (input.coverUrl !== undefined) patch.cover_url = input.coverUrl;
+      if (input.place !== undefined) patch.place = input.place;
+      if (input.tags !== undefined) patch.tags = input.tags;
+      if (input.linkUrl !== undefined) patch.link_url = input.linkUrl;
+      if (input.lockedBy !== undefined) patch.locked_by = input.lockedBy;
+      if (input.lockedAt !== undefined) patch.locked_at = input.lockedAt;
       if (input.visibility !== undefined) patch.visibility = input.visibility;
       if (input.folderId !== undefined) patch.folder_id = input.folderId;
       if (input.notifyLevel !== undefined) {
