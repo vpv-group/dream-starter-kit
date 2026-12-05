@@ -14,6 +14,24 @@ export const noteNotifyLevelSchema = z.enum([
 ]);
 export type NoteNotifyLevel = z.infer<typeof noteNotifyLevelSchema>;
 
+export const noteStatusSchema = z.enum([
+  "no_status",
+  "not_started",
+  "in_progress",
+  "done",
+  "canceled",
+]);
+export type NoteStatus = z.infer<typeof noteStatusSchema>;
+
+export const notePrioritySchema = z.enum([
+  "none",
+  "low",
+  "medium",
+  "high",
+  "urgent",
+]);
+export type NotePriority = z.infer<typeof notePrioritySchema>;
+
 export const noteSchema = z.object({
   id: z.string().uuid(),
   workspace_id: z.string().uuid(),
@@ -24,6 +42,10 @@ export const noteSchema = z.object({
   icon: z.string().max(32).nullable().optional(),
   visibility: noteVisibilitySchema,
   notify_level: noteNotifyLevelSchema.optional(),
+  status: noteStatusSchema.optional(),
+  priority: notePrioritySchema.optional(),
+  due_at: z.string().nullable().optional(),
+  start_at: z.string().nullable().optional(),
   template_id: z.string().uuid().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
@@ -39,6 +61,10 @@ export const createNoteInputSchema = z.object({
   visibility: noteVisibilitySchema.optional(),
   templateId: z.string().uuid().nullable().optional(),
   icon: z.string().max(32).nullable().optional(),
+  status: noteStatusSchema.optional(),
+  priority: notePrioritySchema.optional(),
+  dueAt: z.string().nullable().optional(),
+  startAt: z.string().nullable().optional(),
 });
 
 export type CreateNoteInput = z.infer<typeof createNoteInputSchema>;

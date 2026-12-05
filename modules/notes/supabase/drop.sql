@@ -7,8 +7,10 @@ drop trigger if exists mod_notes_comments_after_insert on public.mod_notes_comme
 drop trigger if exists mod_notes_grants_before on public.mod_notes_grants;
 drop trigger if exists mod_notes_comments_before on public.mod_notes_comments;
 drop trigger if exists mod_notes_discussions_before on public.mod_notes_discussions;
+drop trigger if exists mod_notes_views_before on public.mod_notes_views;
 
 drop function if exists public.mod_notes_item_after_update_notify();
+drop function if exists public.mod_notes_view_before();
 drop function if exists public.mod_notes_grant_after_insert();
 drop function if exists public.mod_notes_comment_after_insert();
 drop function if exists public.mod_notes_emit_visibility_shared(uuid, uuid);
@@ -36,6 +38,7 @@ drop table if exists public.mod_notes_grants cascade;
 drop table if exists public.mod_notes_comments cascade;
 drop table if exists public.mod_notes_discussions cascade;
 drop table if exists public.mod_notes_share_links cascade;
+drop table if exists public.mod_notes_views cascade;
 drop table if exists public.mod_notes_items cascade;
 drop table if exists public.mod_notes_templates cascade;
 drop table if exists public.mod_notes_folders cascade;

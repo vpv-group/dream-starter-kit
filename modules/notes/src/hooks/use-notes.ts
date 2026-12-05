@@ -4,13 +4,21 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useSession, useSupabase } from "@acme/api";
 
-import type { CreateNoteInput, Note, NoteVisibility } from "../validators/note";
+import type {
+  CreateNoteInput,
+  Note,
+  NotePriority,
+  NoteStatus,
+  NoteVisibility,
+} from "../validators/note";
 import { notesKeys } from "./use-workspace";
 
 export const notesItemKeys = {
   all: [...notesKeys.all, "items"] as const,
   list: (workspaceId: string | undefined, folderId: string | null) =>
     [...notesItemKeys.all, workspaceId, folderId] as const,
+  allInWorkspace: (workspaceId: string | undefined) =>
+    [...notesItemKeys.all, "all", workspaceId] as const,
   detail: (id: string | undefined) =>
     [...notesItemKeys.all, "detail", id] as const,
 };
@@ -25,13 +33,34 @@ export function useNotes(
     queryKey: notesItemKeys.list(workspaceId, folderId),
     enabled: !!user && !!workspaceId,
     queryFn: async (): Promise<Note[]> => {
+      if (!workspaceId) return [];
       let q = supabase
         .from("mod_notes_items")
         .select("*")
-        .eq("workspace_id", workspaceId!)
+        .eq("workspace_id", workspaceId)
         .order("updated_at", { ascending: false });
       q = folderId ? q.eq("folder_id", folderId) : q.is("folder_id", null);
       const { data, error } = await q;
+      if (error) throw error;
+      return data as Note[];
+    },
+  });
+}
+
+/** All notes in a workspace (any folder), for database views. */
+export function useAllNotes(workspaceId: string | undefined) {
+  const supabase = useSupabase();
+  const { user } = useSession();
+  return useQuery({
+    queryKey: notesItemKeys.allInWorkspace(workspaceId),
+    enabled: !!user && !!workspaceId,
+    queryFn: async (): Promise<Note[]> => {
+      if (!workspaceId) return [];
+      const { data, error } = await supabase
+        .from("mod_notes_items")
+        .select("*")
+        .eq("workspace_id", workspaceId)
+        .order("updated_at", { ascending: false });
       if (error) throw error;
       return data as Note[];
     },
@@ -45,15 +74,61 @@ export function useNote(id: string | undefined) {
     queryKey: notesItemKeys.detail(id),
     enabled: !!user && !!id,
     queryFn: async (): Promise<Note | null> => {
+      if (!id) return null;
       const { data, error } = await supabase
         .from("mod_notes_items")
         .select("*")
-        .eq("id", id!)
+        .eq("id", id)
         .maybeSingle();
       if (error) throw error;
       return data as Note | null;
     },
   });
+}
+
+const SOFT_FAIL_COLUMNS = [
+  "notify_level",
+  "status",
+  "priority",
+  "due_at",
+  "start_at",
+] as const;
+
+function isUnknownColumnError(
+  error: { code?: string; message?: string },
+  column: string,
+) {
+  return (
+    error.code === "42703" ||
+    error.code === "PGRST204" ||
+    new RegExp(column).test(error.message ?? "")
+  );
+}
+
+async function updateNoteRow(
+  supabase: ReturnType<typeof useSupabase>,
+  id: string,
+  patch: Record<string, unknown>,
+): Promise<Note> {
+  const working = { ...patch };
+  for (let attempt = 0; attempt < SOFT_FAIL_COLUMNS.length + 1; attempt++) {
+    const { data, error } = await supabase
+      .from("mod_notes_items")
+      .update(working)
+      .eq("id", id)
+      .select("*")
+      .single();
+    if (!error) return data as Note;
+    let stripped = false;
+    for (const col of SOFT_FAIL_COLUMNS) {
+      if (col in working && isUnknownColumnError(error, col)) {
+        delete working[col];
+        stripped = true;
+      }
+    }
+    if (!stripped) throw error;
+  }
+  throw new Error("Failed to update note");
 }
 
 export function useCreateNote() {
@@ -65,32 +140,44 @@ export function useCreateNote() {
       if (!user) throw new Error("Not authenticated");
       let content = input.content;
       let icon = input.icon ?? null;
-      let title = input.title?.trim() || "Untitled";
+      let title = input.title?.trim() ?? "Untitled";
+      if (title === "") title = "Untitled";
 
       if (input.templateId) {
         const { data: tpl, error: tplErr } = await supabase
           .from("mod_notes_templates")
-          .select("*")
+          .select("content, icon, name")
           .eq("id", input.templateId)
           .single();
         if (tplErr) throw tplErr;
-        content = (tpl.content as Note["content"]) ?? content;
-        icon = icon ?? tpl.icon;
-        if (!input.title) title = tpl.name;
+        const row = tpl as {
+          content?: Note["content"];
+          icon?: string | null;
+          name?: string;
+        };
+        if (row.content) content = row.content;
+        if (row.icon) icon = icon ?? row.icon;
+        if (!input.title?.trim() && row.name) title = row.name;
       }
+
+      const row: Record<string, unknown> = {
+        workspace_id: input.workspaceId,
+        folder_id: input.folderId ?? null,
+        created_by: user.id,
+        title,
+        content: content ?? [{ type: "p", children: [{ text: "" }] }],
+        icon,
+        visibility: input.visibility,
+        template_id: input.templateId ?? null,
+      };
+      if (input.status !== undefined) row.status = input.status;
+      if (input.priority !== undefined) row.priority = input.priority;
+      if (input.dueAt !== undefined) row.due_at = input.dueAt;
+      if (input.startAt !== undefined) row.start_at = input.startAt;
 
       const { data, error } = await supabase
         .from("mod_notes_items")
-        .insert({
-          workspace_id: input.workspaceId,
-          folder_id: input.folderId ?? null,
-          created_by: user.id,
-          title,
-          content: content ?? [{ type: "p", children: [{ text: "" }] }],
-          icon,
-          visibility: input.visibility,
-          template_id: input.templateId ?? null,
-        })
+        .insert(row)
         .select("*")
         .single();
       if (error) throw error;
@@ -116,6 +203,10 @@ export function useUpdateNote() {
       visibility?: NoteVisibility;
       folderId?: string | null;
       notifyLevel?: NoteNotifyLevel;
+      status?: NoteStatus;
+      priority?: NotePriority;
+      dueAt?: string | null;
+      startAt?: string | null;
     }) => {
       const patch: Record<string, unknown> = {};
       if (input.title !== undefined) patch.title = input.title;
@@ -126,32 +217,11 @@ export function useUpdateNote() {
       if (input.notifyLevel !== undefined) {
         patch.notify_level = input.notifyLevel;
       }
-      const { data, error } = await supabase
-        .from("mod_notes_items")
-        .update(patch)
-        .eq("id", input.id)
-        .select("*")
-        .single();
-      if (error) {
-        if (
-          input.notifyLevel !== undefined &&
-          (error.code === "42703" ||
-            error.code === "PGRST204" ||
-            /notify_level/.test(error.message ?? ""))
-        ) {
-          delete patch.notify_level;
-          const retry = await supabase
-            .from("mod_notes_items")
-            .update(patch)
-            .eq("id", input.id)
-            .select("*")
-            .single();
-          if (retry.error) throw retry.error;
-          return retry.data as Note;
-        }
-        throw error;
-      }
-      return data as Note;
+      if (input.status !== undefined) patch.status = input.status;
+      if (input.priority !== undefined) patch.priority = input.priority;
+      if (input.dueAt !== undefined) patch.due_at = input.dueAt;
+      if (input.startAt !== undefined) patch.start_at = input.startAt;
+      return updateNoteRow(supabase, input.id, patch);
     },
     onSuccess: (row) => {
       void qc.invalidateQueries({ queryKey: notesItemKeys.all });
