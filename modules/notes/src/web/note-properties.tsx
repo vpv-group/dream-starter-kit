@@ -292,7 +292,19 @@ function TagsField({
             )}
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-72 p-0">
+        <PopoverContent
+          align="start"
+          className="w-72 p-0"
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            const root = e.currentTarget;
+            requestAnimationFrame(() => {
+              root
+                .querySelector<HTMLInputElement>("[data-slot=command-input]")
+                ?.focus();
+            });
+          }}
+        >
           <Command shouldFilter={false}>
             {selected.length ? (
               <div className="flex flex-wrap gap-1.5 border-b p-2">
@@ -301,6 +313,7 @@ function TagsField({
                     {tag}
                     <button
                       type="button"
+                      tabIndex={-1}
                       className="hover:bg-foreground/10 rounded-full p-0.5"
                       aria-label={`Remove ${tag}`}
                       onClick={() => remove(tag)}
