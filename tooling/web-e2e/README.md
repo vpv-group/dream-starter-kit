@@ -2,7 +2,12 @@
 
 Browser tests for the web app, run against a **live local Supabase** + the Next.js
 app. CI provisions both automatically (see `.github/workflows/ci.yml` → the
-`integration` job); the steps below are for running them on your machine.
+`integration-e2e` shards, gated by the `integration` job); the steps below are for
+running them on your machine. CI splits the suite across three runners
+(`pnpm -F @acme/web-e2e test:e2e --shard=N/3`) because a single `next dev` that
+compiles every route outgrows the 2-core/~8GB runner; each shard runs the founder
+setup against its own fresh database, and restores the `apps/nextjs/.next/dev`
+cache main's last CI run saved for it, since a cold compile costs the most memory.
 
 ## Run locally
 

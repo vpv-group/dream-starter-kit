@@ -16,11 +16,22 @@ export default defineConfig({
   // report into `playwright-report/` (default dir) so the workflow's
   // upload-artifact step has files to publish. `open: "never"` keeps it from
   // trying to launch a browser on failure. Local: concise `list` output.
-  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
+  // `list` on CI too: per-test lines in the raw log show WHERE a wedged run
+  // was when killed — the dot reporter left earlier wedged runs undiagnosable.
+  reporter: process.env.CI
+    ? [["list"], ["github"], ["html", { open: "never" }]]
+    : "list",
   // Tests run against `next dev`, where parallel workers all trigger
   // first-compiles of their routes — the 30s default times tests out on the
   // email-confirmation flows (sign-up → Mailpit → verify-link redirect chain).
   timeout: 120_000,
+  // Hard ceiling on the whole run in CI. A runner-infra flake once
+  // wedged browserType.launch and the job sat for 2h; this makes Playwright
+  // exit (failing loudly) long before the workflow's job timeout, leaving
+  // headroom for the report upload + supabase stop steps. Sized from real
+  // runs: the full suite takes ~25-30min on 2-core runners (next dev
+  // first-compiles dominate), so 35min is headroom-not-slack.
+  globalTimeout: process.env.CI ? 35 * 60_000 : undefined,
   // Local: cap the worker count — most specs start by signing up, and
   // concurrent signups (each sending a confirmation email inside GoTrue's
   // request window) compete with `next dev` compiles for CPU and can push

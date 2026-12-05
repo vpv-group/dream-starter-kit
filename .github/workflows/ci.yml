@@ -35,9 +35,13 @@ env:
   TURBO_TEAM: ${{ vars.TURBO_TEAM }}
   TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
 
+# Every job carries timeout-minutes so a wedged step (the prior
+# integration hang was a runner flake in browser launch) fails fast instead of
+# occupying a runner for the 6h GitHub default.
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
@@ -58,6 +62,7 @@ jobs:
 
   format:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
@@ -69,6 +74,7 @@ jobs:
 
   typecheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
@@ -80,6 +86,7 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
@@ -91,6 +98,7 @@ jobs:
 
   license:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
@@ -104,10 +112,44 @@ jobs:
   # Integration: a real local Supabase stack (Postgres + Auth + Storage), the
   # RLS isolation regression, and the Playwright critical-path e2e against the
   # web app. This is the security + end-to-end gate.
-  integration:
+  #
+  # The e2e runs as three Playwright shards on separate runners. `next dev`
+  # keeps every route it has compiled resident, so one process serving the
+  # whole suite grew past ~6.5GB, and on the 2-core/~8GB private-repo runner
+  # (next to the Supabase stack + Chromium) the VM ran out of memory mid-suite
+  # and GitHub killed the runner with no test failure printed. Two shards
+  # passed but left the admin/auth shard with ~0.5GB free and 2.4GB in swap,
+  # hence three. Each shard boots its own stack + dev server (founder setup
+  # included) and compiles only its share of the app. The `integration` job
+  # below is the single gate.
+  integration-e2e:
+    name: integration (e2e ${{ matrix.shard }}/3)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     runs-on: ubuntu-latest
+    # Playwright's globalTimeout (35min) fails the e2e first, and the E2E step
+    # has its own 40m cap; this job cap only catches a wedge OUTSIDE the test
+    # step (supabase start, installs) and must leave room for the report
+    # upload after a killed E2E step.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+
+      # The stock ubuntu runner ships with ~14GB free, and this job needs more
+      # (Supabase's Docker images + pnpm store + Playwright browser + the Next
+      # dev build). Runs died mid-suite with "You are running out of disk
+      # space … 75 MB" followed by a runner shutdown — surfacing as a hung E2E
+      # step killed at the job cap, with no report uploaded. Dropping the
+      # preinstalled toolchains this job never uses (dotnet, Android, GHC,
+      # CodeQL) frees ~25GB up front.
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL
+          sudo docker image prune -af >/dev/null
+          df -h /
 
       - name: Setup
         uses: ./tooling/github/setup
@@ -140,7 +182,9 @@ jobs:
       - name: Bootstrap (pnpm dev:setup --profile ci)
         run: pnpm dev:setup --profile ci
 
+      # Shard-independent checks run once, on shard 1.
       - name: RLS isolation regression
+        if: matrix.shard == 1
         run: pnpm test:rls
 
       # Bundle-safety backstop for the module framework (MODULES-PLAN.md
@@ -148,7 +192,31 @@ jobs:
       # `server-only` / payload poison pills) leaks into the Metro graph —
       # e.g. via a bad import in a third-party module's client barrel.
       - name: Expo export smoke check (native graph stays server-free)
+        if: matrix.shard == 1
         run: pnpm -F @acme/expo smoke:export
+
+      # `next dev` compiling the app from an empty .next is what fills these
+      # runners: one shard peaked at ~6.7GB cold vs ~5.0GB reusing a previous
+      # run's .next/dev (measured under this job's boot conditions), and ran
+      # ~40% faster. Disabling Turbopack's disk cache, its memory limit, and a
+      # lower Node heap ceiling changed nothing; only skipping the cold compile
+      # helps. Each shard restores the .next/dev main's last run saved for it
+      # (Save step below). Only pushes to main save, so PRs never churn the
+      # 10GB repo cache. Turbopack validates cached work against the current
+      # files, so an older main's cache is safe and just hits less (24 changed
+      # files: ~5.7GB vs ~7.1GB cold). The lockfile hash in the key is
+      # REQUIRED: a cache built against different dependencies stalled the
+      # dev server's startup past Playwright's 120s webServer limit.
+      - name: Restore Next.js dev cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            apps/nextjs/.next/dev
+            !apps/nextjs/.next/dev/lock
+            !apps/nextjs/.next/dev/logs
+          key: next-dev-${{ runner.os }}-e2e${{ matrix.shard }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            next-dev-${{ runner.os }}-e2e${{ matrix.shard }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
       # NOTE: the CMS is intentionally NOT pre-seeded here. Payload's dev push
       # (NODE_ENV!=production) creates the cms tables on boot, and the Playwright
@@ -159,8 +227,28 @@ jobs:
       - name: Install Playwright browser
         run: pnpm --filter @acme/web-e2e exec playwright install --with-deps chromium
 
+      # Step-level timeout (vs. relying on the job cap): when the runner or a
+      # spec wedges past Playwright's own globalTimeout, the JOB cap kills
+      # everything — including the report upload — leaving zero diagnostics
+      # (exactly how earlier runs died). Killing just this step lets
+      # the always-style upload below publish whatever Playwright wrote.
+      #
+      # The memory watchdog prints one line every 30s into this step's
+      # live-streamed log, so a runner that dies of memory pressure (which
+      # prints nothing else) leaves a trail showing who was growing.
       - name: E2E (Playwright)
-        run: pnpm test:e2e
+        run: |
+          echo "[mem] cores=$(nproc)"; free -m
+          mem_watch() {
+            while sleep 30; do
+              echo "[mem] $(free -m | awk '/^Mem:/{printf "used=%sMB avail=%sMB ", $3, $7} /^Swap:/{printf "swap=%sMB", $3}') top: $(ps -eo rss=,comm= --sort=-rss | head -4 | awk '{printf "%s=%dMB ", $2, $1/1024}')"
+            done
+          }
+          mem_watch &
+          watch_pid=$!
+          trap 'kill "$watch_pid" 2>/dev/null' EXIT
+          pnpm test:e2e --shard=${{ matrix.shard }}/3
+        timeout-minutes: 40
         env:
           # `prod` (release.yml) runs the suite against `next build && next
           # start`, covering the production boot path (runtime DB bootstrap,
@@ -177,13 +265,34 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: tooling/web-e2e/playwright-report/
           retention-days: 7
+
+      - name: Save Next.js dev cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            apps/nextjs/.next/dev
+            !apps/nextjs/.next/dev/lock
+            !apps/nextjs/.next/dev/logs
+          key: next-dev-${{ runner.os }}-e2e${{ matrix.shard }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
 
       - name: Stop Supabase
         if: always()
         run: supabase stop --no-backup
+
+  # Single integration gate: green only when every e2e shard (and the shard-1
+  # RLS + Expo checks) passed.
+  integration:
+    needs: integration-e2e
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: All integration shards passed
+        run: test "${{ needs.integration-e2e.result }}" = "success"
 
   # The official modules that live in their own repos
   # (tooling/mod/official-modules.json), each installed into this kit the way
