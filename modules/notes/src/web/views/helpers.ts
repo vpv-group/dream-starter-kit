@@ -1,59 +1,36 @@
 import type { Note, NotePriority, NoteStatus } from "../../validators/note";
 
+/** shadcn Badge tone variants (theme-aware light/dark). */
+export type NotesBadgeTone =
+  | "neutral"
+  | "secondary"
+  | "info"
+  | "success"
+  | "warning"
+  | "danger";
+
 export const STATUS_OPTIONS: {
   value: NoteStatus;
   label: string;
-  badgeClass: string;
+  badge: NotesBadgeTone;
 }[] = [
-  { value: "no_status", label: "No status", badgeClass: "bg-muted text-muted-foreground" },
-  {
-    value: "not_started",
-    label: "Not started",
-    badgeClass: "bg-secondary text-secondary-foreground",
-  },
-  {
-    value: "in_progress",
-    label: "In progress",
-    badgeClass: "bg-primary/15 text-primary",
-  },
-  { value: "done", label: "Done", badgeClass: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" },
-  {
-    value: "canceled",
-    label: "Canceled",
-    badgeClass: "bg-destructive/15 text-destructive",
-  },
-];
-
-export const BOARD_STATUS_ORDER: NoteStatus[] = [
-  "no_status",
-  "not_started",
-  "in_progress",
-  "done",
-  "canceled",
+  { value: "no_status", label: "No status", badge: "neutral" },
+  { value: "not_started", label: "Not started", badge: "secondary" },
+  { value: "in_progress", label: "In progress", badge: "info" },
+  { value: "done", label: "Done", badge: "success" },
+  { value: "canceled", label: "Canceled", badge: "danger" },
 ];
 
 export const PRIORITY_OPTIONS: {
   value: NotePriority;
   label: string;
-  badgeClass: string;
+  badge: NotesBadgeTone;
 }[] = [
-  { value: "none", label: "None", badgeClass: "bg-muted text-muted-foreground" },
-  { value: "low", label: "Low", badgeClass: "bg-sky-500/15 text-sky-700 dark:text-sky-400" },
-  {
-    value: "medium",
-    label: "Medium",
-    badgeClass: "bg-amber-500/15 text-amber-800 dark:text-amber-400",
-  },
-  {
-    value: "high",
-    label: "High",
-    badgeClass: "bg-orange-500/15 text-orange-800 dark:text-orange-400",
-  },
-  {
-    value: "urgent",
-    label: "Urgent",
-    badgeClass: "bg-destructive/15 text-destructive",
-  },
+  { value: "none", label: "None", badge: "neutral" },
+  { value: "low", label: "Low", badge: "info" },
+  { value: "medium", label: "Medium", badge: "warning" },
+  { value: "high", label: "High", badge: "warning" },
+  { value: "urgent", label: "Urgent", badge: "danger" },
 ];
 
 export function statusLabel(status: NoteStatus | undefined): string {
@@ -70,19 +47,21 @@ export function priorityLabel(priority: NotePriority | undefined): string {
   );
 }
 
-export function statusBadgeClass(status: NoteStatus | undefined): string {
-  const fallback = STATUS_OPTIONS[0]?.badgeClass ?? "bg-muted text-muted-foreground";
+export function statusBadgeVariant(
+  status: NoteStatus | undefined,
+): NotesBadgeTone {
   return (
-    STATUS_OPTIONS.find((s) => s.value === (status ?? "no_status"))
-      ?.badgeClass ?? fallback
+    STATUS_OPTIONS.find((s) => s.value === (status ?? "no_status"))?.badge ??
+    "neutral"
   );
 }
 
-export function priorityBadgeClass(priority: NotePriority | undefined): string {
-  const fallback = PRIORITY_OPTIONS[0]?.badgeClass ?? "bg-muted text-muted-foreground";
+export function priorityBadgeVariant(
+  priority: NotePriority | undefined,
+): NotesBadgeTone {
   return (
-    PRIORITY_OPTIONS.find((p) => p.value === (priority ?? "none"))
-      ?.badgeClass ?? fallback
+    PRIORITY_OPTIONS.find((p) => p.value === (priority ?? "none"))?.badge ??
+    "neutral"
   );
 }
 

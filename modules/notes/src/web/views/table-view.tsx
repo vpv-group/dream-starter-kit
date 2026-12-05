@@ -1,8 +1,17 @@
 "use client";
 
-import { FileTextIcon } from "lucide-react";
+import {
+  CalendarIcon,
+  ClockIcon,
+  EyeIcon,
+  FileTextIcon,
+  FlagIcon,
+  PlusIcon,
+  CircleDotIcon,
+} from "lucide-react";
 
 import { Badge } from "@acme/ui/badge";
+import { Button } from "@acme/ui/button";
 import {
   Select,
   SelectContent,
@@ -17,111 +26,240 @@ import {
   TableHeader,
   TableRow,
 } from "@acme/ui/table";
+import { cn } from "@acme/ui";
 
-import { useUpdateNote } from "../../hooks/use-notes";
-import type { NoteStatus } from "../../validators/note";
+import { useCreateNote, useUpdateNote } from "../../hooks/use-notes";
+import type { NotePriority, NoteStatus } from "../../validators/note";
 import {
   formatNoteDate,
+  noteEffectivePriority,
   noteEffectiveStatus,
-  priorityBadgeClass,
-  priorityLabel,
+  PRIORITY_OPTIONS,
+  priorityBadgeVariant,
   STATUS_OPTIONS,
-  statusBadgeClass,
+  statusBadgeVariant,
   statusLabel,
+  priorityLabel,
 } from "./helpers";
 import type { NotesViewContext } from "./types";
 
-export function TableView({ filteredNotes, onOpenNote }: NotesViewContext) {
+/**
+ * Notion-style Table view (UX from the saved Table View export).
+ * Frozen Name column · property cells · Empty placeholders · New row.
+ * Built with shadcn Table / Badge / Select so light and dark themes apply.
+ */
+export function TableView({
+  filteredNotes,
+  workspaceId,
+  folderId,
+  onOpenNote,
+  showIcon,
+}: NotesViewContext) {
   const updateNote = useUpdateNote();
+  const createNote = useCreateNote();
 
   return (
-    <div className="rounded-lg border">
-      <Table>
+    <div className="pb-2">
+      <Table className="min-w-[1100px]">
         <TableHeader>
-          <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead className="w-36">Status</TableHead>
-            <TableHead className="w-28">Priority</TableHead>
-            <TableHead className="w-32">Due</TableHead>
-            <TableHead className="w-28">Visibility</TableHead>
-            <TableHead className="w-40">Updated</TableHead>
+          <TableRow className="hover:bg-transparent">
+            <TableHead
+              className={cn(
+                "bg-background sticky left-0 z-[1] min-w-[280px] w-[280px]",
+              )}
+            >
+              <HeadLabel icon={<FileTextIcon className="size-3.5" />}>
+                Name
+              </HeadLabel>
+            </TableHead>
+            <TableHead className="min-w-[160px] w-[200px]">
+              <HeadLabel icon={<CircleDotIcon className="size-3.5" />}>
+                Status
+              </HeadLabel>
+            </TableHead>
+            <TableHead className="min-w-[160px] w-[200px]">
+              <HeadLabel icon={<FlagIcon className="size-3.5" />}>
+                Priority
+              </HeadLabel>
+            </TableHead>
+            <TableHead className="min-w-[160px] w-[200px]">
+              <HeadLabel icon={<CalendarIcon className="size-3.5" />}>
+                Date
+              </HeadLabel>
+            </TableHead>
+            <TableHead className="min-w-[160px] w-[200px]">
+              <HeadLabel icon={<ClockIcon className="size-3.5" />}>
+                Created
+              </HeadLabel>
+            </TableHead>
+            <TableHead className="min-w-[160px] w-[200px]">
+              <HeadLabel icon={<ClockIcon className="size-3.5" />}>
+                Updated
+              </HeadLabel>
+            </TableHead>
+            <TableHead className="min-w-[160px] w-[200px]">
+              <HeadLabel icon={<EyeIcon className="size-3.5" />}>
+                Visibility
+              </HeadLabel>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {filteredNotes.map((note) => (
-            <TableRow key={note.id} className="hover:bg-muted/40">
-              <TableCell>
-                <button
-                  type="button"
-                  onClick={() => onOpenNote(note.id)}
-                  className="flex max-w-md items-center gap-2 text-left font-medium"
-                >
-                  {note.icon ? (
-                    <span>{note.icon}</span>
-                  ) : (
-                    <FileTextIcon className="text-muted-foreground size-4" />
+          {filteredNotes.map((note) => {
+            const status = noteEffectiveStatus(note);
+            const priority = noteEffectivePriority(note);
+            return (
+              <TableRow key={note.id}>
+                <TableCell
+                  className={cn(
+                    "bg-background sticky left-0 z-[1] font-medium",
                   )}
-                  <span className="truncate">{note.title}</span>
-                </button>
-              </TableCell>
-              <TableCell>
-                <Select
-                  value={noteEffectiveStatus(note)}
-                  onValueChange={(v) => {
-                    void updateNote.mutateAsync({
-                      id: note.id,
-                      status: v as NoteStatus,
-                    });
-                  }}
                 >
-                  <SelectTrigger className="h-8 border-0 bg-transparent shadow-none">
-                    <Badge
-                      variant="secondary"
-                      className={statusBadgeClass(noteEffectiveStatus(note))}
-                    >
-                      {statusLabel(noteEffectiveStatus(note))}
-                    </Badge>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {STATUS_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </TableCell>
-              <TableCell>
-                <Badge
-                  variant="secondary"
-                  className={priorityBadgeClass(note.priority)}
-                >
-                  {priorityLabel(note.priority)}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-muted-foreground text-sm">
-                {formatNoteDate(note.due_at)}
-              </TableCell>
-              <TableCell className="text-muted-foreground capitalize">
-                {note.visibility}
-              </TableCell>
-              <TableCell className="text-muted-foreground text-sm">
-                {formatNoteDate(note.updated_at)}
-              </TableCell>
-            </TableRow>
-          ))}
-          {filteredNotes.length === 0 ? (
-            <TableRow>
-              <TableCell
-                colSpan={6}
-                className="text-muted-foreground py-10 text-center"
-              >
-                No notes match this view.
-              </TableCell>
-            </TableRow>
-          ) : null}
+                  <button
+                    type="button"
+                    onClick={() => onOpenNote(note.id)}
+                    className="flex w-full min-w-0 items-center gap-2 text-left"
+                  >
+                    {showIcon !== false && note.icon ? (
+                      <span className="shrink-0 text-base leading-none">
+                        {note.icon}
+                      </span>
+                    ) : (
+                      <FileTextIcon className="text-muted-foreground size-4 shrink-0" />
+                    )}
+                    <span className="text-foreground truncate">
+                      {note.title}
+                    </span>
+                  </button>
+                </TableCell>
+                <TableCell>
+                  <Select
+                    value={status}
+                    onValueChange={(v) => {
+                      void updateNote.mutateAsync({
+                        id: note.id,
+                        status: v as NoteStatus,
+                      });
+                    }}
+                  >
+                    <SelectTrigger className="h-8 w-full justify-start border-0 bg-transparent px-0 shadow-none">
+                      {status === "no_status" ? (
+                        <Empty />
+                      ) : (
+                        <Badge variant={statusBadgeVariant(status)}>
+                          {statusLabel(status)}
+                        </Badge>
+                      )}
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell>
+                  <Select
+                    value={priority}
+                    onValueChange={(v) => {
+                      void updateNote.mutateAsync({
+                        id: note.id,
+                        priority: v as NotePriority,
+                      });
+                    }}
+                  >
+                    <SelectTrigger className="h-8 w-full justify-start border-0 bg-transparent px-0 shadow-none">
+                      {priority === "none" ? (
+                        <Empty />
+                      ) : (
+                        <Badge variant={priorityBadgeVariant(priority)}>
+                          {priorityLabel(priority)}
+                        </Badge>
+                      )}
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PRIORITY_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell>
+                  {note.due_at ? (
+                    <span className="text-foreground text-sm">
+                      {formatNoteDate(note.due_at)}
+                    </span>
+                  ) : (
+                    <Empty />
+                  )}
+                </TableCell>
+                <TableCell>
+                  <span className="text-muted-foreground text-sm">
+                    {formatNoteDate(note.created_at)}
+                  </span>
+                </TableCell>
+                <TableCell>
+                  <span className="text-muted-foreground text-sm">
+                    {formatNoteDate(note.updated_at)}
+                  </span>
+                </TableCell>
+                <TableCell>
+                  <span className="text-muted-foreground text-sm capitalize">
+                    {note.visibility}
+                  </span>
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
+
+      <Button
+        type="button"
+        variant="ghost"
+        className="text-muted-foreground mt-1 h-9 justify-start px-3"
+        onClick={() => {
+          void createNote
+            .mutateAsync({
+              workspaceId,
+              folderId,
+              title: "Untitled",
+            })
+            .then((row) => onOpenNote(row.id));
+        }}
+      >
+        <PlusIcon className="size-4" />
+        New
+      </Button>
+
+      {filteredNotes.length === 0 ? (
+        <p className="text-muted-foreground px-3 py-8 text-center text-sm">
+          No notes match this view.
+        </p>
+      ) : null}
     </div>
   );
+}
+
+function HeadLabel({
+  children,
+  icon,
+}: {
+  children: React.ReactNode;
+  icon: React.ReactNode;
+}) {
+  return (
+    <span className="text-muted-foreground flex items-center gap-1.5 font-medium">
+      <span className="opacity-60">{icon}</span>
+      {children}
+    </span>
+  );
+}
+
+function Empty() {
+  return <span className="text-muted-foreground/50 text-sm">Empty</span>;
 }

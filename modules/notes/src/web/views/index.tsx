@@ -5,10 +5,7 @@ import { useMemo } from "react";
 import type { Note, NoteStatus } from "../../validators/note";
 import type { NoteView, ViewConfig } from "../../validators/view";
 import { platePreview } from "./helpers";
-import { BoardView } from "./board-view";
 import { CalendarView } from "./calendar-view";
-import { ChartView } from "./chart-view";
-import { DashboardView } from "./dashboard-view";
 import { FeedView } from "./feed-view";
 import { GalleryView } from "./gallery-view";
 import { ListView } from "./list-view";
@@ -86,23 +83,18 @@ export function NotesViewBody({
     showIcon,
   };
 
+  // Only archived layouts are rendered. Board/Chart/Dashboard fall back to List.
   switch (view.layout) {
     case "table":
       return <TableView {...ctx} />;
-    case "board":
-      return <BoardView {...ctx} />;
     case "timeline":
       return <TimelineView {...ctx} />;
     case "calendar":
       return <CalendarView {...ctx} />;
     case "gallery":
       return <GalleryView {...ctx} />;
-    case "chart":
-      return <ChartView {...ctx} />;
     case "feed":
       return <FeedView {...ctx} />;
-    case "dashboard":
-      return <DashboardView {...ctx} />;
     case "list":
     default:
       return <ListView {...ctx} />;

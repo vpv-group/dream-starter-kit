@@ -23,7 +23,7 @@ import { useCreateNote, useDeleteNote } from "../../hooks/use-notes";
 import {
   noteEffectiveStatus,
   platePreviewLines,
-  statusBadgeClass,
+  statusBadgeVariant,
   statusLabel,
 } from "./helpers";
 import type { NotesViewContext } from "./types";
@@ -142,11 +142,8 @@ export function GalleryView({
                 </h3>
                 {status !== "no_status" ? (
                   <Badge
-                    variant="secondary"
-                    className={cn(
-                      "mt-1.5 text-[10px]",
-                      statusBadgeClass(status),
-                    )}
+                    variant={statusBadgeVariant(status)}
+                    className="mt-1.5 text-[10px]"
                   >
                     {statusLabel(status)}
                   </Badge>
