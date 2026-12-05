@@ -22,6 +22,9 @@ outputs:
   auto_merge:
     description: Merge clean, green update PRs automatically
     value: ${{ steps.session.outputs.auto_merge }}
+  auto_finish:
+    description: Let Claude finish update PRs (true, false, or default = on when AI_GATEWAY_API_KEY is set)
+    value: ${{ steps.session.outputs.auto_finish }}
   paused:
     description: Comma-separated slugs whose updates are paused
     value: ${{ steps.session.outputs.paused }}

@@ -38,10 +38,10 @@ on:
   workflow_dispatch:
     inputs:
       op:
-        description: add | update | remove | kit-update | check | merge | queue
+        description: add | update | remove | kit-update | check | merge | queue | finish
         required: true
         type: choice
-        options: [add, update, remove, kit-update, check, merge, queue]
+        options: [add, update, remove, kit-update, check, merge, queue, finish]
       source:
         description: "add: dream:<slug>[@x.y.z] (or, run by a person: a GitHub url[#vX.Y.Z]). update: optional new origin, e.g. dream:<slug>"
         required: false
@@ -65,7 +65,11 @@ on:
         default: "false"
         type: string
       pr:
-        description: "merge: the PR an admin chose with Merge now in /admin (counts as approved)"
+        description: "merge: the PR an admin chose with Merge now in /admin (counts as approved). finish: the update PR to finish"
+        required: false
+        type: string
+      answers:
+        description: 'finish: the owner''s answers to Claude''s questions, {"id","answers":[{"question","answer"}]}'
         required: false
         type: string
       then:
@@ -647,6 +651,191 @@ jobs:
           ARGS=(--then "$THEN")
           [ "$APPROVED" = "true" ] && ARGS+=(--approved)
           pnpm --silent mod ops queue "${ARGS[@]}"
+
+  finish:
+    # Claude finishes an update PR that needs it (docs/UPDATING.md →
+    # Finishing an update): changes recorded in .dream-update/conflicts/,
+    # failing checks, or the owner's answers to its questions. Runs after
+    # CI on a dream/* branch, and when /admin asks (op: finish). Billed to
+    # the site's own Vercel AI Gateway key (the AI_GATEWAY_API_KEY Actions
+    # secret); without it, or with "Let Claude finish updates automatically"
+    # off, it does nothing and /admin offers Finish update instead.
+    if: >-
+      inputs.op == 'finish' ||
+      (github.event_name == 'workflow_run' &&
+       startsWith(github.event.workflow_run.head_branch, 'dream/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    concurrency:
+      group: module-ops-finish-${{ inputs.pr || github.event.workflow_run.head_branch }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - id: dream
+        uses: ./.github/actions/dream-session
+      - name: Does this PR need finishing?
+        id: plan
+        if: steps.dream.outputs.connected == 'true'
+        env:
+          GH_TOKEN: ${{ steps.dream.outputs.token }}
+          EVENT: ${{ github.event_name }}
+          INPUT_PR: ${{ inputs.pr }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          AUTO_FINISH: ${{ steps.dream.outputs.auto_finish }}
+          HAS_KEY: ${{ secrets.AI_GATEWAY_API_KEY != '' }}
+        run: |
+          set -euo pipefail
+          skip() { echo "::notice title=Nothing to finish::$1"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          if [ "$HAS_KEY" != "true" ]; then skip "No AI_GATEWAY_API_KEY secret: /admin offers Finish update instead."; fi
+          if [ "$EVENT" = "workflow_run" ] && [ "$AUTO_FINISH" = "false" ]; then skip "Let Claude finish updates automatically is off."; fi
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            [[ "$INPUT_PR" =~ ^[0-9]+$ ]] || skip "No PR given."
+            PR="$INPUT_PR"
+          else
+            PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+            [ -n "$PR" ] || skip "No open PR for $BRANCH."
+          fi
+          INFO=$(gh pr view "$PR" --json headRefName,author,labels,files,state)
+          HEAD=$(jq -r .headRefName <<< "$INFO")
+          [ "$(jq -r .state <<< "$INFO")" = "OPEN" ] || skip "#$PR isn't open."
+          [[ "$HEAD" == dream/* ]] || skip "#$PR isn't an update PR."
+          [[ "$(jq -r .author.login <<< "$INFO")" == *"[bot]"* || "$(jq -r .author.login <<< "$INFO")" == app/* ]] || skip "#$PR wasn't opened by Meet Dream AI."
+          LABELS=$(jq -r '[.labels[].name] | join(",")' <<< "$INFO")
+          RECORDS=$(jq -r '[.files[].path | select(startswith(".dream-update/"))] | length' <<< "$INFO")
+          if [ "$EVENT" = "workflow_run" ]; then
+            # Waiting for the owner's answers: only their Submit (op: finish) resumes.
+            case ",$LABELS," in *",dream-needs-answer,"*) skip "#$PR waits for the owner's answers." ;; esac
+            [ "$CONCLUSION" = "failure" ] || [ "$RECORDS" -gt 0 ] || skip "#$PR has nothing to finish."
+            # Two tries on its own; after that a person (or a click in /admin).
+            TRIES=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits?per_page=100" --jq '[.[] | select(.commit.message | startswith("fix(update): finish"))] | length')
+            if [ "$TRIES" -ge 2 ]; then
+              gh pr edit "$PR" --remove-label dream-finishing --add-label dream-review || true
+              skip "Claude tried twice on #$PR: it needs a person now (Finish update in /admin)."
+            fi
+          fi
+          { echo "run=true"; echo "pr=$PR"; echo "branch=$HEAD"; } >> "$GITHUB_OUTPUT"
+
+      - name: Post the owner's answers
+        if: steps.plan.outputs.run == 'true' && inputs.answers != ''
+        env:
+          GH_TOKEN: ${{ steps.dream.outputs.token }}
+          PR: ${{ steps.plan.outputs.pr }}
+          ANSWERS: ${{ inputs.answers }}
+        run: |
+          set -euo pipefail
+          # Validated JSON only, so the comment marker can't be broken out of.
+          JSON=$(jq -c '{id: (.id | tostring), answers: [.answers[] | {question: (.question | tostring), answer: (.answer | tostring)}]}' <<< "$ANSWERS" | sed 's/-->/--\\u003e/g')
+          LIST=$(jq -r '.answers[] | "- \(.question) → **\(.answer)**"' <<< "$JSON")
+          gh pr comment "$PR" --body "The site owner answered in /admin:
+
+          $LIST
+
+          <!-- dream-answers $JSON -->"
+          gh pr edit "$PR" --remove-label dream-needs-answer || true
+
+      - name: Check out the PR's branch
+        if: steps.plan.outputs.run == 'true'
+        env:
+          TOKEN: ${{ steps.dream.outputs.token }}
+          GH_TOKEN: ${{ steps.dream.outputs.token }}
+          PR: ${{ steps.plan.outputs.pr }}
+          BRANCH: ${{ steps.plan.outputs.branch }}
+        run: |
+          set -euo pipefail
+          gh label create dream-finishing --color 0e8a16 --description "Claude is finishing this update" 2>/dev/null || true
+          gh pr edit "$PR" --add-label dream-finishing --remove-label dream-review || true
+          git config user.name "meet-dream-ai[bot]"
+          git config user.email "meet-dream-ai[bot]@users.noreply.github.com"
+          # The token stays out of git's config, so the agent never sees it.
+          git fetch --unshallow "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" 2>/dev/null || true
+          git fetch "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+          git checkout -B "$BRANCH" "origin/$BRANCH"
+          pnpm install --frozen-lockfile || pnpm install --no-frozen-lockfile
+
+      - name: Write the prompt
+        if: steps.plan.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ steps.dream.outputs.token }}
+          PR: ${{ steps.plan.outputs.pr }}
+          BRANCH: ${{ steps.plan.outputs.branch }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          TITLE=$(gh pr view "$PR" --json title --jq .title)
+          CONFLICTS=$(find .dream-update/conflicts -type f 2>/dev/null | sort | jq -R . | jq -sc . || echo '[]')
+          CHECKS=$(gh pr checks "$PR" --json name,state --jq '[.[] | select(.state == "FAILURE" or .state == "ERROR") | {name}]' || echo '[]')
+          if [ -n "$RUN_ID" ] && [ "$CHECKS" != "[]" ]; then
+            LOG=$(gh run view "$RUN_ID" --log-failed 2>/dev/null | tail -c 12000 || true)
+            CHECKS=$(jq -c --arg log "$LOG" 'if length > 0 then .[0].log = $log else . end' <<< "$CHECKS")
+          fi
+          ANSWERS=$(gh pr view "$PR" --json comments --jq '[.comments[].body | select(contains("<!-- dream-answers "))] | last // ""' \
+            | sed -n 's/.*<!-- dream-answers \({.*}\) -->.*/\1/p' | jq -c '.answers // []' 2>/dev/null || echo '[]')
+          jq -n --arg repo "$GITHUB_REPOSITORY" --argjson pr "$PR" --arg title "$TITLE" --arg branch "$BRANCH" \
+            --argjson conflicts "${CONFLICTS:-[]}" --argjson checks "${CHECKS:-[]}" --argjson answers "${ANSWERS:-[]}" \
+            '{repo:$repo, pr:$pr, title:$title, branch:$branch, conflicts:$conflicts, failedChecks:$checks, answers:$answers}' > /tmp/finish-input.json
+          pnpm --silent mod ops finish-prompt --input /tmp/finish-input.json > /tmp/finish-prompt.txt
+          printf '\n\nDo not change .github/workflows/. Do not run git push; the workflow pushes your commits.\n' >> /tmp/finish-prompt.txt
+
+      - name: Setup Supabase CLI
+        if: steps.plan.outputs.run == 'true'
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.105.0
+
+      - name: Claude finishes the update
+        if: steps.plan.outputs.run == 'true'
+        # The site's own AI Gateway (docs: vercel.com/docs/ai-gateway/coding-agents/claude-code).
+        env:
+          ANTHROPIC_BASE_URL: https://ai-gateway.vercel.sh/claude-code
+          ANTHROPIC_AUTH_TOKEN: ${{ secrets.AI_GATEWAY_API_KEY }}
+          ANTHROPIC_API_KEY: ""
+        run: |
+          set -euo pipefail
+          npm install -g @anthropic-ai/claude-code >/dev/null
+          claude -p "$(cat /tmp/finish-prompt.txt)" \
+            --permission-mode bypassPermissions \
+            --max-turns 300 \
+            --disallowedTools "WebFetch,WebSearch" | tail -c 20000
+
+      - name: Push the result
+        if: always() && steps.plan.outputs.run == 'true'
+        env:
+          TOKEN: ${{ steps.dream.outputs.token }}
+          GH_TOKEN: ${{ steps.dream.outputs.token }}
+          PR: ${{ steps.plan.outputs.pr }}
+          BRANCH: ${{ steps.plan.outputs.branch }}
+        run: |
+          set -euo pipefail
+          # Questions for the owner: posted for /admin, never committed.
+          if [ -f .dream-update/questions.json ]; then
+            MARKER=$(pnpm --silent mod ops finish-questions --id "$GITHUB_RUN_ID")
+            rm -f .dream-update/questions.json
+            if [ -n "$MARKER" ]; then
+              gh label create dream-needs-answer --color fbca04 --description "Claude has a question for the site owner" 2>/dev/null || true
+              gh pr comment "$PR" --body "Claude has a question before it can finish this update. Answer it in /admin (Updates).
+
+          $MARKER"
+              gh pr edit "$PR" --add-label dream-needs-answer || true
+            fi
+          fi
+          if git grep -nE '^(<<<<<<<|>>>>>>>) ' -- . ':!.dream-update' >/dev/null 2>&1; then
+            echo "::error title=Conflict markers left::Not pushing a tree with conflict markers."
+            gh pr edit "$PR" --remove-label dream-finishing --add-label dream-review || true
+            exit 1
+          fi
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -qm "fix(update): finish #$PR"
+          fi
+          if [ "$(git rev-list --count "origin/$BRANCH..HEAD")" -gt 0 ]; then
+            git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$BRANCH"
+          fi
+          if [ ! -d .dream-update/conflicts ]; then
+            gh pr edit "$PR" --remove-label dream-update-conflicts || true
+          fi
+          gh pr edit "$PR" --remove-label dream-finishing || true
 
   merge:
     # After CI finishes on an update branch, on the daily schedule, or when

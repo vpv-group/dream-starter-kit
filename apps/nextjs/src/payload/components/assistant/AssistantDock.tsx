@@ -11,6 +11,7 @@ import { ADMIN_ASSISTANT_EVENT } from "@acme/mod-kit/admin";
 
 import type { AssistantReady } from "./events";
 import { ModComponent } from "../ModComponent";
+import { UpdateQuestions } from "../updates/UpdateQuestions";
 import {
   announcedReady,
   ASSISTANT_READY_EVENT,
@@ -60,6 +61,8 @@ export function AssistantDock({ children }: { children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [request, setRequest] = useState<AdminAssistantRequest | null>(null);
+  // Claude's update questions (a request's `updateQuestions`), until answered.
+  const [answeredQuestions, setAnsweredQuestions] = useState(0);
   const nextId = useRef(1);
   const restored = useRef(false);
 
@@ -132,6 +135,17 @@ export function AssistantDock({ children }: { children?: ReactNode }) {
       {children}
       {shown && ready ? (
         <aside aria-label={ready.label} className="kit-assistant-dock">
+          {request?.updateQuestions && answeredQuestions !== request.id ? (
+            <div className="kit-assistant-dock__task">
+              <UpdateQuestions
+                onDone={() => setAnsweredQuestions(request.id)}
+                pr={request.updateQuestions.pr}
+                questions={request.updateQuestions.questions}
+                title={request.updateQuestions.title}
+                url={request.updateQuestions.url}
+              />
+            </div>
+          ) : null}
           <ModComponent
             expanded={expanded}
             label={ready.label}

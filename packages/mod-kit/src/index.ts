@@ -10,4 +10,5 @@ export * from "./manifest";
 export * from "./admin-sections";
 export * from "./validate";
 export * from "./update-order";
+export * from "./update-finish";
 export * from "./permissions";

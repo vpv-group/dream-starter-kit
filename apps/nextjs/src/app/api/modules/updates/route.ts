@@ -7,6 +7,7 @@ import { getPayloadClient } from "~/lib/cms/payload-client";
 import { getDreamSite } from "~/lib/dream/site";
 import { githubApi, requireAdmin } from "~/lib/mod/admin-ops";
 import { toOpsPrs } from "~/lib/mod/ops-core";
+import { aiKeyStatus } from "~/lib/mod/update-progress";
 import { getUpdates, putUpdateSettings } from "~/lib/mod/updates";
 
 /**
@@ -35,12 +36,17 @@ export async function GET() {
     licensePrefix,
     updates,
     prs,
+    aiKey:
+      updates.status === "ok" && updates.connected
+        ? await aiKeyStatus()
+        : "unknown",
   });
 }
 
 const putSchema = z.object({
   autoUpdate: z.boolean(),
   autoMerge: z.boolean(),
+  autoFinish: z.boolean().nullable().optional(),
   paused: z.array(z.string().regex(/^[a-z][a-z0-9-]{0,63}$/)).max(100),
   skipped: z.array(z.string().max(96)).max(200),
   resume: z.boolean().optional(),

@@ -41,6 +41,17 @@ interface HomeWidget extends Widget {
 
 const CORE_WIDGETS: HomeWidget[] = [
   {
+    // Shown only while an update is available or under way (it hides
+    // itself otherwise): payload/components/home/UpdatesWidget.tsx.
+    slug: "updates",
+    label: "Updates",
+    Component: `${HOME}/UpdatesWidget#UpdatesWidget`,
+    minWidth: "medium",
+    audience: "admin",
+    width: "full",
+    order: 5,
+  },
+  {
     slug: "attention",
     label: "Needs Attention",
     Component: `${HOME}/AttentionWidget#AttentionWidget`,

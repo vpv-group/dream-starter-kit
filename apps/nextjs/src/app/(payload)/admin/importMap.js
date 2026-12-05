@@ -115,6 +115,7 @@ import { ViewAsUserView as ViewAsUserView_964cb5d5c422c1d06f2edad3da989a24 } fro
 import { AiAgentsView as AiAgentsView_d5fb5399a0e7b7eafd226c2bd2f764cd } from '~/payload/components/ai-agents/AiAgentsView'
 import { AlertsView as AlertsView_a16350c91d2e76b331fa2d9ad88301de } from '~/payload/components/alerts/AlertsView'
 import { AppNavigationView as AppNavigationView_3ce01953e44c55176b3b1e0e8627c354 } from '~/payload/components/navigation/AppNavigationView'
+import { UpdatesWidget as UpdatesWidget_6800f95055ad219f4bcac3dbb72b9432 } from '~/payload/components/home/UpdatesWidget'
 import { AttentionWidget as AttentionWidget_9032bace96fcd4c1227c22402d687994 } from '~/payload/components/home/AttentionWidget'
 import { MembersStat as MembersStat_a8ad62918d0a1737a7920a3f830fe614 } from '~/payload/components/home/StatWidgets'
 import { PublishedStat as PublishedStat_a8ad62918d0a1737a7920a3f830fe614 } from '~/payload/components/home/StatWidgets'
@@ -245,6 +246,7 @@ export const importMap = {
   "~/payload/components/ai-agents/AiAgentsView#AiAgentsView": AiAgentsView_d5fb5399a0e7b7eafd226c2bd2f764cd,
   "~/payload/components/alerts/AlertsView#AlertsView": AlertsView_a16350c91d2e76b331fa2d9ad88301de,
   "~/payload/components/navigation/AppNavigationView#AppNavigationView": AppNavigationView_3ce01953e44c55176b3b1e0e8627c354,
+  "~/payload/components/home/UpdatesWidget#UpdatesWidget": UpdatesWidget_6800f95055ad219f4bcac3dbb72b9432,
   "~/payload/components/home/AttentionWidget#AttentionWidget": AttentionWidget_9032bace96fcd4c1227c22402d687994,
   "~/payload/components/home/StatWidgets#MembersStat": MembersStat_a8ad62918d0a1737a7920a3f830fe614,
   "~/payload/components/home/StatWidgets#PublishedStat": PublishedStat_a8ad62918d0a1737a7920a3f830fe614,

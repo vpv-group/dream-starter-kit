@@ -80,6 +80,19 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.18.0 — Claude finishes updates, and /admin shows their progress.**
+An update that needs a finishing step (your own changes overlap, or a check
+fails) is finished on GitHub by Claude through your own Vercel AI Gateway
+when the repository has the `AI_GATEWAY_API_KEY` secret (**Let Claude finish
+updates automatically** in /admin → Updates). Home has an **Updates** widget
+while anything is available or under way, and the bar above /admin says
+where each update is ("Running checks 3/7", "Ready to merge — checks
+passed"). Nothing about updates shows as an error any more: when you're
+needed, **Finish update** offers GitHub Copilot, Claude Code, Cursor or
+Codex with the prompt filled in, and Claude's questions open beside /admin
+in the assistant. Needs meetdream.com's update (already live). Nothing to do
+after updating; see [Claude finishes it for you](#claude-finishes-it-for-you).
+
 **New in 2.17.0 — update PRs that build, one at a time.** An update that
 conflicts with your own changes no longer commits conflict markers: a
 `package.json` merges key by key, any other file keeps your version (a
@@ -558,6 +571,28 @@ To finish it, on the PR's branch:
 Never merge an update PR while `.dream-update/` is in it or its checks are
 red: the merge job refuses either way. An AI coding agent can do all of
 this; give it the PR link and this section.
+
+### Claude finishes it for you
+
+With **Let Claude finish updates automatically** on (/admin → Updates, right
+after Merge updates automatically), the `finish` job in `module-ops.yml`
+does the steps above on GitHub whenever an update PR has records in
+`.dream-update/` or a failing check. It runs Claude Code through **your own
+Vercel AI Gateway** (the `AI_GATEWAY_API_KEY` GitHub Actions secret; usage
+shows in your AI Gateway dashboard), pushes its fix, and the checks run
+again. Meanwhile /admin just shows the update as **in progress**.
+
+- The setting is on by default once the repository has the
+  `AI_GATEWAY_API_KEY` secret (Settings → Secrets and variables → Actions;
+  create the key in Vercel → AI Gateway → API keys).
+- It tries twice on its own. After that, or without a key, the update shows
+  **Needs attention** with **Finish update**: Let Claude finish it,
+  GitHub Copilot (the prompt is copied; paste it as a comment on the PR),
+  Claude Code, Cursor or Codex (they open on your computer with the prompt
+  filled in), or Copy prompt.
+- When a choice is yours (keep a customization or take the release's
+  version), Claude asks instead of guessing: **Answer questions** opens
+  them beside /admin in the assistant, and your answers go back to Claude.
 
 ---
 

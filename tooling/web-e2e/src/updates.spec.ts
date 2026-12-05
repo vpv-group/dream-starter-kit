@@ -104,7 +104,9 @@ test("Meet Dream's hold, a paused merge and Merge now", async ({ page }) => {
     resume: true,
   });
 
-  await expect(page.getByText("Update crm 1.0.0 → 1.1.0")).toBeVisible();
+  await expect(
+    page.getByText("Update crm 1.0.0 → 1.1.0", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Merge now" }).click();
   // The ops route compiles on its first hit in `next dev` (about 5 s).
   await expect

@@ -30,6 +30,7 @@ describe("home dashboard", () => {
 
   it("registers the kit's widgets and the modules', with Payload-only fields", () => {
     expect(widgets.map((w) => w.slug)).toEqual([
+      "updates",
       "attention",
       "members",
       "published",

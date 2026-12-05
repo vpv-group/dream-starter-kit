@@ -34,6 +34,8 @@ interface UpdatesResponse {
   licensePrefix: string | null;
   updates: UpdatesState | UpdatesProblem;
   prs: OpsPr[];
+  /** Is the AI_GATEWAY_API_KEY Actions secret there (update-progress.ts)? */
+  aiKey: "present" | "missing" | "unknown";
 }
 
 const CONNECT_ERRORS: Record<string, string> = {
@@ -65,8 +67,11 @@ async function send(url: string, method: string, body?: unknown) {
 function prStatus(
   pr: OpsPr,
   autoMerge: boolean,
-): { label: string; pill: "error" | "warning" | "success" } {
-  if (pr.conflicts) return { label: "Needs attention", pill: "error" };
+): { label: string; pill: "light" | "warning" | "success" } {
+  if (pr.needsAnswer)
+    return { label: "Claude has a question", pill: "warning" };
+  if (pr.finishing) return { label: "Update in progress", pill: "light" };
+  if (pr.conflicts) return { label: "Needs a finishing step", pill: "warning" };
   if (pr.needsReview) return { label: "Ready to review", pill: "warning" };
   if (pr.approved || autoMerge) {
     return { label: "Merges when checks pass", pill: "success" };
@@ -153,6 +158,7 @@ export function UpdatesPanel() {
       toast.success(message);
     });
 
+  const aiKeyMissing = data.aiKey === "missing";
   const autoMergeNow =
     // Paused after a failed deploy, or held by Meet Dream: only what an
     // admin approves merges.
@@ -203,8 +209,8 @@ export function UpdatesPanel() {
       ) : null}
 
       {ok?.settings.pausedReason ? (
-        <Banner type="error">
-          <strong>Automatic merging is paused.</strong>{" "}
+        <Banner type="info">
+          <strong>Automatic merging is paused, resume anytime.</strong>{" "}
           {ok.settings.pausedReason}
           <div className="kit-updates__banner-action">
             <Button
@@ -222,8 +228,8 @@ export function UpdatesPanel() {
       ) : null}
 
       {connectError ? (
-        <Banner type="error">
-          <strong>GitHub didn&apos;t connect.</strong> {connectError}
+        <Banner type="info">
+          <strong>GitHub didn&apos;t connect yet.</strong> {connectError}
         </Banner>
       ) : null}
 
@@ -321,6 +327,28 @@ export function UpdatesPanel() {
               data and workflow changes always wait for you.
             </p>
           </div>
+          <div className="kit-updates__setting">
+            <CheckboxInput
+              id="kit-updates-auto-finish"
+              label="Let Claude finish updates automatically"
+              checked={aiKeyMissing ? false : (ok.settings.autoFinish ?? true)}
+              readOnly={busy || !ok.settings.autoUpdate || aiKeyMissing}
+              onToggle={(e) => {
+                const checked = e.target.checked;
+                void save(
+                  { autoFinish: checked },
+                  checked
+                    ? "Claude will finish updates that need it."
+                    : "Updates that need a finishing step will wait for you.",
+                );
+              }}
+            />
+            <p className="kit-updates__muted">
+              {aiKeyMissing
+                ? "Needs an AI Gateway key (AI_GATEWAY_API_KEY) in your repository's GitHub Actions secrets. Until then, Finish update lets you pick an assistant."
+                : "When an update overlaps with your own changes or a check fails, Claude finishes it on GitHub through your Vercel AI Gateway, and asks you here if it needs a decision."}
+            </p>
+          </div>
         </section>
       ) : null}
 
@@ -335,7 +363,7 @@ export function UpdatesPanel() {
                 disabled={busy}
                 onClick={() => openModal(UPDATE_ALL_MODAL)}
               >
-                Update All
+                Merge ready updates
               </Button>
             ) : null}
           </div>
@@ -359,7 +387,7 @@ export function UpdatesPanel() {
                 </p>
               </div>
             }
-            confirmLabel="Update All"
+            confirmLabel="Merge ready updates"
             confirmingLabel="Requesting…"
             onConfirm={() =>
               run(async () => {

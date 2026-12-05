@@ -42,7 +42,10 @@ test("the sidebar lists the kit's sections in order", async ({ page }) => {
     "aria-current",
     "page",
   );
-  await expect(nav(page).locator(".nav-group__label")).toHaveText([
+  // The kit's sections, in this order. An app's own modules may add groups
+  // between them (and an app may remove AI Chat), so only the kit's labels
+  // that are there are compared, and the core sections must be.
+  const kitSections = [
     "Content",
     "Community",
     "People",
@@ -52,7 +55,16 @@ test("the sidebar lists the kit's sections in order", async ({ page }) => {
     "AI Chat",
     "Settings",
     "System",
-  ]);
+  ];
+  await expect(nav(page).locator(".nav-group__label").first()).toBeVisible();
+  const labels = await nav(page).locator(".nav-group__label").allTextContents();
+  const shown = labels
+    .map((l) => l.trim())
+    .filter((l) => kitSections.includes(l));
+  expect(shown).toEqual(kitSections.filter((l) => shown.includes(l)));
+  for (const core of ["Content", "People", "Settings", "System"]) {
+    expect(shown).toContain(core);
+  }
 
   // A module that asks for a section lands there, with its settings link.
   // Only billing's links are checked (in order): a site's own modules may

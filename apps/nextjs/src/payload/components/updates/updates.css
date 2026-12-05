@@ -19,3 +19,156 @@
     margin: 0 0 calc(var(--base) * 0.5);
   }
 }
+
+/*
+ * Update progress: the Home widget's rows, status dots, Finish update's menu
+ * and Claude's question card. Payload's variables only; never red.
+ */
+@layer payload-default {
+  .kit-dot {
+    display: inline-block;
+    flex: none;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--theme-elevation-300);
+    vertical-align: middle;
+  }
+  .kit-dot--success {
+    background: var(--theme-success-500);
+  }
+  .kit-dot--progress {
+    background: var(--theme-elevation-500);
+    animation: kit-dot-pulse 1.6s ease-in-out infinite;
+  }
+  .kit-dot--attention {
+    background: var(--theme-warning-500, var(--theme-elevation-600));
+  }
+  @keyframes kit-dot-pulse {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kit-dot--progress {
+      animation: none;
+    }
+  }
+
+  .kit-update-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kit-update-row {
+    display: flex;
+    gap: calc(var(--base) * 0.6);
+    align-items: center;
+    padding: calc(var(--base) * 0.5) 0;
+    border-top: 1px solid var(--theme-elevation-100);
+  }
+  .kit-update-row:first-child {
+    border-top: 0;
+  }
+  .kit-update-row__main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .kit-update-row__status,
+  .kit-update-row__detail {
+    color: var(--theme-elevation-600);
+    font-size: 0.85em;
+  }
+  .kit-update-row__actions {
+    flex: none;
+  }
+
+  /* Hidden while there's nothing to update (Payload's edit mode still shows it). */
+  .modular-dashboard:not(.editing) .widget:has(.kit-updates-widget--idle),
+  .modular-dashboard:not(.editing)
+    .droppable-widget:has(.kit-updates-widget--idle) {
+    display: none;
+  }
+
+  .kit-finish__note {
+    margin: calc(var(--base) * 0.4) calc(var(--base) * 0.6) 0;
+    max-width: 18rem;
+    color: var(--theme-elevation-600);
+    font-size: 0.8em;
+  }
+
+  .kit-uq {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.5);
+    padding: var(--base);
+  }
+  .kit-assistant-dock__task {
+    padding: calc(var(--base) * 0.5);
+  }
+  .kit-uq__context {
+    margin: 0;
+    color: var(--theme-elevation-600);
+  }
+  .kit-uq__head {
+    display: flex;
+    gap: calc(var(--base) * 0.5);
+    align-items: center;
+  }
+  .kit-uq__chip {
+    padding: 0 calc(var(--base) * 0.4);
+    border-radius: var(--style-radius-s);
+    background: var(--theme-elevation-100);
+    font-size: 0.8em;
+  }
+  .kit-uq__count {
+    color: var(--theme-elevation-600);
+    font-size: 0.8em;
+  }
+  .kit-uq__question {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--base) * 0.4);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .kit-uq__question legend {
+    margin-bottom: calc(var(--base) * 0.4);
+    font-weight: 600;
+  }
+  .kit-uq__option {
+    display: flex;
+    gap: calc(var(--base) * 0.5);
+    align-items: flex-start;
+    padding: calc(var(--base) * 0.4);
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-m);
+    cursor: pointer;
+  }
+  .kit-uq__option > span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+  }
+  .kit-uq__option > span > span {
+    color: var(--theme-elevation-600);
+    font-size: 0.85em;
+  }
+  .kit-uq__other {
+    width: 100%;
+    padding: calc(var(--base) * 0.25) calc(var(--base) * 0.4);
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: var(--style-radius-s);
+    background: var(--theme-input-bg, var(--theme-bg));
+    color: var(--theme-text);
+  }
+  .kit-uq__actions {
+    display: flex;
+    gap: calc(var(--base) * 0.5);
+    justify-content: flex-end;
+  }
+}

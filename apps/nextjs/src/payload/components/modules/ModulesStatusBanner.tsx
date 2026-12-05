@@ -33,9 +33,9 @@ export function ModulesStatusBanner() {
   const failed = runs.some((r) => r.conclusion === "failure");
 
   return (
-    <Banner type={failed ? "error" : "info"} className="kit-modules-banner">
+    <Banner type="info" className="kit-modules-banner">
       <strong>
-        {failed ? "An update operation failed" : "Updates in progress"}
+        {failed ? "An update needs attention" : "Updates in progress"}
       </strong>
       <ul className="kit-modules-banner__list">
         {prs.map((pr) => (
@@ -45,13 +45,17 @@ export function ModulesStatusBanner() {
               {pr.title}
             </a>{" "}
             —{" "}
-            {pr.conflicts
-              ? "has conflicts to resolve"
-              : pr.needsReview
-                ? "needs your review"
-                : pr.approved
-                  ? "merges itself once its checks pass"
-                  : "waiting to merge (see Updates)"}
+            {pr.needsAnswer
+              ? "Claude has a question (see Home)"
+              : pr.finishing
+                ? "in progress: Claude is finishing it"
+                : pr.conflicts
+                  ? "needs a finishing step (Finish update on Home)"
+                  : pr.needsReview
+                    ? "needs your review"
+                    : pr.approved
+                      ? "merges itself once its checks pass"
+                      : "waiting to merge (see Updates)"}
           </li>
         ))}
         {runs.map((run) => (
@@ -61,7 +65,7 @@ export function ModulesStatusBanner() {
             </a>{" "}
             —{" "}
             {run.conclusion === "failure"
-              ? "failed"
+              ? "didn't finish; open it for the details, or start the update again"
               : run.status.replace(/_/g, " ")}
           </li>
         ))}

@@ -5,6 +5,8 @@
  * docs/MODULES.md → Admin assistant.
  */
 
+import type { UpdateQuestions } from "./update-finish";
+
 /** The window event the dock listens to. */
 export const ADMIN_ASSISTANT_EVENT = "kit:admin-assistant";
 
@@ -16,6 +18,17 @@ export interface AdminAssistantOpen {
   message?: string;
   /** Open on the list of past conversations. */
   view?: "conversations";
+  /**
+   * Claude's questions about an update PR (module-ops.yml → finish): the
+   * dock shows them as a card above the conversation, where the owner
+   * answers or asks the assistant about them first.
+   */
+  updateQuestions?: {
+    pr: number;
+    title: string;
+    url: string;
+    questions: UpdateQuestions;
+  };
 }
 
 /** An open request as the panel receives it: `id` grows with each one. */
