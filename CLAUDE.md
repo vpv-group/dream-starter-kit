@@ -277,10 +277,18 @@ pnpm license:check      # fail on strong copyleft (GPL/AGPL/SSPL) in the prod tr
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of these on every PR: lint · format ·
-typecheck · unit · license, plus an `integration` job that boots Supabase and runs
-`test:rls` (advisors included) + Playwright. Keep new checks inside package scripts
-rather than new workflow steps: an app's kit update that changes `.github/workflows`
-always waits for a person's review.
+typecheck · unit · license, plus an `integration` gate over four runners that
+each boot Supabase: three run a third of the Playwright suite each
+(`E2E_SHARD=N/3`), and a fourth (`E2E_SHARD=serial`) runs the projects that
+change site-wide settings, which Playwright can't shard
+(`tooling/web-e2e/src/helpers/ci-runner.ts`), plus `test:rls`. Sharding keeps `next dev` under the
+~8GB runner's memory — one dev server compiling the whole app outgrows it. Each shard also
+restores the `apps/nextjs/.next/dev` that main's last CI run saved (only pushes
+to main save it): a cold Turbopack compile is the dominant memory cost (~6.7GB vs
+~5.0GB warm for one shard). The E2E step logs `[mem]` lines every 30s; if a shard
+gets tight, add a shard.
+Keep new checks inside package scripts rather than new workflow steps: an app's
+kit update that changes `.github/workflows` always waits for a person's review.
 
 ## Cloud sessions (Claude Code on the web)
 
