@@ -72,11 +72,11 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
     const q = query.trim().toLowerCase();
     return (mentionables.data ?? []).filter((p) => {
       if (grantedIds.has(p.id)) return false;
+      // Name/kind search only — do not match or surface emails here.
       if (!q) return true;
       const name = (p.display_name ?? "").toLowerCase();
-      const mail = (p.email ?? "").toLowerCase();
       const kind = (p.kind ?? "").toLowerCase();
-      return name.includes(q) || mail.includes(q) || kind.includes(q);
+      return name.includes(q) || kind.includes(q);
     });
   }, [mentionables.data, grantedIds, query]);
 
@@ -105,7 +105,8 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
         <DialogHeader>
           <DialogTitle>Share</DialogTitle>
           <DialogDescription>
-            Invite people from this workspace, or publish a view-only link.
+            Invite by name from this workspace, or by any email. Publish a
+            view-only link when needed.
           </DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="share">
@@ -132,8 +133,7 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
                   </li>
                 ) : (
                   searchablePeople.slice(0, 20).map((p) => {
-                    const label =
-                      p.display_name?.trim() || p.email || "User";
+                    const label = p.display_name?.trim() || "User";
                     return (
                       <li key={p.id}>
                         <button
@@ -157,9 +157,11 @@ export function ShareDialog({ note, open, onOpenChange }: ShareDialogProps) {
               <div className="flex gap-2">
                 <Input
                   type="email"
-                  placeholder="Or invite by email"
+                  placeholder="name@company.com"
                   value={email}
+                  autoComplete="off"
                   onChange={(e) => setEmail(e.target.value)}
+                  aria-label="Invite by email"
                 />
                 <Button
                   type="button"

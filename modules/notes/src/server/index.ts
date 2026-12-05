@@ -213,23 +213,6 @@ export const routes: ModRouteTable = {
       return json(400, { error: "You already have access to this note" });
     }
 
-    // Client-portal / company notes: only staff, partners, and members of
-    // that workspace — not arbitrary accounts site-wide.
-    const { data: ws } = await svc
-      .from("mod_notes_workspaces")
-      .select("kind")
-      .eq("id", note.workspace_id)
-      .maybeSingle();
-    if (ws?.kind === "company") {
-      const people = await listNoteMentionables(svc, note);
-      if (!people.some((p) => p.id === inviteeId)) {
-        return json(403, {
-          error:
-            "That person is not staff, a partner, or a member of this workspace",
-        });
-      }
-    }
-
     const shareTitle = "Note shared with you";
     const trimmedTitle = note.title.trim();
     const shareBody =
