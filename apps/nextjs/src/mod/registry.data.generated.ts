@@ -41,7 +41,7 @@ export const modInstalled: ModInstalled[] = [
   { slug: "chat-adapter-slack", name: "Slack Adapter", version: "1.1.0", system: false, requires: ["chat"] },
   { slug: "dashboard", name: "Dashboard", version: "1.1.0", system: true, tables: ["mod_dashboard_layouts", "mod_dashboard_defaults"] },
   { slug: "docs", name: "Docs", version: "1.1.0", system: true },
-  { slug: "notes", name: "Notes", version: "0.1.0-beta.1", system: true, accessCheck: "mod_notes_access_ok", tables: ["mod_notes_site", "mod_notes_workspaces", "mod_notes_folders", "mod_notes_items", "mod_notes_views", "mod_notes_share_links", "mod_notes_templates", "mod_notes_discussions", "mod_notes_comments", "mod_notes_grants", "mod_notes_note_reads", "mod_notes_versions"], requires: ["notifications"] },
+  { slug: "notes", name: "Notes", version: "0.1.0-beta.1", system: true, accessCheck: "mod_notes_access_ok", tables: ["mod_notes_site", "mod_notes_workspaces", "mod_notes_folders", "mod_notes_items", "mod_notes_views", "mod_notes_share_links", "mod_notes_templates", "mod_notes_discussions", "mod_notes_comments", "mod_notes_grants", "mod_notes_note_reads", "mod_notes_versions", "mod_notes_activity"], requires: ["notifications"] },
   { slug: "notifications", name: "Notifications", version: "1.6.0", system: false, tables: ["mod_notifications", "mod_notifications_push_tokens", "mod_notifications_push_tickets", "mod_notifications_categories"] },
   { slug: "reminders", name: "Reminders", version: "1.4.0", system: false, tables: ["mod_reminders"], requires: ["notifications"] },
 ];

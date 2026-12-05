@@ -6,9 +6,14 @@ import { cn } from "@acme/ui";
 import { Button } from "@acme/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@acme/ui/tabs";
 
+import type {
+  NoteActivityRow,
+  NoteReadRow,
+} from "../hooks/use-note-analytics";
 import type { Comment, Discussion } from "../validators/comment";
 import type { ProfileLite } from "./discussion-board";
 import { DiscussionBoard } from "./discussion-board";
+import { NoteAnalytics } from "./note-analytics";
 
 export interface NoteCommentsPanelProps {
   open: boolean;
@@ -21,6 +26,12 @@ export interface NoteCommentsPanelProps {
   currentUser?: ProfileLite | null;
   profiles?: Record<string, ProfileLite>;
   commentsSeenAt?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  createdBy?: string | null;
+  updatedBy?: string | null;
+  activity?: NoteActivityRow[];
+  reads?: NoteReadRow[];
   onAddComment?: (body: string) => Promise<void> | void;
   onReply?: (parentId: string, body: string) => Promise<void> | void;
   onReact?: (commentId: string, emoji: string) => Promise<void> | void;
@@ -42,6 +53,12 @@ export function NoteCommentsPanel({
   currentUser,
   profiles = {},
   commentsSeenAt,
+  createdAt,
+  updatedAt,
+  createdBy,
+  updatedBy,
+  activity = [],
+  reads = [],
   onAddComment,
   onReply,
   onReact,
@@ -126,10 +143,21 @@ export function NoteCommentsPanel({
             />
           </div>
         </TabsContent>
-        <TabsContent value="analytics" className="mt-0 px-4 py-8">
-          <p className="text-muted-foreground text-center text-sm">
-            Analytics for this page will appear here.
-          </p>
+        <TabsContent
+          value="analytics"
+          className="mt-0 min-h-0 flex-1 overflow-y-auto data-[state=inactive]:hidden"
+        >
+          <div className="px-3 py-4">
+            <NoteAnalytics
+              createdAt={createdAt}
+              updatedAt={updatedAt}
+              createdBy={createdBy}
+              updatedBy={updatedBy}
+              activity={activity}
+              reads={reads}
+              profiles={profiles}
+            />
+          </div>
         </TabsContent>
       </Tabs>
     </aside>

@@ -55,6 +55,7 @@ export const noteSchema = z.object({
   template_id: z.string().uuid().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
+  updated_by: z.string().uuid().nullable().optional(),
 });
 
 export type Note = z.infer<typeof noteSchema>;

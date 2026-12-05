@@ -28,6 +28,12 @@ import {
   useNoteDiscussions,
 } from "../hooks/use-comments";
 import { useAllFolders } from "../hooks/use-folders";
+import { useNoteAuthors } from "../hooks/use-note-authors";
+import {
+  useNoteAnalytics,
+  useRecordNoteEdit,
+  useRecordNoteView,
+} from "../hooks/use-note-analytics";
 import {
   useAllNotes,
   useCreateNote,
@@ -94,9 +100,14 @@ export function NoteEditorPage() {
   const deleteNote = useDeleteNote();
   const createNote = useCreateNote();
   const discussions = useNoteDiscussions(id);
+  const analytics = useNoteAnalytics(id);
+  const recordView = useRecordNoteView();
+  const recordEdit = useRecordNoteEdit();
   const addComment = useCreateNoteComment();
   const react = useToggleCommentReaction();
   const markSeen = useMarkCommentsSeen();
+  const viewRecorded = useRef<string | null>(null);
+  const lastEditRecordedAt = useRef(0);
 
   const [title, setTitle] = useState("");
   const [icon, setIcon] = useState<string | null>(null);
@@ -183,15 +194,49 @@ export function NoteEditorPage() {
       });
   }, [id, user, supabase]);
 
+  useEffect(() => {
+    if (!note || !user || viewRecorded.current === note.id) return;
+    viewRecorded.current = note.id;
+    void recordView.mutateAsync({
+      noteId: note.id,
+      workspaceId: note.workspace_id,
+    });
+  }, [note, user, recordView]);
+
   const scheduleSave = useCallback(
     (patch: Record<string, unknown>) => {
-      if (!id) return;
+      if (!id || !note) return;
       if (saveTimer.current) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => {
-        void updateNote.mutateAsync({ id, ...patch });
+        void updateNote.mutateAsync({ id, ...patch }).then(() => {
+          const tracksEdit =
+            patch.content !== undefined ||
+            patch.title !== undefined ||
+            patch.icon !== undefined ||
+            patch.coverUrl !== undefined;
+          if (!tracksEdit) return;
+          const now = Date.now();
+          if (now - lastEditRecordedAt.current < 15_000) return;
+          lastEditRecordedAt.current = now;
+          void recordEdit.mutateAsync({
+            noteId: note.id,
+            workspaceId: note.workspace_id,
+            title:
+              typeof patch.title === "string" ? patch.title : note.title,
+            content: patch.content ?? note.content,
+            icon:
+              patch.icon !== undefined
+                ? (patch.icon as string | null)
+                : note.icon,
+            coverUrl:
+              patch.coverUrl !== undefined
+                ? (patch.coverUrl as string | null)
+                : note.cover_url,
+          });
+        });
       }, 600);
     },
-    [id, updateNote],
+    [id, note, updateNote, recordEdit],
   );
 
   useEffect(
@@ -212,11 +257,36 @@ export function NoteEditorPage() {
     ).length;
   }, [discussions.data?.comments, commentsSeenAt, user]);
 
+  const actorIds = useMemo(() => {
+    const ids: string[] = [];
+    if (note?.created_by) ids.push(note.created_by);
+    if (note?.updated_by) ids.push(note.updated_by);
+    for (const row of analytics.data?.activity ?? []) {
+      if (row.actor_id) ids.push(row.actor_id);
+    }
+    for (const row of analytics.data?.reads ?? []) {
+      ids.push(row.user_id);
+    }
+    for (const c of discussions.data?.comments ?? []) {
+      ids.push(c.created_by);
+    }
+    if (user?.id) ids.push(user.id);
+    return ids;
+  }, [
+    note?.created_by,
+    note?.updated_by,
+    analytics.data?.activity,
+    analytics.data?.reads,
+    discussions.data?.comments,
+    user?.id,
+  ]);
+  const authors = useNoteAuthors(actorIds);
+
   const profiles = useMemo(() => {
     const map: Record<
       string,
       { id: string; display_name?: string | null; avatar_url?: string | null }
-    > = {};
+    > = { ...(authors.data ?? {}) };
     if (profile.data) {
       map[profile.data.id] = {
         id: profile.data.id,
@@ -225,7 +295,7 @@ export function NoteEditorPage() {
       };
     }
     return map;
-  }, [profile.data]);
+  }, [authors.data, profile.data]);
 
   if (noteQuery.isLoading) {
     return (
@@ -560,6 +630,12 @@ export function NoteEditorPage() {
         currentUser={currentUserProfile}
         profiles={profiles}
         commentsSeenAt={commentsSeenAt}
+        createdAt={note.created_at}
+        updatedAt={note.updated_at}
+        createdBy={note.created_by}
+        updatedBy={note.updated_by}
+        activity={analytics.data?.activity ?? []}
+        reads={analytics.data?.reads ?? []}
         onAddComment={async (body) => {
           await postComment(body);
         }}

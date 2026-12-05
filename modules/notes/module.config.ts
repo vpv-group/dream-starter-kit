@@ -89,6 +89,7 @@ export default defineModule({
       "mod_notes_grants",
       "mod_notes_note_reads",
       "mod_notes_versions",
+      "mod_notes_activity",
     ],
     dml: ["mod_notifications", "mod_notifications_push_tokens"],
   },
