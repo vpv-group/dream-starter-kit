@@ -3,7 +3,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowDownAZIcon,
   FilterIcon,
   NotebookIcon,
   PlusIcon,
@@ -142,9 +141,9 @@ export function NotesLibraryPage() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 md:p-6">
-      <header className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="mx-auto flex w-full max-w-6xl flex-col p-4 md:p-6">
+      <header className="flex flex-col">
+        <div className="flex flex-wrap items-start justify-between gap-3 pb-4">
           <div className="flex items-start gap-3">
             <div className="bg-muted flex size-10 items-center justify-center rounded-lg">
               <NotebookIcon className="size-5" />
@@ -181,7 +180,7 @@ export function NotesLibraryPage() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 border-b pb-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="-mx-4 flex flex-col gap-3 border-y px-4 py-2 md:-mx-6 md:px-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
             {archivedViews.map((v) => (
               <Button
@@ -249,9 +248,11 @@ export function NotesLibraryPage() {
                   <DropdownMenuRadioItem value="updated">
                     Last updated
                   </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="title">
-                    <ArrowDownAZIcon className="size-4" />
-                    Title
+                  <DropdownMenuRadioItem value="title_asc">
+                    Sort A to Z
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="title_desc">
+                    Sort Z to A
                   </DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="due">
                     Due date
@@ -266,14 +267,14 @@ export function NotesLibraryPage() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search"
-                className="h-9 pl-8"
+                className="h-8 pl-8"
               />
             </div>
           </div>
         </div>
       </header>
 
-      <div className="flex flex-col gap-4 md:flex-row md:items-start">
+      <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-start">
         <FoldersSidebar
           workspaceId={ws.data?.id}
           activeFolderId={folderId}

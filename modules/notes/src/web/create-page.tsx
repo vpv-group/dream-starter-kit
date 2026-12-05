@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -8,10 +8,11 @@ import { useProfile } from "@acme/app";
 
 import type { NotePropertiesValue } from "./note-properties";
 import type { TemplatePickerChoice } from "./template-picker";
-import { useCreateNote } from "../hooks/use-notes";
+import { useAllNotes, useCreateNote } from "../hooks/use-notes";
 import { useCreateTemplate, useNotesTemplates } from "../hooks/use-templates";
 import { useNotesWorkspace } from "../hooks/use-workspace";
 import { BlankCreatePage } from "./blank-create-page";
+import { collectWorkspaceTags } from "./note-properties";
 import { TemplatePicker } from "./template-picker";
 
 /**
@@ -27,6 +28,11 @@ export function NoteCreatePage() {
   const ws = useNotesWorkspace();
   const profile = useProfile();
   const templates = useNotesTemplates(ws.data?.id);
+  const allNotes = useAllNotes(ws.data?.id);
+  const workspaceTags = useMemo(
+    () => collectWorkspaceTags(allNotes.data ?? []),
+    [allNotes.data],
+  );
   const createNote = useCreateNote();
   const createTemplate = useCreateTemplate();
   const booting = useRef(false);
@@ -38,7 +44,6 @@ export function NoteCreatePage() {
   const [properties, setProperties] = useState<NotePropertiesValue>(() => ({
     createdAt: new Date().toISOString(),
     dueAt: null,
-    place: null,
     tags: [],
     linkUrl: null,
   }));
@@ -58,7 +63,6 @@ export function NoteCreatePage() {
         title: title.trim() || "Untitled",
         icon,
         coverUrl,
-        place: properties.place,
         tags: properties.tags,
         linkUrl: properties.linkUrl,
         dueAt: properties.dueAt,
@@ -182,6 +186,7 @@ export function NoteCreatePage() {
       onPropertiesChange={(patch) =>
         setProperties((prev) => ({ ...prev, ...patch }))
       }
+      availableTags={workspaceTags}
       onContinueEmpty={() => void createEmpty()}
       onCreateTemplate={() => void onChoose({ kind: "new-template" })}
       currentUser={

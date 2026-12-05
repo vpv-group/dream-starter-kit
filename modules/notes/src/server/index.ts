@@ -10,6 +10,11 @@ import type { NotesSettings } from "../payload/settings";
 import { settings } from "../payload/settings";
 import { createCommentInputSchema } from "../validators/comment";
 import { shareNoteInputSchema } from "../validators/grant";
+import { listNoteMentionables } from "./list-mentionables";
+import {
+  extractMentionUserIds,
+  plateValueToPlainText,
+} from "../mention-utils";
 import {
   notesServiceClient,
   notifyCommentRecipients,
@@ -49,6 +54,24 @@ export const routes: ModRouteTable = {
     });
   },
 
+  "GET /mentionables": async (req, ctx) => {
+    const noteId = new URL(req.url).searchParams.get("noteId");
+    if (!noteId) {
+      return json(400, { error: "noteId is required" });
+    }
+    const { data: note, error: noteErr } = await ctx.supabase
+      .from("mod_notes_items")
+      .select("id, created_by, workspace_id")
+      .eq("id", noteId)
+      .maybeSingle();
+    if (noteErr || !note) {
+      return json(404, { error: "Note not found" });
+    }
+    const svc = notesServiceClient();
+    const people = await listNoteMentionables(svc, note);
+    return Response.json({ people });
+  },
+
   "POST /comments": async (req, ctx) => {
     const parsed = createCommentInputSchema.safeParse(
       await req.json().catch(() => null),
@@ -73,11 +96,11 @@ export const routes: ModRouteTable = {
       return json(400, { error: "Workspace mismatch" });
     }
 
-    const trimmedBody = input.body?.trim();
+    const mentionedUserIds = extractMentionUserIds(input.contentRich);
+    const fromRich = plateValueToPlainText(input.contentRich);
+    const trimmedBody = (input.body?.trim() || fromRich).trim();
     const bodyExcerpt =
-      trimmedBody && trimmedBody.length > 0
-        ? trimmedBody
-        : "Someone commented on a note.";
+      trimmedBody.length > 0 ? trimmedBody : "Someone commented on a note.";
     const svc = notesServiceClient();
     await notifyCommentRecipients(svc, {
       commentId,
@@ -85,6 +108,7 @@ export const routes: ModRouteTable = {
       actorId: ctx.user.id,
       title: "New comment",
       body: bodyExcerpt,
+      mentionedUserIds,
     });
 
     if (!input.discussionId) {
@@ -112,7 +136,7 @@ export const routes: ModRouteTable = {
         parent_id: input.parentId ?? null,
         created_by: ctx.user.id,
         content_rich: input.contentRich as unknown as Json,
-        body: input.body ?? null,
+        body: trimmedBody.length > 0 ? trimmedBody : null,
       })
       .select("*")
       .single();

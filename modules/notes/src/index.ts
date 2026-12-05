@@ -16,3 +16,5 @@ export * from "./hooks/use-comments";
 export * from "./hooks/use-grants";
 export * from "./hooks/use-views";
 export * from "./hooks/use-note-authors";
+export * from "./hooks/use-note-mentionables";
+export * from "./mention-utils";

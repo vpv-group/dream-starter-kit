@@ -24,6 +24,7 @@ export interface BlankCreatePageProps {
   onCoverChange: (url: string | null) => void;
   properties: NotePropertiesValue;
   onPropertiesChange: (patch: Partial<NotePropertiesValue>) => void;
+  availableTags?: string[];
   onContinueEmpty: () => void;
   onCreateTemplate: () => void;
   currentUser?: ProfileLite | null;
@@ -45,6 +46,7 @@ export function BlankCreatePage({
   onCoverChange,
   properties,
   onPropertiesChange,
+  availableTags,
   onContinueEmpty,
   onCreateTemplate,
   currentUser,
@@ -150,7 +152,11 @@ export function BlankCreatePage({
           autoFocus
         />
 
-        <NoteProperties value={properties} onChange={onPropertiesChange} />
+        <NoteProperties
+          value={properties}
+          onChange={onPropertiesChange}
+          availableTags={availableTags}
+        />
 
         <div className="mt-8">
           <NoteDiscussions

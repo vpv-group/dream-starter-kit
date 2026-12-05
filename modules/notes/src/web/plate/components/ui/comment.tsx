@@ -52,6 +52,7 @@ import {
   type TDiscussion,
   discussionPlugin,
 } from '../editor/plugins/discussion-kit';
+import { NotesMentionKit } from '../../adapters/notes-mention-kit';
 
 import { Editor, EditorContainer } from './editor';
 
@@ -403,7 +404,7 @@ const useCommentEditor = (
   const commentEditor = usePlateEditor(
     {
       id: 'comment',
-      plugins: BasicMarksKit,
+      plugins: [...BasicMarksKit, ...NotesMentionKit],
       value: [],
       ...options,
     },

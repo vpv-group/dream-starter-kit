@@ -36,6 +36,7 @@ drop function if exists public.mod_notes_folder_before();
 drop function if exists public.mod_notes_template_before();
 drop function if exists public.mod_notes_view_before();
 
+drop table if exists public.mod_notes_activity cascade;
 drop table if exists public.mod_notes_note_reads cascade;
 drop table if exists public.mod_notes_versions cascade;
 drop table if exists public.mod_notes_views cascade;

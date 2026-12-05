@@ -1,206 +1,271 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { formatDistanceToNow } from "date-fns";
+import { BellIcon, ListFilterIcon, XIcon } from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@acme/ui/avatar";
+import { cn } from "@acme/ui";
 import { Button } from "@acme/ui/button";
-import { Separator } from "@acme/ui/separator";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@acme/ui/sheet";
+import { DropdownMenu, DropdownMenuTrigger } from "@acme/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@acme/ui/tabs";
 
-import type { Comment } from "../validators/comment";
-import type { ProfileLite } from "./note-discussions";
+import type { NoteActivityRow, NoteReadRow } from "../hooks/use-note-analytics";
+import type { Comment, Discussion } from "../validators/comment";
+import type { NoteNotifyLevel } from "../validators/note";
+import type { DiscussionFilterState, ProfileLite } from "./discussion-board";
+import {
+  DEFAULT_DISCUSSION_FILTER,
+  DiscussionBoard,
+  DiscussionFilterMenu,
+  PageNotificationSettingsMenu,
+} from "./discussion-board";
+import { NoteAnalytics } from "./note-analytics";
 
 export interface NoteCommentsPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Display name for “commented in …” lines (fictional / live note title). */
+  /** Display name reserved for analytics/activity copy. */
   noteTitle?: string;
   comments: Comment[];
+  discussions?: Discussion[];
   currentUserId?: string | null;
+  currentUser?: ProfileLite | null;
   profiles?: Record<string, ProfileLite>;
-  onReply?: (commentId: string, body?: string) => void | Promise<void>;
+  commentsSeenAt?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  createdBy?: string | null;
+  updatedBy?: string | null;
+  activity?: NoteActivityRow[];
+  reads?: NoteReadRow[];
+  notifyLevel?: NoteNotifyLevel;
+  onNotifyLevel?: (level: NoteNotifyLevel) => void;
+  onAddComment?: (
+    draft: import("./discussion-board").DiscussionCommentDraft,
+  ) => Promise<void> | void;
+  onReply?: (
+    parentId: string,
+    draft: import("./discussion-board").DiscussionCommentDraft,
+  ) => Promise<void> | void;
+  onReact?: (commentId: string, emoji: string) => Promise<void> | void;
+  onResolve?: (discussionId: string) => Promise<void> | void;
+  onEdit?: (commentId: string, body: string) => Promise<void> | void;
+  onDelete?: (commentId: string) => Promise<void> | void;
+  onCopyLink?: (commentId: string) => void;
+  onMarkUnread?: (commentId: string) => void;
   onOpenThread?: (discussionId: string, commentId: string) => void;
-}
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
+  className?: string;
 }
 
 /**
- * Archive 9 right Sheet: Updates | Analytics. Controlled open.
+ * Docked right discussions & analytics panel. Discussions share
+ * DiscussionBoard with the in-page section (same styles + thread rail).
  */
 export function NoteCommentsPanel({
   open,
   onOpenChange,
-  noteTitle = "this page",
   comments,
+  discussions = [],
   currentUserId,
+  currentUser,
   profiles = {},
+  commentsSeenAt,
+  createdAt,
+  updatedAt,
+  createdBy,
+  updatedBy,
+  activity = [],
+  reads = [],
+  notifyLevel = "mentions",
+  onNotifyLevel,
+  onAddComment,
   onReply,
+  onReact,
+  onResolve,
+  onEdit,
+  onDelete,
+  onCopyLink,
+  onMarkUnread,
   onOpenThread,
+  className,
 }: NoteCommentsPanelProps) {
-  const [replyFor, setReplyFor] = useState<string | null>(null);
-  const [replyDraft, setReplyDraft] = useState("");
-  const [pending, setPending] = useState(false);
-
-  const feed = useMemo(
-    () =>
-      [...comments].sort(
-        (a, b) =>
-          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
-      ),
-    [comments],
+  const [filter, setFilter] = useState<DiscussionFilterState>(
+    DEFAULT_DISCUSSION_FILTER,
   );
 
+  const people = useMemo(() => {
+    const ids = new Set<string>();
+    for (const c of comments) ids.add(c.created_by);
+    const rows: ProfileLite[] = [];
+    for (const id of ids) {
+      const p = profiles[id];
+      rows.push(p ?? { id, display_name: "Member" });
+    }
+    rows.sort((a, b) =>
+      (a.display_name ?? "").localeCompare(b.display_name ?? ""),
+    );
+    return rows;
+  }, [comments, profiles]);
+
+  const pageNotify =
+    notifyLevel === "all" || notifyLevel === "important"
+      ? notifyLevel
+      : "mentions";
+
+  const filterActive =
+    !filter.types.comments ||
+    !filter.types.suggestions ||
+    !filter.status.open ||
+    !filter.status.unread ||
+    !filter.status.read ||
+    filter.status.resolved ||
+    filter.personIds !== null;
+
+  if (!open) return null;
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="w-full gap-0 p-0 sm:max-w-md"
-        aria-label="Page updates and analytics"
-      >
-        <SheetHeader className="border-b px-4 py-3">
-          <SheetTitle className="text-base">Comments</SheetTitle>
-          <SheetDescription className="sr-only">
-            Page updates and analytics
-          </SheetDescription>
-        </SheetHeader>
-        <Tabs defaultValue="updates" className="flex min-h-0 flex-1 flex-col">
-          <TabsList className="mx-4 mt-3 grid w-auto grid-cols-2">
-            <TabsTrigger value="updates">Updates</TabsTrigger>
-            <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          </TabsList>
-          <TabsContent
-            value="updates"
-            className="mt-0 flex-1 space-y-4 overflow-y-auto px-4 py-4"
+    <aside
+      className={cn(
+        "bg-background flex h-full min-h-full w-full max-w-full shrink-0 flex-col self-stretch border-l md:w-[22rem] lg:w-96",
+        className,
+      )}
+      aria-label="Discussions"
+    >
+      <div className="border-border flex h-12 max-h-12 min-h-12 shrink-0 items-center gap-1 overflow-hidden border-b px-3">
+        <h2 className="truncate text-sm font-semibold tracking-tight">
+          Discussions
+        </h2>
+        <div className="ms-auto flex items-center gap-0.5">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className={cn(
+                  "size-8",
+                  filterActive && "bg-sky-50 text-sky-600 hover:bg-sky-100",
+                )}
+                aria-label="Filter discussions"
+              >
+                <ListFilterIcon className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DiscussionFilterMenu
+              filter={filter}
+              onChange={setFilter}
+              people={people}
+              currentUserId={currentUserId ?? undefined}
+            />
+          </DropdownMenu>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="size-8"
+                aria-label="Page notification settings"
+              >
+                <BellIcon className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <PageNotificationSettingsMenu
+              value={pageNotify}
+              onChange={(next) => onNotifyLevel?.(next)}
+            />
+          </DropdownMenu>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="size-8"
+            aria-label="Close discussions"
+            onClick={() => onOpenChange(false)}
           >
-            {feed.length === 0 ? (
-              <p className="text-muted-foreground text-sm">
-                No comments on this page yet.
-              </p>
-            ) : (
-              feed.map((c) => {
-                const author = profiles[c.created_by];
-                const isYou = currentUserId && c.created_by === currentUserId;
-                const name = isYou
-                  ? "You"
-                  : (author?.display_name?.trim() ?? "Member");
-                return (
-                  <div key={c.id} className="space-y-2">
-                    <button
-                      type="button"
-                      className="hover:bg-muted/40 flex w-full items-start gap-2 rounded-md p-1 text-left"
-                      onClick={() => onOpenThread?.(c.discussion_id, c.id)}
-                    >
-                      <Avatar className="size-7">
-                        {author?.avatar_url ? (
-                          <AvatarImage src={author.avatar_url} alt="" />
-                        ) : null}
-                        <AvatarFallback className="text-xs">
-                          {initials(name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm">
-                          <span className="font-medium">{name}</span>
-                          {" commented in "}
-                          <span className="font-medium">{noteTitle}</span>
-                        </p>
-                        <p className="text-muted-foreground text-xs">
-                          {formatDistanceToNow(new Date(c.created_at), {
-                            addSuffix: true,
-                          })}
-                        </p>
-                        <p className="mt-2 text-sm whitespace-pre-wrap">
-                          {c.body?.trim() ?? "Comment"}
-                        </p>
-                      </div>
-                    </button>
-                    {onReply ? (
-                      replyFor === c.id ? (
-                        <form
-                          className="ms-9 space-y-2"
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            const body = replyDraft.trim();
-                            if (!body || pending) return;
-                            setPending(true);
-                            void Promise.resolve(onReply(c.id, body))
-                              .then(() => {
-                                setReplyDraft("");
-                                setReplyFor(null);
-                              })
-                              .finally(() => setPending(false));
-                          }}
-                        >
-                          <input
-                            autoFocus
-                            value={replyDraft}
-                            onChange={(e) => setReplyDraft(e.target.value)}
-                            placeholder="Reply…"
-                            className="border-input placeholder:text-muted-foreground w-full rounded-md border bg-transparent px-2 py-1.5 text-sm outline-none"
-                            aria-label="Reply"
-                            disabled={pending}
-                          />
-                          <div className="flex gap-2">
-                            <Button
-                              type="submit"
-                              size="sm"
-                              disabled={pending || !replyDraft.trim()}
-                            >
-                              Reply
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => {
-                                setReplyFor(null);
-                                setReplyDraft("");
-                              }}
-                            >
-                              Cancel
-                            </Button>
-                          </div>
-                        </form>
-                      ) : (
-                        <div className="ms-9">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="secondary"
-                            onClick={() => setReplyFor(c.id)}
-                          >
-                            Reply
-                          </Button>
-                        </div>
-                      )
-                    ) : null}
-                    <Separator />
-                  </div>
-                );
-              })
-            )}
-          </TabsContent>
-          <TabsContent value="analytics" className="mt-0 px-4 py-8">
-            <p className="text-muted-foreground text-center text-sm">
-              Analytics for this page will appear here.
-            </p>
-          </TabsContent>
-        </Tabs>
-      </SheetContent>
-    </Sheet>
+            <XIcon className="size-4" />
+          </Button>
+        </div>
+      </div>
+
+      <Tabs
+        defaultValue="discussions"
+        className="flex min-h-0 flex-1 flex-col gap-0"
+      >
+        <div className="border-border border-b px-2">
+          <TabsList
+            variant="line"
+            className="h-10 w-full justify-start gap-1 rounded-none bg-transparent p-0"
+          >
+            <TabsTrigger
+              value="discussions"
+              className={cn(
+                "text-muted-foreground h-8 flex-none rounded-md border-0 px-2.5 text-sm font-medium shadow-none",
+                "hover:text-foreground hover:bg-black/[0.06] dark:hover:bg-white/10",
+                "data-[state=active]:text-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none",
+              )}
+            >
+              Updates
+            </TabsTrigger>
+            <TabsTrigger
+              value="analytics"
+              className={cn(
+                "text-muted-foreground h-8 flex-none rounded-md border-0 px-2.5 text-sm font-medium shadow-none",
+                "hover:text-foreground hover:bg-black/[0.06] dark:hover:bg-white/10",
+                "data-[state=active]:text-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none",
+              )}
+            >
+              Analytics
+            </TabsTrigger>
+          </TabsList>
+        </div>
+        <TabsContent
+          value="discussions"
+          className="mt-0 min-h-0 flex-1 overflow-y-auto data-[state=inactive]:hidden"
+        >
+          <div className="px-3 py-3">
+            <DiscussionBoard
+              comments={comments}
+              discussions={discussions}
+              currentUserId={currentUserId ?? undefined}
+              currentUser={currentUser}
+              profiles={profiles}
+              commentsSeenAt={commentsSeenAt}
+              showTitle={false}
+              sectionId={null}
+              filter={filter}
+              onAddComment={onAddComment}
+              onReply={onReply}
+              onReact={onReact}
+              onResolve={onResolve}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              onCopyLink={onCopyLink}
+              onMarkUnread={onMarkUnread}
+              onOpen={(commentId) => {
+                const c = comments.find((row) => row.id === commentId);
+                if (c) onOpenThread?.(c.discussion_id, c.id);
+              }}
+            />
+          </div>
+        </TabsContent>
+        <TabsContent
+          value="analytics"
+          className="mt-0 min-h-0 flex-1 overflow-y-auto data-[state=inactive]:hidden"
+        >
+          <div className="px-3 py-4">
+            <NoteAnalytics
+              createdAt={createdAt}
+              updatedAt={updatedAt}
+              createdBy={createdBy}
+              updatedBy={updatedBy}
+              activity={activity}
+              reads={reads}
+              profiles={profiles}
+              currentUserId={currentUserId}
+            />
+          </div>
+        </TabsContent>
+      </Tabs>
+    </aside>
   );
 }

@@ -1327,6 +1327,55 @@ export type Database = {
           },
         ];
       };
+      mod_notes_activity: {
+        Row: {
+          actor_id: string | null;
+          created_at: string;
+          id: string;
+          kind: string;
+          note_id: string;
+          workspace_id: string;
+        };
+        Insert: {
+          actor_id?: string | null;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          note_id: string;
+          workspace_id: string;
+        };
+        Update: {
+          actor_id?: string | null;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          note_id?: string;
+          workspace_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_notes_activity_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_notes_activity_note_id_fkey";
+            columns: ["note_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_notes_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_notes_activity_workspace_id_fkey";
+            columns: ["workspace_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_notes_workspaces";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       mod_notes_comments: {
         Row: {
           body: string | null;
@@ -1593,6 +1642,7 @@ export type Database = {
           template_id: string | null;
           title: string;
           updated_at: string;
+          updated_by: string | null;
           visibility: string;
           workspace_id: string;
         };
@@ -1617,6 +1667,7 @@ export type Database = {
           template_id?: string | null;
           title: string;
           updated_at?: string;
+          updated_by?: string | null;
           visibility?: string;
           workspace_id: string;
         };
@@ -1641,6 +1692,7 @@ export type Database = {
           template_id?: string | null;
           title?: string;
           updated_at?: string;
+          updated_by?: string | null;
           visibility?: string;
           workspace_id?: string;
         };
@@ -1674,6 +1726,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "mod_notes_items_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "mod_notes_items_workspace_id_fkey";
             columns: ["workspace_id"];
             isOneToOne: false;
@@ -1685,18 +1744,24 @@ export type Database = {
       mod_notes_note_reads: {
         Row: {
           comments_seen_at: string;
+          last_viewed_at: string;
           note_id: string;
           user_id: string;
+          view_count: number;
         };
         Insert: {
           comments_seen_at?: string;
+          last_viewed_at?: string;
           note_id: string;
           user_id: string;
+          view_count?: number;
         };
         Update: {
           comments_seen_at?: string;
+          last_viewed_at?: string;
           note_id?: string;
           user_id?: string;
+          view_count?: number;
         };
         Relationships: [
           {

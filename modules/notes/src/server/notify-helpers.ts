@@ -9,6 +9,8 @@ import {
   notify,
 } from "@acme/mod-notifications/server";
 
+import { mergeMentionRecipients } from "../mention-utils";
+
 export const NOTES_NOTIFICATION_CATEGORIES = defineNotificationCategories({
   commentCreated: {
     key: "notes.comment.created",
@@ -41,6 +43,8 @@ interface CommentNotifyContext {
   actorId: string;
   title: string;
   body: string;
+  /** Explicit @mentions (profile ids) — always notified in addition to base rules. */
+  mentionedUserIds?: string[];
 }
 
 /** Mirrors mod_notes_emit_comment_notifications recipient rules. */
@@ -111,9 +115,14 @@ export async function notifyCommentRecipients(
   db: SupabaseClient<Database>,
   ctx: CommentNotifyContext,
 ): Promise<void> {
-  const recipientIds = await collectCommentRecipientIds(
+  const baseIds = await collectCommentRecipientIds(
     db,
     ctx.noteId,
+    ctx.actorId,
+  );
+  const recipientIds = mergeMentionRecipients(
+    baseIds,
+    ctx.mentionedUserIds ?? [],
     ctx.actorId,
   );
   const url = `/a/notes/${ctx.noteId}`;
