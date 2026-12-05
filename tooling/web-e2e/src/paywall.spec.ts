@@ -37,7 +37,7 @@ const BASE_URL = APP_URL;
 const STRIPE_KEY = process.env.STRIPE_SECRET_KEY;
 
 function uniqueEmail() {
-  return `paywall-e2e+${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+  return `paywall-e2e+${Date.now()}-${crypto.randomUUID().slice(0, 6)}@example.com`;
 }
 
 interface PostDoc {

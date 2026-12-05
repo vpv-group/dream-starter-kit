@@ -313,7 +313,9 @@ export function tabSlotForPath(
   path: string,
 ): number | undefined {
   const trim = (p: string) => {
-    const out = p.replace(/\/+$/, "");
+    let end = p.length;
+    while (end > 0 && p.charCodeAt(end - 1) === 47 /* "/" */) end--;
+    const out = p.slice(0, end);
     return out === "" ? "/" : out;
   };
   const clean = trim(path.split(/[?#]/)[0] ?? "");

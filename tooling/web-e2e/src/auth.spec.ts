@@ -25,7 +25,7 @@ test.describe.configure({ mode: "default" });
  * don't collide.
  */
 function uniqueEmail() {
-  return `e2e+${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+  return `e2e+${Date.now()}-${crypto.randomUUID().slice(0, 6)}@example.com`;
 }
 
 test("signing up + confirming via the email link lands on the dashboard", async ({

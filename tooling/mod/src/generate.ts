@@ -38,7 +38,20 @@ const sysMod = (m: LoadedModule["manifest"]): boolean =>
   m.routes.web.some((r) => r.mount !== undefined) ||
   m.routes.native.some((r) => r.mount !== undefined);
 
-const quote = (s: string): string => JSON.stringify(s);
+/**
+ * A JS string literal for generated code. JSON.stringify handles quotes and
+ * backslashes; the extra escapes keep a hostile manifest value from closing a
+ * <script> or splitting a line if the output is ever embedded elsewhere.
+ * Ordinary slugs and package names come out unchanged.
+ */
+const UNSAFE_CHARS: Record<string, string> = {
+  "<": "\\u003C",
+  ">": "\\u003E",
+  "\u2028": "\\u2028",
+  "\u2029": "\\u2029",
+};
+const quote = (s: string): string =>
+  JSON.stringify(s).replace(/[<>\u2028\u2029]/g, (c) => UNSAFE_CHARS[c] ?? c);
 
 /** An object key the way Prettier writes it (quoted only when needed). */
 export const propKey = (s: string): string =>
