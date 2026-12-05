@@ -25,3 +25,15 @@ sign in with right away.
 | `--kit <git url>`             | Start from a fork of the kit                                |
 
 Needs Node 22+, git and pnpm; Docker for the local stack.
+
+## Open product decision (#273)
+
+Whether to ship a `--web-only` (v0) mode that scaffolds a flat Next.js app
+at the repo root, plus an `add-mobile` command that later expands it into the
+full Turborepo monorepo. This would be a large CLI + layout reshape.
+
+Options for @vincentpv2:
+
+1. **Ship `--web-only` + `add-mobile`** as proposed in #273
+2. **Document a v0 workflow** that starts from the full monorepo (no flat mode)
+3. **Defer** until there is a concrete v0 export path we can test against
