@@ -59,6 +59,21 @@ export interface QueuePlan {
   notes: { slug: string; why: string }[];
 }
 
+/**
+ * How many installed modules wait for `slug`, directly or not: required
+ * modules update first, so they lead the line.
+ */
+function depth(
+  rows: Map<string, Pick<StatusRow, "slug" | "waitsFor">>,
+  slug: string,
+): number {
+  let n = 0;
+  for (const row of rows.values()) {
+    if (row.waitsFor.includes(slug)) n += 1 + depth(rows, row.slug);
+  }
+  return n;
+}
+
 export function planQueue(input: QueueInput): QueuePlan {
   const rows = new Map(input.rows.map((r) => [r.slug, r]));
   const inFlight = (slug: string) =>
@@ -116,8 +131,27 @@ export function planQueue(input: QueueInput): QueuePlan {
       else startSlugs.push(slug);
     }
   }
-  for (const slug of startSlugs)
-    plan.start.push({ op: "update", slug, then: [] });
+  // One at a time. Every update regenerates the same files (lockfile,
+  // module registries, migration pins), so two open at once leave the
+  // second stale the moment the first merges. Only the head starts: the kit
+  // update when there is one, else the first module in dependency order,
+  // else nothing while a queued update is already open or running. The
+  // rest wait for it and start, one per merge, from after-merge.
+  const queuedInFlight = queue.filter(
+    (slug) => inFlight(slug) && !input.paused.has(slug),
+  );
+  const ahead = kitPending ? [KIT] : queuedInFlight;
+  if (ahead.length > 0) {
+    for (const slug of startSlugs) plan.waiting.push({ slug, after: ahead });
+  } else {
+    const ordered = [...startSlugs].sort(
+      (a, b) => depth(rows, b) - depth(rows, a),
+    );
+    const [head, ...rest] = ordered;
+    if (head) plan.start.push({ op: "update", slug: head, then: [] });
+    for (const slug of rest)
+      plan.waiting.push({ slug, after: head ? [head] : [] });
+  }
 
   const then = plan.waiting.map((w) => w.slug);
   if (then.length === 0) return plan;

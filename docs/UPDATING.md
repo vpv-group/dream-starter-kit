@@ -47,8 +47,17 @@ no license key or stored secret. The `kit-update` job:
      `pnpm mod:align`, `pnpm install`, `pnpm mod sync`,
      `pnpm db:gen-migrations` and both
      gen-types against a Supabase started on the runner.
-   - Conflicts in hand-written files are committed as markers, and the PR
-     gets the `dream-update-conflicts` label.
+   - Any `package.json` both sides changed is merged key by key: the
+     release's dependency versions win, your own name, scripts and
+     settings stay.
+   - Any other hand-written file both sides changed **keeps your version**,
+     and the release's change is saved under `.dream-update/conflicts/`
+     (see [Finishing an update](#finishing-an-update)). **No conflict
+     markers are ever committed**, so everything is regenerated either way
+     and the PR's checks test the app as it will be. The PR gets the
+     `dream-update-conflicts` label and waits for that one finishing step.
+   - Files you pinned with `merge=ours` in `.gitattributes` keep your side
+     without counting as conflicts: the job switches the driver on.
 4. Opens one PR labeled `dream-update` that shows the version jump. Later
    runs refresh that same PR instead of opening another.
 
@@ -61,6 +70,11 @@ always wait for you, and a failed production deploy pauses automatic merging
 post-merge validation below and merge it yourself — **merge commit, never
 squash**.
 
+- **One at a time.** **Update all** starts only the first update: the kit
+  when there's a kit release, otherwise the module that others depend on.
+  The rest wait in that PR's marker and start, one per merge, after it
+  merges. Every update regenerates the same files (lockfile, registries,
+  migration pins), so two open at once would leave the second stale.
 - Turn the daily check off with **Automatic updates** in /admin → Updates.
 - Run it now with **Check now** there, or with **Update** / **Update all** on
   the **Updates available** bar at the top of /admin, which shows whenever the
@@ -504,6 +518,38 @@ squash freely — this only matters for PRs that carry an upstream merge.
 
 ---
 
+## Finishing an update
+
+An update PR labeled `dream-update-conflicts` builds and runs its checks, but
+the release changed some files your app had changed too. What it couldn't
+merge is in `.dream-update/conflicts/`, one entry per file:
+
+| File               | Kit update (your version is in the PR)            | Module update (the release's version is in the PR) |
+| ------------------ | ------------------------------------------------- | -------------------------------------------------- |
+| `<file>.patch`     | the release's change to the file (base → release) | —                                                  |
+| `<file>.release`   | the release's whole file (no common ancestor)     | —                                                  |
+| `<file>.deleted`   | the release deletes the file                      | —                                                  |
+| `<file>.app.patch` | —                                                 | your app's own edit (base → yours) to re-apply     |
+
+To finish it, on the PR's branch:
+
+1. For each entry, bring in what you want: `git apply --3way <file>.patch`
+   (or `.app.patch`), or merge it by hand. Keep the app working: your
+   customizations and the release's new behavior both matter.
+2. Delete `.dream-update/`.
+3. If you touched a `package.json`, a migration or a module, regenerate:
+   `pnpm install`, `pnpm mod sync`, `pnpm db:gen-migrations`,
+   `pnpm db:reset`, `pnpm db:gen-types`, `pnpm cms:gen-types`,
+   `pnpm cms:gen-importmap`.
+4. `pnpm typecheck && pnpm lint && pnpm test`, then push. Remove the
+   `dream-update-conflicts` label: the update merges itself once checks pass.
+
+Never merge an update PR while `.dream-update/` is in it or its checks are
+red: the merge job refuses either way. An AI coding agent can do all of
+this; give it the PR link and this section.
+
+---
+
 ## Conflict hotspots
 
 Most conflicts cluster in a handful of predictable places. Handle each by its kind,
@@ -527,6 +573,14 @@ not line-by-line:
   vars; keep your own values in your local `.env` (which isn't committed).
 - **`pnpm-lock.yaml` — don't hand-merge.** Take either side, then regenerate with
   `pnpm install`.
+- **Files apps often customize:** the Expo layouts
+  (`apps/expo/src/app/_layout.tsx`, `(app)/_layout.tsx`), `.env.example`,
+  `docs/ERD.md`, the web layout and `payload.config.ts`, the kit's E2E specs
+  in `tooling/web-e2e`, and `.github/workflows/*`. Keep both sides' intent:
+  the kit's new providers or env vars **and** yours.
+- **A file you deleted that the release changed** (modify/delete): it stays
+  deleted, and the release's change is recorded as `<file>.patch`. Delete the
+  record if you still don't want the file.
 
 ---
 

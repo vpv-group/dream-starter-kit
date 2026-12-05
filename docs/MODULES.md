@@ -779,7 +779,11 @@ merged snapshot (see `20261127_174251_sync_snapshot_after_billing_adapters`).
 
 Updates are a three-way merge (base = `refs/mod-base/<slug>` pinned in the
 lock, ours = your possibly-modified copy, theirs = upstream) — local edits
-survive clean updates; conflicts get standard markers + `--continue`.
+survive clean updates; conflicts get standard markers + `--continue`
+(module-ops.yml passes `--keep-release` instead: the conflicted file takes
+the release's version and your edit is saved as
+`.dream-update/conflicts/<file>.app.patch`, so the update PR still syncs
+and builds — docs/UPDATING.md → Finishing an update).
 Each update chains the new pristine base onto the previous one (old bases
 stay reachable, and `git push origin 'refs/mod-base/*:refs/mod-base/*'` is a
 fast-forward). `update` needs **git 2.40+** (`git merge-tree --merge-base`);
@@ -1224,8 +1228,11 @@ tag whose build attestation verifies; never `main`, never a pre-release), it
 merges it into one `dream/kit-update-<date>` branch, or refreshes the open
 one. Conflicts in generated files (lockfile, types, migration bundles,
 `*.generated.*`) take the release's side, and everything is regenerated, so
-a clean kit PR can merge with no local work. Real conflicts are committed as
-markers for a person. It is skipped in the kit repository itself.
+a clean kit PR can merge with no local work. Real conflicts keep your side,
+with the release's change saved under `.dream-update/conflicts/` for one
+finishing step (docs/UPDATING.md → Finishing an update); no markers are
+committed, so the PR still regenerates and builds. It is skipped in the kit
+repository itself.
 
 **Cost.** An update PR runs your full CI: about 25 minutes of GitHub Actions
 time (estimate), which fits a free private repository's 2,000 minutes a month.

@@ -875,11 +875,22 @@ with the kit, so the cardinal rule is: keep the merge commits, never squash them
   token, no stored secret), the `kit-update` job in `module-ops.yml` does
   this routine daily, merging the kit's newest published release tag
   (attestation verified), never `main`, into one `dream/kit-update-*` PR.
-  Generated-file conflicts are resolved by regenerating; real ones are
-  committed as markers and labeled `dream-update-conflicts`. The `merge` job
-  (`pnpm mod ops merge` → `decideMerge`) merges clean, green, soaked PRs with
-  a merge commit when **Merge updates automatically** is on (the default).
-  Resolve conflicted ones exactly like a manual sync (merge commit).
+  Generated-file conflicts are resolved by regenerating; `package.json`
+  conflicts merge key by key; any other file both sides changed keeps the
+  app's side, with the release's change saved under
+  `.dream-update/conflicts/` (module updates: the release's file, with the
+  app's edit saved as `*.app.patch`). No markers are ever committed and
+  everything is regenerated, so the PR's checks are meaningful. "Update all"
+  runs one update at a time (kit first, then modules in dependency order).
+  The `merge` job (`pnpm mod ops merge` → `decideMerge`) merges clean, green,
+  soaked PRs with a merge commit when **Merge updates automatically** is on
+  (the default), and never while `.dream-update/` is in the PR.
+- **Finishing an update PR** (labeled `dream-update-conflicts`, or red
+  checks): follow `docs/UPDATING.md` → Finishing an update. Apply what you
+  want from `.dream-update/conflicts/` keeping the app's customizations,
+  delete `.dream-update/`, regenerate (never hand-edit generated files), run
+  the failing check locally, push to the PR branch, remove the label. Never
+  merge it yourself while checks are red; kit PRs land as a merge commit.
 - **Free site license** (`lib/dream/site*.ts`, the `dream-site` global,
   `/.well-known/dream-site.json`, cron `/api/cms/dream-site/report`):
   - After the first seed, the deployment registers its domain and

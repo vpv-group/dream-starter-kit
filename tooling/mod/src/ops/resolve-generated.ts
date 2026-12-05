@@ -1,5 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 import type { MigrationPins } from "../lock";
@@ -171,4 +178,170 @@ export function resolveGeneratedConflicts(repoRoot: string): {
     resolved: [...generated.filter((f) => !manual.includes(f)), ...merged],
     remaining: manual,
   };
+}
+
+/**
+ * Where an update PR records what it could not merge by itself: for each
+ * hand-written file both sides changed, the release's change as a patch
+ * (`<file>.patch`, base → release) or, with no common ancestor, the
+ * release's whole file (`<file>.release`). The PR's tree keeps the app's
+ * side, so it builds and its checks mean something; a person or an agent
+ * applies these (docs/UPDATING.md → Finishing an update) and deletes the
+ * folder. While it exists the PR never merges itself (decide-merge.ts).
+ */
+export const CONFLICTS_DIR = ".dream-update/conflicts";
+
+type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
+
+const isObject = (v: unknown): v is Record<string, Json> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/** Fields of a package.json where the release wins a real disagreement. */
+const RELEASE_WINS =
+  /^(dependencies|devDependencies|peerDependencies|optionalDependencies|pnpm|engines|packageManager|catalog|catalogs)(\.|$)/;
+
+/**
+ * A three-way merge of two JSON documents, key by key: what only one side
+ * changed comes in; where both changed the same key differently, the
+ * release wins for dependency versions and engines (the release's code
+ * needs them) and the app wins for everything else (its name, scripts,
+ * own settings). Arrays are values, not merged.
+ */
+export function mergeJson(
+  base: Json | undefined,
+  ours: Json | undefined,
+  theirs: Json | undefined,
+  at = "",
+): Json | undefined {
+  if (same(ours, theirs)) return ours;
+  if (same(ours, base)) return theirs;
+  if (same(theirs, base)) return ours;
+  if (isObject(ours) && isObject(theirs)) {
+    const b = isObject(base) ? base : {};
+    const out: Record<string, Json> = {};
+    const keys = [...new Set([...Object.keys(ours), ...Object.keys(theirs)])];
+    for (const key of keys) {
+      const merged = mergeJson(
+        b[key],
+        ours[key],
+        theirs[key],
+        at ? `${at}.${key}` : key,
+      );
+      if (merged !== undefined) out[key] = merged;
+    }
+    return out;
+  }
+  return RELEASE_WINS.test(at) ? theirs : ours;
+}
+
+/** package.json, merged with `mergeJson` and written like pnpm writes it. */
+export function mergePackageJson(
+  base: string,
+  ours: string,
+  theirs: string,
+): string {
+  const parse = (s: string): Json | undefined =>
+    s.trim() ? (JSON.parse(s) as Json) : undefined;
+  const merged = mergeJson(parse(base), parse(ours), parse(theirs));
+  return `${JSON.stringify(merged, null, 2)}\n`;
+}
+
+const isPackageJson = (file: string) => /(^|\/)package\.json$/.test(file);
+
+/**
+ * During a conflicted merge, after `resolveGeneratedConflicts`: merge
+ * package.json files structurally, keep the app's side of every other file
+ * still in conflict (an app deletion stays deleted), and record the
+ * release's change under CONFLICTS_DIR. Leaves nothing unmerged, so the
+ * workflow can regenerate and CI runs on a tree without markers.
+ */
+export function keepAppSide(
+  repoRoot: string,
+  files: string[],
+): { merged: string[]; kept: string[] } {
+  const stage = (file: string, n: 1 | 2 | 3): string | null => {
+    try {
+      // Quiet: a side that doesn't have the file is expected here.
+      return execFileSync("git", ["-C", repoRoot, "show", `:${n}:${file}`], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      }).replace(/\n$/, "");
+    } catch {
+      return null;
+    }
+  };
+  const merged: string[] = [];
+  const kept: string[] = [];
+  for (const file of files) {
+    const base = stage(file, 1);
+    const ours = stage(file, 2);
+    const theirs = stage(file, 3);
+    if (isPackageJson(file) && ours !== null && theirs !== null) {
+      try {
+        writeFileSync(
+          path.join(repoRoot, file),
+          mergePackageJson(base ?? "", ours, theirs),
+        );
+        git(repoRoot, ["add", "--", file]);
+        merged.push(file);
+        continue;
+      } catch {
+        // Not valid JSON on a side: treat it like any other file.
+      }
+    }
+    // The release's side, for whoever finishes the update.
+    const record = path.join(repoRoot, CONFLICTS_DIR, file);
+    mkdirSync(path.dirname(record), { recursive: true });
+    if (theirs === null) {
+      writeFileSync(`${record}.deleted`, "The release deletes this file.\n");
+    } else if (base !== null) {
+      const tmp = mkdtempSync(path.join(tmpdir(), "conflict-"));
+      try {
+        writeFileSync(path.join(tmp, "a"), `${base}\n`);
+        writeFileSync(path.join(tmp, "b"), `${theirs}\n`);
+        const diff = gitDiffNoIndex(tmp);
+        writeFileSync(
+          `${record}.patch`,
+          diff.replace(
+            /^(diff --git a\/a b\/b|--- a\/a|\+\+\+ b\/b)$/gm,
+            (line) =>
+              line.replace("a/a", `a/${file}`).replace("b/b", `b/${file}`),
+          ),
+        );
+      } finally {
+        rmSync(tmp, { recursive: true, force: true });
+      }
+    } else {
+      writeFileSync(`${record}.release`, `${theirs}\n`);
+    }
+    if (ours === null) {
+      git(repoRoot, ["rm", "-q", "--cached", "--ignore-unmatch", "--", file]);
+      rmSync(path.join(repoRoot, file), { force: true });
+    } else {
+      git(repoRoot, ["checkout", "--ours", "--", file]);
+      git(repoRoot, ["add", "--", file]);
+    }
+    kept.push(file);
+  }
+  if (kept.length > 0) git(repoRoot, ["add", "--", CONFLICTS_DIR]);
+  return { merged, kept };
+}
+
+/**
+ * `git diff --no-index a b`, run in `dir` so the headers read `a/a` and
+ * `b/b`. It exits 1 when the files differ: that's the output.
+ */
+function gitDiffNoIndex(dir: string): string {
+  try {
+    return execFileSync("git", ["diff", "--no-index", "--", "a", "b"], {
+      cwd: dir,
+      encoding: "utf8",
+    });
+  } catch (err) {
+    const out = (err as { stdout?: string }).stdout;
+    if (typeof out === "string") return out;
+    throw err;
+  }
 }

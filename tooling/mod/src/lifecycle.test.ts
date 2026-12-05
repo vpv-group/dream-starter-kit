@@ -19,9 +19,11 @@ import {
   EJECT_GITIGNORE,
   ensureDevDependency,
   ensureEjectGitignore,
+  keepReleaseSide,
   mergeUpstream,
   parseSource,
 } from "./lifecycle";
+import { CONFLICTS_DIR } from "./ops/resolve-generated";
 
 describe("parseSource", () => {
   it("resolves a relative zip against the directory pnpm was run in", () => {
@@ -165,6 +167,34 @@ describe.skipIf(!supportsMergeBase())("mergeUpstream", () => {
       result.baseCommit,
     );
     expect(show(repo, result.baseCommit, "a.txt")).toBe("a v2");
+  });
+});
+
+describe.skipIf(!supportsMergeBase())("keepReleaseSide", () => {
+  it("takes the release's file and saves the app's edit as a patch", () => {
+    const { repo, oldBase } = installedRepo({ "a.txt": "a v1\n" });
+    writeFiles(path.join(repo, "modules/demo"), { "a.txt": "a local\n" });
+    const result = mergeUpstream(
+      repo,
+      "demo",
+      upstream({ "a.txt": "a v2\n" }),
+      "2.0.0",
+      oldBase,
+    );
+
+    keepReleaseSide(repo, result.conflicts, {
+      base: result.base,
+      ours: result.ours,
+      theirs: result.baseCommit,
+    });
+
+    expect(read(repo, "a.txt")).toBe("a v2\n");
+    const patch = readFileSync(
+      path.join(repo, CONFLICTS_DIR, "modules/demo/a.txt.app.patch"),
+      "utf8",
+    );
+    expect(patch).toContain("-a v1");
+    expect(patch).toContain("+a local");
   });
 });
 

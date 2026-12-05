@@ -83,6 +83,20 @@ describe("decideMerge", () => {
       { action: "review", reason: "conflicts" },
     ],
     [
+      "changes the update couldn't merge, even with the label removed",
+      pr({
+        labels: ["dream-update", APPROVED_LABEL],
+        changedFiles: [
+          "apps/nextjs/src/app/layout.tsx",
+          ".dream-update/conflicts/apps/nextjs/src/app/layout.tsx.patch",
+        ],
+      }),
+      green,
+      settings(),
+      ctx(),
+      { action: "review", reason: "conflicts" },
+    ],
+    [
       "a removal",
       pr({ op: "remove" }),
       green,

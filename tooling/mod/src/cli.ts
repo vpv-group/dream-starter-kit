@@ -29,7 +29,10 @@ import {
 import { runMerge, watchDeployment } from "./ops/merge";
 import { queueAfterMerge, runQueue } from "./ops/queue";
 import { reporter } from "./ops/report";
-import { resolveGeneratedConflicts } from "./ops/resolve-generated";
+import {
+  keepAppSide,
+  resolveGeneratedConflicts,
+} from "./ops/resolve-generated";
 import { verifyRouteStubs } from "./ops/route-stubs";
 import { openSession, sessionOutputs } from "./ops/session";
 import { findRepoRoot } from "./paths";
@@ -61,6 +64,8 @@ Commands:
                              from it, with GitHub as fallback. Modules they
                              require that aren't installed come along.
   update <slug> [--to vX.Y.Z] [--from <url|dream:<slug>>] [--continue]
+         [--keep-release]  (CI) on a conflict keep the release's file and
+                           save your edit under .dream-update/conflicts/
                              Three-way merge a new upstream version over your
                              (possibly modified) vendored copy. --from switches
                              the module's origin (e.g. GitHub → registry).
@@ -119,6 +124,10 @@ Commands:
                              package.json is conflicted, pnpm won't start:
                              run tooling/mod/node_modules/.bin/tsx
                              tooling/mod/src/cli.ts ops resolve-generated.
+                             --keep-app-side: also merge package.json files
+                             key by key and keep the app's side of the rest,
+                             recording the release's change under
+                             .dream-update/conflicts/ (prints kept=<files>).
   ops merge [--approve <pr>] Merge the update PRs that are ready (decideMerge),
                              one per run; label the rest for review; watch
                              the production deploy and report to Meet Dream.
@@ -165,6 +174,7 @@ async function main(): Promise<void> {
         to: flagValue("--to"),
         from: flagValue("--from"),
         cont: flags.has("--continue"),
+        keepRelease: flags.has("--keep-release"),
       });
       applyLocal(root, { noApply: flags.has("--no-apply") });
       return;
@@ -277,8 +287,18 @@ async function main(): Promise<void> {
       }
       if (args[0] === "resolve-generated") {
         const { resolved, remaining } = resolveGeneratedConflicts(root);
+        if (!flags.has("--keep-app-side")) {
+          process.stdout.write(
+            `resolved=${resolved.join(" ")}\nremaining=${remaining.join(" ")}\n`,
+          );
+          return;
+        }
+        // module-ops.yml: leave no markers. package.json files are merged
+        // key by key; any other conflict keeps the app's side and records
+        // the release's change in .dream-update/conflicts/.
+        const { merged, kept } = keepAppSide(root, remaining);
         process.stdout.write(
-          `resolved=${resolved.join(" ")}\nremaining=${remaining.join(" ")}\n`,
+          `resolved=${[...resolved, ...merged].join(" ")}\nremaining=\nkept=${kept.join(" ")}\n`,
         );
         return;
       }

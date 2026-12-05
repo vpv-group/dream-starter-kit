@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -12,8 +13,12 @@ import { describe, expect, it } from "vitest";
 
 import { findRepoRoot } from "../paths";
 import {
+  CONFLICTS_DIR,
   isGeneratedFile,
+  keepAppSide,
+  mergeJson,
   mergeMigrationIndex,
+  mergePackageJson,
   mergePins,
   PAYLOAD_MIGRATIONS_INDEX,
   resolveGeneratedConflicts,
@@ -246,5 +251,93 @@ describe("generated-file conflicts", () => {
         "tsx tooling/mod/src/cli.ts ops resolve-generated",
       );
     }
+  });
+});
+
+describe("finishing a conflicted merge without markers", () => {
+  it("merges package.json key by key: the release wins versions, the app keeps its own", () => {
+    const base = JSON.stringify({
+      name: "app",
+      scripts: { dev: "next dev" },
+      dependencies: { next: "16.0.0", zod: "4.0.0" },
+    });
+    const ours = JSON.stringify({
+      name: "my-app",
+      scripts: { dev: "next dev --turbo" },
+      dependencies: { next: "16.0.1", zod: "4.0.0", intercom: "1.0.0" },
+    });
+    const theirs = JSON.stringify({
+      name: "app",
+      scripts: { dev: "next dev", lint: "eslint" },
+      dependencies: { next: "16.1.0", zod: "4.1.0" },
+    });
+    expect(JSON.parse(mergePackageJson(base, ours, theirs))).toEqual({
+      name: "my-app",
+      scripts: { dev: "next dev --turbo", lint: "eslint" },
+      dependencies: { next: "16.1.0", zod: "4.1.0", intercom: "1.0.0" },
+    });
+  });
+
+  it("drops a key one side removed and the other left alone", () => {
+    expect(mergeJson({ a: 1, b: 2 }, { a: 1 }, { a: 1, b: 2, c: 3 })).toEqual({
+      a: 1,
+      c: 3,
+    });
+  });
+
+  it("keeps the app's side, records the release's change and leaves no markers", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "keep-app-"));
+    git(root, ["init", "-q", "-b", "main"]);
+    git(root, ["config", "user.email", "t@t"]);
+    git(root, ["config", "user.name", "t"]);
+    write(root, "layout.tsx", "one\ntwo\nthree\n");
+    write(root, "release.yml", "base\n");
+    write(root, "package.json", '{"name":"app","dependencies":{"a":"1"}}\n');
+    git(root, ["add", "-A"]);
+    git(root, ["commit", "-qm", "base"]);
+    git(root, ["checkout", "-qb", "release"]);
+    write(root, "layout.tsx", "one\nTWO (kit)\nthree\n");
+    write(root, "release.yml", "kit change\n");
+    write(root, "package.json", '{"name":"app","dependencies":{"a":"2"}}\n');
+    git(root, ["commit", "-qam", "release"]);
+    git(root, ["checkout", "-q", "main"]);
+    write(root, "layout.tsx", "one\nTWO (app)\nthree\n");
+    git(root, ["rm", "-q", "release.yml"]);
+    write(
+      root,
+      "package.json",
+      '{"name":"app","dependencies":{"a":"1","b":"1"}}\n',
+    );
+    git(root, ["commit", "-qam", "mine"]);
+    try {
+      git(root, ["merge", "release"]);
+    } catch {
+      // conflicts expected
+    }
+    const { remaining } = resolveGeneratedConflicts(root);
+    const { merged, kept } = keepAppSide(root, remaining);
+
+    expect(merged).toEqual(["package.json"]);
+    expect(kept.sort()).toEqual(["layout.tsx", "release.yml"]);
+    expect(git(root, ["diff", "--name-only", "--diff-filter=U"])).toBe("");
+    expect(readFileSync(path.join(root, "layout.tsx"), "utf8")).toBe(
+      "one\nTWO (app)\nthree\n",
+    );
+    expect(existsSync(path.join(root, "release.yml"))).toBe(false);
+    expect(
+      JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")),
+    ).toEqual({ name: "app", dependencies: { a: "2", b: "1" } });
+
+    const patch = readFileSync(
+      path.join(root, CONFLICTS_DIR, "layout.tsx.patch"),
+      "utf8",
+    );
+    expect(patch).toContain("--- a/layout.tsx");
+    expect(patch).toContain("+TWO (kit)");
+    // The record applies to the base version of the file.
+    expect(
+      readFileSync(path.join(root, CONFLICTS_DIR, "release.yml.patch"), "utf8"),
+    ).toContain("+kit change");
+    rmSync(root, { recursive: true, force: true });
   });
 });

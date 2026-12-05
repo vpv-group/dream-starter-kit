@@ -52,6 +52,7 @@ import {
   ModValidationError,
 } from "./manifests";
 import { nextVersion } from "./migrations";
+import { CONFLICTS_DIR } from "./ops/resolve-generated";
 import { MOD_PATHS, toAbs } from "./paths";
 import {
   downloadVerified,
@@ -498,7 +499,7 @@ export function mergeUpstream(
   upstreamDir: string,
   version: string,
   pinnedBase: string,
-): { baseCommit: string; conflicts: string[] } {
+): { baseCommit: string; conflicts: string[]; base: string; ours: string } {
   const base = rerootLegacyBase(repoRoot, slug, pinnedBase);
   const ours = commitModuleTree(repoRoot, slug, `ours: ${slug}`);
 
@@ -519,7 +520,7 @@ export function mergeUpstream(
     const merged = mergeTrees(repoRoot, base, ours, theirs);
     checkoutModuleTree(repoRoot, slug, merged.tree);
     git(repoRoot, ["update-ref", `refs/mod-base/${slug}`, theirs]);
-    return { baseCommit: theirs, conflicts: merged.conflicts };
+    return { baseCommit: theirs, conflicts: merged.conflicts, base, ours };
   } catch (err) {
     rmSync(moduleDir, { recursive: true, force: true });
     cpSync(path.join(backup, slug), moduleDir, { recursive: true });
@@ -542,7 +543,17 @@ export function mergeUpstream(
 export async function update(
   repoRoot: string,
   slug: string,
-  opts: { to?: string; from?: string; cont?: boolean },
+  opts: {
+    to?: string;
+    from?: string;
+    cont?: boolean;
+    /**
+     * module-ops.yml: on a conflict, take the release's version of the file
+     * and record the app's own edit (`keepReleaseSide`) instead of leaving
+     * markers, so the update still syncs and its PR builds.
+     */
+    keepRelease?: boolean;
+  },
 ): Promise<void> {
   const lock = readLock(repoRoot);
   const entry = lock.modules[slug];
@@ -648,6 +659,21 @@ export async function update(
   );
   writeLock(repoRoot, lock);
 
+  if (merged.conflicts.length > 0 && opts.keepRelease) {
+    keepReleaseSide(repoRoot, merged.conflicts, {
+      base: merged.base,
+      ours: merged.ours,
+      theirs: merged.baseCommit,
+    });
+    await validateAndSync(repoRoot);
+    console.log(
+      `\nKept the release's version of:\n  - ${merged.conflicts.join("\n  - ")}\n` +
+        `Your app's own changes to them are in ${CONFLICTS_DIR}/ (*.app.patch).`,
+    );
+    console.log(`Updated ${slug} to ${newVersion}.`);
+    return;
+  }
+
   if (merged.conflicts.length > 0) {
     console.error(
       `\nMerge conflicts in:\n  - ${merged.conflicts.join("\n  - ")}\n` +
@@ -659,6 +685,48 @@ export async function update(
 
   await validateAndSync(repoRoot);
   console.log(`Updated ${slug} to ${newVersion}.`);
+}
+
+/**
+ * A module update's conflicts, without markers: each conflicted file takes
+ * the release's version (the module's files must match the version in
+ * modules.lock), and the app's own edit to it (pristine base → the app's
+ * copy) is saved as `<file>.app.patch` under CONFLICTS_DIR for whoever
+ * finishes the update to re-apply.
+ */
+export function keepReleaseSide(
+  repoRoot: string,
+  files: string[],
+  commits: { base: string; ours: string; theirs: string },
+): void {
+  for (const file of files) {
+    const record = path.join(repoRoot, CONFLICTS_DIR, `${file}.app.patch`);
+    mkdirSync(path.dirname(record), { recursive: true });
+    writeFileSync(
+      record,
+      execFileSync(
+        "git",
+        ["-C", repoRoot, "diff", commits.base, commits.ours, "--", file],
+        { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+      ),
+    );
+    let release: Buffer | null;
+    try {
+      release = execFileSync(
+        "git",
+        ["-C", repoRoot, "show", `${commits.theirs}:${file}`],
+        { stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 },
+      );
+    } catch {
+      release = null; // the release deletes it
+    }
+    const abs = path.join(repoRoot, file);
+    if (release === null) rmSync(abs, { force: true });
+    else {
+      mkdirSync(path.dirname(abs), { recursive: true });
+      writeFileSync(abs, release);
+    }
+  }
 }
 
 /** `pnpm mod remove <slug> [--keep-data]` */
