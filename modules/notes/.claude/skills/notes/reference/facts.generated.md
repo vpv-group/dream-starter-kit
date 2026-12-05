@@ -190,7 +190,7 @@ _None._
 | Module settings          | yes (Modules → this module) |
 | Payload collections      | none                        |
 | Payload globals          | none                        |
-| Payload migrations       | 0                           |
+| Payload migrations       | 1                           |
 | Admin settings component | yes                         |
 | Admin section            | module                      |
 | Server env               | none                        |
