@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import type { Database, Json } from "@acme/api";
 import { useSession, useSupabase } from "@acme/api";
 
 import type {
@@ -9,7 +10,9 @@ import type {
   NoteView,
   ViewConfig,
 } from "../validators/view";
-import { DEFAULT_LIST_VIEW } from "../validators/view";
+import { DEFAULT_SEED_VIEWS } from "../validators/view";
+
+type ViewUpdate = Database["public"]["Tables"]["mod_notes_views"]["Update"];
 import { notesKeys } from "./use-workspace";
 
 export const notesViewKeys = {
@@ -18,7 +21,7 @@ export const notesViewKeys = {
     [...notesViewKeys.all, workspaceId] as const,
 };
 
-const CLIENT_SEED_ID = "00000000-0000-4000-8000-000000000001";
+const CLIENT_SEED_PREFIX = "00000000-0000-4000-8000-00000000000";
 
 function withClientSeed(
   workspaceId: string,
@@ -26,19 +29,17 @@ function withClientSeed(
 ): NoteView[] {
   if (rows && rows.length > 0) return rows;
   const now = new Date().toISOString();
-  return [
-    {
-      id: CLIENT_SEED_ID,
-      workspace_id: workspaceId,
-      name: DEFAULT_LIST_VIEW.name,
-      icon: DEFAULT_LIST_VIEW.icon ?? null,
-      layout: DEFAULT_LIST_VIEW.layout,
-      config: DEFAULT_LIST_VIEW.config,
-      position: DEFAULT_LIST_VIEW.position,
-      created_at: now,
-      updated_at: now,
-    },
-  ];
+  return DEFAULT_SEED_VIEWS.map((seed, i) => ({
+    id: `${CLIENT_SEED_PREFIX}${i + 1}`,
+    workspace_id: workspaceId,
+    name: seed.name,
+    icon: seed.icon ?? null,
+    layout: seed.layout,
+    config: seed.config,
+    position: seed.position,
+    created_at: now,
+    updated_at: now,
+  }));
 }
 
 export function useViews(workspaceId: string | undefined) {
@@ -92,7 +93,7 @@ export function useCreateView() {
           name: input.name,
           icon: input.icon ?? null,
           layout: input.layout,
-          config: input.config ?? {},
+          config: (input.config ?? {}) as unknown as Json,
           position: nextPos,
         })
         .select("*")
@@ -118,11 +119,13 @@ export function useUpdateView() {
       config?: ViewConfig;
       position?: number;
     }) => {
-      const patch: Record<string, unknown> = {};
+      const patch: ViewUpdate = {};
       if (input.name !== undefined) patch.name = input.name;
       if (input.icon !== undefined) patch.icon = input.icon;
       if (input.layout !== undefined) patch.layout = input.layout;
-      if (input.config !== undefined) patch.config = input.config;
+      if (input.config !== undefined) {
+        patch.config = input.config as unknown as Json;
+      }
       if (input.position !== undefined) patch.position = input.position;
       const { data, error } = await supabase
         .from("mod_notes_views")

@@ -2,15 +2,22 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import type { Database, Json } from "@acme/api";
 import { useSession, useSupabase } from "@acme/api";
 
 import type {
   CreateNoteInput,
   Note,
+  NoteNotifyLevel,
   NotePriority,
   NoteStatus,
   NoteVisibility,
 } from "../validators/note";
+
+type NoteItemInsert =
+  Database["public"]["Tables"]["mod_notes_items"]["Insert"];
+type NoteItemUpdate =
+  Database["public"]["Tables"]["mod_notes_items"]["Update"];
 import { notesKeys } from "./use-workspace";
 
 export const notesItemKeys = {
@@ -108,9 +115,9 @@ function isUnknownColumnError(
 async function updateNoteRow(
   supabase: ReturnType<typeof useSupabase>,
   id: string,
-  patch: Record<string, unknown>,
+  patch: NoteItemUpdate,
 ): Promise<Note> {
-  const working = { ...patch };
+  const working: NoteItemUpdate = { ...patch };
   for (let attempt = 0; attempt < SOFT_FAIL_COLUMNS.length + 1; attempt++) {
     const { data, error } = await supabase
       .from("mod_notes_items")
@@ -160,12 +167,14 @@ export function useCreateNote() {
         if (!input.title?.trim() && row.name) title = row.name;
       }
 
-      const row: Record<string, unknown> = {
+      const row: NoteItemInsert = {
         workspace_id: input.workspaceId,
         folder_id: input.folderId ?? null,
         created_by: user.id,
         title,
-        content: content ?? [{ type: "p", children: [{ text: "" }] }],
+        content: (content ?? [
+          { type: "p", children: [{ text: "" }] },
+        ]) as unknown as Json,
         icon,
         visibility: input.visibility,
         template_id: input.templateId ?? null,
@@ -189,8 +198,6 @@ export function useCreateNote() {
   });
 }
 
-export type NoteNotifyLevel = "all" | "mentions" | "important" | "none";
-
 export function useUpdateNote() {
   const supabase = useSupabase();
   const qc = useQueryClient();
@@ -208,9 +215,11 @@ export function useUpdateNote() {
       dueAt?: string | null;
       startAt?: string | null;
     }) => {
-      const patch: Record<string, unknown> = {};
+      const patch: NoteItemUpdate = {};
       if (input.title !== undefined) patch.title = input.title;
-      if (input.content !== undefined) patch.content = input.content;
+      if (input.content !== undefined) {
+        patch.content = input.content as unknown as Json;
+      }
       if (input.icon !== undefined) patch.icon = input.icon;
       if (input.visibility !== undefined) patch.visibility = input.visibility;
       if (input.folderId !== undefined) patch.folder_id = input.folderId;

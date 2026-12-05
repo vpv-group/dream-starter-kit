@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useSession, useSupabase } from "@acme/api";
 
+import type { CreateFolderInput } from "../validators/folder";
+import { createFolderInputSchema } from "../validators/folder";
 import { notesKeys } from "./use-workspace";
 
 export interface NotesFolder {
@@ -50,18 +52,15 @@ export function useCreateFolder() {
   const { user } = useSession();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: {
-      workspaceId: string;
-      name: string;
-      parentId?: string | null;
-    }) => {
+    mutationFn: async (raw: CreateFolderInput) => {
       if (!user) throw new Error("Not authenticated");
+      const input = createFolderInputSchema.parse(raw);
       const { data, error } = await supabase
         .from("mod_notes_folders")
         .insert({
           workspace_id: input.workspaceId,
           parent_id: input.parentId ?? null,
-          name: input.name.trim(),
+          name: input.name,
           created_by: user.id,
         })
         .select("*")

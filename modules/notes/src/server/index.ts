@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash, randomUUID } from "node:crypto";
 
+import type { Json } from "@acme/api";
 import type { ModPublicRouteTable, ModRouteTable } from "@acme/mod-kit/server";
 import { getModuleSettings } from "@acme/mod-kit/payload";
 
@@ -25,6 +26,17 @@ function sha256Hex(value: string): string {
 }
 
 export const routes: ModRouteTable = {
+  "GET /config": async (_req, ctx) => {
+    const s = await getModuleSettings<NotesSettings>(
+      await ctx.getPayload(),
+      settings,
+    );
+    return Response.json({
+      defaultEditorStyle: s.defaultEditorStyle,
+      allowPublicShareLinks: s.allowPublicShareLinks !== false,
+    });
+  },
+
   "GET /ping": async (_req, ctx) => {
     const s = await getModuleSettings<NotesSettings>(
       await ctx.getPayload(),
@@ -96,7 +108,7 @@ export const routes: ModRouteTable = {
         workspace_id: input.workspaceId,
         parent_id: input.parentId ?? null,
         created_by: ctx.user.id,
-        content_rich: input.contentRich,
+        content_rich: input.contentRich as unknown as Json,
         body: input.body ?? null,
       })
       .select("*")
@@ -216,6 +228,13 @@ export const routes: ModRouteTable = {
 /** Public view-only note by share token (hashed server-side). */
 export const publicRoutes: ModPublicRouteTable = {
   "GET /share/*": async (_req, ctx) => {
+    const s = await getModuleSettings<NotesSettings>(
+      await ctx.getPayload(),
+      settings,
+    );
+    if (s.allowPublicShareLinks === false) {
+      return json(404, { error: "Public share links are disabled" });
+    }
     const token = ctx.params["*"]?.split("/").filter(Boolean).pop();
     if (!token || token.length < 16) {
       return json(400, { error: "Invalid token" });

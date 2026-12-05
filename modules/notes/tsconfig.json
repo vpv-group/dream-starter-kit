@@ -6,5 +6,10 @@
     "moduleSuffixes": [".ios", ".android", ".native", ""]
   },
   "include": ["src", "tests", "module.config.ts", "nativewind-env.d.ts"],
-  "exclude": ["node_modules", "supabase"]
+  "exclude": [
+    "node_modules",
+    "supabase",
+    "src/web/plate/**",
+    "src/server/ai/**"
+  ]
 }

@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useSession, useSupabase } from "@acme/api";
 
+import type { CreateShareLinkInput } from "../validators/share";
+import { createShareLinkInputSchema } from "../validators/share";
 import { notesKeys } from "./use-workspace";
 
 export interface NotesShareLink {
@@ -67,12 +69,9 @@ export function useCreateShareLink() {
   const { user } = useSession();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: {
-      noteId: string;
-      workspaceId: string;
-      origin: string;
-    }) => {
+    mutationFn: async (raw: CreateShareLinkInput) => {
       if (!user) throw new Error("Not authenticated");
+      const input = createShareLinkInputSchema.parse(raw);
       const token = randomToken();
       const tokenHash = await sha256Hex(token);
       const { data, error } = await supabase

@@ -1,3 +1,4 @@
+import type { Json } from "@acme/api";
 import type { ModMcpContext } from "@acme/mod-kit/server";
 import { escapeLike, toolError } from "@acme/mod-kit/mcp";
 
@@ -49,7 +50,7 @@ export function assertUuid(id: string, what: string): void {
   }
 }
 
-export function caller(ctx: ModMcpContext<NotesMcpGrant>) {
+export function caller(ctx: ModMcpContext) {
   if (!ctx.callerAvailable) {
     toolError(
       "This site cannot act as the signed-in user over Supabase.",
@@ -60,16 +61,23 @@ export function caller(ctx: ModMcpContext<NotesMcpGrant>) {
 }
 
 export function assertWorkspaceAllowed(
-  grant: NotesMcpGrant | undefined,
+  grant: unknown,
   workspaceId: string,
 ): void {
-  if (grant?.kind === "partner") {
-    if (!grant.workspaceIds.includes(workspaceId)) {
-      toolError(
-        "That workspace is outside your partner account.",
-        "Use notes_search or notes_list_folders only within your assigned company workspace.",
-      );
-    }
+  if (
+    !grant ||
+    typeof grant !== "object" ||
+    !("kind" in grant) ||
+    (grant as NotesMcpGrant).kind !== "partner"
+  ) {
+    return;
+  }
+  const scoped = grant as Extract<NotesMcpGrant, { kind: "partner" }>;
+  if (!scoped.workspaceIds.includes(workspaceId)) {
+    toolError(
+      "That workspace is outside your partner account.",
+      "Use notes_search or notes_list_folders only within your assigned company workspace.",
+    );
   }
 }
 
@@ -174,10 +182,10 @@ export function noteDetail(row: NoteItemRow) {
 export function parseContentInput(input: {
   contentMarkdown?: string;
   contentJson?: unknown;
-}): unknown {
-  if (input.contentJson !== undefined) return input.contentJson;
+}): Json {
+  if (input.contentJson !== undefined) return input.contentJson as Json;
   if (input.contentMarkdown !== undefined) {
-    return textToPlateValue(input.contentMarkdown);
+    return textToPlateValue(input.contentMarkdown) as Json;
   }
   return [{ type: "p", children: [{ text: "" }] }];
 }

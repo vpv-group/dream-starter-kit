@@ -6,11 +6,14 @@ import { Button } from "@acme/ui/button";
 import { Card, CardHeader, CardTitle } from "@acme/ui/card";
 import { Input } from "@acme/ui/input";
 
-import { useCreateItem, useItems } from "../index";
+import { useAllNotes, useCreateNote } from "../hooks/use-notes";
+import { useNotesWorkspace } from "../hooks/use-workspace";
 
 export function NotesPage() {
-  const items = useItems();
-  const createItem = useCreateItem();
+  const ws = useNotesWorkspace();
+  const workspaceId = ws.data?.id;
+  const notes = useAllNotes(workspaceId);
+  const createNote = useCreateNote();
   const [title, setTitle] = useState("");
 
   return (
@@ -19,21 +22,30 @@ export function NotesPage() {
         className="flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!title.trim()) return;
-          void createItem.mutateAsync(title.trim()).then(() => setTitle(""));
+          if (!title.trim() || !workspaceId) return;
+          void createNote
+            .mutateAsync({
+              workspaceId,
+              title: title.trim(),
+              visibility: "private",
+            })
+            .then(() => setTitle(""));
         }}
       >
         <Input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="New item…"
+          placeholder="New note…"
         />
-        <Button type="submit" disabled={createItem.isPending}>
+        <Button
+          type="submit"
+          disabled={createNote.isPending || !workspaceId}
+        >
           Add
         </Button>
       </form>
       <ul className="grid gap-2">
-        {items.data?.map((item) => (
+        {notes.data?.map((item) => (
           <li key={item.id}>
             <Card>
               <CardHeader>

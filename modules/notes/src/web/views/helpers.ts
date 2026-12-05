@@ -111,6 +111,36 @@ export function formatNoteDay(iso: string | null | undefined): string {
   }
 }
 
+/** Feed view date — Notion-style MM/DD/YYYY. */
+export function formatFeedDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  try {
+    const d = new Date(iso);
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const yyyy = d.getFullYear();
+    return `${mm}/${dd}/${yyyy}`;
+  } catch {
+    return iso;
+  }
+}
+
+export function noteWasEdited(note: {
+  created_at: string;
+  updated_at: string;
+}): boolean {
+  try {
+    return (
+      Math.abs(
+        new Date(note.updated_at).getTime() -
+          new Date(note.created_at).getTime(),
+      ) > 60_000
+    );
+  } catch {
+    return false;
+  }
+}
+
 type PlateNode = Record<string, unknown>;
 
 function nodeText(node: PlateNode): string {
@@ -134,6 +164,26 @@ export function platePreview(
   const collapsed = full.replace(/\s+/g, " ");
   if (collapsed.length <= maxLen) return collapsed;
   return `${collapsed.slice(0, maxLen - 1)}…`;
+}
+
+/**
+ * Multi-line preview for Feed cards (preserves paragraph breaks like Notion).
+ * Returns up to `maxLines` non-empty lines, joined with newlines.
+ */
+export function platePreviewLines(
+  content: Note["content"] | undefined,
+  maxLines = 12,
+  maxChars = 900,
+): string {
+  if (!content?.length) return "";
+  const lines = content
+    .map((n) => nodeText(n as PlateNode).trim())
+    .filter(Boolean);
+  const clipped = lines.slice(0, maxLines);
+  let out = clipped.join("\n");
+  if (out.length > maxChars) out = `${out.slice(0, maxChars - 1)}…`;
+  else if (lines.length > maxLines) out = `${out}\n…`;
+  return out;
 }
 
 export function noteEffectiveStatus(note: Note): NoteStatus {
