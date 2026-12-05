@@ -3,23 +3,26 @@
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import {
+  ActivityIcon,
   BellIcon,
   ClipboardIcon,
-  ClockIcon,
   CopyIcon,
   FileInputIcon,
   FileOutputIcon,
+  FileTextIcon,
   FolderInputIcon,
   HistoryIcon,
   LanguagesIcon,
   LinkIcon,
   LockIcon,
   MoreHorizontalIcon,
+  PaletteIcon,
   PencilLineIcon,
   SearchIcon,
   SparklesIcon,
   Trash2Icon,
   Undo2Icon,
+  UserIcon,
 } from "lucide-react";
 
 import { Button } from "@acme/ui/button";
@@ -29,6 +32,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -97,6 +101,13 @@ function run(fn: (() => void) | undefined, label: string) {
   else stub(label);
 }
 
+function notifyLabel(level: NoteNotifyLevel) {
+  if (level === "all") return "All";
+  if (level === "none") return "None";
+  if (level === "important") return "Important";
+  return "Mentions";
+}
+
 /**
  * Archive 10 searchable page `…` menu.
  */
@@ -156,7 +167,7 @@ export function NotePageMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72 p-0">
-        <div className="flex items-center gap-2 border-b px-2 py-2">
+        <div className="flex items-center gap-2 border-b px-3 py-2.5">
           <SearchIcon className="text-muted-foreground size-4 shrink-0" />
           <input
             value={query}
@@ -166,10 +177,10 @@ export function NotePageMenu({
             aria-label="Search actions"
           />
         </div>
-        <div className="max-h-80 overflow-y-auto p-1">
+        <div className="max-h-80 space-y-0.5 overflow-y-auto p-1.5">
           {show.has("copy link") ? (
             <DropdownMenuItem onSelect={() => run(onCopyLink, "Copy link")}>
-              <LinkIcon className="size-4" />
+              <LinkIcon />
               Copy link
             </DropdownMenuItem>
           ) : null}
@@ -177,20 +188,20 @@ export function NotePageMenu({
             <DropdownMenuItem
               onSelect={() => run(onCopyMarkdown, "Copy page contents")}
             >
-              <ClipboardIcon className="size-4" />
+              <ClipboardIcon />
               Copy page contents
             </DropdownMenuItem>
           ) : null}
           {show.has("duplicate") ? (
             <DropdownMenuItem onSelect={() => run(onDuplicate, "Duplicate")}>
-              <CopyIcon className="size-4" />
+              <CopyIcon />
               Duplicate
             </DropdownMenuItem>
           ) : null}
           {show.has("move to") ? (
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
-                <FolderInputIcon className="size-4" />
+                <FolderInputIcon />
                 Move to
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
@@ -222,7 +233,7 @@ export function NotePageMenu({
             <DropdownMenuItem
               onSelect={() => run(onVersionHistory, "Version history")}
             >
-              <HistoryIcon className="size-4" />
+              <HistoryIcon />
               Version history
             </DropdownMenuItem>
           ) : null}
@@ -230,15 +241,16 @@ export function NotePageMenu({
             <DropdownMenuItem
               onSelect={() => run(onUpdates, "Updates & analytics")}
             >
-              <ClockIcon className="size-4" />
+              <ActivityIcon />
               Updates & analytics
             </DropdownMenuItem>
           ) : null}
 
-          <DropdownMenuSeparator />
+          <DropdownMenuSeparator className="mx-0" />
 
           {show.has("appearance") ? (
             <DropdownMenuItem onSelect={() => run(onAppearance, "Appearance")}>
+              <PaletteIcon />
               Appearance
             </DropdownMenuItem>
           ) : null}
@@ -246,11 +258,12 @@ export function NotePageMenu({
           {show.has("use with ai") ? (
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
-                <SparklesIcon className="size-4" />
+                <SparklesIcon />
                 Use with AI
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
                 <DropdownMenuItem onSelect={() => run(onUseWithAi, "Ask AI")}>
+                  <SparklesIcon />
                   Ask AI on selection
                 </DropdownMenuItem>
               </DropdownMenuSubContent>
@@ -261,7 +274,7 @@ export function NotePageMenu({
             <DropdownMenuItem
               onSelect={() => run(onSuggestEdits, "Suggest edits")}
             >
-              <PencilLineIcon className="size-4" />
+              <PencilLineIcon />
               Suggest edits
             </DropdownMenuItem>
           ) : null}
@@ -269,16 +282,10 @@ export function NotePageMenu({
           {show.has("notify me") ? (
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
-                <BellIcon className="size-4" />
-                Notify me
-                <span className="text-muted-foreground ms-auto text-xs capitalize">
-                  {notifyLevel === "all"
-                    ? "All"
-                    : notifyLevel === "none"
-                      ? "None"
-                      : notifyLevel === "important"
-                        ? "Important"
-                        : "Mentions"}
+                <BellIcon />
+                <span className="flex-1">Notify me</span>
+                <span className="text-muted-foreground text-xs capitalize">
+                  {notifyLabel(notifyLevel)}
                 </span>
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
@@ -294,7 +301,11 @@ export function NotePageMenu({
                     key={value}
                     onSelect={() => onNotifyLevel?.(value)}
                   >
+                    <BellIcon />
                     {label}
+                    {notifyLevel === value ? (
+                      <DropdownMenuShortcut>✓</DropdownMenuShortcut>
+                    ) : null}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuSubContent>
@@ -303,17 +314,15 @@ export function NotePageMenu({
 
           {show.has("lock page") ? (
             <DropdownMenuItem
-              className="justify-between"
+              className="justify-between gap-2"
               disabled={!canLock}
               onSelect={(e) => {
                 e.preventDefault();
                 if (canLock) onLockChange?.(!locked);
               }}
             >
-              <span className="flex items-center gap-2">
-                <LockIcon className="size-4" />
-                Lock page
-              </span>
+              <LockIcon />
+              <span className="flex-1">Lock page</span>
               <Switch
                 size="sm"
                 checked={!!locked}
@@ -330,15 +339,15 @@ export function NotePageMenu({
               variant="destructive"
               onSelect={() => run(onDelete, "Move to Trash")}
             >
-              <Trash2Icon className="size-4" />
+              <Trash2Icon />
               Move to Trash
             </DropdownMenuItem>
           ) : null}
 
-          <DropdownMenuSeparator />
+          <DropdownMenuSeparator className="mx-0" />
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
-              <MoreHorizontalIcon className="size-4" />
+              <MoreHorizontalIcon />
               More
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
@@ -346,26 +355,26 @@ export function NotePageMenu({
                 <DropdownMenuItem
                   onSelect={() => run(onTranslate, "Translate")}
                 >
-                  <LanguagesIcon className="size-4" />
+                  <LanguagesIcon />
                   Translate
                 </DropdownMenuItem>
               ) : null}
               {show.has("undo") ? (
                 <DropdownMenuItem onSelect={() => run(onUndo, "Undo")}>
-                  <Undo2Icon className="size-4" />
+                  <Undo2Icon />
                   Undo
                 </DropdownMenuItem>
               ) : null}
               {show.has("import") ? (
                 <DropdownMenuItem onSelect={() => run(onImport, "Import")}>
-                  <FileInputIcon className="size-4" />
+                  <FileInputIcon />
                   Import
                 </DropdownMenuItem>
               ) : null}
               {show.has("export") ? (
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
-                    <FileOutputIcon className="size-4" />
+                    <FileOutputIcon />
                     Export
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent>
@@ -385,6 +394,7 @@ export function NotePageMenu({
                           else stub(`Export ${label}`);
                         }}
                       >
+                        <FileOutputIcon />
                         {label}
                       </DropdownMenuItem>
                     ))}
@@ -394,17 +404,22 @@ export function NotePageMenu({
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         </div>
-        <div className="text-muted-foreground border-t px-3 py-2 text-xs">
-          <DropdownMenuLabel className="px-0 text-xs">
+        <div className="text-muted-foreground space-y-1 border-t p-1.5 text-xs">
+          <DropdownMenuLabel className="text-muted-foreground flex items-center gap-2 px-2 py-1 text-xs font-medium">
+            <HistoryIcon className="size-4" />
             Last edited
           </DropdownMenuLabel>
-          <p>
-            {editorName?.trim() ?? "Someone"}
-            {lastEditedAt
-              ? ` · ${format(new Date(lastEditedAt), "MMM d, yyyy h:mm a")}`
-              : null}
+          <p className="flex items-start gap-2 px-2 py-0.5">
+            <UserIcon className="mt-0.5 size-4 shrink-0" />
+            <span>
+              {editorName?.trim() ?? "Someone"}
+              {lastEditedAt
+                ? ` · ${format(new Date(lastEditedAt), "MMM d, yyyy h:mm a")}`
+                : null}
+            </span>
           </p>
-          <p>
+          <p className="flex items-center gap-2 px-2 py-0.5">
+            <FileTextIcon className="size-4 shrink-0" />
             {wordCount.toLocaleString()} {wordCount === 1 ? "word" : "words"}
           </p>
         </div>

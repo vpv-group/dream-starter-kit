@@ -297,10 +297,10 @@ function TagsField({
           className="w-72 p-0"
           onOpenAutoFocus={(e) => {
             e.preventDefault();
-            const root = e.currentTarget;
+            const root = e.currentTarget as HTMLElement | null;
             requestAnimationFrame(() => {
               root
-                .querySelector<HTMLInputElement>("[data-slot=command-input]")
+                ?.querySelector<HTMLInputElement>("[data-slot=command-input]")
                 ?.focus();
             });
           }}
