@@ -284,7 +284,7 @@ end $$;`;
     // No CLI seed here: the kit's own first-visit flow seeds the CMS (the
     // /admin SeedGate → /cms-setup progress bar), the path real founders take.
     log(
-      `dev admin ready: ${creds.email} / ${creds.password} (saved in .dream/dev-admin.json). Sign in and open /admin: the first visit seeds the CMS.`,
+      `dev admin ready: ${creds.email} (password in .dream/dev-admin.json). Sign in and open /admin: the first visit seeds the CMS.`,
     );
   },
 

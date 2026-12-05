@@ -88,7 +88,7 @@ async function setChatSettings(changes: Partial<ChatGroup>) {
 async function newMember(
   browser: Browser,
 ): Promise<{ page: Page; id: string }> {
-  const email = `e2e+chat-paywall-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
+  const email = `e2e+chat-paywall-${Date.now()}-${crypto.randomUUID().slice(0, 5)}@example.com`;
   const id = await createConfirmedUser(email, PASSWORD, "E2E Paywall");
   userIds.push(id);
   const page = await (await browser.newContext()).newPage();

@@ -20,7 +20,7 @@ const PASSWORD = "password123";
 let userId: string | undefined;
 
 test.beforeEach(async ({ page }) => {
-  const email = `e2e+chat-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
+  const email = `e2e+chat-${Date.now()}-${crypto.randomUUID().slice(0, 5)}@example.com`;
   userId = await createConfirmedUser(email, PASSWORD, "E2E Chat");
   await signInWithPasswordUI(page, email, PASSWORD);
   await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"));
