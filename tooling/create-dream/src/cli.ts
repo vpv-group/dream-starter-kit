@@ -16,7 +16,7 @@ import {
 } from "./plan.js";
 
 /**
- * `npx dream-starter-kit my-app` (plan.ts has the rules). Node built-ins only,
+ * `npm create dream my-app` (plan.ts has the rules). Node built-ins only,
  * so it runs straight from npm with nothing else installed but git and pnpm.
  */
 
