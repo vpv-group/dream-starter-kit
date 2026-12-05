@@ -31,6 +31,8 @@ const DEFAULT_ORDER = [
   "chat:main",
   "reminders:main",
   "dashboard:welcome",
+  // Notes uses deprecated `widgets` → memberWidgets id "main" at order 100.
+  "notes:main",
 ];
 
 const cells = (page: Page) => page.locator("[data-widget]");
