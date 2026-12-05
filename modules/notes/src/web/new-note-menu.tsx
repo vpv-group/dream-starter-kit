@@ -87,6 +87,7 @@ export function NewNoteMenu({
     <div className="inline-flex">
       <Button
         type="button"
+        size="sm"
         disabled={!!disabled || !workspaceId}
         className="rounded-r-none"
         onClick={() => {
@@ -101,6 +102,7 @@ export function NewNoteMenu({
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
+            size="sm"
             disabled={!!disabled || !workspaceId}
             className="border-primary-foreground/20 rounded-l-none border-l px-2"
             aria-label="Templates"

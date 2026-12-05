@@ -266,7 +266,7 @@ export function NotesLibraryPage() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search"
-                className="h-9 pl-8"
+                className="h-8 pl-8"
               />
             </div>
           </div>
