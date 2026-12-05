@@ -17,6 +17,10 @@ interface NoteDiscussionsProps {
   onReply?: (parentId: string, body: string) => Promise<void> | void;
   onReact?: (commentId: string, emoji: string) => Promise<void> | void;
   onResolve?: (discussionId: string) => Promise<void> | void;
+  onEdit?: (commentId: string, body: string) => Promise<void> | void;
+  onDelete?: (commentId: string) => Promise<void> | void;
+  onCopyLink?: (commentId: string) => void;
+  onMarkUnread?: (commentId: string) => void;
   onOpen?: (commentId: string) => void;
   className?: string;
   /** Draft create page: show composer only. */

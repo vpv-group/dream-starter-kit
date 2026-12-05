@@ -56,10 +56,7 @@ export function useNoteAnalytics(noteId: string | undefined) {
         ]);
       if (aErr) throw aErr;
       if (rErr) throw rErr;
-      return {
-        activity: (activity ?? []) as NoteActivityRow[],
-        reads: (reads ?? []) as NoteReadRow[],
-      };
+      return { activity, reads };
     },
   });
 }
@@ -79,26 +76,31 @@ export function useRecordNoteView() {
         .eq("user_id", user.id)
         .eq("note_id", input.noteId)
         .maybeSingle();
-      const prev = existing as
-        | { view_count?: number; comments_seen_at?: string }
-        | null;
-      const { error: upErr } = await supabase.from("mod_notes_note_reads").upsert(
-        {
-          user_id: user.id,
-          note_id: input.noteId,
-          last_viewed_at: now,
-          view_count: (prev?.view_count ?? 0) + 1,
-          comments_seen_at: prev?.comments_seen_at ?? now,
-        } as never,
-        { onConflict: "user_id,note_id" },
-      );
+      const prev = existing as {
+        view_count?: number;
+        comments_seen_at?: string;
+      } | null;
+      const { error: upErr } = await supabase
+        .from("mod_notes_note_reads")
+        .upsert(
+          {
+            user_id: user.id,
+            note_id: input.noteId,
+            last_viewed_at: now,
+            view_count: (prev?.view_count ?? 0) + 1,
+            comments_seen_at: prev?.comments_seen_at ?? now,
+          } as never,
+          { onConflict: "user_id,note_id" },
+        );
       if (upErr) throw upErr;
-      const { error: actErr } = await supabase.from("mod_notes_activity").insert({
-        note_id: input.noteId,
-        workspace_id: input.workspaceId,
-        actor_id: user.id,
-        kind: "viewed",
-      } as never);
+      const { error: actErr } = await supabase
+        .from("mod_notes_activity")
+        .insert({
+          note_id: input.noteId,
+          workspace_id: input.workspaceId,
+          actor_id: user.id,
+          kind: "viewed",
+        } as never);
       if (actErr) throw actErr;
     },
     onSuccess: (_r, vars) => {
@@ -124,22 +126,26 @@ export function useRecordNoteEdit() {
       coverUrl?: string | null;
     }) => {
       if (!user) return;
-      const { error: actErr } = await supabase.from("mod_notes_activity").insert({
-        note_id: input.noteId,
-        workspace_id: input.workspaceId,
-        actor_id: user.id,
-        kind: "edited",
-      } as never);
+      const { error: actErr } = await supabase
+        .from("mod_notes_activity")
+        .insert({
+          note_id: input.noteId,
+          workspace_id: input.workspaceId,
+          actor_id: user.id,
+          kind: "edited",
+        } as never);
       if (actErr) throw actErr;
-      const { error: verErr } = await supabase.from("mod_notes_versions").insert({
-        note_id: input.noteId,
-        workspace_id: input.workspaceId,
-        title: input.title,
-        content: input.content as never,
-        icon: input.icon ?? null,
-        cover_url: input.coverUrl ?? null,
-        created_by: user.id,
-      } as never);
+      const { error: verErr } = await supabase
+        .from("mod_notes_versions")
+        .insert({
+          note_id: input.noteId,
+          workspace_id: input.workspaceId,
+          title: input.title,
+          content: input.content as never,
+          icon: input.icon ?? null,
+          cover_url: input.coverUrl ?? null,
+          created_by: user.id,
+        } as never);
       if (verErr) throw verErr;
     },
     onSuccess: (_r, vars) => {

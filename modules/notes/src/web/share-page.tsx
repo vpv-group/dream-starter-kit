@@ -3,12 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import {
-  LogInIcon,
-  MoreHorizontalIcon,
-  SearchIcon,
-  XIcon,
-} from "lucide-react";
+import { LogInIcon, MoreHorizontalIcon, SearchIcon, XIcon } from "lucide-react";
 
 import { cn } from "@acme/ui";
 import { Button } from "@acme/ui/button";
@@ -224,7 +219,9 @@ export function NoteSharePage() {
           </div>
           <ul className="max-h-64 space-y-2 overflow-y-auto text-sm">
             {!query.trim() ? (
-              <li className="text-muted-foreground">Type to search this note.</li>
+              <li className="text-muted-foreground">
+                Type to search this note.
+              </li>
             ) : searchHits.length === 0 ? (
               <li className="text-muted-foreground">No matches.</li>
             ) : (

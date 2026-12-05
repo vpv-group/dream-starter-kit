@@ -63,7 +63,7 @@ function tagVariant(tag: string): TagVariant {
   for (let i = 0; i < tag.length; i++) {
     h = (h * 31 + tag.charCodeAt(i)) >>> 0;
   }
-  return TAG_VARIANTS[h % TAG_VARIANTS.length]!;
+  return TAG_VARIANTS[h % TAG_VARIANTS.length] ?? "outline";
 }
 
 function Empty() {

@@ -102,10 +102,10 @@ function run(fn: (() => void) | undefined, label: string) {
 }
 
 function notifyLabel(level: NoteNotifyLevel) {
-  if (level === "all") return "All";
+  if (level === "all") return "All updates";
   if (level === "none") return "None";
-  if (level === "important") return "Important";
-  return "Mentions";
+  if (level === "important") return "All comments";
+  return "Replies & @mentions";
 }
 
 /**
@@ -291,9 +291,9 @@ export function NotePageMenu({
               <DropdownMenuSubContent>
                 {(
                   [
-                    ["all", "All"],
-                    ["mentions", "Mentions"],
-                    ["important", "Important"],
+                    ["all", "All updates"],
+                    ["important", "All comments"],
+                    ["mentions", "Replies and @mentions"],
                     ["none", "None"],
                   ] as const
                 ).map(([value, label]) => (

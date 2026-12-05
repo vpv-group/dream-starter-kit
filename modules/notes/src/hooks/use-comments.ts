@@ -86,3 +86,81 @@ export function useCreateNoteComment() {
     },
   });
 }
+
+export function useResolveDiscussion() {
+  const supabase = useSupabase();
+  const { user } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      discussionId: string;
+      noteId: string;
+      resolved?: boolean;
+    }) => {
+      if (!user) throw new Error("Not authenticated");
+      const { error } = await supabase
+        .from("mod_notes_discussions")
+        .update({ is_resolved: input.resolved ?? true })
+        .eq("id", input.discussionId);
+      if (error) throw error;
+    },
+    onSuccess: (_r, vars) => {
+      void qc.invalidateQueries({
+        queryKey: notesCommentKeys.note(vars.noteId),
+      });
+    },
+  });
+}
+
+export function useUpdateNoteComment() {
+  const supabase = useSupabase();
+  const { user } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      commentId: string;
+      noteId: string;
+      body: string;
+    }) => {
+      if (!user) throw new Error("Not authenticated");
+      const body = input.body.trim();
+      if (!body) throw new Error("Comment is empty");
+      const { error } = await supabase
+        .from("mod_notes_comments")
+        .update({
+          body,
+          content_rich: [{ type: "p", children: [{ text: body }] }],
+        } as never)
+        .eq("id", input.commentId)
+        .eq("created_by", user.id);
+      if (error) throw error;
+    },
+    onSuccess: (_r, vars) => {
+      void qc.invalidateQueries({
+        queryKey: notesCommentKeys.note(vars.noteId),
+      });
+    },
+  });
+}
+
+export function useDeleteNoteComment() {
+  const supabase = useSupabase();
+  const { user } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { commentId: string; noteId: string }) => {
+      if (!user) throw new Error("Not authenticated");
+      const { error } = await supabase
+        .from("mod_notes_comments")
+        .delete()
+        .eq("id", input.commentId)
+        .eq("created_by", user.id);
+      if (error) throw error;
+    },
+    onSuccess: (_r, vars) => {
+      void qc.invalidateQueries({
+        queryKey: notesCommentKeys.note(vars.noteId),
+      });
+    },
+  });
+}

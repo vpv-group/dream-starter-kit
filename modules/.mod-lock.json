@@ -140,6 +140,11 @@
       "sha256": "59a148a1f5f54e91344fbf13d87f44adeade02231daa43a92498def612528c65",
       "target": "20261205175423_mod_notes_009_note_analytics.sql"
     },
+    "notes/010_discussions_notify_default.sql": {
+      "version": "20261205181743",
+      "sha256": "b3c8c3f7abf9085978c1ef452c341920513a691e27d6afc36c9e4a6d5a33d47e",
+      "target": "20261205181743_mod_notes_010_discussions_notify_default.sql"
+    },
     "notifications/001_initial.sql": {
       "version": "20260612011540",
       "sha256": "99010f69124c6d4b6ec8a303848d41501a74e5a3866d06bac399c30774ddebc0",

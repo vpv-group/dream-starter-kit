@@ -81,27 +81,24 @@ export function NoteAnalytics({
 
   const lastView = useMemo(() => {
     if (!reads.length) return null;
-    return [...reads].sort(
+    const sorted = [...reads].sort(
       (a, b) =>
         new Date(b.last_viewed_at).getTime() -
         new Date(a.last_viewed_at).getTime(),
-    )[0]!;
+    );
+    return sorted[0] ?? null;
   }, [reads]);
 
   const lastEditBy =
-    (updatedBy && profiles[updatedBy]) ||
-    (createdBy && profiles[createdBy]) ||
+    (updatedBy ? profiles[updatedBy] : undefined) ??
+    (createdBy ? profiles[createdBy] : undefined) ??
     null;
 
   const lastViewBy = lastView ? profiles[lastView.user_id] : null;
 
   const timeline = useMemo(() => {
     const rows = [...activity];
-    if (
-      createdAt &&
-      !rows.some((r) => r.kind === "created") &&
-      createdBy
-    ) {
+    if (createdAt && !rows.some((r) => r.kind === "created") && createdBy) {
       rows.push({
         id: "synthetic-created",
         note_id: "",
@@ -130,7 +127,7 @@ export function NoteAnalytics({
           value={lastView ? relativeWhen(lastView.last_viewed_at) : "—"}
           hint={
             lastView
-              ? `${lastViewBy?.display_name?.trim() || "Someone"} · ${formatWhen(lastView.last_viewed_at)}`
+              ? `${lastViewBy?.display_name?.trim() ?? "Someone"} · ${formatWhen(lastView.last_viewed_at)}`
               : "No views yet"
           }
         />
@@ -141,7 +138,7 @@ export function NoteAnalytics({
         />
         <StatCard
           label="Last edit by"
-          value={lastEditBy?.display_name?.trim() || "—"}
+          value={lastEditBy?.display_name?.trim() ?? "—"}
           hint={formatWhen(updatedAt)}
           avatar={lastEditBy}
         />
@@ -162,7 +159,7 @@ export function NoteAnalytics({
               const meta = KIND_META[row.kind];
               const Icon = meta.icon;
               const actor = row.actor_id ? profiles[row.actor_id] : null;
-              const name = actor?.display_name?.trim() || "Someone";
+              const name = actor?.display_name?.trim() ?? "Someone";
               return (
                 <li key={row.id} className="relative pb-4 last:pb-0">
                   <span className="bg-background absolute -start-[21px] flex size-5 items-center justify-center rounded-full border">
@@ -223,7 +220,7 @@ function StatCard({
               <AvatarImage src={avatar.avatar_url} alt="" />
             ) : null}
             <AvatarFallback className="text-[10px]">
-              {discussionInitials(avatar.display_name?.trim() || "?")}
+              {discussionInitials(avatar.display_name?.trim() ?? "?")}
             </AvatarFallback>
           </Avatar>
         ) : null}

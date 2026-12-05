@@ -83,6 +83,12 @@ Manifest: routes on, publicRoutes on, mcp on, services off. Keys found in `src/s
 
 ## Tables (from the module's migrations)
 
+### `mod_notes_activity`
+
+- Columns: `id uuid`, `note_id uuid`, `workspace_id uuid`, `actor_id uuid`, `kind text`, `created_at timestamptz`
+- References: `note_id → mod_notes_items`, `workspace_id → mod_notes_workspaces`, `actor_id → profiles`
+- Policies: "mod_notes_activity: workspace" (all, to authenticated); "mod_notes_activity: no anon" (all, to authenticated, restrictive)
+
 ### `mod_notes_comments`
 
 - Columns: `id uuid`, `discussion_id uuid`, `note_id uuid`, `workspace_id uuid`, `parent_id uuid`, `created_by uuid`, `content_rich jsonb`, `body text`, `created_at timestamptz`, `updated_at timestamptz`, `reactions jsonb`
@@ -109,15 +115,15 @@ Manifest: routes on, publicRoutes on, mcp on, services off. Keys found in `src/s
 
 ### `mod_notes_items`
 
-- Columns: `id uuid`, `workspace_id uuid`, `folder_id uuid`, `created_by uuid`, `title text`, `content jsonb`, `icon text`, `visibility text`, `created_at timestamptz`, `updated_at timestamptz`, `template_id uuid`, `notify_level text`, `status text`, `priority text`, `due_at timestamptz`, `start_at timestamptz`, `cover_url text`, `place text`, `tags text[]`, `link_url text`, `locked_by uuid`, `locked_at timestamptz`
-- References: `workspace_id → mod_notes_workspaces`, `folder_id → mod_notes_folders`, `created_by → profiles`, `template_id → mod_notes_templates`, `locked_by → profiles`
+- Columns: `id uuid`, `workspace_id uuid`, `folder_id uuid`, `created_by uuid`, `title text`, `content jsonb`, `icon text`, `visibility text`, `created_at timestamptz`, `updated_at timestamptz`, `template_id uuid`, `notify_level text`, `status text`, `priority text`, `due_at timestamptz`, `start_at timestamptz`, `cover_url text`, `place text`, `tags text[]`, `link_url text`, `locked_by uuid`, `locked_at timestamptz`, `updated_by uuid`
+- References: `workspace_id → mod_notes_workspaces`, `folder_id → mod_notes_folders`, `created_by → profiles`, `template_id → mod_notes_templates`, `locked_by → profiles`, `updated_by → profiles`
 - Policies: "mod_notes_items: select" (select, to authenticated); "mod_notes_items: insert" (insert, to authenticated); "mod_notes_items: update" (update, to authenticated); "mod_notes_items: delete" (delete, to authenticated); "mod_notes_items: no anon" (all, to authenticated, restrictive); "mod_notes_items: no write in preview" (insert, to authenticated, restrictive); "mod_notes_items: no update in preview" (update, to authenticated, restrictive); "mod_notes_items: no delete in preview" (delete, to authenticated, restrictive)
 
 ### `mod_notes_note_reads`
 
-- Columns: `user_id uuid`, `note_id uuid`, `comments_seen_at timestamptz`
+- Columns: `user_id uuid`, `note_id uuid`, `comments_seen_at timestamptz`, `last_viewed_at timestamptz`, `view_count integer`
 - References: `user_id → profiles`, `note_id → mod_notes_items`
-- Policies: "mod_notes_note_reads: own" (all, to authenticated); "mod_notes_note_reads: no anon" (all, to authenticated, restrictive)
+- Policies: "mod_notes_note_reads: no anon" (all, to authenticated, restrictive); "mod_notes_note_reads: select workspace" (select, to authenticated); "mod_notes_note_reads: insert own" (insert, to authenticated); "mod_notes_note_reads: update own" (update, to authenticated); "mod_notes_note_reads: delete own" (delete, to authenticated)
 
 ### `mod_notes_share_links`
 
