@@ -8,6 +8,7 @@ import { registerContentTools } from "./tools/content";
 import { registerExtraTools } from "./tools/extra";
 import { registerMediaTools } from "./tools/media";
 import { registerNotificationTools } from "./tools/notifications";
+import { registerUpdateTools } from "./tools/updates";
 
 const SERVER_INFO = { name: "dream-starter-kit", version: "1.0.0" };
 
@@ -19,11 +20,19 @@ const INSTRUCTIONS =
   "provided for ChatGPT-style retrieval. All actions run with your CMS " +
   "permissions.";
 
+/** Added when the host offers `kit_updates` (release notes aren't in the CMS). */
+const UPDATES_INSTRUCTIONS =
+  "For questions about Dream, kit or module updates, releases, versions or " +
+  "what's new, call kit_updates (Dream's changelog and this site's " +
+  "installed versions) instead of searching the CMS.";
+
 /** Build a fresh MCP server with every tool bound to this request's context. */
 export function buildMcpServer(ctx: McpToolContext): McpServer {
-  const instructions = [INSTRUCTIONS, ...(ctx.extraInstructions ?? [])].join(
-    " ",
-  );
+  const instructions = [
+    INSTRUCTIONS,
+    ...(ctx.kitUpdates ? [UPDATES_INSTRUCTIONS] : []),
+    ...(ctx.extraInstructions ?? []),
+  ].join(" ");
   const core = ctx.coreTools !== false;
   const server = new McpServer(SERVER_INFO, {
     instructions: core
@@ -37,6 +46,7 @@ export function buildMcpServer(ctx: McpToolContext): McpServer {
     registerChatGptTools(server, ctx);
     registerNotificationTools(server, ctx);
     registerMediaTools(server, ctx);
+    registerUpdateTools(server, ctx);
   }
   registerExtraTools(server, ctx);
   return server;

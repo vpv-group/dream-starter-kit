@@ -155,7 +155,7 @@ modules' tools.
 - Every call writes an audit row (`audit_log_event`, the caller's action,
   `entity_type` `mcp_tool`, IDs only, `via: "assistant"`).
 - Read tools carry `readOnlyHint`: `list_collections`, `search_content`,
-  `read_content`, `search`, `fetch`, `notify_list`, and module tools marked
+  `read_content`, `search`, `fetch`, `notify_list`, `kit_updates`, and module tools marked
   `readOnly`. The admin assistant asks for Confirm before every other tool.
 
 ---
@@ -175,11 +175,44 @@ modules' tools.
 | `notify_list`      | `status?`, `limit?`                                                    | Recent notifications, newest first.                                                                |
 | `notify_cancel`    | `id`                                                                   | Unschedule (back to draft) — only before it's sent.                                                |
 | `generate_media`   | `prompt`, `format?` (`hero`/`og`/`square`), `alt?`                     | Render an image via the AI Gateway → store a reusable **Media** asset; returns `{ id, url, alt }`. |
+| `kit_updates`      | `since?` (version, date or `installed`), `query?`, `limit?`            | Dream's release notes, newest first, with this site's kit and module versions. Read-only.          |
 | `search`           | `query`                                                                | **ChatGPT-compatible** — `{ results: [{ id, title, url }] }`.                                      |
 | `fetch`            | `id` (`collection:id`)                                                 | **ChatGPT-compatible** — full `{ id, title, text, url, metadata }`.                                |
 
 Every tool returns its result as JSON text content; failures (e.g. a Payload permission
 or validation error) come back as a readable `isError` result, not a transport crash.
+
+### Dream updates (`kit_updates`)
+
+Answers "what's in the latest kit and module updates?" in the admin
+assistant and in any connected MCP client. Release notes aren't in the CMS,
+so the host injects `ctx.kitUpdates` (`lib/mcp/staff-context.ts` →
+`lib/mod/changelog.ts`) and `@acme/mcp` only describes the tool. It is read
+only, staff only (Partner callers don't get core tools) and registered only
+when the host injects it.
+
+- **Sources.** Dream's changelog feed (`DREAM_CHANGELOG_FEED` in
+  `lib/mod/kit-release.ts`, the Feedback module's RSS on meetdream.com), and
+  the kit's GitHub releases for kit versions the changelog hasn't written
+  up yet: a changelog entry for kit X.Y stands for every X.Y.z release.
+  Entries say which they came from (`source: changelog | github-release`).
+- **This site.** `kit` is the installed `KIT_VERSION` and the newest
+  published release (`latestKitRelease`, as the Updates banner uses).
+  `modules` lists installed modules: `source: kit` modules ship and update
+  with the kit; registry and GitHub modules get the catalog's `latest`.
+- **Filters.** `since` takes a version (`2.15`), an ISO date, or `installed`
+  (everything newer than this site's kit). `query` keeps entries that
+  mention every word. `limit` defaults to 5 (at most 20); `matching` says
+  how many matched.
+- **Size.** Entry text is plain text (images dropped) and the whole answer is
+  kept under 7,500 characters (`fitReport`), so it fits the assistant's
+  8,000-character tool output.
+- **Fetching.** Both are public GETs that send nothing about the site,
+  cached an hour in Next's data cache (tags `dream-changelog` and
+  `kit-release`), each bounded to 8 seconds. A source that can't be read
+  becomes a line in `problems`, and `changelogPage` is there to link
+  instead. The parsing is pure and tested
+  (`lib/mod/changelog-core.ts`).
 
 ### Images: write a prompt → images appear
 

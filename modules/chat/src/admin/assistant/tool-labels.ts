@@ -61,6 +61,15 @@ export function toolLabel(name: string, input: ToolInput): string {
       return "Cancel a push notification";
     case "generate_media":
       return "Generate an image";
+    case "kit_updates": {
+      const query = str(input?.query);
+      if (query) return `Search Dream updates for "${query}"`;
+      const since = str(input?.since);
+      if (!since) return "Check Dream updates";
+      return since.toLowerCase() === "installed"
+        ? "Check Dream updates since your version"
+        : `Check Dream updates since ${since}`;
+    }
     default:
       return name
         .split("_")
