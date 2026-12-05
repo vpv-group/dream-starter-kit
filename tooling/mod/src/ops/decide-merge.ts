@@ -94,6 +94,16 @@ export function touchesWorkflows(files: string[]): boolean {
   return files.some((f) => f.startsWith(".github/workflows/"));
 }
 
+/**
+ * The update recorded changes it couldn't merge (.dream-update/conflicts/,
+ * resolve-generated.ts → keepAppSide). Whoever finishes the update applies
+ * them and deletes the folder; until then nothing merges it, even with the
+ * conflicts label removed by hand.
+ */
+export function hasUnfinishedConflicts(files: string[]): boolean {
+  return files.some((f) => f.startsWith(".dream-update/"));
+}
+
 export function decideMerge(
   pr: PrFacts,
   checks: CheckSummary,
@@ -102,7 +112,10 @@ export function decideMerge(
 ): MergeDecision {
   // Stops every merge, approved or not.
   if (ctx.hold) return { action: "wait", reason: "hold" };
-  if (pr.labels.some((l) => l.endsWith("-conflicts"))) {
+  if (
+    pr.labels.some((l) => l.endsWith("-conflicts")) ||
+    hasUnfinishedConflicts(pr.changedFiles)
+  ) {
     return { action: "review", reason: "conflicts" };
   }
   if (pr.op === "remove") return { action: "review", reason: "removal" };

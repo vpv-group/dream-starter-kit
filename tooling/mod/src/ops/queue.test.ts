@@ -31,22 +31,50 @@ const input = (over: Partial<QueueInput> = {}): QueueInput => ({
 });
 
 describe("planQueue", () => {
-  it("Update all: starts dependencies, the rest ride along", () => {
+  it("Update all: one update at a time, dependencies first", () => {
     const plan = planQueue(
       input({
         queued: ["crm", "client-portal", "projects", "projects-adapter-github"],
       }),
     );
-    const waiting = ["client-portal", "projects-adapter-github"];
-    expect(plan.start).toEqual([
-      { op: "update", slug: "crm", then: waiting },
-      { op: "update", slug: "projects", then: waiting },
-    ]);
+    const waiting = ["client-portal", "projects-adapter-github", "projects"];
+    expect(plan.start).toEqual([{ op: "update", slug: "crm", then: waiting }]);
     expect(plan.waiting).toEqual([
       { slug: "client-portal", after: ["crm"] },
       { slug: "projects-adapter-github", after: ["projects"] },
+      { slug: "projects", after: ["crm"] },
     ]);
     expect(plan.attach).toEqual([]);
+  });
+
+  it("Update all with a kit release: only the kit starts", () => {
+    const plan = planQueue(
+      input({ queued: ["kit", "crm", "client-portal", "projects"] }),
+    );
+    expect(plan.start).toEqual([
+      { op: "kit-update", then: ["client-portal", "crm", "projects"] },
+    ]);
+    expect(plan.waiting).toEqual([
+      { slug: "client-portal", after: ["crm"] },
+      { slug: "crm", after: ["kit"] },
+      { slug: "projects", after: ["kit"] },
+    ]);
+  });
+
+  it("after the kit merges: the next module starts, the rest ride on it", () => {
+    const plan = planQueue(input({ queued: ["projects", "crm"] }));
+    // Same depth: queue order decides.
+    expect(plan.start).toEqual([
+      { op: "update", slug: "projects", then: ["crm"] },
+    ]);
+  });
+
+  it("nothing new starts while a queued update is still open", () => {
+    const plan = planQueue(
+      input({ queued: ["crm", "projects"], openPrs: new Map([["crm", 80]]) }),
+    );
+    expect(plan.start).toEqual([]);
+    expect(plan.attach).toEqual([{ pr: 80, slug: "crm", then: ["projects"] }]);
   });
 
   it("one module's Update brings the update it needs first", () => {
