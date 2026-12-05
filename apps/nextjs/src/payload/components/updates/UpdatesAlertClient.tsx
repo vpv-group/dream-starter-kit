@@ -224,7 +224,7 @@ export function UpdatesAlertClient() {
         <div className="kit-updates-alert__actions">
           {action}
           <Button
-            aria-label="Dismiss until something changes"
+            aria-label="Dismiss until the next update"
             buttonStyle="icon-label"
             icon={["x"]}
             margin={false}
