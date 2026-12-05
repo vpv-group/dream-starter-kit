@@ -186,20 +186,28 @@ export function NoteCommentsPanel({
         defaultValue="discussions"
         className="flex min-h-0 flex-1 flex-col gap-0"
       >
-        <div className="border-b px-3">
+        <div className="border-border border-b px-2">
           <TabsList
             variant="line"
-            className="h-10 w-full justify-start gap-4 rounded-none bg-transparent p-0"
+            className="h-10 w-full justify-start gap-1 rounded-none bg-transparent p-0"
           >
             <TabsTrigger
               value="discussions"
-              className="data-[state=active]:border-foreground h-10 flex-none rounded-none border-0 border-b-2 border-transparent px-0 pb-0 shadow-none data-[state=active]:shadow-none"
+              className={cn(
+                "text-muted-foreground h-8 flex-none rounded-md border-0 px-2.5 text-sm font-medium shadow-none",
+                "hover:text-foreground hover:bg-black/[0.06] dark:hover:bg-white/10",
+                "data-[state=active]:text-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none",
+              )}
             >
               Updates
             </TabsTrigger>
             <TabsTrigger
               value="analytics"
-              className="data-[state=active]:border-foreground h-10 flex-none rounded-none border-0 border-b-2 border-transparent px-0 pb-0 shadow-none data-[state=active]:shadow-none"
+              className={cn(
+                "text-muted-foreground h-8 flex-none rounded-md border-0 px-2.5 text-sm font-medium shadow-none",
+                "hover:text-foreground hover:bg-black/[0.06] dark:hover:bg-white/10",
+                "data-[state=active]:text-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none",
+              )}
             >
               Analytics
             </TabsTrigger>
