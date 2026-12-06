@@ -886,6 +886,15 @@ old dependency. Updates therefore go **dependencies first**, from one click:
   `remove` refuses while another installed module `requires` the target,
   generates the drop migrations (Supabase + a best-effort cms scaffold), and
   tombstones the lock (pinned migration versions are never reused).
+- **Moving a preinstalled module out of the kit** (to the registry) is not a
+  `remove` when the module never shipped in a kit release. Apps never had it,
+  so the kit takes its synced migrations, its pins in `modules/.mod-lock.json`
+  and any drop migrations out instead. Otherwise apps would create and drop its
+  tables, an app that already installed it from the registry would lose its
+  data, and a later install would reuse the old pins, which are already
+  applied and dropped, so its newer migrations would fail on missing tables.
+  Check by installing it into a clean kit clone: `pnpm mod ci <module> --rls`.
+  Once a kit release has shipped the module, use `remove`.
 
 ## Admin panel + automatic updates
 
