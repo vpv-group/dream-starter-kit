@@ -1,6 +1,5 @@
-import { expect, test } from "@playwright/test";
-
 import { signUpAndConfirm } from "./helpers/mailpit";
+import { expect, test } from "./helpers/test";
 
 /**
  * Enforcement boundaries the happy-path specs don't assert directly:

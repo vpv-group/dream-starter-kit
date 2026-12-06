@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
 
 import { createConfirmedUser, deleteAuthUser } from "./helpers/db";
 import { signInWithPasswordUI } from "./helpers/mailpit";
+import { expect, test } from "./helpers/test";
 
 /**
  * The AI chat at /a/chat (modules/chat, the vendored vercel/ai-chatbot UI).

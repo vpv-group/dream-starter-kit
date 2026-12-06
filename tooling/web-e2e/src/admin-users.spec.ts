@@ -1,5 +1,3 @@
-import { expect, test } from "@playwright/test";
-
 import { fetchAuthUserByEmail, fetchProfile } from "./helpers/db";
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
 import {
@@ -7,6 +5,7 @@ import {
   signInWithPasswordUI,
   signUpAndConfirm,
 } from "./helpers/mailpit";
+import { expect, test } from "./helpers/test";
 
 /**
  * Admin account editing on /admin/collections/users/:id: changing a member's

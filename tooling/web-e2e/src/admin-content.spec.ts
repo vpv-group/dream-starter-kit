@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
 
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
+import { expect, test } from "./helpers/test";
 
 /**
  * Content pages (docs/design/admin-navigation/PLAN.md §10.3, §11.4–§11.15):

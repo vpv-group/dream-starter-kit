@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
 
 import { createConfirmedUser, deleteAuthUser } from "./helpers/db";
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
 import { signInWithPasswordUI } from "./helpers/mailpit";
+import { expect, test } from "./helpers/test";
 
 /**
  * The admin assistant (PLAN §18.4; AI Chat's `admin.assistant`): a panel

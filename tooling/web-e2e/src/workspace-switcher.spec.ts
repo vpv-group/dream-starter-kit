@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
 
 import { createConfirmedUser, deleteAuthUser, makeStaff } from "./helpers/db";
 import { signInWithPasswordUI } from "./helpers/mailpit";
+import { expect, test } from "./helpers/test";
 
 /**
  * The ONE workspace switcher and staff-managed client workspaces

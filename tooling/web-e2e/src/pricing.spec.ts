@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 
 /**
  * Public pricing page smoke. Requires the Payload schema + demo seed (which

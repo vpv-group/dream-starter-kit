@@ -1,10 +1,11 @@
 import crypto from "node:crypto";
 import type { Page } from "@playwright/test";
-import { expect, request, test } from "@playwright/test";
+import { request } from "@playwright/test";
 
 import { fetchUserTagNames } from "./helpers/db";
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
 import { APP_URL } from "./helpers/stack";
+import { expect, test } from "./helpers/test";
 
 /**
  * Subscription pipeline coverage, in two independent layers:

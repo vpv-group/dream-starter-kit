@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
 
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
+import { expect, test } from "./helpers/test";
 
 /**
  * Saved views and Group By on the admin's lists
@@ -17,25 +17,12 @@ test.use({ storageState: FOUNDER_STORAGE_STATE });
  * another spec) is cleared first.
  */
 async function openList(page: Page, slug: string) {
-  // An exception in the browser replaces the whole admin with Next's "This
-  // page couldn't load" screen, which keeps no trace of what was thrown. Keep
-  // the exception, and fail with it at once instead of waiting for a list
-  // that can't appear.
-  const errors: string[] = [];
-  const onError = (error: Error) => errors.push(error.stack ?? error.message);
-  page.on("pageerror", onError);
   await page.goto(`/admin/collections/${slug}`, {
     waitUntil: "networkidle",
     timeout: 90_000,
   });
   const toggler = page.locator("#select-preset");
-  const crashed = page.getByRole("heading", { name: /page couldn.t load/ });
-  await expect(toggler.or(crashed)).toBeVisible({ timeout: 30_000 });
-  expect(
-    await crashed.isVisible(),
-    `the admin crashed on load:\n${errors.join("\n\n") || "(no exception reported)"}`,
-  ).toBe(false);
-  page.off("pageerror", onError);
+  await expect(toggler).toBeVisible({ timeout: 30_000 });
   // Retried: the control only responds once the list has hydrated.
   await expect(async () => {
     if ((await toggler.textContent())?.includes("Select Preset")) return;

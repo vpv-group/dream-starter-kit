@@ -1,9 +1,9 @@
 import type { Browser, Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
 
 import { createConfirmedUser } from "./helpers/db";
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
 import { signInWithPasswordUI } from "./helpers/mailpit";
+import { expect, test } from "./helpers/test";
 
 /**
  * Who sees what (docs/design/admin-navigation/PLAN.md §20.2, §25, Q9): an

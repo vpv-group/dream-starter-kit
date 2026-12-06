@@ -1,6 +1,5 @@
-import { expect, test } from "@playwright/test";
-
 import { signUpAndConfirm } from "./helpers/mailpit";
+import { expect, test } from "./helpers/test";
 
 /**
  * Critical-path e2e: sign up, then schedule a reminder end-to-end — a kept,

@@ -1,6 +1,5 @@
-import { expect, test } from "@playwright/test";
-
 import { fetchAuthEmail, signUpToCheckEmail } from "./helpers/mailpit";
+import { expect, test } from "./helpers/test";
 
 /**
  * Teams-mode sign-up (docs/WORKSPACES.md, Flow A): sign up → code from

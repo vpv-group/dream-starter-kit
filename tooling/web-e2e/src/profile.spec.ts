@@ -1,5 +1,4 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
 
 import { fetchAuthUserByEmail, fetchProfile } from "./helpers/db";
 import {
@@ -9,6 +8,7 @@ import {
   signInWithPasswordUI,
   signUpAndConfirm,
 } from "./helpers/mailpit";
+import { expect, test } from "./helpers/test";
 
 /**
  * Account settings on /profile (docs/AUTH.md → Account settings): profile

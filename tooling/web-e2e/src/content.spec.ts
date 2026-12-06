@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 
 /**
  * Public content (Payload CMS) smoke. Requires the Payload schema + demo seed
