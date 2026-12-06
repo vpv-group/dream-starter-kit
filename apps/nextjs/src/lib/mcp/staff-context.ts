@@ -8,6 +8,7 @@ import { resolvePayloadUser, resolveStaffPayloadUser } from "@acme/mcp";
 import { toPermissionMap } from "@acme/mod-kit/permissions";
 
 import { generateMediaAsset } from "~/lib/mcp/generate-media";
+import { loadKitUpdates } from "~/lib/mod/changelog";
 import { isModuleEnabled } from "~/lib/mod/enabled";
 import { hostServices } from "~/lib/mod/host-github";
 import { moduleMcpExtras } from "~/lib/mod/mcp-core";
@@ -83,6 +84,9 @@ export async function buildStaffMcpContext(
       // framework-agnostic. Runs as this staff user (overrideAccess: false)
       // — see generate-media.ts.
       generateMedia: (args) => generateMediaAsset(payload, user, args),
+      // Dream's release notes + this site's versions (`kit_updates`), fetched
+      // and cached here so @acme/mcp makes no network calls of its own.
+      kitUpdates: loadKitUpdates,
     },
     {
       kind: "staff",

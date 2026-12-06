@@ -43,7 +43,7 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "chat": {
-      "version": "1.7.0",
+      "version": "1.7.1",
       "kitCompat": ">=2.13.0 <3",
       "source": "local",
       "installedVia": "preinstalled",

@@ -79,6 +79,10 @@ admin assistant, knowledge, paywall), `CHANNELS.md` (adapter contract),
   when the soft paywall is on.
 - Admin assistant: staff only; writes wait for Confirm; deletes and pushes
   ask twice; each tool call is audited as `chat.assistant.tool`.
+- Questions about Dream, kit or module updates go to the kit's read-only
+  `kit_updates` MCP tool (Dream's changelog plus this site's versions,
+  docs/MCP.md → Dream updates), not to content search; its dock label is in
+  `src/admin/assistant/tool-labels.ts`.
 
 ## URLs and menus
 

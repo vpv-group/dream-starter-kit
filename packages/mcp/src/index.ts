@@ -57,6 +57,12 @@ export { resolvePayloadUser, resolveStaffPayloadUser } from "./payload-context";
 export type { ExtraTool, McpToolContext } from "./payload-context";
 export { MCP_COLLECTIONS } from "./tools/registry";
 export type { CollectionInfo } from "./tools/registry";
+export type {
+  KitChangelogEntry,
+  KitModuleVersion,
+  KitUpdatesArgs,
+  KitUpdatesReport,
+} from "./tools/updates";
 
 // --- Notifications dispatch worker --------------------------------------------
 export { countAudience, runDispatch } from "./dispatch/run-dispatch";

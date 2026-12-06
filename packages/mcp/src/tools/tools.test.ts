@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import type { McpToolContext } from "../payload-context";
+import type { KitUpdatesReport } from "./updates";
 import { connectInMemory } from "../in-memory";
 import { buildMcpServer } from "../server";
 
@@ -273,6 +274,101 @@ describe("mcp tool layer", () => {
   });
 });
 
+describe("kit_updates (Dream's release notes)", () => {
+  const report: KitUpdatesReport = {
+    kit: { installed: "2.17.0", latest: "2.18.0", updateAvailable: true },
+    modules: [
+      { slug: "chat", name: "AI Chat", version: "1.7.0", source: "kit" },
+    ],
+    entries: [
+      {
+        title: "Dream Starter Kit 2.18.0",
+        version: "2.18.0",
+        date: "2026-12-05T07:09:29.000Z",
+        categories: [],
+        url: "https://github.com/vpv-group/dream-starter-kit/releases/tag/v2.18.0",
+        text: "- feat(updates): Claude finishes update PRs (#334)",
+        source: "github-release",
+      },
+    ],
+    matching: 1,
+    changelogPage: "https://www.meetdream.com/changelog",
+    problems: [],
+  };
+
+  it("is not registered, nor mentioned, when the host doesn't inject it", async () => {
+    const client = await connectClient();
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name)).not.toContain("kit_updates");
+    expect(client.getInstructions()).not.toContain("kit_updates");
+  });
+
+  it("is read-only, passes the filters through and returns the host's report", async () => {
+    const kitUpdates = vi.fn(() => Promise.resolve(report));
+    const client = await connectClient(undefined, { kitUpdates });
+
+    const { tools } = await client.listTools();
+    const tool = tools.find((t) => t.name === "kit_updates");
+    expect(tool?.annotations?.readOnlyHint).toBe(true);
+    expect(client.getInstructions()).toContain("kit_updates");
+
+    const res: unknown = await client.callTool({
+      name: "kit_updates",
+      arguments: { since: "installed", limit: 3 },
+    });
+    expect(isError(res)).toBe(false);
+    expect(kitUpdates).toHaveBeenCalledWith({
+      since: "installed",
+      query: undefined,
+      limit: 3,
+    });
+    expect(JSON.parse(textOf(res))).toEqual(report);
+  });
+
+  it("rejects a limit above 20 at the schema layer", async () => {
+    const kitUpdates = vi.fn(() => Promise.resolve(report));
+    const client = await connectClient(undefined, { kitUpdates });
+    const res: unknown = await client.callTool({
+      name: "kit_updates",
+      arguments: { limit: 500 },
+    });
+    expect(isError(res)).toBe(true);
+    expect(kitUpdates).not.toHaveBeenCalled();
+  });
+
+  it("turns a host failure into a tool error", async () => {
+    const kitUpdates = vi.fn(() => Promise.reject(new Error("offline")));
+    const client = await connectClient(undefined, { kitUpdates });
+    const res: unknown = await client.callTool({
+      name: "kit_updates",
+      arguments: {},
+    });
+    expect(isError(res)).toBe(true);
+    expect(textOf(res)).toContain("offline");
+  });
+
+  it("is a core tool: Partner callers (coreTools: false) don't get it", async () => {
+    const kitUpdates = vi.fn(() => Promise.resolve(report));
+    const client = await connectClient(undefined, {
+      kitUpdates,
+      coreTools: false,
+      // A Partner gets only modules' tools.
+      extraTools: [
+        {
+          name: "crm_list_deals",
+          title: "List deals",
+          description: "Deals you can see.",
+          inputSchema: {},
+          readOnly: true,
+          run: () => Promise.resolve([]),
+        },
+      ],
+    });
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name)).toEqual(["crm_list_deals"]);
+  });
+});
+
 describe("host-supplied (module) tools and collections", () => {
   it("registers extra tools and returns their JSON result", async () => {
     const run = vi.fn((args: Record<string, unknown>) =>
@@ -404,6 +500,17 @@ describe("connectInMemory (the admin assistant's session)", () => {
     expect(create?.readOnly).toBe(false);
     expect(create?.inputSchema).toMatchObject({ type: "object" });
     expect(session.instructions).toContain("list_collections");
+    await session.close();
+  });
+
+  it("offers kit_updates as a read tool when the host injects it", async () => {
+    const session = await connectInMemory({
+      ...ctx(),
+      kitUpdates: () => Promise.reject(new Error("not called")),
+    });
+    expect(session.tools.find((t) => t.name === "kit_updates")?.readOnly).toBe(
+      true,
+    );
     await session.close();
   });
 

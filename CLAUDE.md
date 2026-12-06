@@ -731,7 +731,10 @@ enters the Expo bundle). It's **gated by `MCP_JWT_SECRET`** (`isMcpConfigured`/`
   collections (`tools/registry.ts` — auth/PII collections excluded); `notify_create` /
   `notify_schedule` / `notify_list` / `notify_cancel`; and ChatGPT-compatible **`search` +
   `fetch`** (ids are `collection:id`). To expose another collection, add it to
-  `MCP_COLLECTIONS`.
+  `MCP_COLLECTIONS`. Read-only **`kit_updates`** answers "what's new in Dream?": Dream's
+  changelog feed plus the kit's GitHub releases for versions it lacks, with this site's kit
+  and module versions (`lib/mod/changelog*.ts`, injected as `ctx.kitUpdates`; docs/MCP.md →
+  Dream updates).
 * **Notification delivery:** `notify_schedule` writes a `scheduled` Payload `notification`; the
   `dispatch-notifications` **Payload task** sends it (Payload's Jobs Queue, run every minute by
   Supabase Cron via `kit-payload-jobs`; `/api/cms/notifications/dispatch` stays for manual runs).

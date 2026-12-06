@@ -112,6 +112,20 @@ describe("tool labels", () => {
     expect(toolLabel("billing_list_plans", {})).toBe("Billing list plans");
   });
 
+  it("labels the Dream updates tool", () => {
+    expect(toolLabel("kit_updates", {})).toBe("Check Dream updates");
+    expect(toolLabel("kit_updates", { since: "installed" })).toBe(
+      "Check Dream updates since your version",
+    );
+    expect(toolLabel("kit_updates", { since: "2.15" })).toBe(
+      "Check Dream updates since 2.15",
+    );
+    expect(toolLabel("kit_updates", { query: "billing" })).toBe(
+      'Search Dream updates for "billing"',
+    );
+    expect(isHighRisk("kit_updates")).toBe(false);
+  });
+
   it("asks again for deletes and pushes", () => {
     expect(isHighRisk("delete_content")).toBe(true);
     expect(isHighRisk("billing_delete_plan")).toBe(true);

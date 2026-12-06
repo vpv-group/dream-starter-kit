@@ -25,7 +25,8 @@ interface CatalogBody {
   modules?: { slug: string; latest?: string; kitCompat?: string }[];
 }
 
-async function catalog(): Promise<OutdatedInput["catalog"]> {
+/** Dream's module catalog (newest release of each module), cached 5 minutes. */
+export async function moduleCatalog(): Promise<OutdatedInput["catalog"]> {
   try {
     const res = await fetch(catalogUrl(), { next: { revalidate: 300 } });
     return res.ok ? (((await res.json()) as CatalogBody).modules ?? []) : [];
@@ -46,7 +47,7 @@ export async function loadOutdated(): Promise<
   const [latest, entries, entitlements, updates, prs, runs] = await Promise.all(
     [
       latestKitRelease(),
-      catalog(),
+      moduleCatalog(),
       fetchEntitlements(),
       getUpdates(),
       connected

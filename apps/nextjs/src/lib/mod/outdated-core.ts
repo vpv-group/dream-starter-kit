@@ -94,7 +94,7 @@ export function cleanVersion(v: string | null | undefined): string | null {
 }
 
 /** The lock's `source` field ("local", "github", "registry", or an object). */
-function sourceOf(source: unknown): string {
+export function sourceOf(source: unknown): string {
   if (typeof source === "string") return source;
   if (source && typeof source === "object" && "type" in source) {
     return String(source.type);
