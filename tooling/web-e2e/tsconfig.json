@@ -3,6 +3,6 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["src", "live", "*.ts"],
+  "include": ["src", "live", "unit", "*.ts"],
   "exclude": ["node_modules"]
 }

@@ -110,6 +110,7 @@
     "NODE_ENV",
     "CI",
     "GITHUB_REPOSITORY",
+    "GITHUB_STEP_SUMMARY",
     "VERCEL",
     "VERCEL_ENV",
     "VERCEL_URL",

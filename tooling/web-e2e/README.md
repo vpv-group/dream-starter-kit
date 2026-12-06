@@ -17,6 +17,13 @@ second job (`integration-dev`) runs the founder setup and `src/smoke.spec.ts` on
 E2E_SERVER=prod pnpm test:e2e   # stop any server on :3000 first, or it is reused
 ```
 
+**The run report.** In CI the suite writes a report to the job's summary page
+and its log (`run-report.ts`): failed tests, tests that passed only on the
+retry, skipped tests with their reasons, the 10 slowest tests, the duration and
+the lowest free memory. CI retries a failed test once. A retried test is a
+defect to fix, never to skip: [`docs/TESTING.md`](../../docs/TESTING.md) →
+Flaky tests.
+
 ## Run locally
 
 ```bash

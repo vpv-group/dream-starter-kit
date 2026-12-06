@@ -11,15 +11,22 @@ export default defineConfig({
   testDir: "./src",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  // One retry in CI: it costs seconds, where re-running the job costs the
+  // whole run again. A test that needed it is a defect to fix, and the run
+  // report lists it (docs/TESTING.md → Flaky tests). In 15 production-build
+  // release runs, no test needed a second retry.
+  retries: process.env.CI ? 1 : 0,
   // CI: annotate the run via the `github` reporter AND emit the static HTML
   // report into `playwright-report/` (default dir) so the workflow's
   // upload-artifact step has files to publish. `open: "never"` keeps it from
   // trying to launch a browser on failure. Local: concise `list` output.
   // `list` on CI too: per-test lines in the raw log show WHERE a wedged run
   // was when killed, and how long each test took.
+  // `./run-report.ts` writes the run report to the job summary and the log:
+  // retried and skipped tests, the slowest tests, the duration and the lowest
+  // free memory.
   reporter: process.env.CI
-    ? [["list"], ["github"], ["html", { open: "never" }]]
+    ? [["list"], ["github"], ["html", { open: "never" }], ["./run-report.ts"]]
     : "list",
   // Sized for `next dev` (the local default), where parallel workers all
   // trigger first-compiles of their routes — the 30s default times tests out
