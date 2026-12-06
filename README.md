@@ -384,7 +384,8 @@ pnpm license:check   # fails on strong copyleft (GPL/AGPL/SSPL) in the prod tree
 
 CI (`.github/workflows/ci.yml`) runs lint · format · typecheck · unit · license on
 every PR, plus an `integration` job that boots a real Supabase and runs `test:rls` +
-Playwright. See [`tooling/web-e2e/README.md`](./tooling/web-e2e/README.md).
+Playwright against a production build (`E2E_SERVER=prod pnpm test:e2e` does the same
+on your machine). See [`tooling/web-e2e/README.md`](./tooling/web-e2e/README.md).
 
 ## Deploy
 
