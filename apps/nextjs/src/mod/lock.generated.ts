@@ -8,6 +8,9 @@ export const modulesLock = {
   "tombstones": {
     "demo": {
       "removedAtVersion": "1.0.0"
+    },
+    "notes": {
+      "removedAtVersion": "0.1.0-beta.1"
     }
   },
   "modules": {
@@ -102,30 +105,6 @@ export const modulesLock = {
         "apps/nextjs/src/app/(frontend)/(public)/docs/page.tsx",
         "apps/nextjs/src/payload/migrations/20260613_023123_ext_docs_initial.ts",
         "apps/nextjs/src/payload/migrations/20261129_072335_mod_docs_title_index.ts"
-      ],
-      "edgeFunctions": []
-    },
-    "notes": {
-      "version": "0.1.0-beta.1",
-      "kitCompat": ">=2.16.0 <3",
-      "source": {
-        "type": "github",
-        "repo": "https://github.com/vpv-group/dream-mod-notes.git",
-        "ref": "v0.1.0-beta.1",
-        "commit": "2f415eaca2dd30fe65617541deb05b1c53d71053"
-      },
-      "baseCommit": "d112086a819a2b8e33b23d13b78bfd44c13cacf3",
-      "installedVia": "preinstalled",
-      "stubs": [
-        "apps/expo/src/app/(app)/a/notes/index.tsx",
-        "apps/nextjs/src/app/(frontend)/(app)/a/notes/[id]/page.tsx",
-        "apps/nextjs/src/app/(frontend)/(app)/a/notes/layout.tsx",
-        "apps/nextjs/src/app/(frontend)/(app)/a/notes/new/page.tsx",
-        "apps/nextjs/src/app/(frontend)/(app)/a/notes/page.tsx",
-        "apps/nextjs/src/app/(frontend)/(app)/a/notes/templates/[id]/page.tsx",
-        "apps/nextjs/src/app/(frontend)/(public)/notes/layout.tsx",
-        "apps/nextjs/src/app/(frontend)/(public)/notes/share/[token]/page.tsx",
-        "apps/nextjs/src/payload/migrations/20261205_030649_mod_notes_notes_settings.ts"
       ],
       "edgeFunctions": []
     },

@@ -31,7 +31,6 @@
     "@acme/mod-dashboard": "workspace:*",
     "@acme/mod-docs": "workspace:*",
     "@acme/mod-kit": "workspace:*",
-    "@acme/mod-notes": "workspace:*",
     "@acme/mod-notifications": "workspace:*",
     "@acme/mod-reminders": "workspace:*",
     "@acme/ui": "workspace:*",

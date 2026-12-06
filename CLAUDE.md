@@ -232,9 +232,9 @@ pnpm lint               # eslint across the workspace <- run before commit
 pnpm format:fix         # prettier write
 
 # Local stack (one bootstrap for laptops, cloud sessions and CI — tooling/setup)
-npx dream-starter-kit my-app  # new app from the newest kit release, history
+npm create dream my-app # new app from the newest kit release, history
                         #   kept + `upstream` remote, then dev:setup
-                        #   (tooling/dream-starter-kit, published to npm)
+                        #   (tooling/create-dream, published to npm)
 pnpm dev:setup          # Supabase + .env + db reset (first run) + dev admin
                         #   (admin@dream.test, password in .dream/dev-admin.json)
                         #   (first /admin visit seeds the CMS). --reset,
@@ -264,7 +264,8 @@ pnpm mod ci <module-dir|repo-url> [--with <slug>=<source>]
 pnpm test               # vitest (unit/integration) — no backend needed
 pnpm test:e2e           # Playwright (web E2E). Needs the local stack (pnpm dev:setup);
                         #   outside CI it resets the DB first (the founder flow needs
-                        #   zero users; E2E_REUSE_DB=1 skips). Boots `next dev` itself.
+                        #   zero users; E2E_REUSE_DB=1 skips). Boots `next dev` itself;
+                        #   E2E_SERVER=prod runs a production build, as CI does.
                         #   See tooling/web-e2e/README.md.
 pnpm test:rls           # Supabase advisors (scripts/db-advisors-ci.sh: strict in the
                         #   kit repo, advisory in apps) + RLS isolation, query-plan and
@@ -277,10 +278,16 @@ pnpm license:check      # fail on strong copyleft (GPL/AGPL/SSPL) in the prod tr
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of these on every PR: lint · format ·
-typecheck · unit · license, plus an `integration` job that boots Supabase and runs
-`test:rls` (advisors included) + Playwright. Keep new checks inside package scripts
-rather than new workflow steps: an app's kit update that changes `.github/workflows`
-always waits for a person's review.
+typecheck · unit · license, plus the `integration` gate over two jobs.
+`integration-e2e` boots Supabase on one runner and runs `test:rls`, the Expo
+export check and the whole Playwright suite against a **production build**
+(`E2E_SERVER=prod`: `next build && next start`). That is what ships, and it fits:
+`next dev` keeps every route it compiles in memory and outgrew the runner serving
+the whole suite. `integration-dev` (kit repo only) runs the founder setup and the
+smoke spec on `next dev`, so a new clone's first run stays covered. The E2E step
+logs a `[mem]` line every 30s (memory, free disk, largest processes).
+Keep new checks inside package scripts rather than new workflow steps: an app's
+kit update that changes `.github/workflows` always waits for a person's review.
 
 ## Cloud sessions (Claude Code on the web)
 
@@ -347,6 +354,8 @@ the **full** test matrix, same commands as local:
   anon + service-role keys).
 - `pnpm test:e2e` — Playwright web E2E. Chromium is pre-installed by the hook;
   Playwright boots `next dev` itself (or reuses one already running on :3000).
+  CI runs the same suite against a production build: `E2E_SERVER=prod pnpm test:e2e`
+  reproduces it (stop any server on :3000 first, or Playwright reuses it).
   Auth flows pull confirmation links/codes from Mailpit (see
   `tooling/web-e2e/README.md`). The founder/first-user flow needs a **fresh DB**, so
   `pnpm test:e2e` runs `pnpm db:reset` first outside CI (this removes the dev admin;
@@ -487,7 +496,9 @@ the owner on create via `payload/hooks/assign-owner.ts`).
 3. **Types.** `pnpm cms:gen-types` regenerates Payload's types into `packages/cms`
    (`@acme/cms`) — never hand-edit. Then `pnpm cms:migrate:create` to generate a migration
    under `apps/nextjs/src/payload/migrations` (generated — never hand-edit) and **commit
-   it**. Locally, dev-push (or `pnpm db:reset`, which now runs `cms:migrate`) applies it;
+   it**. In the kit's repository `pnpm test` fails without it
+   (`payload/migration-snapshot.test.ts`). Locally, dev-push (or `pnpm db:reset`,
+   which now runs `cms:migrate`) applies it;
    in production Payload runs committed migrations automatically on first boot via the
    adapter's `prodMigrations`, so no manual `cms:migrate` deploy step is needed.
 4. **Web page.** Add a public RSC route under `apps/nextjs/src/app/(frontend)/(public)/`
@@ -736,7 +747,7 @@ enters the Expo bundle). It's **gated by `MCP_JWT_SECRET`** (`isMcpConfigured`/`
   the request's own host (`getMcpOrigin`; `getSiteUrl()` only as a fallback), so an app on a
   subdomain advertises the URL the client connected to. Tests: pure logic (pkce/tokens/oauth flow), an in-memory MCP client↔server
   tool test against a fake Payload, and the dispatch worker all run under `pnpm test` (no
-  backend); the OAuth dance + a live MCP `tools/call` are Playwright/e2e against `next dev`.
+  backend); the OAuth dance + a live MCP `tools/call` are Playwright E2E against the web app.
 
 ## Theming (one theme for the app and the admin)
 

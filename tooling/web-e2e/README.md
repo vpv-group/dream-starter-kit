@@ -2,7 +2,20 @@
 
 Browser tests for the web app, run against a **live local Supabase** + the Next.js
 app. CI provisions both automatically (see `.github/workflows/ci.yml` → the
-`integration` job); the steps below are for running them on your machine.
+`integration-e2e` job, gated by the `integration` job); the steps below are for
+running them on your machine.
+
+**Which server the suite runs against.** On your machine it is `next dev`. CI
+sets `E2E_SERVER=prod`, which runs a production build (`next build && next
+start`) on one runner: that is what ships (the production bundle, the runtime DB
+bootstrap, Payload's `prodMigrations`), and it fits the runner, where `next dev`
+kept every route it compiled in memory and outgrew it. In the kit's own repo a
+second job (`integration-dev`) runs the founder setup and `src/smoke.spec.ts` on
+`next dev`, so a new clone's first run stays covered. To reproduce a CI failure:
+
+```bash
+E2E_SERVER=prod pnpm test:e2e   # stop any server on :3000 first, or it is reused
+```
 
 ## Run locally
 
@@ -68,7 +81,7 @@ Hosted Supabase serves Postgres over TLS with a cert chain rooted in
 Supabase's **own CA** — no client trust store verifies it. CI mirrors that
 (`.github/workflows/ci.yml`): it enables TLS on the local DB container with a
 throwaway self-signed cert and appends `sslmode=require` to `SUPABASE_DB_URL`
-and `PAYLOAD_DATABASE_URL`, so `next dev`'s runtime DB bootstrap and Payload's
+and `PAYLOAD_DATABASE_URL`, so the app's runtime DB bootstrap and Payload's
 pool exercise the exact hosted connection path; `founder.setup.ts` then fails
 the suite if `/api/health/db` doesn't report `ok`. To reproduce locally:
 

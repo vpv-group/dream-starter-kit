@@ -16,11 +16,23 @@ export default defineConfig({
   // report into `playwright-report/` (default dir) so the workflow's
   // upload-artifact step has files to publish. `open: "never"` keeps it from
   // trying to launch a browser on failure. Local: concise `list` output.
-  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
-  // Tests run against `next dev`, where parallel workers all trigger
-  // first-compiles of their routes — the 30s default times tests out on the
-  // email-confirmation flows (sign-up → Mailpit → verify-link redirect chain).
+  // `list` on CI too: per-test lines in the raw log show WHERE a wedged run
+  // was when killed, and how long each test took.
+  reporter: process.env.CI
+    ? [["list"], ["github"], ["html", { open: "never" }]]
+    : "list",
+  // Sized for `next dev` (the local default), where parallel workers all
+  // trigger first-compiles of their routes — the 30s default times tests out
+  // on the email-confirmation flows (sign-up → Mailpit → verify-link redirect
+  // chain). CI runs a production build, which needs far less.
   timeout: 120_000,
+  // Hard ceiling on the whole run in CI. A runner-infra flake once
+  // wedged browserType.launch and the job sat for 2h; this makes Playwright
+  // exit (failing loudly) before the workflow's step and job timeouts, leaving
+  // room for the report upload + supabase stop steps. Sized from real runs
+  // against the production build: 6-8 minutes on a public repo's runner,
+  // about 15 on a private repo's 2 cores, build included.
+  globalTimeout: process.env.CI ? 30 * 60_000 : undefined,
   // Local: cap the worker count — most specs start by signing up, and
   // concurrent signups (each sending a confirmation email inside GoTrue's
   // request window) compete with `next dev` compiles for CPU and can push
@@ -83,7 +95,7 @@ export default defineConfig({
       dependencies: ["workspaces-setup"],
     },
     // Module-owned specs: modules/<slug>/e2e/*.spec.ts (docs/MODULES.md →
-    // Module tests). Same founder setup, same dev server.
+    // Module tests). Same founder setup, same web server.
     {
       name: "modules",
       testDir: "../../modules",
@@ -103,9 +115,10 @@ export default defineConfig({
   // NEXT_PUBLIC_TURNSTILE_SITE_KEY (Cloudflare's always-pass test key
   // 1x00000000000000000000AA) in .env — see docs/TURNSTILE.md.
   //
-  // E2E_SERVER=prod (the kit's release.yml) runs against a production build
-  // instead — `next build && next start` — so the production boot path
-  // (runtime DB bootstrap, Payload prodMigrations) is exercised too.
+  // E2E_SERVER=prod (what CI sets, in ci.yml) runs against a production build
+  // instead — `next build && next start` — so the suite tests what ships: the
+  // production bundle and boot path (runtime DB bootstrap, Payload
+  // prodMigrations). Unset, as on your machine, it is `next dev`.
   //
   // The stub server (stub-services.mjs) stands in for meetdream.com and the
   // GitHub API, which the app calls server-side (updates.spec.ts). A dev
@@ -127,6 +140,9 @@ export default defineConfig({
       url: baseURL,
       reuseExistingServer: !process.env.CI,
       timeout: process.env.E2E_SERVER === "prod" ? 900_000 : 120_000,
+      // CI prints the server's output (Playwright shows only stderr by
+      // default), so a failed `next build` is readable in the job log.
+      stdout: process.env.CI ? "pipe" : "ignore",
       env: {
         // next dev / next start listen on the port of NEXT_PUBLIC_APP_URL.
         PORT: new URL(baseURL).port || "3000",
