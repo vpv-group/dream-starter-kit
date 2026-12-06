@@ -18,8 +18,11 @@ export default defineConfig({
   // trying to launch a browser on failure. Local: concise `list` output.
   // `list` on CI too: per-test lines in the raw log show WHERE a wedged run
   // was when killed, and how long each test took.
+  // `./run-report.ts` writes the run report to the job summary and the log:
+  // retried and skipped tests, the slowest tests, the duration and the lowest
+  // free memory.
   reporter: process.env.CI
-    ? [["list"], ["github"], ["html", { open: "never" }]]
+    ? [["list"], ["github"], ["html", { open: "never" }], ["./run-report.ts"]]
     : "list",
   // Sized for `next dev` (the local default), where parallel workers all
   // trigger first-compiles of their routes — the 30s default times tests out
