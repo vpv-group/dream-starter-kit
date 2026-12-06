@@ -113,8 +113,12 @@ test.describe("a member", () => {
     await openDashboard(page);
 
     // The module defaults: by `default.order`, Welcome wide (2×1).
+    // An app's own modules may add widgets: only the bundled ones are
+    // checked, in their default order.
     const initial = await keys(page);
-    expect(initial).toEqual(knownIn(initial));
+    expect(initial.filter((k) => DEFAULT_ORDER.includes(k))).toEqual(
+      knownIn(initial),
+    );
     expect(initial.length).toBeGreaterThanOrEqual(2);
     await expect(cell(page, "dashboard:welcome")).toHaveAttribute(
       "data-size",
