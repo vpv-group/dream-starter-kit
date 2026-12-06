@@ -91,6 +91,19 @@ describe("toMarkdown", () => {
     );
   });
 
+  it("escapes a backslash before a `|`, so the row keeps its cells", () => {
+    const markdown = toMarkdown(
+      run([
+        test("matches a path", "unexpected", [
+          // The message holds `C:\|x`: a backslash, then a pipe.
+          { status: "failed", durationMs: 1, error: "Error: got C:\\|x" },
+        ]),
+      ]),
+    );
+    // `\\` is a literal backslash and `\|` a literal pipe: no new cell.
+    expect(markdown).toContain("| 1 | Error: got C:\\\\\\|x |");
+  });
+
   it("lists failed and skipped tests, with the skip reason", () => {
     const markdown = toMarkdown(
       run(

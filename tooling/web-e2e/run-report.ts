@@ -76,8 +76,12 @@ export function countOutcomes(tests: ReportedTest[]) {
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 const minutes = (ms: number) => `${(ms / 60_000).toFixed(1)} min`;
-/** Safe inside a Markdown table cell. */
-const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/\s+/g, " ");
+/**
+ * Safe inside a Markdown table cell. Backslashes are escaped first, so a
+ * `\|` in the text can't turn the `|` escape back into a cell break.
+ */
+const cell = (text: string) =>
+  text.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\s+/g, " ");
 const name = (t: ReportedTest) =>
   cell(`\`${t.location}\` ${t.title} (${t.project})`);
 
