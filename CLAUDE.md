@@ -487,7 +487,9 @@ the owner on create via `payload/hooks/assign-owner.ts`).
 3. **Types.** `pnpm cms:gen-types` regenerates Payload's types into `packages/cms`
    (`@acme/cms`) — never hand-edit. Then `pnpm cms:migrate:create` to generate a migration
    under `apps/nextjs/src/payload/migrations` (generated — never hand-edit) and **commit
-   it**. Locally, dev-push (or `pnpm db:reset`, which now runs `cms:migrate`) applies it;
+   it**. In the kit's repository `pnpm test` fails without it
+   (`payload/migration-snapshot.test.ts`). Locally, dev-push (or `pnpm db:reset`,
+   which now runs `cms:migrate`) applies it;
    in production Payload runs committed migrations automatically on first boot via the
    adapter's `prodMigrations`, so no manual `cms:migrate` deploy step is needed.
 4. **Web page.** Add a public RSC route under `apps/nextjs/src/app/(frontend)/(public)/`

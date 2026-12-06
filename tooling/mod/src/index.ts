@@ -15,3 +15,4 @@ export { buildLockModule } from "./generate";
 export { readLock, readPins } from "./lock";
 export type { ModulesLock, ModLockEntry } from "./lock";
 export { MOD_PATHS, findRepoRoot, toAbs } from "./paths";
+export { repoIdentity } from "./registry";
