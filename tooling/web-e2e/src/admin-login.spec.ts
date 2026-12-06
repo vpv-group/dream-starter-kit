@@ -1,7 +1,6 @@
-import { expect, test } from "@playwright/test";
-
 import { readFounderEmail } from "./helpers/founder";
 import { signInWithPasswordUI } from "./helpers/mailpit";
+import { expect, test } from "./helpers/test";
 
 /**
  * Admin sign-IN routing: an existing staff/admin user who logs in lands in the

@@ -1,11 +1,10 @@
-import { expect, test } from "@playwright/test";
-
 import {
   deleteMcpClient,
   fetchMcpTokenRevokedAt,
   insertMcpConnection,
 } from "./helpers/db";
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
+import { expect, test } from "./helpers/test";
 
 /**
  * Channels → AI Agents (docs/design/admin-navigation/PLAN.md §11.25). With

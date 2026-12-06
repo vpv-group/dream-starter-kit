@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
 
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
 import { setSiteKey } from "./helpers/site-key";
 import { STUB_URL } from "./helpers/stack";
+import { expect, test } from "./helpers/test";
 
 /**
  * /admin → Updates and installing from the catalog (docs/MODULES.md →

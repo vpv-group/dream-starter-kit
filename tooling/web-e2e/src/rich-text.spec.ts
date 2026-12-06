@@ -1,7 +1,8 @@
-import { expect, request, test } from "@playwright/test";
+import { request } from "@playwright/test";
 
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
 import { APP_URL } from "./helpers/stack";
+import { expect, test } from "./helpers/test";
 
 /**
  * Rich text shows on the site the way it was written in /admin.

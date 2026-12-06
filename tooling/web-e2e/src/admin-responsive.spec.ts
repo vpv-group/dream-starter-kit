@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
 
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
+import { expect, test } from "./helpers/test";
 
 /**
  * Responsive and accessibility pass over the admin screens the kit builds

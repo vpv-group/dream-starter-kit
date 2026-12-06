@@ -14,6 +14,10 @@ if [ -z "${CI:-}" ] && [ "${E2E_REUSE_DB:-}" != "1" ]; then
   echo "[test:e2e] resetting the database for the founder flow (E2E_REUSE_DB=1 skips)"
   pnpm db:reset
   rm -f .dream/dev-admin.json
+  # Next's data cache outlives `next build`, so a production server (E2E_SERVER=prod)
+  # would read the old database's answers (the CMS already seeded, so no
+  # founder step). It caches this database, so it goes with it.
+  rm -rf apps/nextjs/.next/cache/fetch-cache
 fi
 
 exec pnpm -F @acme/web-e2e test:e2e "$@"

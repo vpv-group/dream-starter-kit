@@ -1,6 +1,5 @@
-import { test as setup } from "@playwright/test";
-
 import { setAccountModel } from "./helpers/account-model";
+import { test as setup } from "./helpers/test";
 
 /**
  * Switches the app to Teams for the workspace-*.spec.ts files. Runs after the

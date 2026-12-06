@@ -1,4 +1,4 @@
-import { expect, request, test } from "@playwright/test";
+import { request } from "@playwright/test";
 
 import {
   fetchAuthUser,
@@ -9,6 +9,7 @@ import {
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
 import { signUpAndConfirm } from "./helpers/mailpit";
 import { APP_URL } from "./helpers/stack";
+import { expect, test } from "./helpers/test";
 
 /**
  * Anonymous-first identity + premium-content paywall.

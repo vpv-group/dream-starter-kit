@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
 
 import { fetchAuthEmail, signUpToCheckEmail } from "./helpers/mailpit";
+import { expect, test } from "./helpers/test";
 
 /**
  * Workspace invitations (docs/WORKSPACES.md, Flow B), in Teams mode (the

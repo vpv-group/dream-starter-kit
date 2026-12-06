@@ -1,7 +1,6 @@
-import { expect, test } from "@playwright/test";
-
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
 import { fetchAuthEmail } from "./helpers/mailpit";
+import { expect, test } from "./helpers/test";
 
 /**
  * Staff invite e2e: the founder creates a user in the Payload admin (Users →

@@ -1,5 +1,4 @@
 import type { APIRequestContext, Browser, Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
 
 import {
   createConfirmedUser,
@@ -9,6 +8,7 @@ import {
 } from "./helpers/db";
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
 import { signInWithPasswordUI } from "./helpers/mailpit";
+import { expect, test } from "./helpers/test";
 
 /**
  * The chat's knowledge index and paywall (Modules → AI Chat → Knowledge /

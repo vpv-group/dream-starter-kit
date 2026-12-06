@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/test";
 
 /**
  * Smoke + route-protection checks. These hit no forms, so they're resilient to

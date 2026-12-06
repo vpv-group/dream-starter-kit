@@ -1,5 +1,4 @@
 import type { Browser, Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
 
 import {
   createConfirmedUser,
@@ -9,6 +8,7 @@ import {
   FOUNDER_STORAGE_STATE,
   signInWithPasswordUI,
 } from "./helpers";
+import { expect, test } from "./helpers/test";
 
 /**
  * Workspace (company) billing and the staff support view (docs/BILLING.md

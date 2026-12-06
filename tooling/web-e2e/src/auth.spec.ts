@@ -1,11 +1,10 @@
-import { expect, test } from "@playwright/test";
-
 import {
   fetchAuthEmail,
   signInWithPasswordUI,
   signUpAndConfirm,
   signUpToCheckEmail,
 } from "./helpers/mailpit";
+import { expect, test } from "./helpers/test";
 
 // Run this file's tests sequentially (one worker): every test starts with a
 // sign-up, and firing all three simultaneously can push local GoTrue past its

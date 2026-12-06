@@ -1,6 +1,5 @@
-import { expect, test } from "@playwright/test";
-
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
+import { expect, test } from "./helpers/test";
 
 /**
  * A record's status beside its controls (wireframes W12, W17, W19): Users

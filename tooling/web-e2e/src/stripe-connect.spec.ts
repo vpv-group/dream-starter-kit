@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import type { APIRequestContext, Browser, Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
 
 import {
   createConfirmedUser,
@@ -12,6 +11,7 @@ import {
 } from "./helpers";
 import { setSiteKey } from "./helpers/site-key";
 import { APP_URL, STUB_URL } from "./helpers/stack";
+import { expect, test } from "./helpers/test";
 
 /**
  * "Connect with Stripe" end to end against a FAKE meetdream.com

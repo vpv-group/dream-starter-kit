@@ -1,9 +1,9 @@
 import { writeFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
 
 import { fetchAuthUserByEmail, fetchProfile } from "./helpers/db";
 import { FOUNDER_META, FOUNDER_STORAGE_STATE } from "./helpers/founder";
 import { signUpAndConfirm } from "./helpers/mailpit";
+import { expect, test } from "./helpers/test";
 
 // Never retry the founder flow: a retry signs up a SECOND user, who is
 // legitimately non-staff and lands on /a — so retries can only fail, minutes

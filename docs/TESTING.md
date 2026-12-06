@@ -33,6 +33,11 @@ access belongs in the database layer, not in a browser test.
    (`tooling/web-e2e/run-report.ts`). The same text is in the job log.
 3. **The Playwright report.** Every run uploads `playwright-report` (kept 7
    days). It holds a trace for each test that was retried.
+   - **"This page couldn't load".** That screen means a browser exception, which
+     it hides. A failed test prints the exceptions its pages threw under
+     `Browser exceptions in "<test>"` in the job log; the report attaches them as
+     `browser-exceptions`. Specs get this by importing `test` and `expect` from
+     `src/helpers/test.ts`, not from `@playwright/test`.
 4. **A lost runner.** If the job stopped without a test failure, read the
    `[mem]` lines the job logs every 30 seconds. They show used and available
    memory, swap, free disk and the largest processes.
