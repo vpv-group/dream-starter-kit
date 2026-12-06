@@ -2,9 +2,11 @@
 
 import * as React from "react";
 import { usePathname } from "next/navigation";
+import { MessageSquare } from "lucide-react";
 
 import { useSession } from "@acme/api";
 import { useWorkspaceView } from "@acme/app";
+import { ModSlot } from "@acme/mod-kit/react";
 
 import type { NavMainItem } from "~/components/nav-main";
 import type { SwitcherWorkspace } from "~/components/workspaces/workspace-switcher";
@@ -24,6 +26,41 @@ import {
 } from "~/components/ui/sidebar";
 import { WorkspaceSwitcher } from "~/components/workspaces/workspace-switcher";
 import { activeNavHref } from "~/lib/mod/nav-tree";
+
+/**
+ * Last sidebar row, directly above the user menu. Hidden until the feedback
+ * module renders its trigger (Quick Feedback is on). Staff see it as the last
+ * row of the Staff group; members see the same row with no Staff label.
+ */
+function QuickFeedbackRow() {
+  return (
+    <SidebarMenuItem className="hidden has-[[data-quick-feedback]]:list-item">
+      <ModSlot
+        name="app.sidebar"
+        renderTrigger={({
+          open,
+          onOpen,
+          label,
+        }: {
+          open: boolean;
+          onOpen: () => void;
+          label: string;
+        }) => (
+          <SidebarMenuButton
+            tooltip={label}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            data-quick-feedback=""
+            onClick={onOpen}
+          >
+            <MessageSquare />
+            <span>{label}</span>
+          </SidebarMenuButton>
+        )}
+      />
+    </SidebarMenuItem>
+  );
+}
 
 /**
  * Teams/Both mode, and staff in any mode: the workspace switcher replaces
@@ -151,12 +188,20 @@ export function AppSidebar({
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={navMain} activeUrl={activeUrl} />
-        {navStaff.length > 0 && (
+        {navStaff.length > 0 ? (
           <NavMain
             items={navStaff}
             activeUrl={activeUrl}
             label="Staff"
             className="mt-auto"
+            end={<QuickFeedbackRow />}
+          />
+        ) : (
+          <NavMain
+            items={[]}
+            activeUrl={activeUrl}
+            className="mt-auto hidden has-[[data-quick-feedback]]:flex"
+            end={<QuickFeedbackRow />}
           />
         )}
       </SidebarContent>

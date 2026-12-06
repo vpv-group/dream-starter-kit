@@ -192,6 +192,11 @@ jobs:
           WITH: ${{ inputs.with }}
           KIT_REPO: ${{ inputs.kit-repo }}
           RLS: ${{ steps.rls.outputs.enabled }}
+          # Heavy modules (Notes/Plate) push nextjs tsc past the default Node
+          # heap on ubuntu-latest; keep concurrency modest so parallel package
+          # typechecks don't OOM the runner.
+          NODE_OPTIONS: --max-old-space-size=8192
+          TURBO_CONCURRENCY: "2"
         run: |
           set -euo pipefail
           if [ -f tooling/mod/src/ci.ts ]; then

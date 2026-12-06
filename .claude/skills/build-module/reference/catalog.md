@@ -34,6 +34,7 @@ rather than duplicating it.
 | `projects-adapter-github` | Two-way sync between Projects and GitHub issues                                                                              | projects           | –                                                                                                                                                         |
 | `feedback`                | Feedback boards with voting, roadmap, changelog, ideas, AI autopilot, insights, digest, embeds, 24 MCP tools                 | notifications      | Issue-tracker adapter kit `@acme/mod-feedback/integrations`; `POST /ingest`                                                                               |
 | `intercom`                | Intercom Messenger in the native app with signed identity                                                                    | –                  | `IntercomBridge`, `openMessenger()`, `useIntercomReady()` (`./native`)                                                                                    |
+| `notes`                   | Notion-like notes: Plate editor, folders, templates, sharing, public links, Ask AI, suggest/translate, version history, MCP  | notifications      | Fills `client-portal.notes` / `overview-notes` slots; `notes_*` MCP tools                                                                                |
 
 Planned, not built yet: CRM Salesforce, HubSpot and Google sync; client-portal
 sync providers; feedback issue-tracker adapters (Jira, Linear, Asana).
