@@ -777,6 +777,21 @@ time: it fails a fresh database with "already exists". Instead, generate a
 existing migration ships, and empty its `up`/`down` so it carries only the
 merged snapshot (see `20261127_174251_sync_snapshot_after_billing_adapters`).
 
+In the kit's repository `pnpm test` catches a stale snapshot before the next
+migration does: `apps/nextjs/src/payload/migration-snapshot.test.ts` builds
+the schema from the config and fails when it differs from the newest snapshot,
+listing each table, column and enum that differs. It needs no database. In an
+app it only reports: a module added from a registry brings its migrations
+without a snapshot, and a kit update brings snapshots that don't know the
+app's own lists. It also only reports in the kit's CI for an official module
+(`pnpm mod ci`), where the module under test was added the same way.
+
+`pnpm mod remove` leaves the removed module's snapshots in the host
+directory, so that test fails after a module with Payload tables leaves the
+kit. Delete the module's leftover snapshots. If the test still fails, a later
+snapshot also describes the module's tables: add a `sync_snapshot_*` migration
+as above.
+
 Updates are a three-way merge (base = `refs/mod-base/<slug>` pinned in the
 lock, ours = your possibly-modified copy, theirs = upstream) — local edits
 survive clean updates; conflicts get standard markers + `--continue`

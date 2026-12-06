@@ -32,7 +32,9 @@ see the recipe in [`CLAUDE.md`](../CLAUDE.md#how-to-add-a-payload-content-type).
   (Prettier-formatted). Payload's boot-time/hot-reload type generation is off
   (`typescript.autoGenerate: false`), so run it yourself after changing a
   collection or global; schema changes need a committed migration
-  (`pnpm cms:migrate:create`)
+  (`pnpm cms:migrate:create`). In the kit's repository `pnpm test` fails when
+  the config and the newest migration snapshot differ
+  (`payload/migration-snapshot.test.ts`); in an app it reports the difference
 - **Plugins:** SEO (posts/videos/audio/photos/pages/events/locations/series),
   Nested Docs (categories, pages, space-groups), Form Builder (forms +
   form-submissions), Stripe (signature-verified webhook only), S3 storage
