@@ -80,6 +80,19 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.19.0 — CI runs the E2E tests against a production build.** The
+same tests now run against `next build && next start` on one runner, instead
+of `next dev`, so a run gives its verdict in about 10–12 minutes instead of
+25–35 and uses about 50 runner-minutes (what a private repository is billed).
+A failed test is retried once, not twice, and each run's summary page lists
+the failed, retried, skipped and slowest tests; [TESTING.md](TESTING.md) has
+the flaky-test policy. `pnpm test` now warns when a Payload collection
+changed without a migration. The /admin assistant answers "what's new in
+Dream?" from Dream's release notes (the `kit_updates` MCP tool), and new apps
+start with `npm create dream`. This update changes `.github/workflows/ci.yml`,
+so its PR waits for your review; if you changed that file, take the release's
+version from `.dream-update/conflicts/`.
+
 **New in 2.18.0 — Claude finishes updates, and /admin shows their progress.**
 An update that needs a finishing step (your own changes overlap, or a check
 fails) is finished on GitHub by Claude through your own Vercel AI Gateway
