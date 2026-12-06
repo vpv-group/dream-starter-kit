@@ -232,9 +232,9 @@ pnpm lint               # eslint across the workspace <- run before commit
 pnpm format:fix         # prettier write
 
 # Local stack (one bootstrap for laptops, cloud sessions and CI — tooling/setup)
-npx dream-starter-kit my-app  # new app from the newest kit release, history
+npm create dream my-app # new app from the newest kit release, history
                         #   kept + `upstream` remote, then dev:setup
-                        #   (tooling/dream-starter-kit, published to npm)
+                        #   (tooling/create-dream, published to npm)
 pnpm dev:setup          # Supabase + .env + db reset (first run) + dev admin
                         #   (admin@dream.test, password in .dream/dev-admin.json)
                         #   (first /admin visit seeds the CMS). --reset,

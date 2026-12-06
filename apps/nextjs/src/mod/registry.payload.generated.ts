@@ -17,7 +17,6 @@ import * as payload_chat from "@acme/mod-chat/payload";
 import * as payload_chat_adapter_sendblue from "@acme/mod-chat-adapter-sendblue/payload";
 import * as payload_chat_adapter_slack from "@acme/mod-chat-adapter-slack/payload";
 import * as payload_docs from "@acme/mod-docs/payload";
-import * as payload_notes from "@acme/mod-notes/payload";
 
 export interface ModPayloadMigration {
   name: string;
@@ -54,7 +53,6 @@ export const modGlobals: GlobalConfig[] = [
   billingSettings.global,
   chatSettings.global,
   payload_docs.settings.global,
-  payload_notes.settings.global,
 ];
 
 export const modPlugins: NonNullable<Config["plugins"]> = [
@@ -67,7 +65,6 @@ export const modPayloadMigrations: ModPayloadMigration[] = [
   ...payload_chat_adapter_sendblue.migrations,
   ...payload_chat_adapter_slack.migrations,
   ...payload_docs.migrations,
-  ...payload_notes.migrations,
 ];
 
 export const modSeedSteps: ModSeedStep[] = [
@@ -84,7 +81,6 @@ export const modSettings: Record<string, ModuleSettings> = {
   "billing": billingSettings,
   "chat": chatSettings,
   "docs": payload_docs.settings,
-  "notes": payload_notes.settings,
 };
 
 /**
@@ -97,7 +93,6 @@ export const modAdminSettings: { slug: string; page?: string }[] = [
   { slug: "billing" },
   { slug: "billing-adapter-stripe", page: "billing" },
   { slug: "dashboard" },
-  { slug: "notes" },
 ];
 
 /**
@@ -123,7 +118,6 @@ export const modAdminNav: ModAdminNavEntry[] = [
   { slug: "chat-adapter-slack", name: "Slack Adapter", section: "module", ownsSection: false, hasSettings: false, connectorFor: "chat" },
   { slug: "dashboard", name: "Dashboard", section: "module", ownsSection: false, hasSettings: false, connectorFor: null },
   { slug: "docs", name: "Docs", section: "content", ownsSection: false, hasSettings: true, connectorFor: null },
-  { slug: "notes", name: "Notes", section: "module", ownsSection: false, hasSettings: true, connectorFor: null },
   { slug: "notifications", name: "Notifications", section: "module", ownsSection: false, hasSettings: false, connectorFor: null },
   { slug: "reminders", name: "Reminders", section: "module", ownsSection: false, hasSettings: false, connectorFor: null },
 ];
