@@ -7,6 +7,8 @@ Read this first, then `docs/ARCHITECTURE.md` and `docs/ERD.md` — those two are
 touch Payload collections; `docs/MODULES.md` is the module framework
 reference; `docs/MCP.md` is the remote MCP server reference;
 `docs/WORKSPACES.md` is the account model / B2B workspaces reference;
+`docs/TESTING.md` is the test layers, how to read a CI run and the flaky-test
+policy;
 `docs/ROLES.md` is Roles & Permissions and Partners (permission keys,
 partner scoping for modules);
 `docs/BILLING.md` is the billing core + payment providers reference (Stripe

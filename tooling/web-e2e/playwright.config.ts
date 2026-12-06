@@ -11,7 +11,11 @@ export default defineConfig({
   testDir: "./src",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  // One retry in CI: it costs seconds, where re-running the job costs the
+  // whole run again. A test that needed it is a defect to fix, and the run
+  // report lists it (docs/TESTING.md → Flaky tests). In 15 production-build
+  // release runs, no test needed a second retry.
+  retries: process.env.CI ? 1 : 0,
   // CI: annotate the run via the `github` reporter AND emit the static HTML
   // report into `playwright-report/` (default dir) so the workflow's
   // upload-artifact step has files to publish. `open: "never"` keeps it from
