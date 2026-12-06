@@ -5,8 +5,9 @@
 #
 #   1. checks the tag matches the kit version (KIT_VERSION is unit-tested to
 #      equal package.json, so the app reports the same version);
-#   2. runs the FULL CI suite (ci.yml), with the E2E against a production
-#      build (`next build && next start`) instead of `next dev`;
+#   2. runs the FULL CI suite (ci.yml: the E2E against a production build,
+#      `next build && next start`, as in pull requests), with the official
+#      modules blocking for a stable release;
 #   3. builds the source archive (`git archive`, uncompressed so the bytes are
 #      reproducible), attests it (GitHub artifact attestation: proof it was
 #      built by this workflow from this repository), and publishes a GitHub

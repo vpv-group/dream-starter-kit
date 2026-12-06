@@ -10,7 +10,6 @@
     "format": "prettier --check . --ignore-path ../../.gitignore",
     "lint": "eslint --flag unstable_native_nodejs_ts_config",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
     "test:e2e": "dotenv -e ../../.env -- playwright test",
     "test:e2e:install": "playwright install --with-deps chromium"
   },
@@ -26,8 +25,7 @@
     "dotenv-cli": "^11.1.0",
     "eslint": "catalog:",
     "prettier": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:"
   },
   "prettier": "@acme/prettier-config"
 }

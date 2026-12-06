@@ -1,6 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { forCiRunner } from "./src/helpers/ci-runner";
 import { APP_URL, STUB_PORT, STUB_URL } from "./src/helpers/stack";
 
 // From .env / the environment (src/helpers/stack.ts); the defaults are the
@@ -8,7 +7,7 @@ import { APP_URL, STUB_PORT, STUB_URL } from "./src/helpers/stack";
 // STUB_SERVICES_PORT) so its run doesn't reuse the first one's servers.
 const baseURL = APP_URL;
 
-const config = defineConfig({
+export default defineConfig({
   testDir: "./src",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -18,21 +17,22 @@ const config = defineConfig({
   // upload-artifact step has files to publish. `open: "never"` keeps it from
   // trying to launch a browser on failure. Local: concise `list` output.
   // `list` on CI too: per-test lines in the raw log show WHERE a wedged run
-  // was when killed — the dot reporter left earlier wedged runs undiagnosable.
+  // was when killed, and how long each test took.
   reporter: process.env.CI
     ? [["list"], ["github"], ["html", { open: "never" }]]
     : "list",
-  // Tests run against `next dev`, where parallel workers all trigger
-  // first-compiles of their routes — the 30s default times tests out on the
-  // email-confirmation flows (sign-up → Mailpit → verify-link redirect chain).
+  // Sized for `next dev` (the local default), where parallel workers all
+  // trigger first-compiles of their routes — the 30s default times tests out
+  // on the email-confirmation flows (sign-up → Mailpit → verify-link redirect
+  // chain). CI runs a production build, which needs far less.
   timeout: 120_000,
   // Hard ceiling on the whole run in CI. A runner-infra flake once
   // wedged browserType.launch and the job sat for 2h; this makes Playwright
-  // exit (failing loudly) long before the workflow's job timeout, leaving
-  // headroom for the report upload + supabase stop steps. Sized from real
-  // runs: the full suite takes ~25-30min on 2-core runners (next dev
-  // first-compiles dominate), so 35min is headroom-not-slack.
-  globalTimeout: process.env.CI ? 35 * 60_000 : undefined,
+  // exit (failing loudly) before the workflow's step and job timeouts, leaving
+  // room for the report upload + supabase stop steps. Sized from real runs
+  // against the production build: 6-8 minutes on a public repo's runner,
+  // about 15 on a private repo's 2 cores, build included.
+  globalTimeout: process.env.CI ? 30 * 60_000 : undefined,
   // Local: cap the worker count — most specs start by signing up, and
   // concurrent signups (each sending a confirmation email inside GoTrue's
   // request window) compete with `next dev` compiles for CPU and can push
@@ -95,7 +95,7 @@ const config = defineConfig({
       dependencies: ["workspaces-setup"],
     },
     // Module-owned specs: modules/<slug>/e2e/*.spec.ts (docs/MODULES.md →
-    // Module tests). Same founder setup, same dev server.
+    // Module tests). Same founder setup, same web server.
     {
       name: "modules",
       testDir: "../../modules",
@@ -115,9 +115,10 @@ const config = defineConfig({
   // NEXT_PUBLIC_TURNSTILE_SITE_KEY (Cloudflare's always-pass test key
   // 1x00000000000000000000AA) in .env — see docs/TURNSTILE.md.
   //
-  // E2E_SERVER=prod (the kit's release.yml) runs against a production build
-  // instead — `next build && next start` — so the production boot path
-  // (runtime DB bootstrap, Payload prodMigrations) is exercised too.
+  // E2E_SERVER=prod (what CI sets, in ci.yml) runs against a production build
+  // instead — `next build && next start` — so the suite tests what ships: the
+  // production bundle and boot path (runtime DB bootstrap, Payload
+  // prodMigrations). Unset, as on your machine, it is `next dev`.
   //
   // The stub server (stub-services.mjs) stands in for meetdream.com and the
   // GitHub API, which the app calls server-side (updates.spec.ts). A dev
@@ -139,6 +140,9 @@ const config = defineConfig({
       url: baseURL,
       reuseExistingServer: !process.env.CI,
       timeout: process.env.E2E_SERVER === "prod" ? 900_000 : 120_000,
+      // CI prints the server's output (Playwright shows only stderr by
+      // default), so a failed `next build` is readable in the job log.
+      stdout: process.env.CI ? "pipe" : "ignore",
       env: {
         // next dev / next start listen on the port of NEXT_PUBLIC_APP_URL.
         PORT: new URL(baseURL).port || "3000",
@@ -157,7 +161,3 @@ const config = defineConfig({
     },
   ],
 });
-
-// CI runs the suite on several runners (E2E_SHARD, ci.yml): see
-// src/helpers/ci-runner.ts. Unset, as in local runs, nothing changes.
-export default forCiRunner(config, process.env.E2E_SHARD);

@@ -6,14 +6,13 @@ on:
   push:
     branches: ["main"]
   merge_group:
-  # The kit's release.yml runs this same suite on every vX.Y.Z tag, with the
-  # E2E against a production build (`next build && next start`).
+  # The kit's release.yml runs this same suite on every vX.Y.Z tag.
   workflow_call:
     inputs:
       e2e_server:
-        description: "dev (next dev) or prod (next build && next start)"
+        description: "prod (next build && next start) or dev (next dev)"
         type: string
-        default: dev
+        default: prod
       official_modules_blocking:
         description: "Fail the run when an official module breaks (stable releases)"
         type: boolean
@@ -35,13 +34,14 @@ env:
   TURBO_TEAM: ${{ vars.TURBO_TEAM }}
   TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
 
-# Every job carries timeout-minutes so a wedged step (the prior
-# integration hang was a runner flake in browser launch) fails fast instead of
-# occupying a runner for the 6h GitHub default.
+# Every job carries timeout-minutes: a runner GitHub loses, or a wedged step,
+# otherwise holds its check (and, in a private repo, bills) for up to 6 hours.
+# Each cap is about twice the job's slowest normal run, measured on the
+# smallest runner (a private repo's 2 cores: lint takes 10 minutes there).
 jobs:
   lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
 
@@ -62,7 +62,7 @@ jobs:
 
   format:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
 
@@ -74,7 +74,7 @@ jobs:
 
   typecheck:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
 
@@ -86,7 +86,7 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
 
@@ -98,7 +98,7 @@ jobs:
 
   license:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
 
@@ -110,53 +110,37 @@ jobs:
         run: pnpm license:check
 
   # Integration: a real local Supabase stack (Postgres + Auth + Storage), the
-  # RLS isolation regression, and the Playwright critical-path e2e against the
-  # web app. This is the security + end-to-end gate.
+  # RLS isolation regression, the native bundle check, and the Playwright E2E
+  # against the web app. This is the security + end-to-end gate.
   #
-  # The e2e runs as three Playwright shards on separate runners. `next dev`
-  # keeps every route it has compiled resident, so one process serving the
-  # whole suite grew past ~6.5GB, and on the 2-core/~8GB private-repo runner
-  # (next to the Supabase stack + Chromium) the VM ran out of memory mid-suite
-  # and GitHub killed the runner with no test failure printed. Two shards
-  # passed but left the admin/auth shard with ~0.5GB free and 2.4GB in swap,
-  # hence three. Each shard boots its own stack + dev server (founder setup
-  # included) and compiles only its share of the app. The `integration` job
-  # below is the single gate.
-  #
-  # A fourth runner (`serial`) takes the projects that change site-wide
-  # settings (chat paywall, Connect with Stripe, workspaces). They depend on
-  # the main suite so they never run beside it, and Playwright never splits a
-  # project that another depends on: with them in the run, `--shard` put
-  # nearly the whole suite on shard 1 (142 of 147 tests). E2E_SHARD tells the
-  # Playwright config which part this runner takes
-  # (tooling/web-e2e/src/helpers/ci-runner.ts).
+  # The E2E runs against a production build (`next build && next start`) on
+  # one runner, in pull requests, on main and in releases alike:
+  #   - it is what ships: the runtime DB bootstrap, Payload's prodMigrations
+  #     and the production bundle are what a deploy runs;
+  #   - it fits: `next dev` keeps every route it compiles in memory and grew to
+  #     7-11GB serving the whole suite, so GitHub lost the runner mid-run (no
+  #     test failure printed), and sharding it only moved the problem. `next
+  #     start` serves prebuilt pages: the suite takes 6-8 minutes on a public
+  #     repo's runner and about 15 on a private repo's 2 cores.
+  # The development server keeps its own check: integration-dev below.
   integration-e2e:
-    name: integration (e2e ${{ matrix.part }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { shard: 1, part: "1/3" }
-          - { shard: 2, part: "2/3" }
-          - { shard: 3, part: "3/3" }
-          - { shard: 4, part: serial }
+    name: integration (e2e)
     runs-on: ubuntu-latest
-    # Playwright's globalTimeout (35min) fails the e2e first, and the E2E step
-    # has its own 40m cap; this job cap only catches a wedge OUTSIDE the test
-    # step (supabase start, installs) and must leave room for the report
-    # upload after a killed E2E step.
-    timeout-minutes: 60
+    # Playwright's globalTimeout (30 minutes) fails the E2E first, and the E2E
+    # step has its own 35-minute cap; this job cap only catches a wedge
+    # OUTSIDE the test step (supabase start, installs) and leaves room for the
+    # report upload after a killed E2E step.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
 
-      # The stock ubuntu runner ships with ~14GB free, and this job needs more
-      # (Supabase's Docker images + pnpm store + Playwright browser + the Next
-      # dev build). Runs died mid-suite with "You are running out of disk
-      # space … 75 MB" followed by a runner shutdown — surfacing as a hung E2E
-      # step killed at the job cap, with no report uploaded. Dropping the
-      # preinstalled toolchains this job never uses (dotnet, Android, GHC,
-      # CodeQL) frees ~25GB up front. That takes ~2 minutes, so it's skipped
-      # on a runner that already has room (a public repo's has far more).
+      # A private repo's runner ships with about 14GB free, and this job needs
+      # more (Supabase's Docker images, the pnpm store, the Playwright browser,
+      # the Next build): runs died with "You are running out of disk space"
+      # and a runner shutdown. Dropping the preinstalled toolchains this job
+      # never uses (dotnet, Android, GHC, CodeQL) frees about 25GB. That takes
+      # 2 minutes, so it's skipped on a runner that already has room (a public
+      # repo's has far more).
       - name: Free runner disk space
         run: |
           free_gb=$(df --output=avail -BG / | tail -1 | tr -dc '0-9')
@@ -180,8 +164,9 @@ jobs:
           # local stack where migrations applied via `supabase start` no longer
           # receive them (RLS suite fails with 42501 permission denied). Bump
           # deliberately after verifying `pnpm test:rls` + `pnpm test:e2e`
-          # against the new version locally. The official-modules job pins
-          # the same version; module-ci.yml reads it from here.
+          # against the new version locally. The other jobs pin the same
+          # version; module-ci.yml reads it from here (the first one in this
+          # file, written as a literal).
           version: 2.105.0
 
       # One bootstrap for laptops, cloud sessions and CI (tooling/setup,
@@ -200,10 +185,9 @@ jobs:
       - name: Bootstrap (pnpm dev:setup --profile ci)
         run: pnpm dev:setup --profile ci
 
-      # Shard-independent checks run once, on the serial runner: it has the
-      # fewest tests, so they stay off the longest runner's path.
+      # The two quick checks run first: when one fails, the job stops before
+      # the E2E spends its minutes.
       - name: RLS isolation regression
-        if: matrix.part == 'serial'
         run: pnpm test:rls
 
       # Bundle-safety backstop for the module framework (MODULES-PLAN.md
@@ -211,109 +195,123 @@ jobs:
       # `server-only` / payload poison pills) leaks into the Metro graph —
       # e.g. via a bad import in a third-party module's client barrel.
       - name: Expo export smoke check (native graph stays server-free)
-        if: matrix.part == 'serial'
         run: pnpm -F @acme/expo smoke:export
 
-      # `next dev` compiling the app from an empty .next is what fills these
-      # runners: one shard peaked at ~6.7GB cold vs ~5.0GB reusing a previous
-      # run's .next/dev (measured under this job's boot conditions), and ran
-      # ~40% faster. Disabling Turbopack's disk cache, its memory limit, and a
-      # lower Node heap ceiling changed nothing; only skipping the cold compile
-      # helps. Each shard restores the .next/dev main's last run saved for it
-      # (Save step below). Only pushes to main save, so PRs never churn the
-      # 10GB repo cache. Turbopack validates cached work against the current
-      # files, so an older main's cache is safe and just hits less (24 changed
-      # files: ~5.7GB vs ~7.1GB cold). The lockfile hash in the key is
-      # REQUIRED: a cache built against different dependencies stalled the
-      # dev server's startup past Playwright's 120s webServer limit.
-      - name: Restore Next.js dev cache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            apps/nextjs/.next/dev
-            !apps/nextjs/.next/dev/lock
-            !apps/nextjs/.next/dev/logs
-          key: next-dev-${{ runner.os }}-e2e${{ matrix.shard }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          restore-keys: |
-            next-dev-${{ runner.os }}-e2e${{ matrix.shard }}-${{ hashFiles('pnpm-lock.yaml') }}-
-
-      # NOTE: the CMS is intentionally NOT pre-seeded here. Payload's dev push
-      # (NODE_ENV!=production) creates the cms tables on boot, and the Playwright
-      # `setup` project (founder.setup.ts) seeds demo content by signing up the
-      # FIRST user — exercising the real signup→/cms-setup→seed path end-to-end —
-      # so the public-content specs have data to render. Pre-seeding would mask
-      # that path (the seed endpoint would no-op as already-seeded).
+      # NOTE: the CMS is intentionally NOT pre-seeded here. The production
+      # server creates the cms tables on boot (Payload's prodMigrations), and
+      # the Playwright `setup` project (founder.setup.ts) seeds demo content by
+      # signing up the FIRST user — exercising the real signup→/cms-setup→seed
+      # path end-to-end — so the public-content specs have data to render.
+      # Pre-seeding would mask that path (the seed endpoint would no-op as
+      # already-seeded).
       - name: Install Playwright browser
         run: pnpm --filter @acme/web-e2e exec playwright install --with-deps chromium
 
       # Step-level timeout (vs. relying on the job cap): when the runner or a
       # spec wedges past Playwright's own globalTimeout, the JOB cap kills
-      # everything — including the report upload — leaving zero diagnostics
-      # (exactly how earlier runs died). Killing just this step lets
-      # the always-style upload below publish whatever Playwright wrote.
+      # everything — including the report upload — leaving zero diagnostics.
+      # Killing just this step lets the upload below publish whatever
+      # Playwright wrote.
       #
-      # The memory watchdog prints one line every 30s into this step's
-      # live-streamed log, so a runner that dies of memory pressure (which
-      # prints nothing else) leaves a trail showing who was growing.
+      # The watchdog prints one line every 30s into this step's live log:
+      # memory, free disk and the largest processes. A runner that dies of
+      # memory pressure prints nothing else, so this is the trail it leaves.
       - name: E2E (Playwright)
         run: |
-          echo "[mem] cores=$(nproc)"; free -m
+          echo "[mem] cores=$(nproc)"; free -m; df -h /
           mem_watch() {
             while sleep 30; do
-              echo "[mem] $(free -m | awk '/^Mem:/{printf "used=%sMB avail=%sMB ", $3, $7} /^Swap:/{printf "swap=%sMB", $3}') top: $(ps -eo rss=,comm= --sort=-rss | head -4 | awk '{printf "%s=%dMB ", $2, $1/1024}')"
+              echo "[mem] $(free -m | awk '/^Mem:/{printf "used=%sMB avail=%sMB ", $3, $7} /^Swap:/{printf "swap=%sMB", $3}') disk=$(df --output=avail -BG / | tail -1 | tr -dc '0-9')GB top: $(ps -eo rss=,comm= --sort=-rss | head -4 | awk '{printf "%s=%dMB ", $2, $1/1024}')"
             done
           }
           mem_watch &
           watch_pid=$!
           trap 'kill "$watch_pid" 2>/dev/null' EXIT
           pnpm test:e2e
-        timeout-minutes: 40
+        timeout-minutes: 35
         env:
-          # `prod` (release.yml) runs the suite against `next build && next
-          # start`, covering the production boot path (runtime DB bootstrap,
-          # Payload prodMigrations) that `next dev` never takes.
-          #
-          # Private repos also use `prod`: GitHub gives their ubuntu-latest
-          # runners about half the memory public repos get, and `next dev`
-          # grows past 7 GB compiling a full app's routes. With Supabase and
-          # Chromium on top, the runner runs out of memory and GitHub shuts it
-          # down mid-run. `next start` serves prebuilt pages and stays small.
-          E2E_SERVER: ${{ inputs.e2e_server || (github.event.repository.private && 'prod') || 'dev' }}
-          # Which part of the suite this runner takes (see the job's note).
-          E2E_SHARD: ${{ matrix.part }}
+          # A caller (workflow_call) can still pass `dev` to run the whole
+          # suite against `next dev`; release.yml passes `prod`.
+          E2E_SERVER: ${{ inputs.e2e_server || 'prod' }}
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report
           path: tooling/web-e2e/playwright-report/
           retention-days: 7
-
-      - name: Save Next.js dev cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && success()
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            apps/nextjs/.next/dev
-            !apps/nextjs/.next/dev/lock
-            !apps/nextjs/.next/dev/logs
-          key: next-dev-${{ runner.os }}-e2e${{ matrix.shard }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
 
       - name: Stop Supabase
         if: always()
         run: supabase stop --no-backup
 
-  # Single integration gate: green only when every e2e runner (and the RLS +
-  # Expo checks on the serial runner) passed.
+  # The kit's first-run path on the development server: clone, `pnpm dev`,
+  # sign up as the first user, seed the CMS, open the app. It is the one thing
+  # the production build above can't cover: under `next dev`, Payload creates
+  # the cms tables itself (dev push) where production runs the committed
+  # migrations. Four tests (the founder setup and the smoke spec), so `next
+  # dev` compiles a handful of routes and stays small. Kit repo only: an app
+  # ships its production build, and its minutes are billed.
+  integration-dev:
+    name: integration (dev smoke)
+    if: github.repository == 'vpv-group/dream-starter-kit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup
+        uses: ./tooling/github/setup
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          # Same pin as the integration-e2e job (see the note there).
+          version: 2.105.0
+
+      - name: Bootstrap (pnpm dev:setup --profile ci)
+        run: pnpm dev:setup --profile ci
+
+      - name: Install Playwright browser
+        run: pnpm --filter @acme/web-e2e exec playwright install --with-deps chromium
+
+      - name: Founder setup and smoke (next dev)
+        run: pnpm test:e2e src/smoke.spec.ts --project=chromium
+        timeout-minutes: 12
+        env:
+          E2E_SERVER: dev
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-dev
+          path: tooling/web-e2e/playwright-report/
+          retention-days: 7
+
+      - name: Stop Supabase
+        if: always()
+        run: supabase stop --no-backup
+
+  # The one required check for both jobs above, so branch protection names
+  # `integration` in the kit and in apps alike. `always()`: a skipped job
+  # counts as passed for a required check, so this one must run and fail when
+  # a job it needs failed or was cancelled. The dev smoke is skipped in apps.
   integration:
-    needs: integration-e2e
-    if: ${{ !cancelled() }}
+    needs: [integration-e2e, integration-dev]
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: All integration shards passed
-        run: test "${{ needs.integration-e2e.result }}" = "success"
+      - name: The integration jobs passed
+        env:
+          E2E: ${{ needs.integration-e2e.result }}
+          DEV: ${{ needs.integration-dev.result }}
+        run: |
+          echo "e2e: $E2E · dev smoke: $DEV"
+          test "$E2E" = "success"
+          test "$DEV" = "success" || test "$DEV" = "skipped"
 
   # The official modules that live in their own repos
   # (tooling/mod/official-modules.json), each installed into this kit the way
@@ -325,6 +323,7 @@ jobs:
   official-modules-plan:
     if: github.repository == 'vpv-group/dream-starter-kit'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       slugs: ${{ steps.plan.outputs.slugs }}
     steps:
@@ -343,8 +342,11 @@ jobs:
   official-modules:
     needs: official-modules-plan
     if: needs.official-modules-plan.outputs.slugs != '[]'
-    name: module ${{ matrix.slug }}
+    # "(advisory)" wherever a failure here doesn't block: a red mark on one of
+    # these in a pull request is a heads-up, not a failed gate.
+    name: module ${{ matrix.slug }}${{ !inputs.official_modules_blocking && ' (advisory)' || '' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     continue-on-error: ${{ !inputs.official_modules_blocking }}
     strategy:
       fail-fast: false
@@ -365,13 +367,13 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          # Same pin as the integration job (see the note there).
+          # Same pin as the integration-e2e job (see the note there).
           version: 2.105.0
 
       # --rls: boots Supabase with the module's migrations and runs its
       # tests/rls plus the kit's definer-guard and (advisory) advisor checks,
       # so a kit change that breaks a module's RLS shows up here. It runs
-      # beside the integration job, which stays the longest one.
+      # beside the integration jobs, which stay the longest ones.
       - name: Install into this kit and run the gates
         env:
           TOKEN: ${{ secrets.DREAM_MODULES_TOKEN }}
