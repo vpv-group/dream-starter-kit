@@ -1446,7 +1446,9 @@ in the kit, not in the module repo:
   calls it, so each kit release brings module CI up to date with no change in
   the module repo. Pull requests and tags run the `ci-plan` matrix; a nightly
   run tests kit `main` and opens (or comments on) one "Breaks on Dream Starter
-  Kit main" issue when it fails, before the kit releases. Kits older than 2.11
+  Kit main" issue when it fails, before the kit releases. The issue closes
+  itself: the next nightly that passes comments with its run and closes it as
+  completed. Kits older than 2.11
   in the matrix (no `mod ci` there) get the equivalent steps inline. Pass
   `secrets.modules-token` (read access) when the module requires private
   modules. The RLS step is on by default (`rls: true`); set `rls: false`
