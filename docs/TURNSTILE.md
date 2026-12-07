@@ -157,10 +157,17 @@ CAPTCHA is a deliberate, two-part step:
 React Native has no DOM, so the native `CaptchaProvider`
 (`apps/expo/src/lib/captcha.tsx`) hosts the widget in a
 [`react-native-webview`](https://github.com/react-native-webview/react-native-webview)
-that renders a tiny HTML page (`buildTurnstileHtml` in `@acme/app`) loading
+that loads **a real page of the web app**, `<site>/native/turnstile`
+(`apps/nextjs/src/app/native/turnstile/route.ts`, which serves
+`buildTurnstileHtml` from `@acme/app` with the web app's own
+`NEXT_PUBLIC_TURNSTILE_SITE_KEY`). That page loads
 `https://challenges.cloudflare.com/turnstile/v0/api.js` with the same
-`appearance: "interaction-only"` widget; the page `postMessage`s each token (and
-expiry / error / interactive events) back to React Native. The same
+`appearance: "interaction-only"` widget and `postMessage`s each token (and
+expiry / error / interactive events) back to React Native. Loading the site's
+own page is what Cloudflare documents for WebViews
+([mobile implementation](https://developers.cloudflare.com/turnstile/get-started/mobile-implementation));
+the earlier approach, an HTML string with a `baseUrl`, looped on the
+interactive challenge on iOS. The same
 `getToken` / `takeToken` / `reset` state machine as the web provider
 (`createCaptchaTokenStore` in `@acme/app`, unit-tested) backs `useCaptcha()`:
 
@@ -174,13 +181,16 @@ await signInWithPassword(supabase, values, { captchaToken: await takeToken() });
   gated call there passes `captchaToken: await takeToken()` — password sign-in,
   magic link / email code (`signInWithOtp`), sign-up, password reset and SAML SSO
   (`nativeSSO`). OAuth (`exchangeCodeForSession`) and `verifyOtp` are exempt.
-- **Hostname check.** The WebView's `source.baseUrl` is the **web app's origin**
-  (`EXPO_PUBLIC_API_URL` → `clientEnv.APP_URL`, the same origin the app calls for
-  server routes), so Turnstile sees that hostname. Production builds must point
-  `EXPO_PUBLIC_API_URL` at the deployed site (e.g. `https://example.com`) — a LAN
-  IP or any host missing from the widget's **Hostname** list fails with
-  `Turnstile error 110200` (logged as `[captcha] …`). Locally, use the always-pass
-  test keys (section 4), which skip the hostname check.
+- **Hostname check.** The WebView loads `<EXPO_PUBLIC_API_URL origin>/native/turnstile`
+  (`turnstilePageUrl`), so Turnstile sees the **web app's own hostname**.
+  Production builds must point `EXPO_PUBLIC_API_URL` at the deployed site (e.g.
+  `https://example.com`). A host missing from the widget's **Hostname** list
+  fails with `Turnstile error 110200` (logged as `[captcha] …`). The page answers
+  404 until the web app has `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Locally, use the
+  always-pass test keys (section 4), which skip the hostname check.
+- **Turning it on.** `EXPO_PUBLIC_TURNSTILE_SITE_KEY` switches the mobile CAPTCHA
+  on (unset = inert, no token sent). The page uses the web app's key, so set both
+  to the same widget.
 - **Interaction.** The WebView sits offscreen (opacity 0) while Cloudflare solves
   silently. When it demands interaction (`before-interactive-callback`), the same
   WebView is shown in a small bottom sheet ("Quick security check" + Cancel);

@@ -137,6 +137,13 @@ export const env = createEnv({
     MCP_JWT_SECRET: z.string().min(1).optional(),
     MCP_ENABLED: z.enum(["on", "off"]).optional(),
     CRON_SECRET: z.string().min(1).optional(),
+    // Verified links to the native app (iOS Universal Links / Android App
+    // Links) so auth email links open the app when installed
+    // (lib/native-app-links.ts, docs/AUTH.md → Email links open the app).
+    // Unset → /.well-known/apple-app-site-association and assetlinks.json 404.
+    NATIVE_IOS_APP_IDS: z.string().min(1).optional(),
+    NATIVE_ANDROID_PACKAGE: z.string().min(1).optional(),
+    NATIVE_ANDROID_CERT_SHA256: z.string().min(1).optional(),
     // Outgoing SMTP for the app's own emails (Payload nodemailer adapter —
     // payload.config.ts `email`), e.g. the phone-changed security notice.
     // Unset → Payload logs those emails to the console. See .env.example.

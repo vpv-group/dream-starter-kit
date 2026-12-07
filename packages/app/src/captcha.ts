@@ -30,6 +30,21 @@ export function turnstileBaseUrl(siteUrl: string): string {
   return `${new URL(siteUrl).origin}/`;
 }
 
+/** Path of the web app's page that hosts the widget for the native app. */
+export const NATIVE_TURNSTILE_PATH = "/native/turnstile";
+
+/**
+ * The real https page the native WebView loads (`source.uri`): the web app
+ * serves `buildTurnstileHtml` there (apps/nextjs/src/app/native/turnstile),
+ * with its own site key. Cloudflare documents Turnstile in WebViews only for
+ * pages loaded from the site itself; an HTML string with a `baseUrl` kept
+ * looping on the interactive challenge on iOS. Pass the app's configured site
+ * URL (EXPO_PUBLIC_API_URL → `clientEnv.APP_URL`).
+ */
+export function turnstilePageUrl(siteUrl: string): string {
+  return `${new URL(siteUrl).origin}${NATIVE_TURNSTILE_PATH}`;
+}
+
 /**
  * The tiny HTML page the WebView renders: loads Turnstile's api.js, renders one
  * `interaction-only` widget (invisible while Cloudflare solves silently, a
