@@ -13,6 +13,11 @@
 #      built by this workflow from this repository), and publishes a GitHub
 #      Release with the archive attached. RCs are published as pre-releases.
 #
+# Where pushing a tag isn't possible, run this workflow by hand
+# (workflow_dispatch) on `main` with the tag name: the `tag` job creates the
+# annotated tag on the commit it runs on, then the same steps follow. A tag
+# pushed by the workflow's own token starts no second run.
+#
 # Apps only ever receive published releases: module-ops.yml's `kit-update`
 # job picks the newest stable vX.Y.Z tag (never main, never an RC), rebuilds
 # the same archive from the tag and refuses it unless the attestation verifies.
@@ -21,16 +26,55 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to create on this commit and release (vX.Y.Z or vX.Y.Z-rc.N)"
+        required: true
+        type: string
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
+  # Run by hand only: create the tag on the commit this run checked out.
+  tag:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Create the tag
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
+            echo "::error title=Bad tag::$TAG is not vX.Y.Z or vX.Y.Z-rc.N."
+            exit 1
+          fi
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error title=Run on main::Releases are tagged on main, not $GITHUB_REF."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            echo "::error title=Tag exists::$TAG already exists."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
+
   version:
+    needs: tag
+    # Runs after `tag` on a manual run; `tag` is skipped on a tag push.
+    if: ${{ !cancelled() && (needs.tag.result == 'success' || needs.tag.result == 'skipped') }}
     runs-on: ubuntu-latest
     outputs:
       prerelease: ${{ steps.check.outputs.prerelease }}
@@ -39,7 +83,7 @@ jobs:
       - name: Tag matches the kit version
         id: check
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
           VERSION=$(jq -r .version package.json)
@@ -54,6 +98,7 @@ jobs:
 
   ci:
     needs: version
+    if: ${{ !cancelled() && needs.version.result == 'success' }}
     uses: ./.github/workflows/ci.yml
     with:
       e2e_server: prod
@@ -64,13 +109,14 @@ jobs:
 
   publish:
     needs: [version, ci]
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.ci.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
       id-token: write
       attestations: write
     env:
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v5
       # Same command module-ops.yml uses to rebuild and verify it.
@@ -80,7 +126,7 @@ jobs:
       - name: Attest the archive
         uses: actions/attest-build-provenance@v2
         with:
-          subject-path: dream-starter-kit-${{ github.ref_name }}.tar
+          subject-path: dream-starter-kit-${{ inputs.tag || github.ref_name }}.tar
       - name: Publish the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}

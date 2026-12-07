@@ -461,6 +461,10 @@ Kit releases are made by `.github/workflows/release.yml` in the kit repository:
      also update meetdream.com's Connect endpoint API version (docs/STRIPE.md §8).
 2. Tag the merge commit `vX.Y.Z` and push the tag. Use `vX.Y.Z-rc.N` first to
    publish a release candidate (a GitHub pre-release; apps never receive it).
+   Can't push tags (a sandboxed agent, say)? Run **Release** by hand instead:
+   Actions → Release → Run workflow on `main` with the tag name, or
+   `gh api -X POST repos/<owner>/<repo>/actions/workflows/release.yml/dispatches -f ref=main -f inputs[tag]=vX.Y.Z-rc.N`.
+   It tags the commit it runs on, then does the same steps.
 3. The workflow checks the tag matches the version, runs the full CI suite with
    the E2E against a production build (`next build && next start`), then
    attests the source archive and publishes the GitHub Release. Apps only
