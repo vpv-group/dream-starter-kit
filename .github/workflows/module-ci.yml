@@ -19,8 +19,9 @@
 # Which kits: the oldest release and the newest version (release candidates
 # included) its kitCompat allows, so the range is a tested claim. A scheduled
 # run tests kit main instead and opens an issue when the module breaks there,
-# before the kit releases. The logic lives in the kit (`mod ci`), so each kit
-# release brings module CI up to date with no change in the module repo.
+# before the kit releases; the next scheduled run that passes closes it. The
+# logic lives in the kit (`mod ci`), so each kit release brings module CI up
+# to date with no change in the module repo.
 name: Module CI (reusable)
 
 on:
@@ -291,18 +292,23 @@ jobs:
           pnpm test
 
   # Scheduled runs test kit main: say so on one issue instead of a red run
-  # nobody opens. The caller grants `issues: write`.
+  # nobody opens, and close it when a later nightly passes. The caller grants
+  # `issues: write`. `!cancelled()` rather than `always()`: a cancelled run
+  # reports nothing and doesn't start this job.
   report-kit-main:
-    needs: install-into-kit
-    if: failure() && github.event_name == 'schedule'
+    needs: [plan, install-into-kit]
+    if: ${{ !cancelled() && github.event_name == 'schedule' }}
     runs-on: ubuntu-latest
     permissions:
       issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Open or comment on the issue
+        # Any failed job before this one, as `failure()` matched.
+        if: contains(needs.*.result, 'failure')
         run: |
           title="Breaks on Dream Starter Kit main"
           number=$(gh api "repos/$REPO/issues?state=open&per_page=100" \
@@ -313,3 +319,16 @@ jobs:
           else
             gh api "repos/$REPO/issues" -f title="$title" -f body="$body" > /dev/null
           fi
+      - name: Close the issue
+        if: needs.install-into-kit.result == 'success'
+        run: |
+          title="Breaks on Dream Starter Kit main"
+          # The issues list includes pull requests: never close one of those.
+          numbers=$(gh api "repos/$REPO/issues?state=open&per_page=100" \
+            --jq ".[] | select(.title == \"$title\" and .pull_request == null) | .number")
+          body="The nightly install into kit main passes again: $RUN_URL"
+          for number in $numbers; do
+            gh api "repos/$REPO/issues/$number/comments" -f body="$body" > /dev/null
+            gh api -X PATCH "repos/$REPO/issues/$number" -f state=closed -f state_reason=completed > /dev/null
+            echo "Closed #$number"
+          done
