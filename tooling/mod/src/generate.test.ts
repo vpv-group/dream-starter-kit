@@ -558,6 +558,33 @@ describe("module access + admin settings", () => {
     expect(publicLayout?.content).not.toContain("redirect");
   });
 
+  it("skips the access redirect on embed pages", () => {
+    const notes = loaded({
+      slug: "notes",
+      name: "Notes",
+      version: "1.0.0",
+      kitCompat: ">=2.16.0 <3",
+      access: { check: "mod_notes_access_ok" },
+      routes: {
+        web: [
+          { path: "", component: "NotesLibraryPage" },
+          { path: "share/[token]", component: "NoteEmbedPage", area: "embed" },
+        ],
+      },
+    });
+    const stubs = buildStubs([notes]);
+    const appLayout = stubs.find((f) => f.path.endsWith("/a/notes/layout.tsx"));
+    const embedLayout = stubs.find((f) =>
+      f.path.endsWith("/(embed)/embed/notes/layout.tsx"),
+    );
+    expect(appLayout?.content).toContain(
+      'if (!(await hasModuleAccess("mod_notes_access_ok"))) redirect("/a");',
+    );
+    expect(embedLayout?.content).toContain("isModuleEnabled");
+    expect(embedLayout?.content).not.toContain("hasModuleAccess");
+    expect(embedLayout?.content).not.toContain("redirect");
+  });
+
   it("wraps native screens in the access gate", () => {
     const screen = buildStubs([crm]).find(
       (f) => f.path === "apps/expo/src/app/(app)/a/crm/index.tsx",

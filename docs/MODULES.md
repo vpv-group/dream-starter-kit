@@ -289,7 +289,11 @@ needs `kitCompat: ">=2.12.0"`.
 footer and no app shell, so it fits an iframe on another site. Inside the
 frame, third-party cookies are blocked, so the layout provides its own
 Supabase client with a localStorage session (sign in inside the frame with an
-email code; module hooks already send it as a bearer token). `proxy.ts`
+email code; module hooks already send it as a bearer token). For the same
+reason the generated layout doesn't run the module's `access.check` (it only
+404s a disabled module, as for public pages): the server can't see the
+frame's session, so the page shows what an anonymous visitor may see and the
+module's API routes enforce access for the bearer token. `proxy.ts`
 answers these paths with `Content-Security-Policy: frame-ancestors 'self'
 <origins>`, where the origins are the module's rows in
 `public.kit_embed_origins`. With no rows, only the app itself can frame the
