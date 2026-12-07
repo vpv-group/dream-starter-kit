@@ -6,7 +6,8 @@
 # - Pull requests and tags: the module is installed, the way an app installs
 #   it, into the oldest and the newest kit its kitCompat allows (release
 #   candidates included), then typecheck, its lint + format, and the tests.
-# - Nightly: the same against kit main; a failure opens one issue here.
+# - Nightly: the same against kit main; a failure opens one issue here, and
+#   the next nightly that passes closes it.
 name: Module CI
 
 on:
