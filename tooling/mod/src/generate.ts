@@ -1193,8 +1193,11 @@ export function buildStubs(mods: LoadedModule[]): GeneratedFile[] {
 
     if (m.platforms.web) {
       // One enabled-gating layout per distinct (group, mount base).
-      // A mount that is only public pages (share links) must not redirect
-      // anonymous visitors through the signed-in access check.
+      // Only signed-in app mounts run the access check. Public pages (share
+      // links) serve anonymous visitors, and embed pages run in another
+      // site's iframe, where the site's session cookie isn't sent: the frame
+      // signs in on its own and the module's API checks access. A server
+      // redirect there would send every framed visitor to /a.
       const bases = new Map<string, boolean>();
       for (const r of m.routes.web) {
         const group =
@@ -1213,7 +1216,7 @@ export function buildStubs(mods: LoadedModule[]): GeneratedFile[] {
               ? [`a/${base}`, r.path ? `/${r.path}` : ""]
               : splitFirstSegment(r.path);
         const key = `${group}/${dir}`;
-        bases.set(key, (bases.get(key) ?? true) && r.area === "public");
+        bases.set(key, (bases.get(key) ?? true) && r.area !== "app");
         const entry = r.rsc ? "web-server" : "web";
         // rsc pages read live data via the Payload Local API — they must never
         // be prerendered at build time (no DB/secret exists yet on a fresh
