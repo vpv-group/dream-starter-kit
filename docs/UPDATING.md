@@ -80,6 +80,11 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.20.0 — context menu and hover card in `@acme/ui`.** The shared
+UI package gains shadcn's `context-menu` and `hover-card` (added with the
+shadcn CLI), and dropdown submenu triggers now look like the other menu items.
+The Notes module needs both components. Nothing to do.
+
 **New in 2.19.0 — CI runs the E2E tests against a production build.** The
 same tests now run against `next build && next start` on one runner, instead
 of `next dev`, so a run gives its verdict in about 10–12 minutes instead of
