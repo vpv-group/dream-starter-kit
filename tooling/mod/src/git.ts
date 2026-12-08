@@ -170,6 +170,33 @@ export function currentBase(repoRoot: string, slug: string): string | null {
 }
 
 /**
+ * The parent for a new pristine snapshot whose merge base is `base`.
+ * Normally `base` itself. But refs/mod-base/<slug> can be ahead of the
+ * lock's baseCommit: a duplicate add/update run pushes a second snapshot
+ * (often of the very same tree) after the lock that merged was written.
+ * Chaining on `base` then makes the new snapshot a sibling of the ref, and
+ * the workflow's atomic push of refs/mod-base/<slug> is rejected as a
+ * non-fast-forward. When the ref descends from `base`, chain on the ref
+ * instead: the merge still uses `base`, history stays reachable, and the
+ * ref only ever moves forward.
+ */
+export function snapshotParent(
+  repoRoot: string,
+  slug: string,
+  base: string,
+): string {
+  const ref = currentBase(repoRoot, slug);
+  if (!ref || ref === base) return base;
+  try {
+    git(repoRoot, ["merge-base", "--is-ancestor", base, ref]);
+    return ref;
+  } catch {
+    // Unrelated or behind: keep the lock's base.
+    return base;
+  }
+}
+
+/**
  * Snapshots taken before modules were renamed hold the module at
  * extensions/<slug>/. Re-root such a commit at modules/<slug>/ (a new commit
  * with the old one as parent) so local-modification diffs and three-way

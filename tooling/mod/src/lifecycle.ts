@@ -37,6 +37,7 @@ import {
   modifiedFiles,
   rerootLegacyBase,
   snapshotModule,
+  snapshotParent,
   writeModuleTree,
 } from "./git";
 import { installWorkspace } from "./install";
@@ -685,7 +686,7 @@ export function mergeUpstream(
       repoRoot,
       slug,
       `mod-base: ${slug} v${version}`,
-      base,
+      snapshotParent(repoRoot, slug, base),
     );
 
     const merged = mergeTrees(repoRoot, base, ours, theirs);
