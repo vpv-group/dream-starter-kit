@@ -32,6 +32,7 @@ import {
   ItemTitle,
 } from "~/components/ui/item";
 import { Spinner } from "~/components/ui/spinner";
+import { initials } from "~/lib/initials";
 
 /** Welcome step: invite teammates by email or link (wireframe Invite). */
 export function InviteStep(props: {
@@ -103,7 +104,7 @@ export function InviteStep(props: {
             <ItemMedia>
               <Avatar>
                 <AvatarFallback>
-                  {(props.me.name || props.me.email).slice(0, 2).toUpperCase()}
+                  {initials(props.me.name, props.me.email)}
                 </AvatarFallback>
               </Avatar>
             </ItemMedia>

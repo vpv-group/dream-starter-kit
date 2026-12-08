@@ -79,6 +79,7 @@ import { Separator } from "~/components/ui/separator";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Spinner } from "~/components/ui/spinner";
 import { Switch } from "~/components/ui/switch";
+import { initials } from "~/lib/initials";
 
 type Role = WorkspaceMember["role"];
 const ROLE_LABEL: Record<Role, string> = {
@@ -86,16 +87,6 @@ const ROLE_LABEL: Record<Role, string> = {
   admin: "Admin",
   member: "Member",
 };
-
-function initials(m: WorkspaceMember): string {
-  const source = m.displayName?.trim() || m.email || "?";
-  const parts = source.split(/\s+/).filter(Boolean);
-  return (
-    parts.length > 1
-      ? `${parts[0]?.[0] ?? ""}${parts[parts.length - 1]?.[0] ?? ""}`
-      : source.slice(0, 2)
-  ).toUpperCase();
-}
 
 /** Settings → Members: invite, invite link, members, pending invitations. */
 export function WorkspaceSettings(props: {
@@ -446,7 +437,9 @@ function MembersCard({
                         {m.avatarUrl ? (
                           <AvatarImage src={m.avatarUrl} alt="" />
                         ) : null}
-                        <AvatarFallback>{initials(m)}</AvatarFallback>
+                        <AvatarFallback>
+                          {initials(m.displayName, m.email ?? "")}
+                        </AvatarFallback>
                       </Avatar>
                     </ItemMedia>
                     <ItemContent>
