@@ -662,8 +662,9 @@ channelId, name, huddles, notify }`), the `chat` workspace (`{ teamId }` or
   empty lists for the rest). Fields a newer broker adds pass through.
 - `call(scope, method, args)` makes one Slack Web API call (`method`, e.g.
   `chat.postMessage`) for a granted list (`{ listId }`), canvas
-  (`{ canvasId }`) or channel (`{ channel, teamId }`); `data` is Slack's
-  response body. A scope that isn't granted answers `not_connected`.
+  (`{ canvasId }`), huddle file (`{ teamId, fileId }`), channel
+  (`{ channel, teamId }`) or workspace lookup (`{ teamId }`); `data` is
+  Slack's response body. A scope that isn't granted answers `not_connected`.
 - `revoke(listId)` drops a list's grant.
 - meetdream.com forwards Slack's events to `forwardPath`, signed like
   GitHub's (`X-Dream-Signature: sha256=<HMAC-SHA256 of the raw body, keyed

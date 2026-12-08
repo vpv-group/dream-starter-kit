@@ -852,11 +852,16 @@ export interface SlackSyncAccess {
 /** What a Slack grant is for: Lists, AI Chat, canvas notes or huddles. */
 export type SlackSyncPart = "projects" | "chat" | "notes" | "huddles";
 
-/** Where a brokered Slack call acts: a List, a canvas or a channel. */
+/**
+ * Where a brokered Slack call acts: a List, a canvas, a huddle file, a
+ * channel, or the workspace itself (user and channel lookups).
+ */
 export type SlackSyncScope =
   | { listId: string }
   | { canvasId: string }
-  | { channel: string; teamId: string };
+  | { teamId: string; fileId: string }
+  | { channel: string; teamId: string }
+  | { teamId: string };
 
 /**
  * Slack through the Meet Dream Slack app (docs/MODULES.md → Slack sync).
