@@ -32,6 +32,7 @@ Read alongside this skill:
 | Content or member engagement staff edit in /admin (articles, events, comments)                  | A Payload collection, not a module (CLAUDE.md → How to add a Payload content type) |
 | A feature with its own data, pages, menus or settings that a site can add or remove             | A module                                                                           |
 | A link to another company's service for an existing module (Stripe for billing, Slack for chat) | An adapter module: `<target>-adapter-<service>` (seams.md → Adapters)              |
+| A link to a service that several modules use (Slack for Projects and AI Chat)                   | A connector: slug `<tool>`, repo `dream-con-<tool>`, `kind: "connector"`, `adapters` |
 | A change to an installed module                                                                 | Edit `modules/<slug>` in place; `mod update` merges upstream over your edits       |
 
 ## 2. Scaffold
@@ -85,7 +86,7 @@ Set these first in `module.config.ts`: `name`, `description`, `kitCompat`
 | `./web`                | client components: pages, widgets, slots               | client-safe; the client registry imports it           |
 | `./web-server`         | Server Component pages (`rsc: true`)                   | Payload Local API allowed                             |
 | `./native`             | Expo screens and widgets                               | the only module code Metro sees, plus `.`             |
-| `./server`             | `routes`, `publicRoutes`, `mcp`, `services`, `adapter` | first line `import "server-only"`                     |
+| `./server`             | `routes`, `publicRoutes`, `mcp`, `services`, `adapter(s)` | first line `import "server-only"`                     |
 | `./payload`            | collections, globals, settings, migrations, seed       | never reachable from clients                          |
 | `./admin`              | client components inside /admin                        | Payload's components only, no `@acme/ui`              |
 | `./admin-server`       | Home stats/card, alerts, setup steps, badges           | server-only data providers                            |

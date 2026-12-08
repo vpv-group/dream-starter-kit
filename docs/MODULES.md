@@ -14,7 +14,9 @@ In this kit, `chat-adapter-slack` is the Slack connector and
 `chat-adapter-sendblue` is the Sendblue connector: both let the AI Chat module
 answer outside the app. `billing-adapter-stripe` is the Stripe connector: the
 Billing module's web payment provider. Connectors are built as
-[adapters](#how-the-host-consumes-modules) of the module they extend.
+[adapters](#how-the-host-consumes-modules) of the module they extend. A
+connector used by several modules (kit ≥ 2.21) is one module with
+`kind: "connector"` that serves each of them (`adapters`).
 
 Modules used to be called "extensions" (`ext` for short). Projects created
 before the rename upgrade automatically, apart from a few settings outside the
@@ -531,7 +533,8 @@ point — a chat channel, a billing payment provider. Name it
 `<target>-adapter-<x>`, `requires` the target, and:
 
 - `adapter: { for: "<target>", server?: true, web?: "<export>", native?: "<export>" }`
-  — contributions the TARGET calls out to. `./server` exports `adapter`
+  — contributions the TARGET calls out to. `adapter.for` must be in
+  `requires`. `./server` exports `adapter`
   (the target's server contract); the generated registries register a lazy
   loader per adapter, so the target reads them with
   `getModAdapters<T>(target)` from `@acme/mod-kit/server` (loaded on first use —
@@ -562,6 +565,47 @@ collection, label, fields })` — an unnamed tab on one of the target's
 - **Admin panel:** `admin.settingsComponent: true` on an adapter renders its
   `./admin` `AdminSettings` on the TARGET's page (e.g. the Stripe connector panel
   on Modules → Billing).
+
+**Connectors serving several modules** (kit ≥ 2.21). **Naming:** a
+single-target adapter keeps `<target>-adapter-<x>`; a tool used by several
+modules is a connector: slug `<tool>`, repo `dream-con-<tool>` (the Slack
+connector `slack` serves the Projects sync hub and AI Chat). It declares
+`kitCompat: ">=2.21.0"` (older kits ignore the new keys) and:
+
+```ts
+kind: "connector",
+adapters: [
+  { for: "projects", server: true },
+  { for: "chat", server: true, web: "SlackChannelSettings" },
+],
+cms: { settingsTabFor: ["projects", "chat"], hasCollectionTabs: true },
+replaces: ["chat-adapter-slack"], // optional, see Lifecycle
+```
+
+- `adapters` replaces `adapter` (never both); each entry has the same shape.
+  **Targets are optional**: they need not be in `requires`, and the
+  generated registries skip a target that isn't installed (no import of it is
+  generated), so the connector works with any subset of its targets.
+- `./server` exports `adapters: { <target>: contract }`. The generated loader
+  picks the target's entry (`pickModAdapter`), so each target still reads
+  `getModAdapters(target)` and `useModAdapters(target)` as before.
+- **Settings tabs:** `./payload` exports `settingsTabs`, an array of
+  `defineAdapterSettings(...)` results, one per target (each with its own
+  `target`); single-target adapters keep `settings`. Collection tabs for a
+  target that isn't installed are left out.
+- **Calling a target:** a connector can't import an optional target (a
+  workspace dependency on an absent module breaks `pnpm install`), so it
+  calls the target's `services` (manifest `server.services`) through
+  `getModServices<T>(slug)` from `@acme/mod-kit/server`, which returns `null`
+  when the module isn't installed. Type `T` yourself (a structural copy of the
+  target's services), e.g. chat's `handleChannelMessage`. The generated server
+  registry registers every module's `services` (`registerModServices`).
+- `database.dml` and `triggersOn` still reach only `requires` modules'
+  tables: a connector with optional targets writes to them through their
+  services.
+- /admin lists every connector on Connections under all the modules it
+  serves (the generated `kind` and `connectorFor`); its panel
+  (`admin.settingsComponent`) shows on each installed target's page.
 
 **Connections ("Connect with …")** (kit ≥ 2.6): the host registers a connector
 broker with `@acme/mod-kit/server`; a module calls `getConnectorBroker()` →
@@ -598,6 +642,29 @@ forwarding secret>`. Verify the signature with a constant-time compare
   about 10 attempts.
 - Like `githubSync` itself (it's optional), every method degrades:
   `no_key` / `not_connected` mean "show Connect".
+
+**Slack sync** (`getConnectorBroker()?.slack`, kit ≥ 2.21): for the Slack
+connector, which serves the Projects sync hub (Slack lists) and AI Chat (a
+workspace's channels). Meet Dream's Slack app holds the bot token; the site
+never sees it. Contract: `packages/mod-kit/contracts/slack-connector.json`.
+
+- `startGrant(returnTo, forwardPath, part)` sends the site's owner to
+  meetdream.com to install the Slack app and grant `part`: `"projects"`
+  (lists) or `"chat"` (the workspace). The browser comes back to
+  `returnTo?slack=sync-connected`.
+- `access()` returns the granted `lists` (`{ listId, teamId, name }`), the
+  `chat` workspace (`{ teamId }` or null), the app's `botUserId` (ignore its
+  own messages), `forwardPath` and `forwardSecret`.
+- `call(scope, method, args)` makes one Slack Web API call (`method`, e.g.
+  `chat.postMessage`) for a granted list (`{ listId }`) or a channel of the
+  chat workspace (`{ channel, teamId }`); `data` is Slack's response body. A
+  scope that isn't granted answers `not_connected`.
+- `revoke(listId)` drops a list's grant.
+- meetdream.com forwards Slack's events to `forwardPath`, signed like
+  GitHub's (`X-Dream-Signature: sha256=<HMAC-SHA256 of the raw body, keyed
+  with the forwarding secret>`); verify it with a constant-time compare.
+- Every method degrades like `githubSync`'s: `no_key` / `not_connected` mean
+  "show Connect".
 
 **Slots** (kit ≥ 2.6; native kit ≥ 2.11): module UI another surface
 renders. Declare `slots: { web: { "<name>": "<ExportOf./web>" }, native: {
@@ -717,7 +784,9 @@ lists every problem it finds. Besides the zod schema (`manifest.ts`):
 - **Names:** tables `mod_<slug>[_*]`, access functions `mod_<slug>_*`, edge
   functions `<slug>-*`; no two modules claim the same table, app path,
   mount, slot, edge function, CMS slug or module slug.
-- **Dependencies:** everything in `requires` is installed;
+- **Dependencies:** everything in `requires` is installed (a connector's
+  `adapters` targets are optional and not checked); a module and a module
+  it `replaces` are never installed together;
   `database.dml` and `database.triggersOn` name only tables of required
   modules or the core whitelist.
 - **SQL** (migrations and `drop.sql`): DDL only on `database.tables`, DML
@@ -769,6 +838,34 @@ release. A migration that does contract must say so with a
 `tooling/mod/src/migration-safety.test.ts` enforces it on every migration
 (files shipped before the rule are grandfathered), and `pnpm mod remove`
 marks its teardown migration.
+
+**Replacing a module** (`replaces`, kit ≥ 2.21). A module may take over an
+installed one, e.g. the `slack` connector replacing `chat-adapter-slack`, or
+a `github` connector replacing `projects-adapter-github`:
+`replaces: ["chat-adapter-slack"]`. `pnpm mod add` of it, in the same run:
+
+- refuses while another installed module `requires` the old one, and when a
+  connector would replace a module that owns tables (tables are named after
+  their module, so nothing can take them over; only table-less modules can
+  be replaced by a connector);
+- removes the old module the `--keep-data` way: its folder, edge functions
+  and `refs/mod-base/<old>` go, but there is **no drop migration and no
+  Payload drop scaffold**, and it is tombstoned in `modules.lock`;
+- copies its migration pins in `modules/.mod-lock.json` to the new slug's
+  keys (same version, target and hash), so the new module's identical
+  Supabase migrations (same file name and SQL) count as applied instead of
+  running again. A file with the same name and other SQL fails `mod sync`;
+- keeps its Payload migrations registered in
+  `apps/nextjs/src/payload/migrations/index.ts` when the new module ships
+  them under the same names (the generated copies in that folder are then
+  the new module's, byte-identical, and Payload's ledger already has them);
+  any it doesn't ship leave the index (their ledger rows stay). Ship the old
+  module's Payload migrations unchanged, and keep its settings storage key
+  (`defineAdapterSettings({ key })`, e.g. `key: "chat-adapter-slack"`), so
+  its settings columns and data stay where they are.
+
+`validateManifestSet` rejects a set holding both modules, and the install PR
+waits for a person's review like a removal (its title says "replaces …").
 
 **Payload snapshots after parallel branches.** `payload-migrate` (like
 `pnpm cms:migrate:create`) diffs the Payload config against the **newest
@@ -999,7 +1096,9 @@ admin: {
   the gear menu) is one page of cards: the kit's settings, connections,
   modules and the system pages, each with its state.
 - **Connections** (`/admin/connections`) lists the installed **connectors**:
-  modules that plug into another one (`adapter.for` / `cms.settingsTabFor`).
+  modules that plug into others (`kind: "connector"`, or `adapter`,
+  `adapters` or `cms.settingsTabFor`); a connector serving several modules
+  shows once, "Used by" each.
   They have no sidebar link; they are named "<Service> Connector" and their
   settings are a tab on their parent module's settings. A connector says
   whether it's connected by exporting `connection: ConnectionProvider` from
