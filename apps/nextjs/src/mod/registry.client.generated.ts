@@ -34,7 +34,7 @@ export const modIcons: Record<string, React.ComponentType<{ className?: string }
 };
 
 /**
- * Client adapters (manifest adapter.web) — handed to ModAdaptersProvider
+ * Client adapters (manifest adapter.web / adapters[].web) — handed to ModAdaptersProvider
  * (enabled modules only); the target reads them with useModAdapters().
  */
 export const modClientAdapters: { slug: string; target: string; adapter: unknown }[] = [

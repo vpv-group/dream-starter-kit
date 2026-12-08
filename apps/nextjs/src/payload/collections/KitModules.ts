@@ -40,9 +40,17 @@ const settingsFields: Field[] = Object.values(modSettings).map((s) => ({
 }));
 
 // An adapter's panel (e.g. the Stripe connector) renders on its target
-// module's page (`page`, e.g. Modules → Billing), after the module's own.
+// module's page (`page`, e.g. Modules → Billing), after the module's own. A
+// connector serving several modules has a row per page, so those fields are
+// named after the page too (`ui` fields store nothing; the name only has to
+// be unique).
+const snake = (slug: string) => slug.replace(/-/g, "_");
 const adminSettingsFields: Field[] = modAdminSettings.map((a) => ({
-  name: `admin_${a.slug.replace(/-/g, "_")}`,
+  name:
+    a.page &&
+    modAdminSettings.filter((other) => other.slug === a.slug).length > 1
+      ? `admin_${snake(a.slug)}__${snake(a.page)}`
+      : `admin_${snake(a.slug)}`,
   type: "ui" as const,
   admin: {
     condition: onlyFor(a.page ?? a.slug),

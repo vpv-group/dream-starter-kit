@@ -4,7 +4,7 @@
 // `pnpm test` via apps/nextjs/src/mod/registry-drift.test.ts.
 import "server-only";
 
-import { type ModMcpExtension, type ModPublicRouteTable, type ModRouteTable, type ModServices, registerModAdapters } from "@acme/mod-kit/server";
+import { type ModMcpExtension, type ModPublicRouteTable, type ModRouteTable, type ModServices, registerModAdapters, registerModServices } from "@acme/mod-kit/server";
 
 import { routes as routes_billing, publicRoutes as publicRoutes_billing, mcp as mcp_billing, services as services_billing } from "@acme/mod-billing/server";
 import { routes as routes_billing_adapter_stripe, publicRoutes as publicRoutes_billing_adapter_stripe } from "@acme/mod-billing-adapter-stripe/server";
@@ -48,8 +48,12 @@ export const modServices: Record<string, ModServices> = {
   "billing": services_billing,
 };
 
-// Adapters (manifest adapter.for), loaded lazily on first use so the
-// Payload CLI never evaluates server-only adapter code.
+// The same services for other modules (getModServices from
+// @acme/mod-kit/server): how a connector reaches a target it can't import.
+registerModServices(modServices);
+
+// Adapters (manifest adapter.for / adapters[].for), loaded lazily on first
+// use so the Payload CLI never evaluates server-only adapter code.
 registerModAdapters({
   billing: [
     { slug: "billing-adapter-stripe", load: () => import("@acme/mod-billing-adapter-stripe/server") },

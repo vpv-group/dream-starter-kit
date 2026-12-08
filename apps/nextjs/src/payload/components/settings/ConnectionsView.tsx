@@ -3,7 +3,11 @@ import { notFound } from "next/navigation";
 import { Button, Pill } from "@payloadcms/ui";
 import { formatAdminURL } from "payload/shared";
 
-import { CONNECTION_LABEL, CONNECTION_PILL_STYLE } from "~/lib/admin/modules";
+import {
+  CONNECTION_LABEL,
+  CONNECTION_PILL_STYLE,
+  namesList,
+} from "~/lib/admin/modules";
 import { getConnections, getModulesInfo } from "~/lib/admin/modules-server";
 import { isAdminUser } from "~/lib/admin/provider-utils";
 import { SettingsShell } from "./SettingsShell";
@@ -66,8 +70,8 @@ export async function ConnectionsView(view: AdminViewServerProps) {
                   <p>Connects to: {service}</p>
                   <p className="kit-connection__detail">
                     {state?.detail ??
-                      (connector.parent
-                        ? `Used by ${connector.parent.name}.`
+                      (connector.parents.length > 0
+                        ? `Used by ${namesList(connector.parents.map((p) => p.name))}.`
                         : "")}
                   </p>
                 </div>

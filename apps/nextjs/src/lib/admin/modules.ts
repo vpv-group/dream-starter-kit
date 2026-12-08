@@ -33,3 +33,9 @@ export function alertsLabel(count: number): string | null {
   if (count <= 0) return null;
   return `${count} ${count === 1 ? "alert" : "alerts"}`;
 }
+
+/** The modules a connector serves, for a sentence: "Billing", "Projects and AI Chat". */
+export function namesList(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}

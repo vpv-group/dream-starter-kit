@@ -5,7 +5,7 @@ import { formatAdminURL } from "payload/shared";
 
 import type { HomeStat } from "@acme/mod-kit/admin";
 
-import { moduleSettingsPath } from "~/lib/admin/modules";
+import { moduleSettingsPath, namesList } from "~/lib/admin/modules";
 import { getModulesInfo } from "~/lib/admin/modules-server";
 import { NAV_PINS_PREFERENCE_KEY } from "~/lib/admin/nav-model";
 import {
@@ -57,7 +57,9 @@ export async function ModuleOverviewView(view: AdminViewServerProps) {
   const adminRoute = req.payload.config.routes.admin;
   const href = (path: string) =>
     formatAdminURL({ adminRoute, path: path as `/${string}` });
-  const connectors = modules.filter((m) => m.parent?.slug === slug);
+  const connectors = modules.filter((m) =>
+    m.parents.some((p) => p.slug === slug),
+  );
 
   // Its Home tiles, shown here too (to admins, whatever their audience).
   const tiles = modHomeWidgets.filter(
@@ -97,7 +99,9 @@ export async function ModuleOverviewView(view: AdminViewServerProps) {
         { label: mod.name },
       ]}
       description={
-        mod.parent ? `A connector for ${mod.parent.name}.` : undefined
+        mod.parents.length > 0
+          ? `A connector for ${namesList(mod.parents.map((p) => p.name))}.`
+          : undefined
       }
       title={mod.name}
       titleAside={
@@ -170,7 +174,9 @@ export async function ModuleOverviewView(view: AdminViewServerProps) {
           </div>
         ) : null}
 
-        {mod.links.length > 0 || connectors.length > 0 || mod.parent ? (
+        {mod.links.length > 0 ||
+        connectors.length > 0 ||
+        mod.parents.length > 0 ? (
           <section className="kit-module__links">
             <h2>Quick Links</h2>
             <ul>
@@ -188,16 +194,13 @@ export async function ModuleOverviewView(view: AdminViewServerProps) {
                   </Link>
                 </li>
               ))}
-              {mod.parent ? (
-                <li>
-                  <Link
-                    href={href(`/modules/${mod.parent.slug}`)}
-                    prefetch={false}
-                  >
-                    {mod.parent.name}
+              {mod.parents.map((parent) => (
+                <li key={parent.slug}>
+                  <Link href={href(`/modules/${parent.slug}`)} prefetch={false}>
+                    {parent.name}
                   </Link>
                 </li>
-              ) : null}
+              ))}
             </ul>
           </section>
         ) : null}

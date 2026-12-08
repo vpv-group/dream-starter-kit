@@ -740,10 +740,12 @@ describe("adapters, services and slots", () => {
       '{ slug: "billing-adapter-stripe", load: () => import("@acme/mod-billing-adapter-stripe/server") },',
     );
     expect(server).toContain("registerModAdapters({");
-    // No adapters → no loader call and a type-only import.
+    // Services are registered for other modules (getModServices).
+    expect(server).toContain("registerModServices(modServices);");
+    // No adapters → no loader call.
     const plain = buildNextServerRegistry([chat]);
     expect(plain).not.toContain("registerModAdapters");
-    expect(plain).toContain("import type {");
+    expect(plain).toContain("registerModServices(modServices);");
   });
 
   it("composes adapter settings + collection tabs and registers loaders in the payload registry", () => {
@@ -771,12 +773,88 @@ describe("adapters, services and slots", () => {
     expect(payload).toContain("registerModAdapters({");
     // An adapter is a connector of the module it plugs into.
     expect(payload).toContain(
-      '{ slug: "billing-adapter-stripe", name: "Stripe", section: "module", ownsSection: false, hasSettings: false, connectorFor: "billing" },',
+      '{ slug: "billing-adapter-stripe", name: "Stripe", kind: "connector", section: "module", ownsSection: false, hasSettings: false, connectorFor: ["billing"] },',
     );
     // The adapter's panel renders on billing's page.
     expect(payload).toContain(
       '{ slug: "billing-adapter-stripe", page: "billing" },',
     );
+  });
+
+  it("serves the installed targets of a multi-target connector and skips absent ones", () => {
+    // Serves billing (installed) and crm (not installed).
+    const pay = loaded({
+      slug: "pay",
+      name: "Pay",
+      version: "1.0.0",
+      kitCompat: ">=2.21.0 <3",
+      kind: "connector",
+      adapters: [
+        {
+          for: "billing",
+          server: true,
+          web: "BillingProvider",
+          native: "NativeBilling",
+        },
+        { for: "crm", server: true, web: "CrmPanel", native: "NativeCrm" },
+      ],
+      admin: { settingsComponent: true },
+      cms: { settingsTabFor: ["billing", "crm"], hasCollectionTabs: true },
+    });
+    const mods = [core, pay];
+
+    const server = buildNextServerRegistry(mods);
+    expect(server).toContain(
+      'import { type ModMcpExtension, type ModPublicRouteTable, type ModRouteTable, type ModServices, pickModAdapter, registerModAdapters, registerModServices } from "@acme/mod-kit/server";',
+    );
+    expect(server).toContain(
+      '{ slug: "pay", load: () => import("@acme/mod-pay/server").then((m) => pickModAdapter(m, "billing")) },',
+    );
+    expect(server).not.toContain('"crm"');
+    expect(server).not.toMatch(/\bcrm: \[/);
+
+    const payload = buildNextPayloadRegistry(mods);
+    expect(payload).toContain(
+      'import { pickModAdapter, registerModAdapters } from "@acme/mod-kit/server";',
+    );
+    expect(payload).toContain(
+      'const billingSettings = composeSettingsTabs(payload_billing.settings, [\n  ...payload_pay.settingsTabs.filter((t) => t.target === "billing"),\n]);',
+    );
+    expect(payload).not.toContain("crmSettings");
+    expect(payload).not.toContain("payload_crm");
+    expect(payload).toContain(
+      '...payload_pay.collectionTabs.filter((t) => ["core", "billing"].includes(t.target)),',
+    );
+    expect(payload).toContain(
+      '{ slug: "pay", name: "Pay", kind: "connector", section: "module", ownsSection: false, hasSettings: false, connectorFor: ["billing"] },',
+    );
+    expect(payload).toContain('{ slug: "pay", page: "billing" },');
+    expect(payload).not.toContain('page: "crm"');
+
+    const client = buildNextClientRegistry(mods);
+    expect(client).toContain(
+      'import { BillingProvider as adapter_pay_billing } from "@acme/mod-pay/web";',
+    );
+    expect(client).toContain(
+      '{ slug: "pay", target: "billing", adapter: adapter_pay_billing },',
+    );
+    expect(client).not.toContain("CrmPanel");
+    const expo = buildExpoRegistry(mods);
+    expect(expo).toContain(
+      '{ slug: "pay", target: "billing", adapter: adapter_pay_billing },',
+    );
+    expect(expo).not.toContain("NativeCrm");
+
+    expect(buildNextDataRegistry(mods)).toContain(
+      '{ slug: "pay", name: "Pay", version: "1.0.0", system: false, kind: "connector" },',
+    );
+
+    // With no target installed it's still a connector, its panel on its own page.
+    const alone = buildNextPayloadRegistry([pay]);
+    expect(alone).toContain("connectorFor: [] },");
+    expect(alone).toContain('kind: "connector"');
+    expect(alone).toContain('{ slug: "pay" },');
+    expect(alone).not.toContain("registerModAdapters");
   });
 
   it("places each module's collections in the admin sidebar", () => {
@@ -797,7 +875,7 @@ describe("adapters, services and slots", () => {
     );
     // Every module is listed for the sidebar, with or without collections.
     expect(payload).toContain(
-      '{ slug: "billing", name: "Billing", section: "commerce", ownsSection: true, hasSettings: true, connectorFor: null },',
+      '{ slug: "billing", name: "Billing", kind: "module", section: "commerce", ownsSection: true, hasSettings: true, connectorFor: [] },',
     );
     expect(payload).toContain('{ slug: "chat", ');
 

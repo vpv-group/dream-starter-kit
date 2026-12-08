@@ -17,6 +17,7 @@ import {
 import { formatAdminURL } from "payload/shared";
 
 import { connectorLabel, modulePath } from "~/lib/admin/modules";
+import { modInstalled } from "~/mod/registry.data.generated";
 import { LinkTabs } from "../family/LinkTabs";
 
 /** Modules list → Name: opens the module's page (its overview). */
@@ -40,7 +41,9 @@ export function ModuleNameCell({
       })}
       prefetch={false}
     >
-      {slug.includes("-adapter-") ? connectorLabel(name) : name}
+      {modInstalled.some((m) => m.slug === slug && m.kind === "connector")
+        ? connectorLabel(name)
+        : name}
     </Link>
   );
 }
