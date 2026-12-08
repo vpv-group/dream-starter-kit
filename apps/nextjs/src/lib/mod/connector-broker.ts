@@ -7,7 +7,7 @@ import { registerConnectorBroker } from "@acme/mod-kit/server";
 
 /**
  * Registers the host's Meet Dream connector broker with @acme/mod-kit so
- * modules (e.g. the Stripe billing adapter) can use a "Connect with …"
+ * modules (e.g. the Stripe billing adapter, the Slack connector) can use a "Connect with …"
  * connection without ever seeing the site license key: Meet Dream performs
  * the provider calls for this site (`forward`). Imported for its side effect
  * by the module API dispatcher and payload.config.ts.
@@ -111,6 +111,32 @@ export const connectorBroker: ConnectorBroker = {
       if (!call) return NO_KEY;
       const { githubSyncRevoke } = await import("./connectors-core");
       return githubSyncRevoke(call, repo);
+    },
+  },
+  slack: {
+    async startGrant(returnTo, forwardPath, part) {
+      const call = await opts();
+      if (!call) return NO_KEY;
+      const { slackSyncStart } = await import("./connectors-core");
+      return slackSyncStart(call, returnTo, forwardPath, part);
+    },
+    async access() {
+      const call = await opts();
+      if (!call) return NO_KEY;
+      const { slackSyncAccess } = await import("./connectors-core");
+      return slackSyncAccess(call);
+    },
+    async call(scope, method, args) {
+      const call = await opts();
+      if (!call) return NO_KEY;
+      const { slackSyncCall } = await import("./connectors-core");
+      return slackSyncCall(call, scope, method, args);
+    },
+    async revoke(listId) {
+      const call = await opts();
+      if (!call) return NO_KEY;
+      const { slackSyncRevoke } = await import("./connectors-core");
+      return slackSyncRevoke(call, listId);
     },
   },
 };

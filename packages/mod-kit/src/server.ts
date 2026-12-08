@@ -756,6 +756,12 @@ export interface ConnectorBroker {
    * host built before it has none, so callers degrade to "not connected".
    */
   githubSync?: GithubSyncBroker;
+  /**
+   * Slack workspaces granted to the Slack connector (kit ≥ 2.21): lists for
+   * the Projects sync hub and one workspace for AI Chat. Optional: a host
+   * built before it has none, so callers degrade to "not connected".
+   */
+  slack?: SlackSyncBroker;
 }
 
 /** A repository the site's owner granted for sync on meetdream.com. */
@@ -806,6 +812,60 @@ export interface GithubSyncBroker {
   token(repo: string): Promise<ConnectorResult<{ token: GithubSyncToken }>>;
   /** Stop syncing a repository (revokes its grant on meetdream.com). */
   revoke(repo: string): Promise<ConnectorResult<{ revoked: boolean }>>;
+}
+
+/** A Slack list granted for sync (a channel or Slack List the site syncs). */
+export interface SlackSyncList {
+  listId: string;
+  /** The Slack workspace (`T…`). */
+  teamId: string;
+  name: string;
+}
+
+/** What the site's owner granted on meetdream.com for Slack. */
+export interface SlackSyncAccess {
+  /** Lists granted for the Projects sync hub. */
+  lists: SlackSyncList[];
+  /** The workspace AI Chat answers in, or null before that grant. */
+  chat: { teamId: string } | null;
+  /** The Meet Dream Slack app's bot user in the workspace (ignore its own messages). */
+  botUserId: string | null;
+  forwardPath: string | null;
+  forwardSecret: string | null;
+}
+
+/**
+ * Slack through the Meet Dream Slack app (docs/MODULES.md → Slack sync).
+ * Meet Dream holds the bot token: the module asks it to make Slack Web API
+ * calls for a granted list or chat workspace (`call`), and meetdream.com
+ * forwards Slack's events to `forwardPath`, signed like GitHub's
+ * (`X-Dream-Signature: sha256=<HMAC-SHA256 of the body with forwardSecret>`).
+ */
+export interface SlackSyncBroker {
+  /**
+   * Start granting. The browser opens `url` (Slack sign-in and install) and
+   * returns to `returnTo?slack=sync-connected`. `part` says what is granted:
+   * lists for Projects, or the workspace for AI Chat.
+   */
+  startGrant(
+    returnTo: string,
+    forwardPath: string,
+    part: "projects" | "chat",
+  ): Promise<ConnectorResult<{ url: string }>>;
+  /** Granted lists, the chat workspace and the forwarding secret. */
+  access(): Promise<ConnectorResult<SlackSyncAccess>>;
+  /**
+   * One Slack Web API call (`method`, e.g. `chat.postMessage`) made by Meet
+   * Dream for a granted list, or for a channel of the granted chat workspace.
+   * `data` is Slack's response body.
+   */
+  call(
+    scope: { listId: string } | { channel: string; teamId: string },
+    method: string,
+    args: Record<string, unknown>,
+  ): Promise<ConnectorResult<{ data: unknown }>>;
+  /** Stop syncing a list (revokes its grant on meetdream.com). */
+  revoke(listId: string): Promise<ConnectorResult<{ revoked: boolean }>>;
 }
 
 const BROKER_KEY = Symbol.for("acme.mod-kit.connector-broker");
