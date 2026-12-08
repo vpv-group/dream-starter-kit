@@ -38,6 +38,7 @@
     "./separator": "./src/separator.tsx",
     "./sheet": "./src/sheet.tsx",
     "./skeleton": "./src/skeleton.tsx",
+    "./slider": "./src/slider.tsx",
     "./status-dot": "./src/status-dot.tsx",
     "./switch": "./src/switch.tsx",
     "./table": "./src/table.tsx",
