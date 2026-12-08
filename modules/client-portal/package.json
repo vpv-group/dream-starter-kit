@@ -1,0 +1,61 @@
+{
+  "name": "@acme/mod-client-portal",
+  "version": "0.6.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./admin": "./src/admin/index.tsx",
+    "./env": "./src/env.ts",
+    "./native": "./src/native/index.ts",
+    "./payload": "./src/payload/index.ts",
+    "./server": "./src/server/index.ts",
+    "./web": "./src/web/index.ts"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "clean": "git clean -xdf .cache .turbo node_modules",
+    "format": "prettier --check . --ignore-path ../../.gitignore",
+    "lint": "eslint --flag unstable_native_nodejs_ts_config",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@acme/api": "workspace:*",
+    "@acme/app": "workspace:*",
+    "@acme/mod-crm": "workspace:*",
+    "@acme/mod-kit": "workspace:*",
+    "@acme/mod-notifications": "workspace:*",
+    "@acme/ui": "workspace:*",
+    "@acme/ui-native": "workspace:*",
+    "@supabase/supabase-js": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "expo-router": "~58.0.33",
+    "lucide-react": "^1.82.0",
+    "next": "^16.4.6",
+    "server-only": "^0.0.1",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-dom": "*",
+    "react-native": "*"
+  },
+  "devDependencies": {
+    "@acme/eslint-config": "workspace:*",
+    "@acme/prettier-config": "workspace:*",
+    "@acme/rls-tests": "workspace:*",
+    "@acme/tsconfig": "workspace:*",
+    "@types/react": "catalog:react19",
+    "eslint": "catalog:",
+    "payload": "catalog:",
+    "prettier": "catalog:",
+    "react": "catalog:react19",
+    "react-dom": "catalog:react19",
+    "react-native": "0.88.1",
+    "react-native-css": "3.0.7",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "prettier": "@acme/prettier-config"
+}

@@ -1249,6 +1249,5214 @@ export type Database = {
           },
         ];
       };
+      mod_client_portal_accounts: {
+        Row: {
+          account_id: string;
+          enabled: boolean;
+          enabled_at: string;
+          enabled_by: string | null;
+          scope_id: string;
+          updated_at: string;
+          visibility: string | null;
+        };
+        Insert: {
+          account_id: string;
+          enabled?: boolean;
+          enabled_at?: string;
+          enabled_by?: string | null;
+          scope_id: string;
+          updated_at?: string;
+          visibility?: string | null;
+        };
+        Update: {
+          account_id?: string;
+          enabled?: boolean;
+          enabled_at?: string;
+          enabled_by?: string | null;
+          scope_id?: string;
+          updated_at?: string;
+          visibility?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_client_portal_accounts_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: true;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_accounts_enabled_by_fkey";
+            columns: ["enabled_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_accounts_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+        ];
+      };
+      mod_client_portal_attachments: {
+        Row: {
+          account_id: string | null;
+          contact_id: string | null;
+          created_at: string;
+          file_name: string;
+          id: string;
+          is_internal: boolean;
+          mime_type: string;
+          owner_id: string;
+          owner_type: string;
+          path: string;
+          scope_id: string;
+          size_bytes: number;
+          uploaded_by: string | null;
+        };
+        Insert: {
+          account_id?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          file_name: string;
+          id?: string;
+          is_internal?: boolean;
+          mime_type: string;
+          owner_id: string;
+          owner_type: string;
+          path: string;
+          scope_id: string;
+          size_bytes: number;
+          uploaded_by?: string | null;
+        };
+        Update: {
+          account_id?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          file_name?: string;
+          id?: string;
+          is_internal?: boolean;
+          mime_type?: string;
+          owner_id?: string;
+          owner_type?: string;
+          path?: string;
+          scope_id?: string;
+          size_bytes?: number;
+          uploaded_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_client_portal_attachments_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_attachments_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_attachments_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_attachments_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_client_portal_connection_secrets: {
+        Row: {
+          connection_id: string;
+          key_version: number;
+          secret_enc: string;
+          updated_at: string;
+        };
+        Insert: {
+          connection_id: string;
+          key_version?: number;
+          secret_enc: string;
+          updated_at?: string;
+        };
+        Update: {
+          connection_id?: string;
+          key_version?: number;
+          secret_enc?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_client_portal_connection_secrets_connection_id_fkey";
+            columns: ["connection_id"];
+            isOneToOne: true;
+            referencedRelation: "mod_client_portal_connections";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_client_portal_connections: {
+        Row: {
+          config: Json;
+          created_at: string;
+          created_by: string | null;
+          cursor: Json | null;
+          direction: string;
+          id: string;
+          label: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          provider: string;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          config?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          cursor?: Json | null;
+          direction?: string;
+          id?: string;
+          label: string;
+          last_error?: string | null;
+          last_synced_at?: string | null;
+          provider: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          config?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          cursor?: Json | null;
+          direction?: string;
+          id?: string;
+          label?: string;
+          last_error?: string | null;
+          last_synced_at?: string | null;
+          provider?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_client_portal_connections_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_connections_provider_fkey";
+            columns: ["provider"];
+            isOneToOne: false;
+            referencedRelation: "mod_client_portal_providers";
+            referencedColumns: ["slug"];
+          },
+        ];
+      };
+      mod_client_portal_contacts: {
+        Row: {
+          activated_at: string | null;
+          contact_id: string;
+          invited_at: string;
+          invited_by: string | null;
+          last_seen_at: string | null;
+          scope_id: string;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          activated_at?: string | null;
+          contact_id: string;
+          invited_at?: string;
+          invited_by?: string | null;
+          last_seen_at?: string | null;
+          scope_id: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          activated_at?: string | null;
+          contact_id?: string;
+          invited_at?: string;
+          invited_by?: string | null;
+          last_seen_at?: string | null;
+          scope_id?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_client_portal_contacts_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: true;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_contacts_invited_by_fkey";
+            columns: ["invited_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_contacts_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+        ];
+      };
+      mod_client_portal_external_links: {
+        Row: {
+          connection_id: string;
+          external_id: string;
+          external_url: string | null;
+          external_version: string | null;
+          id: string;
+          last_synced_at: string;
+          local_id: string;
+          local_kind: string;
+        };
+        Insert: {
+          connection_id: string;
+          external_id: string;
+          external_url?: string | null;
+          external_version?: string | null;
+          id?: string;
+          last_synced_at?: string;
+          local_id: string;
+          local_kind: string;
+        };
+        Update: {
+          connection_id?: string;
+          external_id?: string;
+          external_url?: string | null;
+          external_version?: string | null;
+          id?: string;
+          last_synced_at?: string;
+          local_id?: string;
+          local_kind?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_client_portal_external_links_connection_id_fkey";
+            columns: ["connection_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_client_portal_connections";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_client_portal_form_routes: {
+        Row: {
+          action: string;
+          case_priority: string | null;
+          case_type: string | null;
+          description: string | null;
+          form_id: string;
+          opportunity_stage: string | null;
+          show_in_portal: boolean;
+          sort_order: number;
+          title: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          action?: string;
+          case_priority?: string | null;
+          case_type?: string | null;
+          description?: string | null;
+          form_id: string;
+          opportunity_stage?: string | null;
+          show_in_portal?: boolean;
+          sort_order?: number;
+          title?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          action?: string;
+          case_priority?: string | null;
+          case_type?: string | null;
+          description?: string | null;
+          form_id?: string;
+          opportunity_stage?: string | null;
+          show_in_portal?: boolean;
+          sort_order?: number;
+          title?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      mod_client_portal_inbound_emails: {
+        Row: {
+          from_address: string | null;
+          id: string;
+          message_id: string;
+          provider: string;
+          reason: string | null;
+          received_at: string;
+          routed_id: string | null;
+          routed_kind: string | null;
+          status: string;
+          subject: string | null;
+          to_addresses: string[];
+        };
+        Insert: {
+          from_address?: string | null;
+          id?: string;
+          message_id: string;
+          provider: string;
+          reason?: string | null;
+          received_at?: string;
+          routed_id?: string | null;
+          routed_kind?: string | null;
+          status: string;
+          subject?: string | null;
+          to_addresses?: string[];
+        };
+        Update: {
+          from_address?: string | null;
+          id?: string;
+          message_id?: string;
+          provider?: string;
+          reason?: string | null;
+          received_at?: string;
+          routed_id?: string | null;
+          routed_kind?: string | null;
+          status?: string;
+          subject?: string | null;
+          to_addresses?: string[];
+        };
+        Relationships: [];
+      };
+      mod_client_portal_messages: {
+        Row: {
+          author_id: string | null;
+          author_kind: string;
+          body: string;
+          channel: string;
+          created_at: string;
+          deleted_at: string | null;
+          edited_at: string | null;
+          id: string;
+          is_internal: boolean;
+          message_identifier: string | null;
+          thread_id: string;
+        };
+        Insert: {
+          author_id?: string | null;
+          author_kind?: string;
+          body: string;
+          channel?: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          edited_at?: string | null;
+          id?: string;
+          is_internal?: boolean;
+          message_identifier?: string | null;
+          thread_id: string;
+        };
+        Update: {
+          author_id?: string | null;
+          author_kind?: string;
+          body?: string;
+          channel?: string;
+          created_at?: string;
+          deleted_at?: string | null;
+          edited_at?: string | null;
+          id?: string;
+          is_internal?: boolean;
+          message_identifier?: string | null;
+          thread_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_client_portal_messages_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_messages_thread_id_fkey";
+            columns: ["thread_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_client_portal_threads";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_client_portal_providers: {
+        Row: {
+          created_at: string;
+          description: string | null;
+          icon: string | null;
+          kinds: string[];
+          name: string;
+          settings_href: string | null;
+          slug: string;
+        };
+        Insert: {
+          created_at?: string;
+          description?: string | null;
+          icon?: string | null;
+          kinds?: string[];
+          name: string;
+          settings_href?: string | null;
+          slug: string;
+        };
+        Update: {
+          created_at?: string;
+          description?: string | null;
+          icon?: string | null;
+          kinds?: string[];
+          name?: string;
+          settings_href?: string | null;
+          slug?: string;
+        };
+        Relationships: [];
+      };
+      mod_client_portal_quote_lines: {
+        Row: {
+          amount: number | null;
+          description: string;
+          id: string;
+          position: number;
+          quantity: number;
+          quote_id: string;
+          unit_price: number;
+        };
+        Insert: {
+          amount?: number | null;
+          description: string;
+          id?: string;
+          position?: number;
+          quantity?: number;
+          quote_id: string;
+          unit_price?: number;
+        };
+        Update: {
+          amount?: number | null;
+          description?: string;
+          id?: string;
+          position?: number;
+          quantity?: number;
+          quote_id?: string;
+          unit_price?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_client_portal_quote_lines_quote_id_fkey";
+            columns: ["quote_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_client_portal_quotes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_client_portal_quotes: {
+        Row: {
+          accepted_by_name: string | null;
+          account_id: string | null;
+          contact_id: string;
+          created_at: string;
+          created_by: string | null;
+          currency: string;
+          decline_reason: string | null;
+          discount: number;
+          id: string;
+          notes: string | null;
+          number: string;
+          opportunity_id: string | null;
+          responded_at: string | null;
+          scope_id: string;
+          sent_at: string | null;
+          status: string;
+          subtotal: number;
+          tax_rate: number;
+          terms: string | null;
+          title: string;
+          total: number;
+          updated_at: string;
+          valid_until: string | null;
+        };
+        Insert: {
+          accepted_by_name?: string | null;
+          account_id?: string | null;
+          contact_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          decline_reason?: string | null;
+          discount?: number;
+          id?: string;
+          notes?: string | null;
+          number?: string;
+          opportunity_id?: string | null;
+          responded_at?: string | null;
+          scope_id: string;
+          sent_at?: string | null;
+          status?: string;
+          subtotal?: number;
+          tax_rate?: number;
+          terms?: string | null;
+          title: string;
+          total?: number;
+          updated_at?: string;
+          valid_until?: string | null;
+        };
+        Update: {
+          accepted_by_name?: string | null;
+          account_id?: string | null;
+          contact_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          currency?: string;
+          decline_reason?: string | null;
+          discount?: number;
+          id?: string;
+          notes?: string | null;
+          number?: string;
+          opportunity_id?: string | null;
+          responded_at?: string | null;
+          scope_id?: string;
+          sent_at?: string | null;
+          status?: string;
+          subtotal?: number;
+          tax_rate?: number;
+          terms?: string | null;
+          title?: string;
+          total?: number;
+          updated_at?: string;
+          valid_until?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_client_portal_quotes_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_quotes_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_quotes_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_quotes_opportunity_id_fkey";
+            columns: ["opportunity_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_opportunities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_quotes_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+        ];
+      };
+      mod_client_portal_reads: {
+        Row: {
+          last_read_at: string;
+          thread_id: string;
+          user_id: string;
+        };
+        Insert: {
+          last_read_at?: string;
+          thread_id: string;
+          user_id: string;
+        };
+        Update: {
+          last_read_at?: string;
+          thread_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_client_portal_reads_thread_id_fkey";
+            columns: ["thread_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_client_portal_threads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_reads_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_client_portal_site: {
+        Row: {
+          access: string;
+          assign_round_robin: boolean;
+          client_priorities: string[];
+          client_types: string[];
+          default_visibility: string;
+          email_to_case: boolean;
+          forms_enabled: boolean;
+          id: boolean;
+          inbound_domain: string | null;
+          messaging_enabled: boolean;
+          quote_accept_stage: string;
+          quote_currency: string;
+          quote_terms: string | null;
+          quote_valid_days: number;
+          quotes_enabled: boolean;
+          reopen_on_reply: boolean;
+          reply_by_email: boolean;
+          reply_local: string;
+          reply_status: string;
+          status_labels: Json;
+          tenancy: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          access?: string;
+          assign_round_robin?: boolean;
+          client_priorities?: string[];
+          client_types?: string[];
+          default_visibility?: string;
+          email_to_case?: boolean;
+          forms_enabled?: boolean;
+          id?: boolean;
+          inbound_domain?: string | null;
+          messaging_enabled?: boolean;
+          quote_accept_stage?: string;
+          quote_currency?: string;
+          quote_terms?: string | null;
+          quote_valid_days?: number;
+          quotes_enabled?: boolean;
+          reopen_on_reply?: boolean;
+          reply_by_email?: boolean;
+          reply_local?: string;
+          reply_status?: string;
+          status_labels?: Json;
+          tenancy?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          access?: string;
+          assign_round_robin?: boolean;
+          client_priorities?: string[];
+          client_types?: string[];
+          default_visibility?: string;
+          email_to_case?: boolean;
+          forms_enabled?: boolean;
+          id?: boolean;
+          inbound_domain?: string | null;
+          messaging_enabled?: boolean;
+          quote_accept_stage?: string;
+          quote_currency?: string;
+          quote_terms?: string | null;
+          quote_valid_days?: number;
+          quotes_enabled?: boolean;
+          reopen_on_reply?: boolean;
+          reply_by_email?: boolean;
+          reply_local?: string;
+          reply_status?: string;
+          status_labels?: Json;
+          tenancy?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_client_portal_site_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_client_portal_site_secrets: {
+        Row: {
+          created_at: string;
+          id: boolean;
+          reply_key: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: boolean;
+          reply_key?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: boolean;
+          reply_key?: string;
+        };
+        Relationships: [];
+      };
+      mod_client_portal_sync_inbound: {
+        Row: {
+          connection_id: string;
+          event_key: string;
+          received_at: string;
+        };
+        Insert: {
+          connection_id: string;
+          event_key: string;
+          received_at?: string;
+        };
+        Update: {
+          connection_id?: string;
+          event_key?: string;
+          received_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_client_portal_sync_inbound_connection_id_fkey";
+            columns: ["connection_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_client_portal_connections";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_client_portal_sync_outbox: {
+        Row: {
+          attempts: number;
+          changed_at: string;
+          changed_fields: string[];
+          claimed_until: string | null;
+          connection_id: string;
+          id: number;
+          last_error: string | null;
+          local_id: string;
+          local_kind: string;
+          op: string;
+          processed_at: string | null;
+        };
+        Insert: {
+          attempts?: number;
+          changed_at?: string;
+          changed_fields?: string[];
+          claimed_until?: string | null;
+          connection_id: string;
+          id?: never;
+          last_error?: string | null;
+          local_id: string;
+          local_kind: string;
+          op: string;
+          processed_at?: string | null;
+        };
+        Update: {
+          attempts?: number;
+          changed_at?: string;
+          changed_fields?: string[];
+          claimed_until?: string | null;
+          connection_id?: string;
+          id?: never;
+          last_error?: string | null;
+          local_id?: string;
+          local_kind?: string;
+          op?: string;
+          processed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_client_portal_sync_outbox_connection_id_fkey";
+            columns: ["connection_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_client_portal_connections";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_client_portal_sync_runs: {
+        Row: {
+          connection_id: string;
+          counts: Json;
+          direction: string;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          started_at: string;
+          status: string;
+        };
+        Insert: {
+          connection_id: string;
+          counts?: Json;
+          direction: string;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          started_at?: string;
+          status: string;
+        };
+        Update: {
+          connection_id?: string;
+          counts?: Json;
+          direction?: string;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          started_at?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_client_portal_sync_runs_connection_id_fkey";
+            columns: ["connection_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_client_portal_connections";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_client_portal_threads: {
+        Row: {
+          account_id: string | null;
+          assigned_to: string | null;
+          case_id: string | null;
+          contact_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          last_message_at: string;
+          last_message_kind: string | null;
+          last_message_preview: string | null;
+          opportunity_id: string | null;
+          scope_id: string;
+          status: string;
+          subject: string;
+          updated_at: string;
+        };
+        Insert: {
+          account_id?: string | null;
+          assigned_to?: string | null;
+          case_id?: string | null;
+          contact_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          last_message_at?: string;
+          last_message_kind?: string | null;
+          last_message_preview?: string | null;
+          opportunity_id?: string | null;
+          scope_id: string;
+          status?: string;
+          subject: string;
+          updated_at?: string;
+        };
+        Update: {
+          account_id?: string | null;
+          assigned_to?: string | null;
+          case_id?: string | null;
+          contact_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          last_message_at?: string;
+          last_message_kind?: string | null;
+          last_message_preview?: string | null;
+          opportunity_id?: string | null;
+          scope_id?: string;
+          status?: string;
+          subject?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_client_portal_threads_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_threads_assigned_to_fkey";
+            columns: ["assigned_to"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_threads_case_id_fkey";
+            columns: ["case_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_cases";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_threads_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_threads_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_threads_opportunity_id_fkey";
+            columns: ["opportunity_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_opportunities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_client_portal_threads_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+        ];
+      };
+      mod_crm_accounts: {
+        Row: {
+          account_number: string | null;
+          account_source: string | null;
+          annual_revenue: number | null;
+          billing_city: string | null;
+          billing_country: string | null;
+          billing_mrr: number | null;
+          billing_plan: string | null;
+          billing_postal_code: string | null;
+          billing_since: string | null;
+          billing_state: string | null;
+          billing_status: string | null;
+          billing_street: string | null;
+          created_at: string;
+          created_by: string | null;
+          custom_fields: Json;
+          deleted_at: string | null;
+          description: string | null;
+          fax: string | null;
+          hs_domain: string | null;
+          hs_lastmodifieddate: string | null;
+          hs_lifecycle_stage: string | null;
+          hs_object_id: string | null;
+          hs_properties: Json;
+          id: string;
+          industry: string | null;
+          is_person_account: boolean;
+          is_sample: boolean;
+          linked_org_id: string | null;
+          name: string;
+          number_of_employees: number | null;
+          org_id: string | null;
+          owner_id: string | null;
+          ownership: string | null;
+          parent_id: string | null;
+          person_contact_id: string | null;
+          phone: string | null;
+          rating: string | null;
+          scope_id: string;
+          sf_id: string | null;
+          sf_system_modstamp: string | null;
+          shipping_city: string | null;
+          shipping_country: string | null;
+          shipping_postal_code: string | null;
+          shipping_state: string | null;
+          shipping_street: string | null;
+          sic: string | null;
+          sic_desc: string | null;
+          site: string | null;
+          sync_locked_fields: string[];
+          ticker_symbol: string | null;
+          type: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          user_id: string | null;
+          website: string | null;
+        };
+        Insert: {
+          account_number?: string | null;
+          account_source?: string | null;
+          annual_revenue?: number | null;
+          billing_city?: string | null;
+          billing_country?: string | null;
+          billing_mrr?: number | null;
+          billing_plan?: string | null;
+          billing_postal_code?: string | null;
+          billing_since?: string | null;
+          billing_state?: string | null;
+          billing_status?: string | null;
+          billing_street?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          description?: string | null;
+          fax?: string | null;
+          hs_domain?: string | null;
+          hs_lastmodifieddate?: string | null;
+          hs_lifecycle_stage?: string | null;
+          hs_object_id?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          industry?: string | null;
+          is_person_account?: boolean;
+          is_sample?: boolean;
+          linked_org_id?: string | null;
+          name: string;
+          number_of_employees?: number | null;
+          org_id?: string | null;
+          owner_id?: string | null;
+          ownership?: string | null;
+          parent_id?: string | null;
+          person_contact_id?: string | null;
+          phone?: string | null;
+          rating?: string | null;
+          scope_id: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          shipping_city?: string | null;
+          shipping_country?: string | null;
+          shipping_postal_code?: string | null;
+          shipping_state?: string | null;
+          shipping_street?: string | null;
+          sic?: string | null;
+          sic_desc?: string | null;
+          site?: string | null;
+          sync_locked_fields?: string[];
+          ticker_symbol?: string | null;
+          type?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+          website?: string | null;
+        };
+        Update: {
+          account_number?: string | null;
+          account_source?: string | null;
+          annual_revenue?: number | null;
+          billing_city?: string | null;
+          billing_country?: string | null;
+          billing_mrr?: number | null;
+          billing_plan?: string | null;
+          billing_postal_code?: string | null;
+          billing_since?: string | null;
+          billing_state?: string | null;
+          billing_status?: string | null;
+          billing_street?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          description?: string | null;
+          fax?: string | null;
+          hs_domain?: string | null;
+          hs_lastmodifieddate?: string | null;
+          hs_lifecycle_stage?: string | null;
+          hs_object_id?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          industry?: string | null;
+          is_person_account?: boolean;
+          is_sample?: boolean;
+          linked_org_id?: string | null;
+          name?: string;
+          number_of_employees?: number | null;
+          org_id?: string | null;
+          owner_id?: string | null;
+          ownership?: string | null;
+          parent_id?: string | null;
+          person_contact_id?: string | null;
+          phone?: string | null;
+          rating?: string | null;
+          scope_id?: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          shipping_city?: string | null;
+          shipping_country?: string | null;
+          shipping_postal_code?: string | null;
+          shipping_state?: string | null;
+          shipping_street?: string | null;
+          sic?: string | null;
+          sic_desc?: string | null;
+          site?: string | null;
+          sync_locked_fields?: string[];
+          ticker_symbol?: string | null;
+          type?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+          website?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_accounts_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_accounts_linked_org_id_fkey";
+            columns: ["linked_org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_accounts_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_accounts_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_accounts_person_contact_fk";
+            columns: ["scope_id", "person_contact_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_accounts_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_accounts_scope_id_parent_id_fkey";
+            columns: ["scope_id", "parent_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_accounts_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_accounts_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_activity_events: {
+        Row: {
+          account_id: string | null;
+          body: string | null;
+          case_id: string | null;
+          contact_id: string | null;
+          data: Json;
+          id: string;
+          kind: string;
+          lead_id: string | null;
+          occurred_at: string;
+          opportunity_id: string | null;
+          org_id: string | null;
+          scope_id: string;
+          source: string;
+          source_id: string;
+          title: string;
+          url: string | null;
+          user_id: string | null;
+        };
+        Insert: {
+          account_id?: string | null;
+          body?: string | null;
+          case_id?: string | null;
+          contact_id?: string | null;
+          data?: Json;
+          id?: string;
+          kind: string;
+          lead_id?: string | null;
+          occurred_at?: string;
+          opportunity_id?: string | null;
+          org_id?: string | null;
+          scope_id: string;
+          source: string;
+          source_id: string;
+          title: string;
+          url?: string | null;
+          user_id?: string | null;
+        };
+        Update: {
+          account_id?: string | null;
+          body?: string | null;
+          case_id?: string | null;
+          contact_id?: string | null;
+          data?: Json;
+          id?: string;
+          kind?: string;
+          lead_id?: string | null;
+          occurred_at?: string;
+          opportunity_id?: string | null;
+          org_id?: string | null;
+          scope_id?: string;
+          source?: string;
+          source_id?: string;
+          title?: string;
+          url?: string | null;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_activity_events_case_fk";
+            columns: ["scope_id", "case_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_cases";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_activity_events_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_activity_events_scope_id_account_id_fkey";
+            columns: ["scope_id", "account_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_activity_events_scope_id_contact_id_fkey";
+            columns: ["scope_id", "contact_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_activity_events_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_activity_events_scope_id_lead_id_fkey";
+            columns: ["scope_id", "lead_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_leads";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_activity_events_scope_id_opportunity_id_fkey";
+            columns: ["scope_id", "opportunity_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_opportunities";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_activity_events_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_activity_relations: {
+        Row: {
+          activity_id: string;
+          activity_type: string;
+          created_at: string;
+          id: string;
+          org_id: string | null;
+          record_id: string;
+          record_object: string;
+          scope_id: string;
+          user_id: string | null;
+        };
+        Insert: {
+          activity_id: string;
+          activity_type: string;
+          created_at?: string;
+          id?: string;
+          org_id?: string | null;
+          record_id: string;
+          record_object: string;
+          scope_id: string;
+          user_id?: string | null;
+        };
+        Update: {
+          activity_id?: string;
+          activity_type?: string;
+          created_at?: string;
+          id?: string;
+          org_id?: string | null;
+          record_id?: string;
+          record_object?: string;
+          scope_id?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_activity_relations_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_activity_relations_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_activity_relations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_api_keys: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          key_hash: string;
+          last_used_at: string | null;
+          name: string;
+          org_id: string | null;
+          prefix: string;
+          revoked_at: string | null;
+          scope_id: string;
+          scopes: Json;
+          user_id: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          key_hash: string;
+          last_used_at?: string | null;
+          name: string;
+          org_id?: string | null;
+          prefix: string;
+          revoked_at?: string | null;
+          scope_id: string;
+          scopes?: Json;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          key_hash?: string;
+          last_used_at?: string | null;
+          name?: string;
+          org_id?: string | null;
+          prefix?: string;
+          revoked_at?: string | null;
+          scope_id?: string;
+          scopes?: Json;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_api_keys_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_api_keys_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_api_keys_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_api_keys_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_associations: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          from_id: string;
+          from_object: string;
+          id: string;
+          is_primary: boolean;
+          label: string;
+          org_id: string | null;
+          scope_id: string;
+          source: string;
+          to_id: string;
+          to_object: string;
+          user_id: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          from_id: string;
+          from_object: string;
+          id?: string;
+          is_primary?: boolean;
+          label?: string;
+          org_id?: string | null;
+          scope_id: string;
+          source?: string;
+          to_id: string;
+          to_object: string;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          from_id?: string;
+          from_object?: string;
+          id?: string;
+          is_primary?: boolean;
+          label?: string;
+          org_id?: string | null;
+          scope_id?: string;
+          source?: string;
+          to_id?: string;
+          to_object?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_associations_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_associations_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_associations_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_associations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_audit_log: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          created_at: string;
+          details: Json;
+          id: string;
+          object: string | null;
+          org_id: string | null;
+          record_id: string | null;
+          scope_id: string;
+          user_id: string | null;
+        };
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: Json;
+          id?: string;
+          object?: string | null;
+          org_id?: string | null;
+          record_id?: string | null;
+          scope_id: string;
+          user_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          created_at?: string;
+          details?: Json;
+          id?: string;
+          object?: string | null;
+          org_id?: string | null;
+          record_id?: string | null;
+          scope_id?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_audit_log_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_audit_log_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_audit_log_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_audit_log_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_case_comments: {
+        Row: {
+          case_id: string;
+          comment_body: string;
+          created_at: string;
+          created_by: string | null;
+          deleted_at: string | null;
+          hs_object_id: string | null;
+          id: string;
+          is_published: boolean;
+          org_id: string | null;
+          origin: string;
+          scope_id: string;
+          sf_id: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          user_id: string | null;
+        };
+        Insert: {
+          case_id: string;
+          comment_body: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          hs_object_id?: string | null;
+          id?: string;
+          is_published?: boolean;
+          org_id?: string | null;
+          origin?: string;
+          scope_id: string;
+          sf_id?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+        };
+        Update: {
+          case_id?: string;
+          comment_body?: string;
+          created_at?: string;
+          created_by?: string | null;
+          deleted_at?: string | null;
+          hs_object_id?: string | null;
+          id?: string;
+          is_published?: boolean;
+          org_id?: string | null;
+          origin?: string;
+          scope_id?: string;
+          sf_id?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_case_comments_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_case_comments_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_case_comments_scope_id_case_id_fkey";
+            columns: ["scope_id", "case_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_cases";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_case_comments_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_case_comments_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_case_comments_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_cases: {
+        Row: {
+          account_id: string | null;
+          case_number: string;
+          closed_date: string | null;
+          contact_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          custom_fields: Json;
+          deleted_at: string | null;
+          description: string | null;
+          hs_lastmodifieddate: string | null;
+          hs_object_id: string | null;
+          hs_pipeline: string | null;
+          hs_pipeline_stage: string | null;
+          hs_properties: Json;
+          id: string;
+          is_closed: boolean;
+          is_closed_on_create: boolean;
+          is_escalated: boolean;
+          is_sample: boolean;
+          labels: string[];
+          opportunity_id: string | null;
+          org_id: string | null;
+          origin: string | null;
+          owner_id: string | null;
+          parent_id: string | null;
+          priority: string | null;
+          reason: string | null;
+          scope_id: string;
+          sf_id: string | null;
+          sf_system_modstamp: string | null;
+          status: string;
+          subject: string | null;
+          supplied_company: string | null;
+          supplied_email: string | null;
+          supplied_name: string | null;
+          supplied_phone: string | null;
+          type: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          user_id: string | null;
+        };
+        Insert: {
+          account_id?: string | null;
+          case_number?: string;
+          closed_date?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          description?: string | null;
+          hs_lastmodifieddate?: string | null;
+          hs_object_id?: string | null;
+          hs_pipeline?: string | null;
+          hs_pipeline_stage?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          is_closed?: boolean;
+          is_closed_on_create?: boolean;
+          is_escalated?: boolean;
+          is_sample?: boolean;
+          labels?: string[];
+          opportunity_id?: string | null;
+          org_id?: string | null;
+          origin?: string | null;
+          owner_id?: string | null;
+          parent_id?: string | null;
+          priority?: string | null;
+          reason?: string | null;
+          scope_id: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          status?: string;
+          subject?: string | null;
+          supplied_company?: string | null;
+          supplied_email?: string | null;
+          supplied_name?: string | null;
+          supplied_phone?: string | null;
+          type?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+        };
+        Update: {
+          account_id?: string | null;
+          case_number?: string;
+          closed_date?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          description?: string | null;
+          hs_lastmodifieddate?: string | null;
+          hs_object_id?: string | null;
+          hs_pipeline?: string | null;
+          hs_pipeline_stage?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          is_closed?: boolean;
+          is_closed_on_create?: boolean;
+          is_escalated?: boolean;
+          is_sample?: boolean;
+          labels?: string[];
+          opportunity_id?: string | null;
+          org_id?: string | null;
+          origin?: string | null;
+          owner_id?: string | null;
+          parent_id?: string | null;
+          priority?: string | null;
+          reason?: string | null;
+          scope_id?: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          status?: string;
+          subject?: string | null;
+          supplied_company?: string | null;
+          supplied_email?: string | null;
+          supplied_name?: string | null;
+          supplied_phone?: string | null;
+          type?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_cases_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_cases_opportunity_fk";
+            columns: ["scope_id", "opportunity_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_opportunities";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_cases_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_cases_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_cases_parent_fk";
+            columns: ["scope_id", "parent_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_cases";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_cases_scope_id_account_id_fkey";
+            columns: ["scope_id", "account_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_cases_scope_id_contact_id_fkey";
+            columns: ["scope_id", "contact_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_cases_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_cases_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_cases_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_connectors: {
+        Row: {
+          created_at: string;
+          description: string | null;
+          icon: string | null;
+          name: string;
+          settings_href: string | null;
+          slug: string;
+        };
+        Insert: {
+          created_at?: string;
+          description?: string | null;
+          icon?: string | null;
+          name: string;
+          settings_href?: string | null;
+          slug: string;
+        };
+        Update: {
+          created_at?: string;
+          description?: string | null;
+          icon?: string | null;
+          name?: string;
+          settings_href?: string | null;
+          slug?: string;
+        };
+        Relationships: [];
+      };
+      mod_crm_contacts: {
+        Row: {
+          account_deleted: boolean;
+          account_id: string | null;
+          assistant_name: string | null;
+          assistant_phone: string | null;
+          billing_mrr: number | null;
+          billing_plan: string | null;
+          billing_since: string | null;
+          billing_status: string | null;
+          birthdate: string | null;
+          created_at: string;
+          created_by: string | null;
+          custom_fields: Json;
+          deleted_at: string | null;
+          department: string | null;
+          description: string | null;
+          do_not_call: boolean;
+          email: string | null;
+          email_bounced_date: string | null;
+          email_bounced_reason: string | null;
+          fax: string | null;
+          first_name: string | null;
+          gender_identity: string | null;
+          has_opted_out_of_email: boolean;
+          has_opted_out_of_fax: boolean;
+          home_phone: string | null;
+          hs_lastmodifieddate: string | null;
+          hs_lead_status: string | null;
+          hs_lifecycle_stage: string | null;
+          hs_object_id: string | null;
+          hs_properties: Json;
+          id: string;
+          is_sample: boolean;
+          last_active_at: string | null;
+          last_name: string;
+          lead_source: string | null;
+          linked_user_id: string | null;
+          mailing_city: string | null;
+          mailing_country: string | null;
+          mailing_postal_code: string | null;
+          mailing_state: string | null;
+          mailing_street: string | null;
+          middle_name: string | null;
+          mobile_phone: string | null;
+          name: string | null;
+          org_id: string | null;
+          other_city: string | null;
+          other_country: string | null;
+          other_phone: string | null;
+          other_postal_code: string | null;
+          other_state: string | null;
+          other_street: string | null;
+          owner_id: string | null;
+          phone: string | null;
+          pronouns: string | null;
+          reports_to_id: string | null;
+          salutation: string | null;
+          scope_id: string;
+          sf_id: string | null;
+          sf_system_modstamp: string | null;
+          signed_up_at: string | null;
+          suffix: string | null;
+          sync_locked_fields: string[];
+          title: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          user_id: string | null;
+        };
+        Insert: {
+          account_deleted?: boolean;
+          account_id?: string | null;
+          assistant_name?: string | null;
+          assistant_phone?: string | null;
+          billing_mrr?: number | null;
+          billing_plan?: string | null;
+          billing_since?: string | null;
+          billing_status?: string | null;
+          birthdate?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          department?: string | null;
+          description?: string | null;
+          do_not_call?: boolean;
+          email?: string | null;
+          email_bounced_date?: string | null;
+          email_bounced_reason?: string | null;
+          fax?: string | null;
+          first_name?: string | null;
+          gender_identity?: string | null;
+          has_opted_out_of_email?: boolean;
+          has_opted_out_of_fax?: boolean;
+          home_phone?: string | null;
+          hs_lastmodifieddate?: string | null;
+          hs_lead_status?: string | null;
+          hs_lifecycle_stage?: string | null;
+          hs_object_id?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          is_sample?: boolean;
+          last_active_at?: string | null;
+          last_name: string;
+          lead_source?: string | null;
+          linked_user_id?: string | null;
+          mailing_city?: string | null;
+          mailing_country?: string | null;
+          mailing_postal_code?: string | null;
+          mailing_state?: string | null;
+          mailing_street?: string | null;
+          middle_name?: string | null;
+          mobile_phone?: string | null;
+          name?: string | null;
+          org_id?: string | null;
+          other_city?: string | null;
+          other_country?: string | null;
+          other_phone?: string | null;
+          other_postal_code?: string | null;
+          other_state?: string | null;
+          other_street?: string | null;
+          owner_id?: string | null;
+          phone?: string | null;
+          pronouns?: string | null;
+          reports_to_id?: string | null;
+          salutation?: string | null;
+          scope_id: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          signed_up_at?: string | null;
+          suffix?: string | null;
+          sync_locked_fields?: string[];
+          title?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+        };
+        Update: {
+          account_deleted?: boolean;
+          account_id?: string | null;
+          assistant_name?: string | null;
+          assistant_phone?: string | null;
+          billing_mrr?: number | null;
+          billing_plan?: string | null;
+          billing_since?: string | null;
+          billing_status?: string | null;
+          birthdate?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          department?: string | null;
+          description?: string | null;
+          do_not_call?: boolean;
+          email?: string | null;
+          email_bounced_date?: string | null;
+          email_bounced_reason?: string | null;
+          fax?: string | null;
+          first_name?: string | null;
+          gender_identity?: string | null;
+          has_opted_out_of_email?: boolean;
+          has_opted_out_of_fax?: boolean;
+          home_phone?: string | null;
+          hs_lastmodifieddate?: string | null;
+          hs_lead_status?: string | null;
+          hs_lifecycle_stage?: string | null;
+          hs_object_id?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          is_sample?: boolean;
+          last_active_at?: string | null;
+          last_name?: string;
+          lead_source?: string | null;
+          linked_user_id?: string | null;
+          mailing_city?: string | null;
+          mailing_country?: string | null;
+          mailing_postal_code?: string | null;
+          mailing_state?: string | null;
+          mailing_street?: string | null;
+          middle_name?: string | null;
+          mobile_phone?: string | null;
+          name?: string | null;
+          org_id?: string | null;
+          other_city?: string | null;
+          other_country?: string | null;
+          other_phone?: string | null;
+          other_postal_code?: string | null;
+          other_state?: string | null;
+          other_street?: string | null;
+          owner_id?: string | null;
+          phone?: string | null;
+          pronouns?: string | null;
+          reports_to_id?: string | null;
+          salutation?: string | null;
+          scope_id?: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          signed_up_at?: string | null;
+          suffix?: string | null;
+          sync_locked_fields?: string[];
+          title?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_contacts_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_contacts_linked_user_id_fkey";
+            columns: ["linked_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_contacts_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_contacts_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_contacts_scope_id_account_id_fkey";
+            columns: ["scope_id", "account_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_contacts_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_contacts_scope_id_reports_to_id_fkey";
+            columns: ["scope_id", "reports_to_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_contacts_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_contacts_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_email_messages: {
+        Row: {
+          account_id: string | null;
+          bcc_address: string | null;
+          case_id: string | null;
+          cc_address: string | null;
+          contact_id: string | null;
+          created_at: string;
+          custom_fields: Json;
+          deleted_at: string | null;
+          email_kind: string | null;
+          from_address: string | null;
+          from_name: string | null;
+          has_attachment: boolean;
+          headers: string | null;
+          hs_associations: Json;
+          hs_lastmodifieddate: string | null;
+          hs_object_id: string | null;
+          hs_properties: Json;
+          html_body: string | null;
+          id: string;
+          incoming: boolean;
+          lead_id: string | null;
+          message_date: string;
+          message_identifier: string | null;
+          opportunity_id: string | null;
+          org_id: string | null;
+          owner_id: string | null;
+          reply_to_email_message_id: string | null;
+          scope_id: string;
+          sf_id: string | null;
+          sf_system_modstamp: string | null;
+          source: string;
+          status: string;
+          subject: string | null;
+          text_body: string | null;
+          thread_identifier: string | null;
+          to_address: string | null;
+          updated_at: string;
+          user_id: string | null;
+        };
+        Insert: {
+          account_id?: string | null;
+          bcc_address?: string | null;
+          case_id?: string | null;
+          cc_address?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          email_kind?: string | null;
+          from_address?: string | null;
+          from_name?: string | null;
+          has_attachment?: boolean;
+          headers?: string | null;
+          hs_associations?: Json;
+          hs_lastmodifieddate?: string | null;
+          hs_object_id?: string | null;
+          hs_properties?: Json;
+          html_body?: string | null;
+          id?: string;
+          incoming?: boolean;
+          lead_id?: string | null;
+          message_date?: string;
+          message_identifier?: string | null;
+          opportunity_id?: string | null;
+          org_id?: string | null;
+          owner_id?: string | null;
+          reply_to_email_message_id?: string | null;
+          scope_id: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          source?: string;
+          status?: string;
+          subject?: string | null;
+          text_body?: string | null;
+          thread_identifier?: string | null;
+          to_address?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          account_id?: string | null;
+          bcc_address?: string | null;
+          case_id?: string | null;
+          cc_address?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          email_kind?: string | null;
+          from_address?: string | null;
+          from_name?: string | null;
+          has_attachment?: boolean;
+          headers?: string | null;
+          hs_associations?: Json;
+          hs_lastmodifieddate?: string | null;
+          hs_object_id?: string | null;
+          hs_properties?: Json;
+          html_body?: string | null;
+          id?: string;
+          incoming?: boolean;
+          lead_id?: string | null;
+          message_date?: string;
+          message_identifier?: string | null;
+          opportunity_id?: string | null;
+          org_id?: string | null;
+          owner_id?: string | null;
+          reply_to_email_message_id?: string | null;
+          scope_id?: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          source?: string;
+          status?: string;
+          subject?: string | null;
+          text_body?: string | null;
+          thread_identifier?: string | null;
+          to_address?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_email_messages_case_fk";
+            columns: ["scope_id", "case_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_cases";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_email_messages_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_email_messages_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_email_messages_scope_id_account_id_fkey";
+            columns: ["scope_id", "account_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_email_messages_scope_id_contact_id_fkey";
+            columns: ["scope_id", "contact_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_email_messages_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_email_messages_scope_id_lead_id_fkey";
+            columns: ["scope_id", "lead_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_leads";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_email_messages_scope_id_opportunity_id_fkey";
+            columns: ["scope_id", "opportunity_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_opportunities";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_email_messages_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_events: {
+        Row: {
+          account_id: string | null;
+          activity_date: string | null;
+          activity_date_time: string | null;
+          contact_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          custom_fields: Json;
+          deleted_at: string | null;
+          description: string | null;
+          duration_in_minutes: number | null;
+          end_date_time: string;
+          event_subtype: string;
+          hs_associations: Json;
+          hs_lastmodifieddate: string | null;
+          hs_object_id: string | null;
+          hs_properties: Json;
+          id: string;
+          is_all_day_event: boolean;
+          is_private: boolean;
+          is_reminder_set: boolean;
+          is_sample: boolean;
+          lead_id: string | null;
+          location: string | null;
+          opportunity_id: string | null;
+          org_id: string | null;
+          owner_id: string | null;
+          recurrence_pattern_text: string | null;
+          reminder_date_time: string | null;
+          scope_id: string;
+          sf_id: string | null;
+          sf_system_modstamp: string | null;
+          show_as: string;
+          source: string;
+          start_date_time: string;
+          subject: string;
+          type: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          user_id: string | null;
+        };
+        Insert: {
+          account_id?: string | null;
+          activity_date?: string | null;
+          activity_date_time?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          description?: string | null;
+          duration_in_minutes?: number | null;
+          end_date_time: string;
+          event_subtype?: string;
+          hs_associations?: Json;
+          hs_lastmodifieddate?: string | null;
+          hs_object_id?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          is_all_day_event?: boolean;
+          is_private?: boolean;
+          is_reminder_set?: boolean;
+          is_sample?: boolean;
+          lead_id?: string | null;
+          location?: string | null;
+          opportunity_id?: string | null;
+          org_id?: string | null;
+          owner_id?: string | null;
+          recurrence_pattern_text?: string | null;
+          reminder_date_time?: string | null;
+          scope_id: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          show_as?: string;
+          source?: string;
+          start_date_time: string;
+          subject: string;
+          type?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+        };
+        Update: {
+          account_id?: string | null;
+          activity_date?: string | null;
+          activity_date_time?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          description?: string | null;
+          duration_in_minutes?: number | null;
+          end_date_time?: string;
+          event_subtype?: string;
+          hs_associations?: Json;
+          hs_lastmodifieddate?: string | null;
+          hs_object_id?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          is_all_day_event?: boolean;
+          is_private?: boolean;
+          is_reminder_set?: boolean;
+          is_sample?: boolean;
+          lead_id?: string | null;
+          location?: string | null;
+          opportunity_id?: string | null;
+          org_id?: string | null;
+          owner_id?: string | null;
+          recurrence_pattern_text?: string | null;
+          reminder_date_time?: string | null;
+          scope_id?: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          show_as?: string;
+          source?: string;
+          start_date_time?: string;
+          subject?: string;
+          type?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_events_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_events_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_events_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_events_scope_id_account_id_fkey";
+            columns: ["scope_id", "account_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_events_scope_id_contact_id_fkey";
+            columns: ["scope_id", "contact_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_events_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_events_scope_id_lead_id_fkey";
+            columns: ["scope_id", "lead_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_leads";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_events_scope_id_opportunity_id_fkey";
+            columns: ["scope_id", "opportunity_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_opportunities";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_events_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_events_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_field_definitions: {
+        Row: {
+          api_name: string;
+          created_at: string;
+          help_text: string | null;
+          hubspot_property: string | null;
+          id: string;
+          is_active: boolean;
+          label: string;
+          object: string;
+          org_id: string | null;
+          picklist_values: Json;
+          required: boolean;
+          scope_id: string;
+          section: string;
+          show_in_list: boolean;
+          sort_order: number;
+          type: string;
+          user_id: string | null;
+        };
+        Insert: {
+          api_name: string;
+          created_at?: string;
+          help_text?: string | null;
+          hubspot_property?: string | null;
+          id?: string;
+          is_active?: boolean;
+          label: string;
+          object: string;
+          org_id?: string | null;
+          picklist_values?: Json;
+          required?: boolean;
+          scope_id: string;
+          section?: string;
+          show_in_list?: boolean;
+          sort_order?: number;
+          type: string;
+          user_id?: string | null;
+        };
+        Update: {
+          api_name?: string;
+          created_at?: string;
+          help_text?: string | null;
+          hubspot_property?: string | null;
+          id?: string;
+          is_active?: boolean;
+          label?: string;
+          object?: string;
+          org_id?: string | null;
+          picklist_values?: Json;
+          required?: boolean;
+          scope_id?: string;
+          section?: string;
+          show_in_list?: boolean;
+          sort_order?: number;
+          type?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_field_definitions_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_field_definitions_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_field_definitions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_field_history: {
+        Row: {
+          changed_at: string;
+          changed_by: string | null;
+          field: string;
+          id: string;
+          new_value: string | null;
+          object: string;
+          old_value: string | null;
+          org_id: string | null;
+          record_id: string;
+          scope_id: string;
+          user_id: string | null;
+        };
+        Insert: {
+          changed_at?: string;
+          changed_by?: string | null;
+          field: string;
+          id?: string;
+          new_value?: string | null;
+          object: string;
+          old_value?: string | null;
+          org_id?: string | null;
+          record_id: string;
+          scope_id: string;
+          user_id?: string | null;
+        };
+        Update: {
+          changed_at?: string;
+          changed_by?: string | null;
+          field?: string;
+          id?: string;
+          new_value?: string | null;
+          object?: string;
+          old_value?: string | null;
+          org_id?: string | null;
+          record_id?: string;
+          scope_id?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_field_history_changed_by_fkey";
+            columns: ["changed_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_field_history_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_field_history_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_field_history_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_import_jobs: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          error: string | null;
+          finished_at: string | null;
+          format: string;
+          id: string;
+          kind: string;
+          options: Json;
+          org_id: string | null;
+          report: Json;
+          scope_id: string;
+          started_at: string | null;
+          status: string;
+          totals: Json;
+          user_id: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          error?: string | null;
+          finished_at?: string | null;
+          format: string;
+          id?: string;
+          kind?: string;
+          options?: Json;
+          org_id?: string | null;
+          report?: Json;
+          scope_id: string;
+          started_at?: string | null;
+          status?: string;
+          totals?: Json;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          error?: string | null;
+          finished_at?: string | null;
+          format?: string;
+          id?: string;
+          kind?: string;
+          options?: Json;
+          org_id?: string | null;
+          report?: Json;
+          scope_id?: string;
+          started_at?: string | null;
+          status?: string;
+          totals?: Json;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_import_jobs_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_import_jobs_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_import_jobs_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_import_jobs_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_import_rows: {
+        Row: {
+          data: Json;
+          id: number;
+          job_id: string;
+          message: string | null;
+          object: string;
+          org_id: string | null;
+          record_id: string | null;
+          scope_id: string;
+          seq: number;
+          status: string;
+          user_id: string | null;
+        };
+        Insert: {
+          data: Json;
+          id?: never;
+          job_id: string;
+          message?: string | null;
+          object: string;
+          org_id?: string | null;
+          record_id?: string | null;
+          scope_id: string;
+          seq: number;
+          status?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          data?: Json;
+          id?: never;
+          job_id?: string;
+          message?: string | null;
+          object?: string;
+          org_id?: string | null;
+          record_id?: string | null;
+          scope_id?: string;
+          seq?: number;
+          status?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_import_rows_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_import_jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_import_rows_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_import_rows_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_import_rows_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_job_runs: {
+        Row: {
+          details: Json;
+          finished_at: string | null;
+          id: string;
+          job: string;
+          org_id: string | null;
+          scope_id: string | null;
+          started_at: string;
+          status: string;
+          user_id: string | null;
+        };
+        Insert: {
+          details?: Json;
+          finished_at?: string | null;
+          id?: string;
+          job: string;
+          org_id?: string | null;
+          scope_id?: string | null;
+          started_at?: string;
+          status: string;
+          user_id?: string | null;
+        };
+        Update: {
+          details?: Json;
+          finished_at?: string | null;
+          id?: string;
+          job?: string;
+          org_id?: string | null;
+          scope_id?: string | null;
+          started_at?: string;
+          status?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_job_runs_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_job_runs_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_job_runs_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_leads: {
+        Row: {
+          annual_revenue: number | null;
+          city: string | null;
+          company: string;
+          converted_account_id: string | null;
+          converted_contact_id: string | null;
+          converted_date: string | null;
+          converted_opportunity_id: string | null;
+          country: string | null;
+          created_at: string;
+          created_by: string | null;
+          custom_fields: Json;
+          deleted_at: string | null;
+          description: string | null;
+          email: string | null;
+          email_bounced_date: string | null;
+          email_bounced_reason: string | null;
+          fax: string | null;
+          first_name: string | null;
+          gender_identity: string | null;
+          has_opted_out_of_email: boolean;
+          has_opted_out_of_fax: boolean;
+          hs_lastmodifieddate: string | null;
+          hs_lead_status: string | null;
+          hs_lifecycle_stage: string | null;
+          hs_object_id: string | null;
+          hs_properties: Json;
+          id: string;
+          industry: string | null;
+          is_converted: boolean;
+          is_sample: boolean;
+          is_unread_by_owner: boolean;
+          last_name: string;
+          lead_source: string | null;
+          middle_name: string | null;
+          mobile_phone: string | null;
+          name: string | null;
+          number_of_employees: number | null;
+          org_id: string | null;
+          owner_id: string | null;
+          phone: string | null;
+          postal_code: string | null;
+          pronouns: string | null;
+          rating: string | null;
+          salutation: string | null;
+          scope_id: string;
+          sf_id: string | null;
+          sf_system_modstamp: string | null;
+          state: string | null;
+          status: string;
+          street: string | null;
+          suffix: string | null;
+          title: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          user_id: string | null;
+          website: string | null;
+        };
+        Insert: {
+          annual_revenue?: number | null;
+          city?: string | null;
+          company: string;
+          converted_account_id?: string | null;
+          converted_contact_id?: string | null;
+          converted_date?: string | null;
+          converted_opportunity_id?: string | null;
+          country?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          description?: string | null;
+          email?: string | null;
+          email_bounced_date?: string | null;
+          email_bounced_reason?: string | null;
+          fax?: string | null;
+          first_name?: string | null;
+          gender_identity?: string | null;
+          has_opted_out_of_email?: boolean;
+          has_opted_out_of_fax?: boolean;
+          hs_lastmodifieddate?: string | null;
+          hs_lead_status?: string | null;
+          hs_lifecycle_stage?: string | null;
+          hs_object_id?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          industry?: string | null;
+          is_converted?: boolean;
+          is_sample?: boolean;
+          is_unread_by_owner?: boolean;
+          last_name: string;
+          lead_source?: string | null;
+          middle_name?: string | null;
+          mobile_phone?: string | null;
+          name?: string | null;
+          number_of_employees?: number | null;
+          org_id?: string | null;
+          owner_id?: string | null;
+          phone?: string | null;
+          postal_code?: string | null;
+          pronouns?: string | null;
+          rating?: string | null;
+          salutation?: string | null;
+          scope_id: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          state?: string | null;
+          status?: string;
+          street?: string | null;
+          suffix?: string | null;
+          title?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+          website?: string | null;
+        };
+        Update: {
+          annual_revenue?: number | null;
+          city?: string | null;
+          company?: string;
+          converted_account_id?: string | null;
+          converted_contact_id?: string | null;
+          converted_date?: string | null;
+          converted_opportunity_id?: string | null;
+          country?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          description?: string | null;
+          email?: string | null;
+          email_bounced_date?: string | null;
+          email_bounced_reason?: string | null;
+          fax?: string | null;
+          first_name?: string | null;
+          gender_identity?: string | null;
+          has_opted_out_of_email?: boolean;
+          has_opted_out_of_fax?: boolean;
+          hs_lastmodifieddate?: string | null;
+          hs_lead_status?: string | null;
+          hs_lifecycle_stage?: string | null;
+          hs_object_id?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          industry?: string | null;
+          is_converted?: boolean;
+          is_sample?: boolean;
+          is_unread_by_owner?: boolean;
+          last_name?: string;
+          lead_source?: string | null;
+          middle_name?: string | null;
+          mobile_phone?: string | null;
+          name?: string | null;
+          number_of_employees?: number | null;
+          org_id?: string | null;
+          owner_id?: string | null;
+          phone?: string | null;
+          postal_code?: string | null;
+          pronouns?: string | null;
+          rating?: string | null;
+          salutation?: string | null;
+          scope_id?: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          state?: string | null;
+          status?: string;
+          street?: string | null;
+          suffix?: string | null;
+          title?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+          website?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_leads_converted_opp_fk";
+            columns: ["scope_id", "converted_opportunity_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_opportunities";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_leads_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_leads_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_leads_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_leads_scope_id_converted_account_id_fkey";
+            columns: ["scope_id", "converted_account_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_leads_scope_id_converted_contact_id_fkey";
+            columns: ["scope_id", "converted_contact_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_leads_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_leads_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_leads_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_list_views: {
+        Row: {
+          columns: string[];
+          created_at: string;
+          filters: Json;
+          id: string;
+          name: string;
+          object: string;
+          org_id: string | null;
+          owner_id: string | null;
+          scope_id: string;
+          sort: Json | null;
+          updated_at: string;
+          user_id: string | null;
+          visibility: string;
+        };
+        Insert: {
+          columns?: string[];
+          created_at?: string;
+          filters?: Json;
+          id?: string;
+          name: string;
+          object: string;
+          org_id?: string | null;
+          owner_id?: string | null;
+          scope_id: string;
+          sort?: Json | null;
+          updated_at?: string;
+          user_id?: string | null;
+          visibility?: string;
+        };
+        Update: {
+          columns?: string[];
+          created_at?: string;
+          filters?: Json;
+          id?: string;
+          name?: string;
+          object?: string;
+          org_id?: string | null;
+          owner_id?: string | null;
+          scope_id?: string;
+          sort?: Json | null;
+          updated_at?: string;
+          user_id?: string | null;
+          visibility?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_list_views_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_list_views_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_list_views_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_list_views_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_member_roles: {
+        Row: {
+          created_at: string;
+          notification_prefs: Json;
+          org_id: string | null;
+          role: string | null;
+          scope_id: string;
+          sync_mailbox: boolean;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          notification_prefs?: Json;
+          org_id?: string | null;
+          role?: string | null;
+          scope_id: string;
+          sync_mailbox?: boolean;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          notification_prefs?: Json;
+          org_id?: string | null;
+          role?: string | null;
+          scope_id?: string;
+          sync_mailbox?: boolean;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_member_roles_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_member_roles_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_member_roles_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_notes: {
+        Row: {
+          account_id: string | null;
+          body: string | null;
+          contact_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          custom_fields: Json;
+          deleted_at: string | null;
+          hs_associations: Json;
+          hs_lastmodifieddate: string | null;
+          hs_object_id: string | null;
+          hs_properties: Json;
+          id: string;
+          is_sample: boolean;
+          lead_id: string | null;
+          opportunity_id: string | null;
+          org_id: string | null;
+          owner_id: string | null;
+          scope_id: string;
+          sf_id: string | null;
+          sf_system_modstamp: string | null;
+          title: string;
+          updated_at: string;
+          updated_by: string | null;
+          user_id: string | null;
+        };
+        Insert: {
+          account_id?: string | null;
+          body?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          hs_associations?: Json;
+          hs_lastmodifieddate?: string | null;
+          hs_object_id?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          is_sample?: boolean;
+          lead_id?: string | null;
+          opportunity_id?: string | null;
+          org_id?: string | null;
+          owner_id?: string | null;
+          scope_id: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          title: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+        };
+        Update: {
+          account_id?: string | null;
+          body?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          hs_associations?: Json;
+          hs_lastmodifieddate?: string | null;
+          hs_object_id?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          is_sample?: boolean;
+          lead_id?: string | null;
+          opportunity_id?: string | null;
+          org_id?: string | null;
+          owner_id?: string | null;
+          scope_id?: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          title?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_notes_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_notes_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_notes_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_notes_scope_id_account_id_fkey";
+            columns: ["scope_id", "account_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_notes_scope_id_contact_id_fkey";
+            columns: ["scope_id", "contact_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_notes_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_notes_scope_id_lead_id_fkey";
+            columns: ["scope_id", "lead_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_leads";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_notes_scope_id_opportunity_id_fkey";
+            columns: ["scope_id", "opportunity_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_opportunities";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_notes_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_notes_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_opportunities: {
+        Row: {
+          account_id: string | null;
+          amount: number | null;
+          close_date: string;
+          contact_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          custom_fields: Json;
+          deleted_at: string | null;
+          description: string | null;
+          expected_revenue: number | null;
+          forecast_category_name: string | null;
+          has_opportunity_line_item: boolean;
+          hs_dealstage: string | null;
+          hs_lastmodifieddate: string | null;
+          hs_object_id: string | null;
+          hs_pipeline: string | null;
+          hs_properties: Json;
+          id: string;
+          is_closed: boolean;
+          is_private: boolean;
+          is_sample: boolean;
+          is_won: boolean;
+          last_stage_change_date: string | null;
+          lead_source: string | null;
+          name: string;
+          next_step: string | null;
+          org_id: string | null;
+          owner_id: string | null;
+          pipeline_id: string | null;
+          probability: number | null;
+          push_count: number;
+          scope_id: string;
+          sf_id: string | null;
+          sf_system_modstamp: string | null;
+          stage_name: string;
+          total_opportunity_quantity: number | null;
+          type: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          user_id: string | null;
+        };
+        Insert: {
+          account_id?: string | null;
+          amount?: number | null;
+          close_date: string;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          description?: string | null;
+          expected_revenue?: number | null;
+          forecast_category_name?: string | null;
+          has_opportunity_line_item?: boolean;
+          hs_dealstage?: string | null;
+          hs_lastmodifieddate?: string | null;
+          hs_object_id?: string | null;
+          hs_pipeline?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          is_closed?: boolean;
+          is_private?: boolean;
+          is_sample?: boolean;
+          is_won?: boolean;
+          last_stage_change_date?: string | null;
+          lead_source?: string | null;
+          name: string;
+          next_step?: string | null;
+          org_id?: string | null;
+          owner_id?: string | null;
+          pipeline_id?: string | null;
+          probability?: number | null;
+          push_count?: number;
+          scope_id: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          stage_name: string;
+          total_opportunity_quantity?: number | null;
+          type?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+        };
+        Update: {
+          account_id?: string | null;
+          amount?: number | null;
+          close_date?: string;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          description?: string | null;
+          expected_revenue?: number | null;
+          forecast_category_name?: string | null;
+          has_opportunity_line_item?: boolean;
+          hs_dealstage?: string | null;
+          hs_lastmodifieddate?: string | null;
+          hs_object_id?: string | null;
+          hs_pipeline?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          is_closed?: boolean;
+          is_private?: boolean;
+          is_sample?: boolean;
+          is_won?: boolean;
+          last_stage_change_date?: string | null;
+          lead_source?: string | null;
+          name?: string;
+          next_step?: string | null;
+          org_id?: string | null;
+          owner_id?: string | null;
+          pipeline_id?: string | null;
+          probability?: number | null;
+          push_count?: number;
+          scope_id?: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          stage_name?: string;
+          total_opportunity_quantity?: number | null;
+          type?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_opportunities_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_opportunities_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_opportunities_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_opportunities_scope_id_account_id_fkey";
+            columns: ["scope_id", "account_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_opportunities_scope_id_contact_id_fkey";
+            columns: ["scope_id", "contact_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_opportunities_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_opportunities_scope_id_pipeline_id_fkey";
+            columns: ["scope_id", "pipeline_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_pipelines";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_opportunities_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_opportunities_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_outbox: {
+        Row: {
+          attempts: number;
+          changed_fields: string[];
+          created_at: string;
+          depth: number;
+          id: number;
+          locked_until: string | null;
+          object: string;
+          op: string;
+          org_id: string | null;
+          processed_at: string | null;
+          record_id: string;
+          scope_id: string;
+          user_id: string | null;
+        };
+        Insert: {
+          attempts?: number;
+          changed_fields?: string[];
+          created_at?: string;
+          depth?: number;
+          id?: never;
+          locked_until?: string | null;
+          object: string;
+          op: string;
+          org_id?: string | null;
+          processed_at?: string | null;
+          record_id: string;
+          scope_id: string;
+          user_id?: string | null;
+        };
+        Update: {
+          attempts?: number;
+          changed_fields?: string[];
+          created_at?: string;
+          depth?: number;
+          id?: never;
+          locked_until?: string | null;
+          object?: string;
+          op?: string;
+          org_id?: string | null;
+          processed_at?: string | null;
+          record_id?: string;
+          scope_id?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_outbox_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_outbox_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_outbox_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_partner_assignments: {
+        Row: {
+          account_id: string | null;
+          contact_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          partner_org_id: string;
+          scope_id: string;
+        };
+        Insert: {
+          account_id?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          partner_org_id: string;
+          scope_id: string;
+        };
+        Update: {
+          account_id?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          partner_org_id?: string;
+          scope_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_partner_assignments_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_partner_assignments_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_partner_assignments_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_partner_assignments_partner_org_id_fkey";
+            columns: ["partner_org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_partner_assignments_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+        ];
+      };
+      mod_crm_partner_member_limits: {
+        Row: {
+          account_id: string | null;
+          contact_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          partner_org_id: string;
+          user_id: string;
+        };
+        Insert: {
+          account_id?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          partner_org_id: string;
+          user_id: string;
+        };
+        Update: {
+          account_id?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          partner_org_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_partner_member_limits_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_partner_member_limits_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_partner_member_limits_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_partner_member_limits_partner_org_id_fkey";
+            columns: ["partner_org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_partner_member_limits_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_picklist_values: {
+        Row: {
+          created_at: string;
+          field: string;
+          forecast_category: string | null;
+          hubspot_value: string | null;
+          id: string;
+          is_active: boolean;
+          is_closed: boolean;
+          is_converted: boolean;
+          is_default: boolean;
+          is_won: boolean;
+          label: string;
+          object: string;
+          org_id: string | null;
+          pipeline_id: string | null;
+          probability: number | null;
+          scope_id: string;
+          sort_order: number;
+          tone: string;
+          user_id: string | null;
+          value: string;
+        };
+        Insert: {
+          created_at?: string;
+          field: string;
+          forecast_category?: string | null;
+          hubspot_value?: string | null;
+          id?: string;
+          is_active?: boolean;
+          is_closed?: boolean;
+          is_converted?: boolean;
+          is_default?: boolean;
+          is_won?: boolean;
+          label: string;
+          object: string;
+          org_id?: string | null;
+          pipeline_id?: string | null;
+          probability?: number | null;
+          scope_id: string;
+          sort_order?: number;
+          tone?: string;
+          user_id?: string | null;
+          value: string;
+        };
+        Update: {
+          created_at?: string;
+          field?: string;
+          forecast_category?: string | null;
+          hubspot_value?: string | null;
+          id?: string;
+          is_active?: boolean;
+          is_closed?: boolean;
+          is_converted?: boolean;
+          is_default?: boolean;
+          is_won?: boolean;
+          label?: string;
+          object?: string;
+          org_id?: string | null;
+          pipeline_id?: string | null;
+          probability?: number | null;
+          scope_id?: string;
+          sort_order?: number;
+          tone?: string;
+          user_id?: string | null;
+          value?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_picklist_values_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_picklist_values_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_picklist_values_scope_id_pipeline_id_fkey";
+            columns: ["scope_id", "pipeline_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_pipelines";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_picklist_values_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_pipelines: {
+        Row: {
+          created_at: string;
+          hs_pipeline_id: string | null;
+          id: string;
+          is_default: boolean;
+          name: string;
+          object: string;
+          org_id: string | null;
+          scope_id: string;
+          sort_order: number;
+          user_id: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          hs_pipeline_id?: string | null;
+          id?: string;
+          is_default?: boolean;
+          name: string;
+          object?: string;
+          org_id?: string | null;
+          scope_id: string;
+          sort_order?: number;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          hs_pipeline_id?: string | null;
+          id?: string;
+          is_default?: boolean;
+          name?: string;
+          object?: string;
+          org_id?: string | null;
+          scope_id?: string;
+          sort_order?: number;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_pipelines_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_pipelines_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_pipelines_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_recent_items: {
+        Row: {
+          object: string;
+          org_id: string | null;
+          record_id: string;
+          scope_id: string;
+          user_id: string;
+          viewed_at: string;
+        };
+        Insert: {
+          object: string;
+          org_id?: string | null;
+          record_id: string;
+          scope_id: string;
+          user_id: string;
+          viewed_at?: string;
+        };
+        Update: {
+          object?: string;
+          org_id?: string | null;
+          record_id?: string;
+          scope_id?: string;
+          user_id?: string;
+          viewed_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_recent_items_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_recent_items_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_recent_items_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_record_links: {
+        Row: {
+          created_at: string;
+          href_template: string;
+          icon: string | null;
+          id: string;
+          label: string;
+          module: string;
+          object: string;
+          sort_order: number;
+        };
+        Insert: {
+          created_at?: string;
+          href_template: string;
+          icon?: string | null;
+          id?: string;
+          label: string;
+          module: string;
+          object: string;
+          sort_order?: number;
+        };
+        Update: {
+          created_at?: string;
+          href_template?: string;
+          icon?: string | null;
+          id?: string;
+          label?: string;
+          module?: string;
+          object?: string;
+          sort_order?: number;
+        };
+        Relationships: [];
+      };
+      mod_crm_reports: {
+        Row: {
+          aggregate: string;
+          aggregate_field: string | null;
+          chart: string;
+          created_at: string;
+          date_field: string | null;
+          date_range: string | null;
+          description: string | null;
+          filters: Json;
+          group_by: string[];
+          id: string;
+          is_standard: boolean;
+          name: string;
+          object: string;
+          org_id: string | null;
+          owner_id: string | null;
+          pinned: boolean;
+          scope_id: string;
+          sort_order: number;
+          updated_at: string;
+          user_id: string | null;
+          visibility: string;
+        };
+        Insert: {
+          aggregate?: string;
+          aggregate_field?: string | null;
+          chart?: string;
+          created_at?: string;
+          date_field?: string | null;
+          date_range?: string | null;
+          description?: string | null;
+          filters?: Json;
+          group_by?: string[];
+          id?: string;
+          is_standard?: boolean;
+          name: string;
+          object: string;
+          org_id?: string | null;
+          owner_id?: string | null;
+          pinned?: boolean;
+          scope_id: string;
+          sort_order?: number;
+          updated_at?: string;
+          user_id?: string | null;
+          visibility?: string;
+        };
+        Update: {
+          aggregate?: string;
+          aggregate_field?: string | null;
+          chart?: string;
+          created_at?: string;
+          date_field?: string | null;
+          date_range?: string | null;
+          description?: string | null;
+          filters?: Json;
+          group_by?: string[];
+          id?: string;
+          is_standard?: boolean;
+          name?: string;
+          object?: string;
+          org_id?: string | null;
+          owner_id?: string | null;
+          pinned?: boolean;
+          scope_id?: string;
+          sort_order?: number;
+          updated_at?: string;
+          user_id?: string | null;
+          visibility?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_reports_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_reports_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_reports_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_reports_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_rule_runs: {
+        Row: {
+          actions_done: Json;
+          depth: number;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          org_id: string | null;
+          record_id: string | null;
+          record_object: string | null;
+          rule_id: string | null;
+          rule_version: number | null;
+          scope_id: string;
+          started_at: string;
+          status: string;
+          user_id: string | null;
+        };
+        Insert: {
+          actions_done?: Json;
+          depth?: number;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          org_id?: string | null;
+          record_id?: string | null;
+          record_object?: string | null;
+          rule_id?: string | null;
+          rule_version?: number | null;
+          scope_id: string;
+          started_at?: string;
+          status: string;
+          user_id?: string | null;
+        };
+        Update: {
+          actions_done?: Json;
+          depth?: number;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          org_id?: string | null;
+          record_id?: string | null;
+          record_object?: string | null;
+          rule_id?: string | null;
+          rule_version?: number | null;
+          scope_id?: string;
+          started_at?: string;
+          status?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_rule_runs_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_rule_runs_rule_id_fkey";
+            columns: ["rule_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_rules";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_rule_runs_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_rule_runs_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_rules: {
+        Row: {
+          actions: Json;
+          conditions: Json;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          object: string;
+          org_id: string | null;
+          scope_id: string;
+          trigger: string;
+          trigger_field: string | null;
+          trigger_value: string | null;
+          updated_at: string;
+          user_id: string | null;
+          version: number;
+        };
+        Insert: {
+          actions?: Json;
+          conditions?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          object: string;
+          org_id?: string | null;
+          scope_id: string;
+          trigger: string;
+          trigger_field?: string | null;
+          trigger_value?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+          version?: number;
+        };
+        Update: {
+          actions?: Json;
+          conditions?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          object?: string;
+          org_id?: string | null;
+          scope_id?: string;
+          trigger?: string;
+          trigger_field?: string | null;
+          trigger_value?: string | null;
+          updated_at?: string;
+          user_id?: string | null;
+          version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_rules_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_rules_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_rules_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_rules_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_settings: {
+        Row: {
+          ai_enabled: boolean;
+          created_at: string;
+          currency_iso_code: string;
+          default_owner_id: string | null;
+          employee_domains: string[];
+          fiscal_year_start_month: number;
+          form_capture: Json;
+          google_sync_mode: string;
+          hs_portal_id: string | null;
+          log_email_bodies: boolean;
+          next_case_number: number;
+          org_id: string | null;
+          quarterly_target: number | null;
+          receives_signups: boolean;
+          retention_days: number;
+          round_robin_cursor: number;
+          round_robin_user_ids: string[];
+          scope_id: string;
+          tab_config: Json;
+          template: string;
+          updated_at: string;
+          user_id: string | null;
+          visibility: Json;
+        };
+        Insert: {
+          ai_enabled?: boolean;
+          created_at?: string;
+          currency_iso_code?: string;
+          default_owner_id?: string | null;
+          employee_domains?: string[];
+          fiscal_year_start_month?: number;
+          form_capture?: Json;
+          google_sync_mode?: string;
+          hs_portal_id?: string | null;
+          log_email_bodies?: boolean;
+          next_case_number?: number;
+          org_id?: string | null;
+          quarterly_target?: number | null;
+          receives_signups?: boolean;
+          retention_days?: number;
+          round_robin_cursor?: number;
+          round_robin_user_ids?: string[];
+          scope_id: string;
+          tab_config?: Json;
+          template?: string;
+          updated_at?: string;
+          user_id?: string | null;
+          visibility?: Json;
+        };
+        Update: {
+          ai_enabled?: boolean;
+          created_at?: string;
+          currency_iso_code?: string;
+          default_owner_id?: string | null;
+          employee_domains?: string[];
+          fiscal_year_start_month?: number;
+          form_capture?: Json;
+          google_sync_mode?: string;
+          hs_portal_id?: string | null;
+          log_email_bodies?: boolean;
+          next_case_number?: number;
+          org_id?: string | null;
+          quarterly_target?: number | null;
+          receives_signups?: boolean;
+          retention_days?: number;
+          round_robin_cursor?: number;
+          round_robin_user_ids?: string[];
+          scope_id?: string;
+          tab_config?: Json;
+          template?: string;
+          updated_at?: string;
+          user_id?: string | null;
+          visibility?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_settings_default_owner_id_fkey";
+            columns: ["default_owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_settings_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: true;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_settings_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_site: {
+        Row: {
+          access: string;
+          id: boolean;
+          partners_enabled: boolean;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          access?: string;
+          id?: boolean;
+          partners_enabled?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          access?: string;
+          id?: boolean;
+          partners_enabled?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_site_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_sync_connections: {
+        Row: {
+          account_email: string;
+          backfill_days: number;
+          calendar_updated_min: string | null;
+          created_at: string;
+          gmail_history_id: string | null;
+          id: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          locked_until: string | null;
+          mode: string;
+          next_sync_at: string;
+          org_id: string | null;
+          provider: string;
+          scope_id: string;
+          scopes: string[];
+          status: string;
+          sync_calendar: boolean;
+          sync_email: boolean;
+          user_id: string;
+        };
+        Insert: {
+          account_email: string;
+          backfill_days?: number;
+          calendar_updated_min?: string | null;
+          created_at?: string;
+          gmail_history_id?: string | null;
+          id?: string;
+          last_error?: string | null;
+          last_synced_at?: string | null;
+          locked_until?: string | null;
+          mode?: string;
+          next_sync_at?: string;
+          org_id?: string | null;
+          provider?: string;
+          scope_id: string;
+          scopes?: string[];
+          status?: string;
+          sync_calendar?: boolean;
+          sync_email?: boolean;
+          user_id: string;
+        };
+        Update: {
+          account_email?: string;
+          backfill_days?: number;
+          calendar_updated_min?: string | null;
+          created_at?: string;
+          gmail_history_id?: string | null;
+          id?: string;
+          last_error?: string | null;
+          last_synced_at?: string | null;
+          locked_until?: string | null;
+          mode?: string;
+          next_sync_at?: string;
+          org_id?: string | null;
+          provider?: string;
+          scope_id?: string;
+          scopes?: string[];
+          status?: string;
+          sync_calendar?: boolean;
+          sync_email?: boolean;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_sync_connections_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_sync_connections_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_sync_connections_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_sync_errors: {
+        Row: {
+          created_at: string;
+          details: string | null;
+          id: string;
+          source: string;
+        };
+        Insert: {
+          created_at?: string;
+          details?: string | null;
+          id?: string;
+          source: string;
+        };
+        Update: {
+          created_at?: string;
+          details?: string | null;
+          id?: string;
+          source?: string;
+        };
+        Relationships: [];
+      };
+      mod_crm_sync_items: {
+        Row: {
+          connection_id: string | null;
+          email_id: string | null;
+          event_id: string | null;
+          external_etag: string | null;
+          external_key: string;
+          id: string;
+          kind: string;
+          org_id: string | null;
+          provider: string;
+          scope_id: string;
+          updated_at: string;
+          user_id: string | null;
+        };
+        Insert: {
+          connection_id?: string | null;
+          email_id?: string | null;
+          event_id?: string | null;
+          external_etag?: string | null;
+          external_key: string;
+          id?: string;
+          kind: string;
+          org_id?: string | null;
+          provider: string;
+          scope_id: string;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          connection_id?: string | null;
+          email_id?: string | null;
+          event_id?: string | null;
+          external_etag?: string | null;
+          external_key?: string;
+          id?: string;
+          kind?: string;
+          org_id?: string | null;
+          provider?: string;
+          scope_id?: string;
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_sync_items_connection_id_fkey";
+            columns: ["connection_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_sync_connections";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_sync_items_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_sync_items_scope_id_email_id_fkey";
+            columns: ["scope_id", "email_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_email_messages";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_sync_items_scope_id_event_id_fkey";
+            columns: ["scope_id", "event_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_events";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_sync_items_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_sync_items_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_sync_runs: {
+        Row: {
+          connection_id: string;
+          counts: Json;
+          error: string | null;
+          finished_at: string | null;
+          id: string;
+          started_at: string;
+          status: string;
+          user_id: string;
+        };
+        Insert: {
+          connection_id: string;
+          counts?: Json;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          started_at?: string;
+          status: string;
+          user_id: string;
+        };
+        Update: {
+          connection_id?: string;
+          counts?: Json;
+          error?: string | null;
+          finished_at?: string | null;
+          id?: string;
+          started_at?: string;
+          status?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_sync_runs_connection_id_fkey";
+            columns: ["connection_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_sync_connections";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_sync_runs_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_sync_secrets: {
+        Row: {
+          access_expires_at: string | null;
+          access_token_enc: string | null;
+          connection_id: string;
+          key_version: number;
+          refresh_token_enc: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          access_expires_at?: string | null;
+          access_token_enc?: string | null;
+          connection_id: string;
+          key_version?: number;
+          refresh_token_enc?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          access_expires_at?: string | null;
+          access_token_enc?: string | null;
+          connection_id?: string;
+          key_version?: number;
+          refresh_token_enc?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_sync_secrets_connection_id_fkey";
+            columns: ["connection_id"];
+            isOneToOne: true;
+            referencedRelation: "mod_crm_sync_connections";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_tasks: {
+        Row: {
+          account_id: string | null;
+          activity_date: string | null;
+          assigned_to_client: boolean;
+          call_disposition: string | null;
+          call_duration_in_seconds: number | null;
+          call_object: string | null;
+          call_type: string | null;
+          completed_date_time: string | null;
+          contact_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          custom_fields: Json;
+          deleted_at: string | null;
+          description: string | null;
+          hs_associations: Json;
+          hs_lastmodifieddate: string | null;
+          hs_object_id: string | null;
+          hs_object_type: string | null;
+          hs_properties: Json;
+          id: string;
+          is_closed: boolean;
+          is_high_priority: boolean;
+          is_reminder_set: boolean;
+          is_sample: boolean;
+          lead_id: string | null;
+          opportunity_id: string | null;
+          org_id: string | null;
+          owner_id: string | null;
+          priority: string;
+          reminder_date_time: string | null;
+          reminder_sent_at: string | null;
+          scope_id: string;
+          sf_id: string | null;
+          sf_system_modstamp: string | null;
+          source: string;
+          status: string;
+          subject: string;
+          task_subtype: string;
+          type: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          user_id: string | null;
+          visible_to_client: boolean;
+        };
+        Insert: {
+          account_id?: string | null;
+          activity_date?: string | null;
+          assigned_to_client?: boolean;
+          call_disposition?: string | null;
+          call_duration_in_seconds?: number | null;
+          call_object?: string | null;
+          call_type?: string | null;
+          completed_date_time?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          description?: string | null;
+          hs_associations?: Json;
+          hs_lastmodifieddate?: string | null;
+          hs_object_id?: string | null;
+          hs_object_type?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          is_closed?: boolean;
+          is_high_priority?: boolean;
+          is_reminder_set?: boolean;
+          is_sample?: boolean;
+          lead_id?: string | null;
+          opportunity_id?: string | null;
+          org_id?: string | null;
+          owner_id?: string | null;
+          priority?: string;
+          reminder_date_time?: string | null;
+          reminder_sent_at?: string | null;
+          scope_id: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          source?: string;
+          status?: string;
+          subject: string;
+          task_subtype?: string;
+          type?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+          visible_to_client?: boolean;
+        };
+        Update: {
+          account_id?: string | null;
+          activity_date?: string | null;
+          assigned_to_client?: boolean;
+          call_disposition?: string | null;
+          call_duration_in_seconds?: number | null;
+          call_object?: string | null;
+          call_type?: string | null;
+          completed_date_time?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          custom_fields?: Json;
+          deleted_at?: string | null;
+          description?: string | null;
+          hs_associations?: Json;
+          hs_lastmodifieddate?: string | null;
+          hs_object_id?: string | null;
+          hs_object_type?: string | null;
+          hs_properties?: Json;
+          id?: string;
+          is_closed?: boolean;
+          is_high_priority?: boolean;
+          is_reminder_set?: boolean;
+          is_sample?: boolean;
+          lead_id?: string | null;
+          opportunity_id?: string | null;
+          org_id?: string | null;
+          owner_id?: string | null;
+          priority?: string;
+          reminder_date_time?: string | null;
+          reminder_sent_at?: string | null;
+          scope_id?: string;
+          sf_id?: string | null;
+          sf_system_modstamp?: string | null;
+          source?: string;
+          status?: string;
+          subject?: string;
+          task_subtype?: string;
+          type?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string | null;
+          visible_to_client?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_tasks_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_tasks_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_tasks_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_tasks_scope_id_account_id_fkey";
+            columns: ["scope_id", "account_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_accounts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_tasks_scope_id_contact_id_fkey";
+            columns: ["scope_id", "contact_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_contacts";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_tasks_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_tasks_scope_id_lead_id_fkey";
+            columns: ["scope_id", "lead_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_leads";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_tasks_scope_id_opportunity_id_fkey";
+            columns: ["scope_id", "opportunity_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_opportunities";
+            referencedColumns: ["scope_id", "id"];
+          },
+          {
+            foreignKeyName: "mod_crm_tasks_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_tasks_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_tombstones: {
+        Row: {
+          created_at: string;
+          email: string;
+          org_id: string | null;
+          scope_id: string;
+          user_id: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          email: string;
+          org_id?: string | null;
+          scope_id: string;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          email?: string;
+          org_id?: string | null;
+          scope_id?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_tombstones_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_tombstones_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_tombstones_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_webhook_deliveries: {
+        Row: {
+          attempts: number;
+          created_at: string;
+          delivered_at: string | null;
+          event: string;
+          id: string;
+          next_attempt_at: string;
+          org_id: string | null;
+          payload: Json;
+          response_code: number | null;
+          scope_id: string;
+          status: string;
+          user_id: string | null;
+          webhook_id: string;
+        };
+        Insert: {
+          attempts?: number;
+          created_at?: string;
+          delivered_at?: string | null;
+          event: string;
+          id?: string;
+          next_attempt_at?: string;
+          org_id?: string | null;
+          payload: Json;
+          response_code?: number | null;
+          scope_id: string;
+          status?: string;
+          user_id?: string | null;
+          webhook_id: string;
+        };
+        Update: {
+          attempts?: number;
+          created_at?: string;
+          delivered_at?: string | null;
+          event?: string;
+          id?: string;
+          next_attempt_at?: string;
+          org_id?: string | null;
+          payload?: Json;
+          response_code?: number | null;
+          scope_id?: string;
+          status?: string;
+          user_id?: string | null;
+          webhook_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_webhook_deliveries_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_webhook_deliveries_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_webhook_deliveries_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_webhook_deliveries_webhook_id_fkey";
+            columns: ["webhook_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_webhooks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_crm_webhooks: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          events: string[];
+          id: string;
+          is_active: boolean;
+          objects: string[];
+          org_id: string | null;
+          scope_id: string;
+          secret: string;
+          url: string;
+          user_id: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          events?: string[];
+          id?: string;
+          is_active?: boolean;
+          objects?: string[];
+          org_id?: string | null;
+          scope_id: string;
+          secret?: string;
+          url: string;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          events?: string[];
+          id?: string;
+          is_active?: boolean;
+          objects?: string[];
+          org_id?: string | null;
+          scope_id?: string;
+          secret?: string;
+          url?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_webhooks_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_webhooks_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_webhooks_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_webhooks_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       mod_dashboard_defaults: {
         Row: {
           id: string;
@@ -1806,6 +7014,83 @@ export type Database = {
           },
         ];
       };
+      mod_crm_closed_won_by_period: {
+        Row: {
+          amount: number | null;
+          deals: number | null;
+          month: string | null;
+          owner_id: string | null;
+          scope_id: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_opportunities_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_opportunities_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+        ];
+      };
+      mod_crm_leads_by_source: {
+        Row: {
+          lead_source: string | null;
+          leads: number | null;
+          month: string | null;
+          scope_id: string | null;
+          status: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_leads_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+        ];
+      };
+      mod_crm_pipeline_by_stage: {
+        Row: {
+          amount: number | null;
+          deals: number | null;
+          expected_revenue: number | null;
+          owner_id: string | null;
+          pipeline_id: string | null;
+          scope_id: string | null;
+          stage_name: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_crm_opportunities_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_crm_opportunities_scope_id_fkey";
+            columns: ["scope_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_settings";
+            referencedColumns: ["scope_id"];
+          },
+          {
+            foreignKeyName: "mod_crm_opportunities_scope_id_pipeline_id_fkey";
+            columns: ["scope_id", "pipeline_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_crm_pipelines";
+            referencedColumns: ["scope_id", "id"];
+          },
+        ];
+      };
     };
     Functions: {
       accept_invitation: {
@@ -2181,6 +7466,789 @@ export type Database = {
           similarity: number;
           title: string;
           url: string;
+        }[];
+      };
+      mod_client_portal_access_ok: { Args: never; Returns: boolean };
+      mod_client_portal_account_name: {
+        Args: { _account: string };
+        Returns: string;
+      };
+      mod_client_portal_account_open: {
+        Args: { _account: string };
+        Returns: boolean;
+      };
+      mod_client_portal_active_account: { Args: never; Returns: string };
+      mod_client_portal_add_attachment: {
+        Args: {
+          _account?: string;
+          _contact?: string;
+          _file_name: string;
+          _is_internal: boolean;
+          _mime_type: string;
+          _owner_id: string;
+          _owner_type: string;
+          _path: string;
+          _scope: string;
+          _size: number;
+          _uploaded_by: string;
+        };
+        Returns: string;
+      };
+      mod_client_portal_add_case_comment: {
+        Args: { _body: string; _case: string };
+        Returns: Json;
+      };
+      mod_client_portal_after_client_reply: {
+        Args: { _case: string };
+        Returns: undefined;
+      };
+      mod_client_portal_apply_inbound_email: {
+        Args: {
+          _from: string;
+          _from_name: string;
+          _full_text?: string;
+          _message_id: string;
+          _provider: string;
+          _subject: string;
+          _text: string;
+          _to: string[];
+        };
+        Returns: Json;
+      };
+      mod_client_portal_assert_client: { Args: never; Returns: undefined };
+      mod_client_portal_assert_writable: { Args: never; Returns: undefined };
+      mod_client_portal_authorize_upload: {
+        Args: { _owner_id: string; _owner_type: string };
+        Returns: {
+          account_id: string;
+          contact_id: string;
+          is_internal: boolean;
+          scope_id: string;
+        }[];
+      };
+      mod_client_portal_can_see: {
+        Args: { _account: string; _contact: string };
+        Returns: boolean;
+      };
+      mod_client_portal_case: { Args: { _id: string }; Returns: Json };
+      mod_client_portal_case_json: {
+        Args: {
+          _c: Database["public"]["Tables"]["mod_crm_cases"]["Row"];
+          _me: string;
+        };
+        Returns: Json;
+      };
+      mod_client_portal_case_recipient: {
+        Args: { _case: Database["public"]["Tables"]["mod_crm_cases"]["Row"] };
+        Returns: string;
+      };
+      mod_client_portal_cases: {
+        Args: {
+          _filter?: string;
+          _limit?: number;
+          _offset?: number;
+          _q?: string;
+        };
+        Returns: Json;
+      };
+      mod_client_portal_complete_task: {
+        Args: { _done?: boolean; _id: string };
+        Returns: Json;
+      };
+      mod_client_portal_consistency: {
+        Args: never;
+        Returns: {
+          detail: string;
+          kind: string;
+          name: string;
+          record_id: string;
+        }[];
+      };
+      mod_client_portal_contact_name: {
+        Args: { _contact: string };
+        Returns: string;
+      };
+      mod_client_portal_create_case: {
+        Args: {
+          _description?: string;
+          _labels?: string[];
+          _opportunity?: string;
+          _priority?: string;
+          _subject: string;
+          _type?: string;
+        };
+        Returns: Json;
+      };
+      mod_client_portal_create_client_workspace: {
+        Args: { _account: string; _name?: string };
+        Returns: string;
+      };
+      mod_client_portal_create_opportunity_project: {
+        Args: { _opportunity: string };
+        Returns: Json;
+      };
+      mod_client_portal_crm_internal: {
+        Args: { _on: boolean };
+        Returns: string;
+      };
+      mod_client_portal_housekeeping: { Args: never; Returns: Json };
+      mod_client_portal_identity: {
+        Args: never;
+        Returns: {
+          account_ids: string[];
+          contact_id: string;
+          scope_id: string;
+          visibility: string;
+        }[];
+      };
+      mod_client_portal_internal: { Args: never; Returns: boolean };
+      mod_client_portal_is_staff: { Args: never; Returns: boolean };
+      mod_client_portal_kit_housekeeping: { Args: never; Returns: number };
+      mod_client_portal_me: { Args: never; Returns: Json };
+      mod_client_portal_open_accounts: { Args: never; Returns: string[] };
+      mod_client_portal_opportunities: {
+        Args: never;
+        Returns: {
+          account_id: string;
+          id: string;
+          name: string;
+          stage_name: string;
+        }[];
+      };
+      mod_client_portal_parse_reply_address: {
+        Args: { _address: string };
+        Returns: {
+          id: string;
+          kind: string;
+        }[];
+      };
+      mod_client_portal_partner: { Args: never; Returns: Json };
+      mod_client_portal_partner_accounts: { Args: never; Returns: string[] };
+      mod_client_portal_person_name: {
+        Args: { _user: string };
+        Returns: string;
+      };
+      mod_client_portal_pick_owner: {
+        Args: { _scope: string };
+        Returns: string;
+      };
+      mod_client_portal_preview_account: { Args: never; Returns: string };
+      mod_client_portal_preview_org: { Args: never; Returns: string };
+      mod_client_portal_previewing: { Args: never; Returns: boolean };
+      mod_client_portal_register_provider: {
+        Args: {
+          _description?: string;
+          _icon?: string;
+          _kinds?: string[];
+          _name: string;
+          _settings_href?: string;
+          _slug: string;
+        };
+        Returns: undefined;
+      };
+      mod_client_portal_reply_address: {
+        Args: { _id: string; _kind: string };
+        Returns: string;
+      };
+      mod_client_portal_request_quote: {
+        Args: {
+          _budget?: string;
+          _details: string;
+          _summary: string;
+          _timeline?: string;
+        };
+        Returns: Json;
+      };
+      mod_client_portal_respond_quote: {
+        Args: {
+          _accept: boolean;
+          _name?: string;
+          _quote: string;
+          _reason?: string;
+        };
+        Returns: Json;
+      };
+      mod_client_portal_save_settings: {
+        Args: { _patch: Json };
+        Returns: {
+          access: string;
+          assign_round_robin: boolean;
+          client_priorities: string[];
+          client_types: string[];
+          default_visibility: string;
+          email_to_case: boolean;
+          forms_enabled: boolean;
+          id: boolean;
+          inbound_domain: string | null;
+          messaging_enabled: boolean;
+          quote_accept_stage: string;
+          quote_currency: string;
+          quote_terms: string | null;
+          quote_valid_days: number;
+          quotes_enabled: boolean;
+          reopen_on_reply: boolean;
+          reply_by_email: boolean;
+          reply_local: string;
+          reply_status: string;
+          status_labels: Json;
+          tenancy: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "mod_client_portal_site";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mod_client_portal_send_quote: { Args: { _quote: string }; Returns: Json };
+      mod_client_portal_set_account: {
+        Args: { _account: string; _enabled: boolean; _visibility?: string };
+        Returns: undefined;
+      };
+      mod_client_portal_set_case_open: {
+        Args: { _case: string; _open: boolean };
+        Returns: Json;
+      };
+      mod_client_portal_set_contact: {
+        Args: { _contact: string; _status: string };
+        Returns: {
+          email: string;
+          linked_user_id: string;
+          name: string;
+        }[];
+      };
+      mod_client_portal_staff_reply: {
+        Args: { _body: string; _case: string; _internal?: boolean };
+        Returns: Json;
+      };
+      mod_client_portal_staff_sees_case: {
+        Args: { _c: Database["public"]["Tables"]["mod_crm_cases"]["Row"] };
+        Returns: boolean;
+      };
+      mod_client_portal_staff_set_case_open: {
+        Args: { _case: string; _open: boolean };
+        Returns: Json;
+      };
+      mod_client_portal_staff_view: { Args: never; Returns: string };
+      mod_client_portal_status_view: {
+        Args: { _status: string };
+        Returns: Json;
+      };
+      mod_client_portal_submit_form: {
+        Args: {
+          _answers: Json;
+          _form_id: string;
+          _form_title: string;
+          _submission_id?: string;
+        };
+        Returns: Json;
+      };
+      mod_client_portal_sync_apply: {
+        Args: {
+          _connection: string;
+          _event_key: string;
+          _external_id: string;
+          _kind: string;
+          _parent_external_id?: string;
+          _patch: Json;
+          _version?: string;
+        };
+        Returns: Json;
+      };
+      mod_client_portal_sync_claim: {
+        Args: { _limit?: number; _provider: string };
+        Returns: {
+          attempts: number;
+          changed_at: string;
+          changed_fields: string[];
+          claimed_until: string | null;
+          connection_id: string;
+          id: number;
+          last_error: string | null;
+          local_id: string;
+          local_kind: string;
+          op: string;
+          processed_at: string | null;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "mod_client_portal_sync_outbox";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      mod_client_portal_sync_complete: {
+        Args: { _error?: string; _ids: number[] };
+        Returns: undefined;
+      };
+      mod_client_portal_sync_link: {
+        Args: {
+          _connection: string;
+          _external_id: string;
+          _external_url?: string;
+          _kind: string;
+          _local_id: string;
+          _version?: string;
+        };
+        Returns: undefined;
+      };
+      mod_client_portal_tasks: {
+        Args: {
+          _filter?: string;
+          _limit?: number;
+          _offset?: number;
+          _q?: string;
+          _scope?: string;
+        };
+        Returns: Json;
+      };
+      mod_client_portal_thread_to_case: {
+        Args: { _thread: string };
+        Returns: Json;
+      };
+      mod_client_portal_threads_with_unread: {
+        Args: { _limit?: number; _offset?: number; _status?: string };
+        Returns: {
+          account_id: string;
+          account_name: string;
+          assigned_to: string;
+          case_id: string;
+          contact_id: string;
+          contact_name: string;
+          created_at: string;
+          id: string;
+          last_message_at: string;
+          last_message_kind: string;
+          last_message_preview: string;
+          status: string;
+          subject: string;
+          unread: number;
+        }[];
+      };
+      mod_client_portal_unregister_provider: {
+        Args: { _slug: string };
+        Returns: undefined;
+      };
+      mod_client_portal_view_accounts: { Args: never; Returns: string[] };
+      mod_crm_access_mode: { Args: never; Returns: string };
+      mod_crm_access_ok: { Args: never; Returns: boolean };
+      mod_crm_account_overview: { Args: { _account: string }; Returns: Json };
+      mod_crm_assign_partner: {
+        Args: { _account?: string; _contact?: string; _partner_org: string };
+        Returns: string;
+      };
+      mod_crm_audit: {
+        Args: {
+          _action: string;
+          _details?: Json;
+          _object?: string;
+          _record?: string;
+          _scope: string;
+        };
+        Returns: undefined;
+      };
+      mod_crm_backfill_cases: { Args: never; Returns: number };
+      mod_crm_backfill_signups: { Args: never; Returns: Json };
+      mod_crm_bulk_update: {
+        Args: {
+          _field: string;
+          _ids: string[];
+          _object: string;
+          _scope: string;
+          _value: string;
+        };
+        Returns: number;
+      };
+      mod_crm_bulk_update_each: {
+        Args: {
+          _field: string;
+          _ids: string[];
+          _object: string;
+          _scope: string;
+          _value: string;
+        };
+        Returns: {
+          id: string;
+          reason: string;
+          result: string;
+        }[];
+      };
+      mod_crm_can: {
+        Args: {
+          _action: string;
+          _object: string;
+          _owner: string;
+          _scope: string;
+        };
+        Returns: boolean;
+      };
+      mod_crm_can_manage_partners: { Args: never; Returns: boolean };
+      mod_crm_company_scope: { Args: never; Returns: string };
+      mod_crm_convert_lead: {
+        Args: {
+          _account_id?: string;
+          _account_name?: string;
+          _contact_id?: string;
+          _converted_status?: string;
+          _create_opportunity?: boolean;
+          _lead: string;
+          _opportunity_name?: string;
+          _owner?: string;
+        };
+        Returns: Json;
+      };
+      mod_crm_current_scope: { Args: { _org?: string }; Returns: Json };
+      mod_crm_customer_identity: {
+        Args: never;
+        Returns: {
+          account_ids: string[];
+          contact_id: string;
+          scope_id: string;
+        }[];
+      };
+      mod_crm_dashboard: {
+        Args: { _from: string; _scope: string; _to: string };
+        Returns: Json;
+      };
+      mod_crm_delete_case_comment: {
+        Args: { _comment: string };
+        Returns: boolean;
+      };
+      mod_crm_delete_person: {
+        Args: { _id: string; _object: string };
+        Returns: undefined;
+      };
+      mod_crm_domain_of: { Args: { _email: string }; Returns: string };
+      mod_crm_ensure_account: { Args: { _org: string }; Returns: string };
+      mod_crm_ensure_contact: { Args: { _user: string }; Returns: string };
+      mod_crm_ensure_scope: { Args: { _org?: string }; Returns: Json };
+      mod_crm_housekeeping: { Args: never; Returns: number };
+      mod_crm_internal: { Args: never; Returns: boolean };
+      mod_crm_is_client: { Args: never; Returns: boolean };
+      mod_crm_is_employee: {
+        Args: { _email: string; _scope: string; _user: string };
+        Returns: boolean;
+      };
+      mod_crm_is_employee_email: {
+        Args: { _email: string; _scope: string };
+        Returns: boolean;
+      };
+      mod_crm_is_partner: { Args: never; Returns: boolean };
+      mod_crm_is_public_domain: { Args: { _domain: string }; Returns: boolean };
+      mod_crm_is_staff: { Args: never; Returns: boolean };
+      mod_crm_kit_role: { Args: never; Returns: string };
+      mod_crm_link_membership: {
+        Args: { _at: string; _org: string; _role: string; _user: string };
+        Returns: undefined;
+      };
+      mod_crm_load_sample_data: { Args: { _scope: string }; Returns: Json };
+      mod_crm_log_event: {
+        Args: {
+          _account: string;
+          _at?: string;
+          _body: string;
+          _case?: string;
+          _contact: string;
+          _data?: Json;
+          _kind: string;
+          _lead: string;
+          _opportunity?: string;
+          _scope: string;
+          _source: string;
+          _source_id: string;
+          _title: string;
+          _url: string;
+        };
+        Returns: undefined;
+      };
+      mod_crm_log_sync_error: {
+        Args: { _details: string; _source: string };
+        Returns: undefined;
+      };
+      mod_crm_make_partner: {
+        Args: { _account: string; _default_role?: string };
+        Returns: string;
+      };
+      mod_crm_mark_viewed: {
+        Args: { _id: string; _object: string; _scope: string };
+        Returns: undefined;
+      };
+      mod_crm_merge: {
+        Args: {
+          _losers: string[];
+          _master: string;
+          _object: string;
+          _values?: Json;
+        };
+        Returns: string;
+      };
+      mod_crm_merge_records: {
+        Args: { _losers: string[]; _master: string; _object: string };
+        Returns: string;
+      };
+      mod_crm_partner_account_ids: { Args: never; Returns: string[] };
+      mod_crm_partner_contact_ids: { Args: never; Returns: string[] };
+      mod_crm_partner_ensure_scope: { Args: never; Returns: Json };
+      mod_crm_partner_opportunity_ids: { Args: never; Returns: string[] };
+      mod_crm_partner_org: { Args: never; Returns: string };
+      mod_crm_partner_people: {
+        Args: never;
+        Returns: {
+          avatar_url: string;
+          display_name: string;
+          user_id: string;
+        }[];
+      };
+      mod_crm_partner_scope: { Args: never; Returns: Json };
+      mod_crm_partners_enabled: { Args: never; Returns: boolean };
+      mod_crm_purge: { Args: { _scope?: string }; Returns: Json };
+      mod_crm_refresh_billing: { Args: { _scope?: string }; Returns: number };
+      mod_crm_register_connector: {
+        Args: {
+          _description?: string;
+          _icon?: string;
+          _name: string;
+          _settings_href?: string;
+          _slug: string;
+        };
+        Returns: undefined;
+      };
+      mod_crm_register_record_link: {
+        Args: {
+          _href_template: string;
+          _icon?: string;
+          _label: string;
+          _module: string;
+          _object: string;
+          _sort_order?: number;
+        };
+        Returns: undefined;
+      };
+      mod_crm_remove_sample_data: {
+        Args: { _scope: string };
+        Returns: undefined;
+      };
+      mod_crm_report: {
+        Args: {
+          _date_field?: string;
+          _field?: string;
+          _filters?: Json;
+          _from?: string;
+          _group_by?: string;
+          _limit?: number;
+          _measure?: string;
+          _object: string;
+          _scope: string;
+          _to?: string;
+        };
+        Returns: {
+          group_key: string;
+          records: number;
+          value: number;
+        }[];
+      };
+      mod_crm_role: { Args: { _scope: string }; Returns: string };
+      mod_crm_round_robin_next: { Args: { _scope: string }; Returns: string };
+      mod_crm_run_report: {
+        Args: {
+          _aggregate?: string;
+          _aggregate_field?: string;
+          _date_field?: string;
+          _filters?: Json;
+          _from?: string;
+          _group_by?: string[];
+          _limit?: number;
+          _object: string;
+          _scope: string;
+          _to?: string;
+        };
+        Returns: {
+          group1: string;
+          group2: string;
+          records: number;
+          value: number;
+        }[];
+      };
+      mod_crm_scope_has_member: {
+        Args: { _scope: string; _user: string };
+        Returns: boolean;
+      };
+      mod_crm_search: {
+        Args: { _limit?: number; _q: string; _scope: string };
+        Returns: {
+          badge: string;
+          id: string;
+          object: string;
+          score: number;
+          subtitle: string;
+          title: string;
+        }[];
+      };
+      mod_crm_seed_case_picklists: {
+        Args: { _scope: string };
+        Returns: undefined;
+      };
+      mod_crm_seed_picklists: { Args: { _scope: string }; Returns: undefined };
+      mod_crm_set_access: { Args: { _access: string }; Returns: string };
+      mod_crm_set_member: {
+        Args: {
+          _role?: string;
+          _scope: string;
+          _sync_mailbox?: boolean;
+          _user: string;
+        };
+        Returns: undefined;
+      };
+      mod_crm_set_operator_crm: {
+        Args: { _on?: boolean; _scope: string; _sync_existing?: boolean };
+        Returns: undefined;
+      };
+      mod_crm_set_owner: {
+        Args: {
+          _ids: string[];
+          _object: string;
+          _owner: string;
+          _scope: string;
+        };
+        Returns: number;
+      };
+      mod_crm_set_owner_each: {
+        Args: {
+          _ids: string[];
+          _object: string;
+          _owner: string;
+          _scope: string;
+        };
+        Returns: {
+          id: string;
+          reason: string;
+          result: string;
+        }[];
+      };
+      mod_crm_set_partner_member_limits: {
+        Args: {
+          _accounts?: string[];
+          _contacts?: string[];
+          _partner_org: string;
+          _user: string;
+        };
+        Returns: undefined;
+      };
+      mod_crm_set_partners_enabled: {
+        Args: { _on: boolean };
+        Returns: boolean;
+      };
+      mod_crm_setting_on: { Args: { _name: string }; Returns: boolean };
+      mod_crm_staff_admin: { Args: { _scope: string }; Returns: boolean };
+      mod_crm_staff_member: { Args: { _scope: string }; Returns: boolean };
+      mod_crm_sync_claim: {
+        Args: { _limit?: number };
+        Returns: {
+          account_email: string;
+          backfill_days: number;
+          calendar_updated_min: string | null;
+          created_at: string;
+          gmail_history_id: string | null;
+          id: string;
+          last_error: string | null;
+          last_synced_at: string | null;
+          locked_until: string | null;
+          mode: string;
+          next_sync_at: string;
+          org_id: string | null;
+          provider: string;
+          scope_id: string;
+          scopes: string[];
+          status: string;
+          sync_calendar: boolean;
+          sync_email: boolean;
+          user_id: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "mod_crm_sync_connections";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      mod_crm_sync_workspace: {
+        Args: never;
+        Returns: {
+          ai_enabled: boolean;
+          created_at: string;
+          currency_iso_code: string;
+          default_owner_id: string | null;
+          employee_domains: string[];
+          fiscal_year_start_month: number;
+          form_capture: Json;
+          google_sync_mode: string;
+          hs_portal_id: string | null;
+          log_email_bodies: boolean;
+          next_case_number: number;
+          org_id: string | null;
+          quarterly_target: number | null;
+          receives_signups: boolean;
+          retention_days: number;
+          round_robin_cursor: number;
+          round_robin_user_ids: string[];
+          scope_id: string;
+          tab_config: Json;
+          template: string;
+          updated_at: string;
+          user_id: string | null;
+          visibility: Json;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "mod_crm_settings";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mod_crm_table_for: { Args: { _object: string }; Returns: string };
+      mod_crm_timeline: {
+        Args: {
+          _before?: string;
+          _id: string;
+          _limit?: number;
+          _object: string;
+        };
+        Returns: {
+          actor_id: string;
+          body: string;
+          id: string;
+          kind: string;
+          meta: Json;
+          occurred_at: string;
+          status: string;
+          title: string;
+        }[];
+      };
+      mod_crm_unassign_partner: {
+        Args: { _account?: string; _contact?: string; _partner_org: string };
+        Returns: undefined;
+      };
+      mod_crm_unmake_partner: {
+        Args: { _account: string };
+        Returns: undefined;
+      };
+      mod_crm_unregister_module: {
+        Args: { _module: string };
+        Returns: undefined;
+      };
+      mod_crm_workspace_members: {
+        Args: { _scope: string };
+        Returns: {
+          avatar_url: string;
+          display_name: string;
+          email: string;
+          role: string;
+          role_override: string;
+          sync_mailbox: boolean;
+          user_id: string;
+          workspace_role: string;
         }[];
       };
       mod_notifications_audience: {

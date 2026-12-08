@@ -266,6 +266,7 @@ export interface Config {
   };
   locale: null;
   widgets: {
+    updates: UpdatesWidget;
     attention: AttentionWidget;
     members: MembersWidget;
     published: PublishedWidget;
@@ -7238,6 +7239,16 @@ export interface PayloadJobsStatsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "updates_widget".
+ */
+export interface UpdatesWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "medium" | "large" | "x-large" | "full";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

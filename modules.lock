@@ -69,6 +69,75 @@
       ],
       "edgeFunctions": []
     },
+    "client-portal": {
+      "version": "0.6.0",
+      "kitCompat": ">=2.16.0 <3",
+      "source": {
+        "type": "zip",
+        "sha256": "ae90106000d9561f5b97d91e890ff083b76944ca1fdb4fa9ea9041800bfd38b9",
+        "filename": "portal.zip"
+      },
+      "baseCommit": "872201a539eea025fbe1626f2b5f10717249e884",
+      "installedVia": "cli",
+      "stubs": [
+        "apps/expo/src/app/(app)/a/client-portal/[...rest].tsx",
+        "apps/expo/src/app/(app)/a/client-portal/index.tsx",
+        "apps/expo/src/app/(app)/a/messages/[id].tsx",
+        "apps/expo/src/app/(app)/a/messages/index.tsx",
+        "apps/expo/src/app/(app)/a/portal/index.tsx",
+        "apps/expo/src/app/(app)/a/tickets/[id].tsx",
+        "apps/expo/src/app/(app)/a/tickets/index.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/client-portal/[[...rest]]/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/forms/[id]/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/forms/layout.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/forms/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/messages/[id]/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/messages/layout.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/messages/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/portal/access/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/portal/layout.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/portal/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/portal/project/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/portal/quotes/[id]/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/portal/quotes/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/portal/workspace/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/quotes/[id]/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/quotes/layout.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/quotes/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/quotes/request/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/tasks/all/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/tasks/layout.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/tasks/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/tickets/[id]/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/tickets/layout.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/tickets/page.tsx"
+      ],
+      "edgeFunctions": []
+    },
+    "crm": {
+      "version": "1.7.1",
+      "kitCompat": ">=2.16.0 <3",
+      "source": {
+        "type": "zip",
+        "sha256": "771ffd86e873981b70db6fe7da33237d3fa1acf772629cd5cef6fc15ae277c2b",
+        "filename": "crm.zip"
+      },
+      "baseCommit": "419531009a4ebc3027e49c7b22230a0a9618d88b",
+      "installedVia": "cli",
+      "stubs": [
+        "apps/expo/src/app/(app)/a/crm/[object]/[id].tsx",
+        "apps/expo/src/app/(app)/a/crm/[object]/index.tsx",
+        "apps/expo/src/app/(app)/a/crm/index.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/crm/[object]/[id]/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/crm/[object]/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/crm/import/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/crm/layout.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/crm/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/crm/partner/page.tsx",
+        "apps/nextjs/src/app/(frontend)/(app)/a/crm/settings/page.tsx"
+      ],
+      "edgeFunctions": []
+    },
     "dashboard": {
       "version": "1.1.0",
       "kitCompat": ">=2.13.0 <3",

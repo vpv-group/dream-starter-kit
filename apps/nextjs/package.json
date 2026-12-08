@@ -28,6 +28,8 @@
     "@acme/mod-chat": "workspace:*",
     "@acme/mod-chat-adapter-sendblue": "workspace:*",
     "@acme/mod-chat-adapter-slack": "workspace:*",
+    "@acme/mod-client-portal": "workspace:*",
+    "@acme/mod-crm": "workspace:*",
     "@acme/mod-dashboard": "workspace:*",
     "@acme/mod-docs": "workspace:*",
     "@acme/mod-kit": "workspace:*",

@@ -85,6 +85,161 @@
       "sha256": "974df3607afe3af983be44ace8fe589bf13a4901d553274cbe9fa28f96a87342",
       "target": "20261204190014_mod_chat_009_atomic_outbound_quota.sql"
     },
+    "client-portal/001_core.sql": {
+      "version": "20261207045827",
+      "sha256": "2ddb02b616ce5618dd9aa6e5e4b45d603e2d4818a973e78e929cd531bfb3007d",
+      "target": "20261207045827_mod_client_portal_001_core.sql"
+    },
+    "client-portal/002_cases.sql": {
+      "version": "20261207045828",
+      "sha256": "bc8e1fa2284a65beb7bd5000998b1c3b3625331b795577a48e962ddd84a65be6",
+      "target": "20261207045828_mod_client_portal_002_cases.sql"
+    },
+    "client-portal/003_messaging_quotes_forms.sql": {
+      "version": "20261207045829",
+      "sha256": "bde780ad51db1111e5b5108e8f4f1cef9bb6fd2f926c750a47f38875f719857d",
+      "target": "20261207045829_mod_client_portal_003_messaging_quotes_forms.sql"
+    },
+    "client-portal/004_sync.sql": {
+      "version": "20261207045830",
+      "sha256": "d493a5b6ec4e05074c7b7087ee5971fdb3cdf4d650a7c51c16e4c7d3cb261b59",
+      "target": "20261207045830_mod_client_portal_004_sync.sql"
+    },
+    "client-portal/005_crm_links.sql": {
+      "version": "20261207045831",
+      "sha256": "48cd617cbc579888fcbf3d971338ec75e52d37964ca6857415f432964ddaa74b",
+      "target": "20261207045831_mod_client_portal_005_crm_links.sql"
+    },
+    "client-portal/006_server.sql": {
+      "version": "20261207045832",
+      "sha256": "49405da024c8d22f2e0cd9cbf3eb734aec86b3b2ddf84982fc2070b991654b5f",
+      "target": "20261207045832_mod_client_portal_006_server.sql"
+    },
+    "client-portal/007_scale_fixes.sql": {
+      "version": "20261207045833",
+      "sha256": "8a1037fae6b6b75cfd363ea1e59413c4800954bd14dc25f9e61a953b1e138f4e",
+      "target": "20261207045833_mod_client_portal_007_scale_fixes.sql"
+    },
+    "client-portal/008_definer_guards.sql": {
+      "version": "20261207045834",
+      "sha256": "d52e9014de80df4fc8f156b80fe774b758f1ee09d852a08b7f5eff5202aab6f2",
+      "target": "20261207045834_mod_client_portal_008_definer_guards.sql"
+    },
+    "client-portal/009_staff_not_clients.sql": {
+      "version": "20261207045835",
+      "sha256": "4242983b027c04ded01c930a1d519a94c8429325c24fc611978bb72a6fdd295a",
+      "target": "20261207045835_mod_client_portal_009_staff_not_clients.sql"
+    },
+    "client-portal/010_workspaces.sql": {
+      "version": "20261207045836",
+      "sha256": "cba36cf54135056405bb42b04dd71edf4ad4b7a324a0714cf1d1a125f702b72c",
+      "target": "20261207045836_mod_client_portal_010_workspaces.sql"
+    },
+    "client-portal/011_staff_preview.sql": {
+      "version": "20261207045837",
+      "sha256": "b4c249f195958b1cebb6d8a82ae6ca30d1f52c2aa2d0b9e299511273c062ce39",
+      "target": "20261207045837_mod_client_portal_011_staff_preview.sql"
+    },
+    "client-portal/012_portal_path.sql": {
+      "version": "20261207045838",
+      "sha256": "3c7d5910a4de51615c3ee8e74c6b4496ff6ade0f735e3a311f146c9e4fdf3bff",
+      "target": "20261207045838_mod_client_portal_012_portal_path.sql"
+    },
+    "client-portal/013_staff_client_view.sql": {
+      "version": "20261207045839",
+      "sha256": "d947cedc58f54a0d21d88c40ad9b4fc7ad5137658069e7a1683b0a8c658d0cea",
+      "target": "20261207045839_mod_client_portal_013_staff_client_view.sql"
+    },
+    "client-portal/014_staff_tickets.sql": {
+      "version": "20261207045840",
+      "sha256": "7969d329d2e99977778b64e0fb059b690321f7b949540b7b1e7ea75e38cf5b24",
+      "target": "20261207045840_mod_client_portal_014_staff_tickets.sql"
+    },
+    "client-portal/015_quote_request.sql": {
+      "version": "20261207045841",
+      "sha256": "bf9b0afc75d9b38f9578564fcff84d261d7bf57399e9f04616730fa66a728c76",
+      "target": "20261207045841_mod_client_portal_015_quote_request.sql"
+    },
+    "client-portal/016_client_tasks.sql": {
+      "version": "20261207045842",
+      "sha256": "10cbe79891c3c6fea2a6cb81a63d817ca38a54fa47b0f68d6dfc1f49febbfb30",
+      "target": "20261207045842_mod_client_portal_016_client_tasks.sql"
+    },
+    "client-portal/017_partners.sql": {
+      "version": "20261207045843",
+      "sha256": "b7bcd6c0cddb3d5c343d6146c6b5bdb2f41d1d45f86f24fe20e0c6e4e9ba7337",
+      "target": "20261207045843_mod_client_portal_017_partners.sql"
+    },
+    "crm/001_core.sql": {
+      "version": "20261207045750",
+      "sha256": "3852ff6b86510485c02d38c535827e0cba88b17fa8584dd024887a1b7ad3dcde",
+      "target": "20261207045750_mod_crm_001_core.sql"
+    },
+    "crm/002_logic.sql": {
+      "version": "20261207045751",
+      "sha256": "27a3977a67b90405c272b880cbbff98e7e008f1b8c44a3c5dfa987531ce3013b",
+      "target": "20261207045751_mod_crm_002_logic.sql"
+    },
+    "crm/003_functions.sql": {
+      "version": "20261207045752",
+      "sha256": "2aec50395b9555ad8573f6ccd7c3652afd724aa5aee5488d9c1464258d22ce5f",
+      "target": "20261207045752_mod_crm_003_functions.sql"
+    },
+    "crm/004_workspace.sql": {
+      "version": "20261207045753",
+      "sha256": "991fbfea2ad842ce4bf6d0ac61a73b15a5befd5f44ec73c96d43367060f2fda1",
+      "target": "20261207045753_mod_crm_004_workspace.sql"
+    },
+    "crm/005_signup_sync.sql": {
+      "version": "20261207045754",
+      "sha256": "8e83eb1aacd93ad6f8f470f5a1fdd2ef15513e5f08a9140395c8b6d4aff3bb73",
+      "target": "20261207045754_mod_crm_005_signup_sync.sql"
+    },
+    "crm/006_access.sql": {
+      "version": "20261207045755",
+      "sha256": "399ae1d91d2d76492a4d774921f65ca05bf5494159f84ea7dbd3d6d207e4d2ea",
+      "target": "20261207045755_mod_crm_006_access.sql"
+    },
+    "crm/007_cases.sql": {
+      "version": "20261207045756",
+      "sha256": "1e80d9442bc85d7f5329ff42a8ddeb2a1b28da5917cd6f40d2e68f75d75c85bf",
+      "target": "20261207045756_mod_crm_007_cases.sql"
+    },
+    "crm/008_scale_fixes.sql": {
+      "version": "20261207045757",
+      "sha256": "1ee2bcde82832077a708b8cd329ce5fdf540e56754e44d4810f2fe9a408468b0",
+      "target": "20261207045757_mod_crm_008_scale_fixes.sql"
+    },
+    "crm/009_definer_guards.sql": {
+      "version": "20261207045758",
+      "sha256": "33960dc1a9444290d110355e378372164f0358b1237e69092f31ffc1c928df6f",
+      "target": "20261207045758_mod_crm_009_definer_guards.sql"
+    },
+    "crm/010_workspace_links.sql": {
+      "version": "20261207045759",
+      "sha256": "2de3ca4bd4ed79a1d37bba198f16308960ea139f9b461480938522a5d5906fab",
+      "target": "20261207045759_mod_crm_010_workspace_links.sql"
+    },
+    "crm/011_client_tasks.sql": {
+      "version": "20261207045800",
+      "sha256": "0bdb88cd909d240004cb44ac05689852e2638edf3aad983eb3006cdba88f61e7",
+      "target": "20261207045800_mod_crm_011_client_tasks.sql"
+    },
+    "crm/012_security_fixes.sql": {
+      "version": "20261207045801",
+      "sha256": "709f3bd35de7866be4ce50616e3914c40d7974a089f9096ea2bf58b6835f3173",
+      "target": "20261207045801_mod_crm_012_security_fixes.sql"
+    },
+    "crm/013_mcp.sql": {
+      "version": "20261207045802",
+      "sha256": "859d3c55f947c59c8779ec86a82a593e791b7c09f57025f5be2f479afa91ea27",
+      "target": "20261207045802_mod_crm_013_mcp.sql"
+    },
+    "crm/014_partners.sql": {
+      "version": "20261207045803",
+      "sha256": "66496c03d2a75f24706ad7c92bba045dcf334b8b89920b7e5bdeb7f788f6a8df",
+      "target": "20261207045803_mod_crm_014_partners.sql"
+    },
     "dashboard/001_layouts.sql": {
       "version": "20261203184505",
       "sha256": "c5963403e5e6a89f052e1a07d97fce85a7e3308798afa2284a3ea66f0f381e59",

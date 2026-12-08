@@ -3,10 +3,12 @@
 // Recomputed from modules/*/module.config.ts; a stale copy fails
 // `pnpm test` via apps/nextjs/src/mod/registry-drift.test.ts.
 import type * as React from "react";
-import { IconClock, IconDashboard, IconMessageCircle } from "@tabler/icons-react";
+import { IconBriefcase, IconChecklist, IconClock, IconDashboard, IconFileInvoice, IconLifebuoy, IconMessageCircle, IconMessages, IconTicket, IconUsersGroup } from "@tabler/icons-react";
 import type { ModWidgetEntry } from "@acme/mod-kit/react";
 import { BillingWidget as widget_billing_main } from "@acme/mod-billing/web";
 import { ChatWidget as widget_chat_main } from "@acme/mod-chat/web";
+import { ClientPortalWidget as widget_client_portal_main } from "@acme/mod-client-portal/web";
+import { CrmWidget as widget_crm_main } from "@acme/mod-crm/web";
 import { WelcomeWidget as widget_dashboard_welcome } from "@acme/mod-dashboard/web";
 import { NotificationsWidget as widget_notifications_main } from "@acme/mod-notifications/web";
 import { RemindersWidget as widget_reminders_main } from "@acme/mod-reminders/web";
@@ -21,6 +23,8 @@ export * from "./registry.data.generated";
 export const modWidgets: ModWidgetEntry[] = [
   { slug: "billing", id: "main", key: "billing:main", title: "Plan", description: "Your plan, with Upgrade or Manage billing.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 10, Widget: widget_billing_main },
   { slug: "chat", id: "main", key: "chat:main", title: "AI Chat", description: "Your chats with the assistant; wide shows the latest.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 30, Widget: widget_chat_main },
+  { slug: "client-portal", id: "main", key: "client-portal:main", title: "Client portal", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, Widget: widget_client_portal_main },
+  { slug: "crm", id: "main", key: "crm:main", title: "CRM", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, Widget: widget_crm_main },
   { slug: "dashboard", id: "welcome", key: "dashboard:welcome", title: "Welcome", description: "A short welcome with a link to the public content.", sizes: ["1x1", "2x1"], defaultSize: "2x1", audience: "everyone", defaultOrder: 90, Widget: widget_dashboard_welcome },
   { slug: "notifications", id: "main", key: "notifications:main", title: "Notifications", description: "Unread count; wide shows the latest five.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 20, Widget: widget_notifications_main },
   { slug: "reminders", id: "main", key: "reminders:main", title: "Reminders", description: "How many reminders are coming up, and when.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 40, Widget: widget_reminders_main },
@@ -28,9 +32,16 @@ export const modWidgets: ModWidgetEntry[] = [
 
 /** Icon names referenced by module nav defaults → components. */
 export const modIcons: Record<string, React.ComponentType<{ className?: string }>> = {
+  IconBriefcase: IconBriefcase,
+  IconChecklist: IconChecklist,
   IconClock: IconClock,
   IconDashboard: IconDashboard,
+  IconFileInvoice: IconFileInvoice,
+  IconLifebuoy: IconLifebuoy,
   IconMessageCircle: IconMessageCircle,
+  IconMessages: IconMessages,
+  IconTicket: IconTicket,
+  IconUsersGroup: IconUsersGroup,
 };
 
 /**

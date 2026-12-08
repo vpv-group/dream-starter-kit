@@ -4,6 +4,8 @@
   "@acme/mod-chat",
   "@acme/mod-chat-adapter-sendblue",
   "@acme/mod-chat-adapter-slack",
+  "@acme/mod-client-portal",
+  "@acme/mod-crm",
   "@acme/mod-dashboard",
   "@acme/mod-docs",
   "@acme/mod-notifications",

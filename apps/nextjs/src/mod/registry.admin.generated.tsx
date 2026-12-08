@@ -9,12 +9,16 @@ import type { ComponentType } from "react";
 import { AdminSettings as admin_billing, adminComponents as parts_billing } from "@acme/mod-billing/admin";
 import { AdminSettings as admin_billing_adapter_stripe } from "@acme/mod-billing-adapter-stripe/admin";
 import { adminComponents as parts_chat } from "@acme/mod-chat/admin";
+import { AdminSettings as admin_client_portal } from "@acme/mod-client-portal/admin";
+import { AdminSettings as admin_crm } from "@acme/mod-crm/admin";
 import { AdminSettings as admin_dashboard } from "@acme/mod-dashboard/admin";
 
 /** slug → the module's `./admin` AdminSettings component. */
 export const modAdminComponents: Record<string, ComponentType> = {
   billing: admin_billing,
   "billing-adapter-stripe": admin_billing_adapter_stripe,
+  "client-portal": admin_client_portal,
+  crm: admin_crm,
   dashboard: admin_dashboard,
 };
 

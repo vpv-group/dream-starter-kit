@@ -226,6 +226,12 @@ importers:
       '@acme/mod-chat-adapter-slack':
         specifier: workspace:*
         version: link:../../modules/chat-adapter-slack
+      '@acme/mod-client-portal':
+        specifier: workspace:*
+        version: link:../../modules/client-portal
+      '@acme/mod-crm':
+        specifier: workspace:*
+        version: link:../../modules/crm
       '@acme/mod-dashboard':
         specifier: workspace:*
         version: link:../../modules/dashboard
@@ -404,6 +410,12 @@ importers:
       '@acme/mod-chat-adapter-slack':
         specifier: workspace:*
         version: link:../../modules/chat-adapter-slack
+      '@acme/mod-client-portal':
+        specifier: workspace:*
+        version: link:../../modules/client-portal
+      '@acme/mod-crm':
+        specifier: workspace:*
+        version: link:../../modules/crm
       '@acme/mod-dashboard':
         specifier: workspace:*
         version: link:../../modules/dashboard
@@ -1127,6 +1139,197 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
+
+  modules/client-portal:
+    dependencies:
+      '@acme/api':
+        specifier: workspace:*
+        version: link:../../packages/api
+      '@acme/app':
+        specifier: workspace:*
+        version: link:../../packages/app
+      '@acme/mod-crm':
+        specifier: workspace:*
+        version: link:../crm
+      '@acme/mod-kit':
+        specifier: workspace:*
+        version: link:../../packages/mod-kit
+      '@acme/mod-notifications':
+        specifier: workspace:*
+        version: link:../notifications
+      '@acme/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@acme/ui-native':
+        specifier: workspace:*
+        version: link:../../packages/ui-native
+      '@supabase/supabase-js':
+        specifier: 'catalog:'
+        version: 2.119.2(@opentelemetry/api@1.9.0)
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.108.4(@types/react@19.3.3)(react@19.3.0)
+      expo-router:
+        specifier: ~58.0.33
+        version: 58.0.33(f1342505d3e320afa218d1336e3e2c8c)
+      lucide-react:
+        specifier: ^1.82.0
+        version: 1.82.0(@types/react@19.3.3)(react@19.3.0)
+      next:
+        specifier: ^16.4.6
+        version: 16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.0)(@playwright/test@1.65.1)(@types/node@24.9.1)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.77.4)
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@acme/eslint-config':
+        specifier: workspace:*
+        version: link:../../tooling/eslint
+      '@acme/prettier-config':
+        specifier: workspace:*
+        version: link:../../tooling/prettier
+      '@acme/rls-tests':
+        specifier: workspace:*
+        version: link:../../tooling/rls-tests
+      '@acme/tsconfig':
+        specifier: workspace:*
+        version: link:../../tooling/typescript
+      '@types/react':
+        specifier: catalog:react19
+        version: 19.3.3
+      eslint:
+        specifier: 'catalog:'
+        version: 10.16.0(jiti@2.7.0)
+      payload:
+        specifier: 'catalog:'
+        version: 3.94.2(bufferutil@4.0.8)(graphql@16.14.1)(typescript@6.0.3)
+      prettier:
+        specifier: 'catalog:'
+        version: 3.10.1
+      react:
+        specifier: catalog:react19
+        version: 19.3.0
+      react-dom:
+        specifier: catalog:react19
+        version: 19.3.0(react@19.3.0)
+      react-native:
+        specifier: 0.88.1
+        version: 0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16)(bufferutil@4.0.8))(@types/react@19.3.3)(bufferutil@4.0.8)(react@19.3.0)
+      react-native-css:
+        specifier: 3.0.7
+        version: 3.0.7(@expo/metro-config@58.0.24(bufferutil@4.0.8)(expo@58.1.0)(typescript@6.0.3))(lightningcss@1.30.2)(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16)(bufferutil@4.0.8))(@types/react@19.3.3)(bufferutil@4.0.8)(react@19.3.0))(react@19.3.0)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.0)(@types/node@24.9.1)(happy-dom@21.0.4(bufferutil@4.0.8))(vite@7.3.8(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.77.4)(terser@5.51.4)(tsx@4.23.15))
+
+  modules/crm:
+    dependencies:
+      '@acme/api':
+        specifier: workspace:*
+        version: link:../../packages/api
+      '@acme/app':
+        specifier: workspace:*
+        version: link:../../packages/app
+      '@acme/mod-kit':
+        specifier: workspace:*
+        version: link:../../packages/mod-kit
+      '@acme/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@acme/ui-native':
+        specifier: workspace:*
+        version: link:../../packages/ui-native
+      '@dnd-kit/core':
+        specifier: 'catalog:'
+        version: 6.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@hookform/resolvers':
+        specifier: 'catalog:'
+        version: 7.0.9(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.18.0))(ajv@8.18.0)(arktype@2.1.20)(react-hook-form@7.92.0(@types/react@19.3.3)(react@19.3.0))(zod@4.6.7)
+      '@supabase/supabase-js':
+        specifier: 'catalog:'
+        version: 2.119.2(@opentelemetry/api@1.9.0)
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.108.4(@types/react@19.3.3)(react@19.3.0)
+      expo-router:
+        specifier: ~58.0.33
+        version: 58.0.33(f1342505d3e320afa218d1336e3e2c8c)
+      fflate:
+        specifier: ^0.8.2
+        version: 0.8.3
+      lucide-react:
+        specifier: ^1.82.0
+        version: 1.82.0(@types/react@19.3.3)(react@19.3.0)
+      next:
+        specifier: ^16.4.6
+        version: 16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.0)(@playwright/test@1.65.1)(@types/node@24.9.1)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.77.4)
+      react-hook-form:
+        specifier: 'catalog:'
+        version: 7.92.0(@types/react@19.3.3)(react@19.3.0)
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
+      sonner:
+        specifier: ^2.0.8
+        version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@acme/eslint-config':
+        specifier: workspace:*
+        version: link:../../tooling/eslint
+      '@acme/mcp':
+        specifier: workspace:*
+        version: link:../../packages/mcp
+      '@acme/prettier-config':
+        specifier: workspace:*
+        version: link:../../tooling/prettier
+      '@acme/rls-tests':
+        specifier: workspace:*
+        version: link:../../tooling/rls-tests
+      '@acme/tsconfig':
+        specifier: workspace:*
+        version: link:../../tooling/typescript
+      '@types/react':
+        specifier: catalog:react19
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: catalog:react19
+        version: 19.3.0(@types/react@19.3.3)
+      eslint:
+        specifier: 'catalog:'
+        version: 10.16.0(jiti@2.7.0)
+      payload:
+        specifier: 'catalog:'
+        version: 3.94.2(bufferutil@4.0.8)(graphql@16.14.1)(typescript@6.0.3)
+      prettier:
+        specifier: 'catalog:'
+        version: 3.10.1
+      react:
+        specifier: catalog:react19
+        version: 19.3.0
+      react-dom:
+        specifier: catalog:react19
+        version: 19.3.0(react@19.3.0)
+      react-native:
+        specifier: 0.88.1
+        version: 0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16)(bufferutil@4.0.8))(@types/react@19.3.3)(bufferutil@4.0.8)(react@19.3.0)
+      react-native-css:
+        specifier: 3.0.7
+        version: 3.0.7(@expo/metro-config@58.0.24(bufferutil@4.0.8)(expo@58.1.0)(typescript@6.0.3))(lightningcss@1.30.2)(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16)(bufferutil@4.0.8))(@types/react@19.3.3)(bufferutil@4.0.8)(react@19.3.0))(react@19.3.0)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.0)(@types/node@24.9.1)(happy-dom@21.0.4(bufferutil@4.0.8))(vite@7.3.8(@types/node@24.9.1)(jiti@2.7.0)(lightningcss@1.30.2)(sass@1.77.4)(terser@5.51.4)(tsx@4.23.15))
 
   modules/dashboard:
     dependencies:
@@ -8120,6 +8323,9 @@ packages:
 
   fetch-nodeshim@0.4.10:
     resolution: {integrity: sha512-m6I8ALe4L4XpdETy7MJZWs6L1IVMbjs99bwbpIKphxX+0CTns4IKDWJY0LWfr4YsFjfg+z1TjzTMU8lKl8rG0w==}
+
+  fflate@0.8.3:
+    resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
 
   file-entry-cache@11.1.5:
     resolution: {integrity: sha512-+PFTHITI08JIGhnNpGNI8T8inUpgZfk3GNEqfT9R2zZV2iFXg3CvqzSl/uEhs7TSGujYRELEANyDvS8Fj7+S7Q==}
@@ -19753,6 +19959,8 @@ snapshots:
 
   fetch-nodeshim@0.4.10: {}
 
+  fflate@0.8.3: {}
+
   file-entry-cache@11.1.5:
     dependencies:
       flat-cache: 6.1.23
@@ -21005,7 +21213,7 @@ snapshots:
 
   metro-babel-transformer@0.87.1:
     dependencies:
-      '@babel/core': 7.29.7
+      '@babel/core': 7.29.16
       flow-enums-runtime: 0.0.6
       flow-parser: 0.331.0
       metro-cache-key: 0.87.1
@@ -21193,7 +21401,7 @@ snapshots:
 
   metro-transform-plugins@0.87.1:
     dependencies:
-      '@babel/core': 7.29.7
+      '@babel/core': 7.29.16
       '@babel/generator': 7.29.16
       '@babel/template': 7.29.7
       '@babel/traverse': 7.29.16
@@ -21215,7 +21423,7 @@ snapshots:
 
   metro-transform-worker@0.87.1(bufferutil@4.0.8):
     dependencies:
-      '@babel/core': 7.29.7
+      '@babel/core': 7.29.16
       '@babel/generator': 7.29.16
       '@babel/parser': 7.29.15
       '@babel/types': 7.29.15
@@ -21257,7 +21465,7 @@ snapshots:
   metro@0.87.1(bufferutil@4.0.8):
     dependencies:
       '@babel/code-frame': 7.29.7
-      '@babel/core': 7.29.7
+      '@babel/core': 7.29.16
       '@babel/generator': 7.29.16
       '@babel/parser': 7.29.15
       '@babel/template': 7.29.7
@@ -21745,6 +21953,35 @@ snapshots:
       babel-plugin-react-compiler: 1.0.0
       sass: 1.77.4
       sharp: 0.35.5(@types/node@22.20.7)
+    transitivePeerDependencies:
+      - '@babel/core'
+      - '@types/node'
+      - babel-plugin-macros
+
+  next@16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.9.0)(@playwright/test@1.65.1)(@types/node@24.9.1)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(sass@1.77.4):
+    dependencies:
+      '@next/env': 16.4.6
+      '@swc/helpers': 0.5.23
+      baseline-browser-mapping: 2.11.41
+      caniuse-lite: 1.0.30001829
+      postcss: 8.5.23
+      react: 19.3.0
+      react-dom: 19.3.0(react@19.3.0)
+      styled-jsx: 5.1.6(@babel/core@7.29.16)(react@19.3.0)
+    optionalDependencies:
+      '@next/swc-darwin-arm64': 16.4.6
+      '@next/swc-darwin-x64': 16.4.6
+      '@next/swc-linux-arm64-gnu': 16.4.6
+      '@next/swc-linux-arm64-musl': 16.4.6
+      '@next/swc-linux-x64-gnu': 16.4.6
+      '@next/swc-linux-x64-musl': 16.4.6
+      '@next/swc-win32-arm64-msvc': 16.4.6
+      '@next/swc-win32-x64-msvc': 16.4.6
+      '@opentelemetry/api': 1.9.0
+      '@playwright/test': 1.65.1
+      babel-plugin-react-compiler: 1.0.0
+      sass: 1.77.4
+      sharp: 0.35.5(@types/node@24.9.1)
     transitivePeerDependencies:
       - '@babel/core'
       - '@types/node'

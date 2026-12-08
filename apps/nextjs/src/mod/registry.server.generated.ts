@@ -11,6 +11,8 @@ import { routes as routes_billing_adapter_stripe, publicRoutes as publicRoutes_b
 import { routes as routes_chat, publicRoutes as publicRoutes_chat } from "@acme/mod-chat/server";
 import { publicRoutes as publicRoutes_chat_adapter_sendblue } from "@acme/mod-chat-adapter-sendblue/server";
 import { publicRoutes as publicRoutes_chat_adapter_slack } from "@acme/mod-chat-adapter-slack/server";
+import { routes as routes_client_portal, publicRoutes as publicRoutes_client_portal } from "@acme/mod-client-portal/server";
+import { routes as routes_crm, publicRoutes as publicRoutes_crm, mcp as mcp_crm } from "@acme/mod-crm/server";
 import { routes as routes_docs, publicRoutes as publicRoutes_docs } from "@acme/mod-docs/server";
 import { routes as routes_notifications } from "@acme/mod-notifications/server";
 import { publicRoutes as publicRoutes_reminders } from "@acme/mod-reminders/server";
@@ -20,6 +22,8 @@ export const modServerRoutes: Record<string, ModRouteTable> = {
   "billing": routes_billing,
   "billing-adapter-stripe": routes_billing_adapter_stripe,
   "chat": routes_chat,
+  "client-portal": routes_client_portal,
+  "crm": routes_crm,
   "docs": routes_docs,
   "notifications": routes_notifications,
 };
@@ -31,6 +35,8 @@ export const modPublicRoutes: Record<string, ModPublicRouteTable> = {
   "chat": publicRoutes_chat,
   "chat-adapter-sendblue": publicRoutes_chat_adapter_sendblue,
   "chat-adapter-slack": publicRoutes_chat_adapter_slack,
+  "client-portal": publicRoutes_client_portal,
+  "crm": publicRoutes_crm,
   "docs": publicRoutes_docs,
   "reminders": publicRoutes_reminders,
 };
@@ -38,6 +44,7 @@ export const modPublicRoutes: Record<string, ModPublicRouteTable> = {
 /** slug → MCP tools/collections, added to /mcp while the module is enabled. */
 export const modMcp: Record<string, ModMcpExtension> = {
   "billing": mcp_billing,
+  "crm": mcp_crm,
 };
 
 /**

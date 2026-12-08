@@ -1,0 +1,8 @@
+Id,Name,Type,Industry,Phone,Website,BillingCity,BillingState,AnnualRevenue,OwnerId,Region__c
+001Hn00000AbC1XYZ,Northwind Traders,Customer - Direct,Retail,(615) 555-0142,northwind.example.com,Nashville,TN,4200000,005Hn000001QwErTy,Southeast
+001Hn00000AbC2XYZ,Adventure Works,Prospect,Recreation,(602) 555-0101,adventure-works.example,Phoenix,AZ,1800000,005Hn000001QwErTy,Southwest
+001Hn00000AbC3XYZ,Margie's Travel,Prospect,Hospitality,(305) 555-0177,margiestravel.example,Miami,FL,950000,005Hn000001QwErTy,Southeast
+001Hn00000AbC4XYZ,,Prospect,Retail,,,Denver,CO,,005Hn000001QwErTy,
+001Hn00000AbC5XYZ,Coho Vineyard,Partner,Food & Beverage,(707) 555-0181,coho.example,Napa,CA,2100000,005Hn000001QwErTy,West
+001Hn00000AbC1XYZ,Northwind Duplicate,Prospect,Retail,,,Nashville,TN,,005Hn000001QwErTy,
+001Hn00000AbC6XYZ,"Wingtip Toys, Inc.",Customer - Direct,Retail,(512) 555-0174,wingtip.example,Austin,TX,3300000,005Hn000001QwErTy,South

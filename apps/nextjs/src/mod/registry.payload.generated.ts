@@ -92,6 +92,8 @@ export const modSettings: Record<string, ModuleSettings> = {
 export const modAdminSettings: { slug: string; page?: string }[] = [
   { slug: "billing" },
   { slug: "billing-adapter-stripe", page: "billing" },
+  { slug: "client-portal" },
+  { slug: "crm" },
   { slug: "dashboard" },
 ];
 
@@ -116,6 +118,8 @@ export const modAdminNav: ModAdminNavEntry[] = [
   { slug: "chat", name: "AI Chat", section: "module", ownsSection: false, hasSettings: true, connectorFor: null },
   { slug: "chat-adapter-sendblue", name: "Sendblue Adapter", section: "module", ownsSection: false, hasSettings: false, connectorFor: "chat" },
   { slug: "chat-adapter-slack", name: "Slack Adapter", section: "module", ownsSection: false, hasSettings: false, connectorFor: "chat" },
+  { slug: "client-portal", name: "Client portal", section: "module", ownsSection: false, hasSettings: false, connectorFor: null },
+  { slug: "crm", name: "CRM", section: "module", ownsSection: false, hasSettings: false, connectorFor: null },
   { slug: "dashboard", name: "Dashboard", section: "module", ownsSection: false, hasSettings: false, connectorFor: null },
   { slug: "docs", name: "Docs", section: "content", ownsSection: false, hasSettings: true, connectorFor: null },
   { slug: "notifications", name: "Notifications", section: "module", ownsSection: false, hasSettings: false, connectorFor: null },

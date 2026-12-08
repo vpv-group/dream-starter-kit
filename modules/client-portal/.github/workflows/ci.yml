@@ -1,0 +1,35 @@
+# CI for a Dream Starter Kit module repo (dropped in by `pnpm mod eject`).
+# The steps live in the kit (.github/workflows/module-ci.yml → `pnpm mod
+# ci`), so this file stays as it is while each kit release brings module CI
+# up to date. See docs/MODULES.md → Module CI.
+#
+# - Pull requests and tags: the module is installed, the way an app installs
+#   it, into the oldest and the newest kit its kitCompat allows (release
+#   candidates included), then typecheck, its lint + format, and the tests.
+# - Nightly: the same against kit main; a failure opens one issue here.
+name: Module CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  schedule:
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  ci:
+    uses: vpv-group/dream-starter-kit/.github/workflows/module-ci.yml@main
+    # with:
+    #   # Required modules from somewhere other than the kit's official list
+    #   # or the registry, one per line (GitHub url[#ref] or dream:<slug>):
+    #   with: |
+    #     crm=https://github.com/vpv-group/dream-mod-crm#v1.4.0-rc.1
+    secrets:
+      # Read access to private module repos this module requires.
+      modules-token: ${{ secrets.DREAM_MODULES_TOKEN }}

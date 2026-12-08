@@ -7,13 +7,20 @@ import type { ModWidgetEntry } from "@acme/mod-kit/react";
 import "@acme/mod-dashboard/native";
 import { BillingWidget as widget_billing_main } from "@acme/mod-billing/native";
 import { ChatWidget as widget_chat_main } from "@acme/mod-chat/native";
+import { ClientPortalWidget as widget_client_portal_main } from "@acme/mod-client-portal/native";
+import { CrmWidget as widget_crm_main } from "@acme/mod-crm/native";
 import { NotificationsWidget as widget_notifications_main } from "@acme/mod-notifications/native";
 import { RemindersWidget as widget_reminders_main } from "@acme/mod-reminders/native";
 import { PricingScreen as screen_billing_0 } from "@acme/mod-billing/native";
 import { ChatListScreen as screen_chat_0 } from "@acme/mod-chat/native";
+import { ClientPortalScreen as screen_client_portal_0 } from "@acme/mod-client-portal/native";
+import { PortalTicketsScreen as screen_client_portal_1 } from "@acme/mod-client-portal/native";
+import { PortalMessagesScreen as screen_client_portal_3 } from "@acme/mod-client-portal/native";
+import { CrmScreen as screen_crm_0 } from "@acme/mod-crm/native";
 import { HomeScreen as screen_dashboard_0 } from "@acme/mod-dashboard/native";
 import { NotificationsScreen as screen_notifications_0 } from "@acme/mod-notifications/native";
 import { RemindersScreen as screen_reminders_0 } from "@acme/mod-reminders/native";
+import { withModuleAccess } from "./access-gate";
 
 export interface ModInstalled {
   slug: string;
@@ -51,6 +58,8 @@ export const modInstalled: ModInstalled[] = [
   { slug: "chat", name: "AI Chat", version: "1.7.1", system: false, tables: ["mod_chat_threads", "mod_chat_messages", "mod_chat_documents", "mod_chat_suggestions", "mod_chat_votes", "mod_chat_channel_contacts", "mod_chat_channel_threads", "mod_chat_processed_inbound", "mod_chat_outbound_counters", "mod_chat_content_chunks", "mod_chat_paywall_events"] },
   { slug: "chat-adapter-sendblue", name: "Sendblue Adapter", version: "1.0.1", system: false, requires: ["chat"] },
   { slug: "chat-adapter-slack", name: "Slack Adapter", version: "1.1.0", system: false, requires: ["chat"] },
+  { slug: "client-portal", name: "Client portal", version: "0.6.0", system: false, accessCheck: "mod_client_portal_access_ok", tables: ["mod_client_portal_site", "mod_client_portal_site_secrets", "mod_client_portal_accounts", "mod_client_portal_contacts", "mod_client_portal_attachments", "mod_client_portal_form_routes", "mod_client_portal_inbound_emails", "mod_client_portal_threads", "mod_client_portal_messages", "mod_client_portal_reads", "mod_client_portal_quotes", "mod_client_portal_quote_lines", "mod_client_portal_providers", "mod_client_portal_connections", "mod_client_portal_connection_secrets", "mod_client_portal_external_links", "mod_client_portal_sync_outbox", "mod_client_portal_sync_inbound", "mod_client_portal_sync_runs"], requires: ["crm", "notifications"] },
+  { slug: "crm", name: "CRM", version: "1.7.1", system: false, accessCheck: "mod_crm_access_ok", tables: ["mod_crm_settings", "mod_crm_site", "mod_crm_partner_assignments", "mod_crm_partner_member_limits", "mod_crm_member_roles", "mod_crm_pipelines", "mod_crm_picklist_values", "mod_crm_field_definitions", "mod_crm_accounts", "mod_crm_contacts", "mod_crm_leads", "mod_crm_opportunities", "mod_crm_cases", "mod_crm_case_comments", "mod_crm_tasks", "mod_crm_events", "mod_crm_notes", "mod_crm_email_messages", "mod_crm_activity_relations", "mod_crm_associations", "mod_crm_activity_events", "mod_crm_field_history", "mod_crm_recent_items", "mod_crm_list_views", "mod_crm_reports", "mod_crm_rules", "mod_crm_rule_runs", "mod_crm_outbox", "mod_crm_webhooks", "mod_crm_webhook_deliveries", "mod_crm_api_keys", "mod_crm_audit_log", "mod_crm_import_jobs", "mod_crm_import_rows", "mod_crm_job_runs", "mod_crm_sync_errors", "mod_crm_tombstones", "mod_crm_connectors", "mod_crm_sync_connections", "mod_crm_sync_secrets", "mod_crm_sync_items", "mod_crm_sync_runs", "mod_crm_record_links", "mod_crm_pipeline_by_stage", "mod_crm_leads_by_source", "mod_crm_closed_won_by_period"], requires: ["notifications"] },
   { slug: "dashboard", name: "Dashboard", version: "1.1.0", system: true, tables: ["mod_dashboard_layouts", "mod_dashboard_defaults"] },
   { slug: "docs", name: "Docs", version: "1.1.0", system: true },
   { slug: "notifications", name: "Notifications", version: "1.6.0", system: false, tables: ["mod_notifications", "mod_notifications_push_tokens", "mod_notifications_push_tickets", "mod_notifications_categories"] },
@@ -62,6 +71,8 @@ export const modNavDefaults: { native: ModNavDefault[] } = {
   native: [
     { key: "mod:billing:/a/billing", module: "billing", title: "Pricing", href: "/a/billing", icon: "IconCreditCard", order: 55 },
     { key: "mod:chat:/a/chat", module: "chat", title: "Chat", href: "/a/chat", icon: "IconMessageCircle", order: 20 },
+    { key: "mod:client-portal:/a/portal", module: "client-portal", title: "Support", href: "/a/portal", icon: "IconLifebuoy", order: 15 },
+    { key: "mod:crm:/a/crm", module: "crm", title: "CRM", href: "/a/crm", icon: "IconBriefcase", order: 20, audience: "staff" },
     { key: "mod:dashboard:/home", module: "dashboard", title: "Home", href: "/home", icon: "IconHome", order: 0 },
     { key: "mod:notifications:/a/notifications", module: "notifications", title: "Notifications", href: "/a/notifications", icon: "IconBell", order: 40 },
     { key: "mod:reminders:/a/reminders", module: "reminders", title: "Reminders", href: "/a/reminders", icon: "IconClock", order: 30 },
@@ -75,6 +86,10 @@ export const modNavDefaults: { native: ModNavDefault[] } = {
 export const modNativeScreens: Record<string, React.ComponentType> = {
   "/a/billing": screen_billing_0,
   "/a/chat": screen_chat_0,
+  "/a/portal": withModuleAccess("mod_client_portal_access_ok", screen_client_portal_0),
+  "/a/tickets": withModuleAccess("mod_client_portal_access_ok", screen_client_portal_1),
+  "/a/messages": withModuleAccess("mod_client_portal_access_ok", screen_client_portal_3),
+  "/a/crm": withModuleAccess("mod_crm_access_ok", screen_crm_0),
   "/home": screen_dashboard_0,
   "/a/notifications": screen_notifications_0,
   "/a/reminders": screen_reminders_0,
@@ -84,6 +99,8 @@ export const modNativeScreens: Record<string, React.ComponentType> = {
 export const modWidgets: ModWidgetEntry[] = [
   { slug: "billing", id: "main", key: "billing:main", title: "Plan", description: "Your plan, with Upgrade or Manage billing.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 10, Widget: widget_billing_main },
   { slug: "chat", id: "main", key: "chat:main", title: "AI Chat", description: "Your chats with the assistant; wide shows the latest.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 30, Widget: widget_chat_main },
+  { slug: "client-portal", id: "main", key: "client-portal:main", title: "Client portal", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, Widget: widget_client_portal_main },
+  { slug: "crm", id: "main", key: "crm:main", title: "CRM", sizes: ["1x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 100, Widget: widget_crm_main },
   { slug: "notifications", id: "main", key: "notifications:main", title: "Notifications", description: "Unread count; wide shows the latest five.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 20, Widget: widget_notifications_main },
   { slug: "reminders", id: "main", key: "reminders:main", title: "Reminders", description: "How many reminders are coming up, and when.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 40, Widget: widget_reminders_main },
 ];
