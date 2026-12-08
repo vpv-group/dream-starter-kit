@@ -135,6 +135,7 @@ export function prFacts(
     labels,
     changedFiles: files.map((f) => f.filename),
     contractMigration: addsContractMigration(files),
+    ...(meta.replaces?.length ? { replaces: meta.replaces } : {}),
   };
 }
 
@@ -151,7 +152,7 @@ export function holdFor(session: OpsSession, meta: PrMeta): string | null {
 
 const REVIEW_REASONS: Record<string, string> = {
   conflicts: "it has merge conflicts to resolve",
-  removal: "removing a module drops its data",
+  removal: "removing a module drops its data (or it replaces one)",
   "no-checks": "no checks ran on it (is CI turned off?)",
   "checks-failed": "a check failed",
   paused: "updates for it are paused in /admin",
@@ -202,7 +203,10 @@ export async function runMerge(deps: MergeDeps): Promise<PrOutcome[]> {
       continue;
     }
     const facts = prFacts(pr, meta, files);
-    if (meta.op === "remove" && !facts.labels.includes(REMOVE_LABEL)) {
+    if (
+      (meta.op === "remove" || (meta.replaces?.length ?? 0) > 0) &&
+      !facts.labels.includes(REMOVE_LABEL)
+    ) {
       facts.labels.push(REMOVE_LABEL);
     }
     if (deps.approvePr === pr.number) facts.labels.push(APPROVED_LABEL);

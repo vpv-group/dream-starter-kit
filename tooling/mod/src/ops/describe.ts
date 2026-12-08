@@ -35,6 +35,13 @@ export function describeModuleOp(
   const next = after[slug];
   const source = (op === "remove" ? prev : next)?.source;
   const also = added.filter((s) => s !== slug).sort();
+  // A replacing add (manifest `replaces`) takes installed modules out.
+  const replaces =
+    op === "add"
+      ? Object.keys(before)
+          .filter((s) => !(s in after))
+          .sort()
+      : [];
   return {
     kind: "module",
     op,
@@ -43,6 +50,7 @@ export function describeModuleOp(
     ...(op !== "remove" && next?.version ? { to: next.version } : {}),
     verified: typeof source === "object" && source.type === "registry",
     ...(also.length > 0 ? { also } : {}),
+    ...(replaces.length > 0 ? { replaces } : {}),
     ...(op !== "remove" && then.length > 0
       ? { then: [...new Set(then)].filter((t) => t !== slug) }
       : {}),
@@ -56,6 +64,7 @@ export function describeOutput(meta: PrMeta | null): string {
     `slug=${meta.slug}\n` +
     `from=${meta.from ?? ""}\n` +
     `to=${meta.to ?? ""}\n` +
-    `also=${(meta.also ?? []).join(" ")}\n`
+    `also=${(meta.also ?? []).join(" ")}\n` +
+    `replaces=${(meta.replaces ?? []).join(" ")}\n`
   );
 }

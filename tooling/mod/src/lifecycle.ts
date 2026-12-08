@@ -45,7 +45,7 @@ import {
   readRequireVersionsFromConfig,
   resolveInstallSet,
 } from "./install-set";
-import { readLock, readPins, writeLock } from "./lock";
+import { readLock, readPins, writeLock, writePins } from "./lock";
 import {
   checkRequireVersions,
   loadModules,
@@ -66,6 +66,13 @@ import {
   requestDownload,
 } from "./registry";
 import { requireRegistryAuth, resolveRegistryAuth } from "./registry-auth";
+import {
+  carryPins,
+  isConnectorConfig,
+  payloadMigrationsToDeregister,
+  planReplacements,
+  readReplacesFromConfig,
+} from "./replace";
 import {
   fallbackRepo,
   findInCatalog,
@@ -380,6 +387,9 @@ export async function add(
     plan: SourcePlan;
     catalog: CatalogModule[] | null;
     version: string;
+    /** Installed modules it takes over (manifest `replaces`). */
+    replaces: string[];
+    connector: boolean;
   }
   const registryFirst = opts.registryFirst ?? true;
   const fetchOne = async (requested: string) => {
@@ -399,10 +409,20 @@ export async function add(
         `the registry sent "${slug}" when "${fetched.registry.slug}" was requested — aborting`,
       );
     }
-    const requires = readRequiresFromConfig(
-      readFileSync(path.join(fetched.dir, "module.config.ts"), "utf8"),
+    const configText = readFileSync(
+      path.join(fetched.dir, "module.config.ts"),
+      "utf8",
     );
-    const payload: Fetched = { fetched, used, plan, catalog, version };
+    const requires = readRequiresFromConfig(configText);
+    const payload: Fetched = {
+      fetched,
+      used,
+      plan,
+      catalog,
+      version,
+      replaces: readReplacesFromConfig(configText),
+      connector: isConnectorConfig(configText),
+    };
     return { slug, requires, payload };
   };
 
@@ -430,6 +450,35 @@ export async function add(
     repoRoot,
     Object.fromEntries(set.map((m) => [m.slug, m.payload.fetched.dir])),
   );
+  // Modules the new ones replace (manifest `replaces`) leave in the same
+  // run, keeping their data (docs/MODULES.md → Lifecycle).
+  const replacing = set.filter((m) =>
+    m.payload.replaces.some((r) => existsSync(toAbs(repoRoot, `modules/${r}`))),
+  );
+  const replacements =
+    replacing.length === 0
+      ? []
+      : planReplacements(
+          set.map((m) => ({
+            slug: m.slug,
+            replaces: m.payload.replaces,
+            connector: m.payload.connector,
+          })),
+          (await loadModules(repoRoot)).map((e) => ({
+            slug: e.manifest.slug,
+            requires: e.manifest.requires,
+            tables: e.manifest.database.tables,
+          })),
+        );
+  const retired =
+    replacements.length === 0
+      ? null
+      : retireReplaced(
+          repoRoot,
+          replacements,
+          Object.fromEntries(set.map((m) => [m.slug, m.payload.fetched.dir])),
+        );
+
   const copied: string[] = [];
   try {
     for (const mod of set) {
@@ -440,8 +489,10 @@ export async function add(
     await validateAndSync(repoRoot);
   } catch (err) {
     for (const dest of copied) rmSync(dest, { recursive: true, force: true });
+    retired?.restore();
     throw err;
   }
+  retired?.finish();
 
   const lock = readLock(repoRoot);
   for (const mod of set) {
@@ -474,6 +525,105 @@ export async function add(
       ` (and pnpm cms:gen-types if it has CMS surface), pnpm typecheck, commit.`,
   );
   return { added };
+}
+
+/**
+ * Take replaced modules out before their replacements are copied in (the
+ * two can't be validated together): the `--keep-data` part of `remove` — no
+ * drop migration, no Payload drop scaffold. Each is tombstoned in
+ * modules.lock, its migration pins are copied to its replacement's keys (the
+ * same SQL never runs twice), and Payload migrations the replacement doesn't
+ * ship under the same name leave the host index (sync deletes their copies;
+ * the ones it ships keep resolving to its copies). `restore()` undoes it if
+ * the install fails; `finish()` drops edge functions and base refs once it
+ * succeeded.
+ */
+function retireReplaced(
+  repoRoot: string,
+  replacements: { slug: string; by: string }[],
+  incomingDirs: Record<string, string>,
+): { restore: () => void; finish: () => void } {
+  const lockFile = toAbs(repoRoot, MOD_PATHS.rootLock);
+  const pinsFile = toAbs(repoRoot, MOD_PATHS.migrationPins);
+  const indexFile = toAbs(
+    repoRoot,
+    "apps/nextjs/src/payload/migrations/index.ts",
+  );
+  const saved = [lockFile, pinsFile, indexFile].map((file) => ({
+    file,
+    text: existsSync(file) ? readFileSync(file, "utf8") : null,
+  }));
+  const backup = mkdtempSync(path.join(tmpdir(), "mod-replaced-"));
+  const lock = readLock(repoRoot);
+  const edgeFunctions = replacements.flatMap(
+    (r) => lock.modules[r.slug]?.edgeFunctions ?? [],
+  );
+  const payloadNames = (dir: string): string[] => {
+    const migDir = path.join(dir, "src/payload/migrations");
+    return existsSync(migDir)
+      ? readdirSync(migDir)
+          .filter((f) => f.endsWith(".ts") && f !== "index.ts")
+          .map((f) => f.replace(/\.ts$/, ""))
+      : [];
+  };
+
+  let pins = readPins(repoRoot);
+  let index = existsSync(indexFile) ? readFileSync(indexFile, "utf8") : null;
+  for (const r of replacements) {
+    const dir = toAbs(repoRoot, `modules/${r.slug}`);
+    pins = carryPins(pins, r.slug, r.by);
+    if (index !== null) {
+      const newDir = incomingDirs[r.by];
+      for (const name of payloadMigrationsToDeregister(
+        payloadNames(dir),
+        newDir ? payloadNames(newDir) : [],
+      )) {
+        index = deregisterHostMigration(index, name);
+      }
+    }
+    lock.tombstones[r.slug] = {
+      removedAtVersion: lock.modules[r.slug]?.version ?? "unknown",
+    };
+    cpSync(dir, path.join(backup, r.slug), { recursive: true });
+    rmSync(dir, { recursive: true, force: true });
+    console.log(
+      `Replacing ${r.slug} with ${r.by} (its data and migration history are kept).`,
+    );
+  }
+  writePins(repoRoot, pins);
+  writeLock(repoRoot, lock);
+  if (index !== null) writeFileSync(indexFile, index);
+
+  return {
+    restore() {
+      for (const r of replacements) {
+        const dir = toAbs(repoRoot, `modules/${r.slug}`);
+        rmSync(dir, { recursive: true, force: true });
+        cpSync(path.join(backup, r.slug), dir, { recursive: true });
+      }
+      for (const { file, text } of saved) {
+        if (text === null) rmSync(file, { force: true });
+        else writeFileSync(file, text);
+      }
+      rmSync(backup, { recursive: true, force: true });
+    },
+    finish() {
+      for (const fn of edgeFunctions) {
+        rmSync(toAbs(repoRoot, `supabase/functions/${fn}`), {
+          recursive: true,
+          force: true,
+        });
+      }
+      for (const r of replacements) {
+        try {
+          git(repoRoot, ["update-ref", "-d", `refs/mod-base/${r.slug}`]);
+        } catch {
+          /* no ref */
+        }
+      }
+      rmSync(backup, { recursive: true, force: true });
+    },
+  };
 }
 
 // node:crypto, not `sha256sum`: macOS doesn't ship it.
