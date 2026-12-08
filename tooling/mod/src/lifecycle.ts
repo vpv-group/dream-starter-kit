@@ -538,7 +538,7 @@ export async function add(
  * the install fails; `finish()` drops edge functions and base refs once it
  * succeeded.
  */
-function retireReplaced(
+export function retireReplaced(
   repoRoot: string,
   replacements: { slug: string; by: string }[],
   incomingDirs: Record<string, string>,
@@ -549,7 +549,13 @@ function retireReplaced(
     repoRoot,
     "apps/nextjs/src/payload/migrations/index.ts",
   );
-  const saved = [lockFile, pinsFile, indexFile].map((file) => ({
+  // The apps depend on every module package: drop the replaced ones before
+  // the install (sync re-adds the incoming ones), or pnpm can't resolve them.
+  const appPackages = [
+    "apps/nextjs/package.json",
+    "apps/expo/package.json",
+  ].map((rel) => toAbs(repoRoot, rel));
+  const saved = [lockFile, pinsFile, indexFile, ...appPackages].map((file) => ({
     file,
     text: existsSync(file) ? readFileSync(file, "utf8") : null,
   }));
@@ -593,6 +599,21 @@ function retireReplaced(
   writePins(repoRoot, pins);
   writeLock(repoRoot, lock);
   if (index !== null) writeFileSync(indexFile, index);
+  for (const file of appPackages) {
+    if (!existsSync(file)) continue;
+    const pkg = JSON.parse(readFileSync(file, "utf8")) as {
+      dependencies?: Record<string, string>;
+    };
+    let changed = false;
+    for (const r of replacements) {
+      const name = `@acme/mod-${r.slug}`;
+      if (pkg.dependencies && name in pkg.dependencies) {
+        delete pkg.dependencies[name];
+        changed = true;
+      }
+    }
+    if (changed) writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
+  }
 
   return {
     restore() {

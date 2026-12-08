@@ -1,6 +1,16 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { deregisterHostMigration } from "./lifecycle";
+import { deregisterHostMigration, retireReplaced } from "./lifecycle";
 import {
   carryPins,
   isConnectorConfig,
@@ -139,5 +149,65 @@ export const migrations = [
     expect(deregisterHostMigration(index, "20261204_x")).toBe(
       "\nexport const migrations = [\n];\n",
     );
+  });
+});
+
+describe("retiring a replaced module", () => {
+  const setup = () => {
+    const root = mkdtempSync(path.join(tmpdir(), "mod-retire-"));
+    mkdirSync(path.join(root, "modules/old-adapter"), { recursive: true });
+    writeFileSync(path.join(root, "modules/old-adapter/x.txt"), "x");
+    for (const app of ["nextjs", "expo"]) {
+      mkdirSync(path.join(root, `apps/${app}`), { recursive: true });
+      writeFileSync(
+        path.join(root, `apps/${app}/package.json`),
+        `${JSON.stringify(
+          {
+            dependencies: {
+              "@acme/mod-chat": "workspace:*",
+              "@acme/mod-old-adapter": "workspace:*",
+            },
+          },
+          null,
+          2,
+        )}\n`,
+      );
+    }
+    return root;
+  };
+  const deps = (root: string, app: string) =>
+    Object.keys(
+      (
+        JSON.parse(
+          readFileSync(path.join(root, `apps/${app}/package.json`), "utf8"),
+        ) as { dependencies: Record<string, string> }
+      ).dependencies,
+    );
+
+  it("drops its package from the apps before the install, and restores it", () => {
+    const root = setup();
+    try {
+      const retired = retireReplaced(
+        root,
+        [{ slug: "old-adapter", by: "slack" }],
+        {},
+      );
+      expect(existsSync(path.join(root, "modules/old-adapter"))).toBe(false);
+      for (const app of ["nextjs", "expo"]) {
+        expect(deps(root, app)).toEqual(["@acme/mod-chat"]);
+      }
+      retired.restore();
+      expect(existsSync(path.join(root, "modules/old-adapter/x.txt"))).toBe(
+        true,
+      );
+      for (const app of ["nextjs", "expo"]) {
+        expect(deps(root, app)).toEqual([
+          "@acme/mod-chat",
+          "@acme/mod-old-adapter",
+        ]);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
