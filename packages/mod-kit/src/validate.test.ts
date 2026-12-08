@@ -699,3 +699,103 @@ describe("dashboard widgets (kit 2.13)", () => {
     expect(errors).toContain("width.default x-small is outside its min/max");
   });
 });
+
+describe("connectors serving several modules (kit 2.21)", () => {
+  const slack = (over: Record<string, unknown> = {}) =>
+    defineModule({
+      ...base,
+      kitCompat: ">=2.21.0 <3",
+      slug: "slack",
+      kind: "connector",
+      adapters: [
+        { for: "projects", server: true },
+        { for: "chat", server: true, web: "SlackChatChannel" },
+      ],
+      cms: { settingsTabFor: ["projects", "chat"] },
+      ...over,
+    });
+
+  it("accepts optional targets that aren't in requires", () => {
+    const m = slack();
+    expect(m.kind).toBe("connector");
+    expect(validateManifest(m)).toEqual([]);
+  });
+
+  it("still needs adapter.for in requires for a single-target adapter", () => {
+    const m = defineModule({
+      ...base,
+      slug: "billing-adapter-x",
+      adapter: { for: "billing", server: true },
+    });
+    expect(
+      validateManifest(m).some((e) =>
+        e.includes('adapter.for "billing" must be listed in requires'),
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects adapter together with adapters, and an entry with nothing in it", () => {
+    const errors = validateManifest(
+      slack({
+        adapter: { for: "chat", server: true },
+        adapters: [{ for: "chat" }],
+      }),
+    );
+    expect(errors.some((e) => e.includes("mutually exclusive"))).toBe(true);
+    expect(
+      errors.some((e) => e.includes("adapters[chat] declares no contribution")),
+    ).toBe(true);
+  });
+
+  it("checks each entry's platform", () => {
+    const errors = validateManifest(slack({ platforms: { web: false } }));
+    expect(errors).toContain(
+      "[slack] declares a web adapter for chat but platforms.web is false",
+    );
+  });
+
+  it("needs every settings tab target in requires or adapters", () => {
+    expect(
+      validateManifest(slack({ cms: { settingsTabFor: ["projects", "crm"] } })),
+    ).toEqual([
+      '[slack] cms.settingsTabFor "crm" must be listed in requires or adapters[].for (the target\'s settings global hosts the tab)',
+    ]);
+    // Required targets still count.
+    expect(
+      validateManifest(
+        slack({ requires: ["crm"], cms: { settingsTabFor: ["crm", "chat"] } }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("rejects replacing itself or something it requires", () => {
+    const errors = validateManifest(
+      slack({ requires: ["chat"], replaces: ["slack", "chat"] }),
+    );
+    expect(errors).toContain("[slack] cannot replace itself");
+    expect(
+      errors.some((e) => e.includes('replaces "chat" and also requires it')),
+    ).toBe(true);
+  });
+
+  it("never installs a module next to the one it replaces", () => {
+    const old = defineModule({
+      ...base,
+      slug: "chat-adapter-slack",
+      cms: { settingsTabFor: "chat" },
+      requires: ["chat"],
+    });
+    const chat = defineModule({ ...base, slug: "chat" });
+    const set = [chat, old, slack({ replaces: ["chat-adapter-slack"] })];
+    expect(validateManifestSet(set)).toEqual([
+      '[slack] replaces "chat-adapter-slack", which is still installed — remove it (pnpm mod add removes it when it installs slack)',
+    ]);
+    expect(
+      validateManifestSet([chat, slack({ replaces: ["chat-adapter-slack"] })]),
+    ).toEqual([]);
+  });
+
+  it("doesn't count optional targets as dependencies of the set", () => {
+    expect(validateManifestSet([slack()])).toEqual([]);
+  });
+});

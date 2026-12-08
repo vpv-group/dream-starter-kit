@@ -513,15 +513,21 @@ export interface ModMcpExtension {
 
 /* -------------------------------------------------------------------------- */
 /* Adapters — modules that plug into another module's extension point          */
-/* (manifest `adapter.for`). The target calls OUT to them; it never imports    */
-/* its adapters. The generated server + payload registries register every      */
-/* installed adapter here at load time (idempotent).                           */
+/* (manifest `adapter.for`, or `adapters[].for` for a connector serving        */
+/* several modules). The target calls OUT to them; it never imports its        */
+/* adapters. The generated server + payload registries register every          */
+/* installed adapter here at load time (idempotent). A multi-target            */
+/* connector's `./server` exports `adapters: { <target>: contract }`; its      */
+/* loader picks the target's entry, so `getModAdapters` reads the same.        */
 /* -------------------------------------------------------------------------- */
 
 export interface ModAdapterEntry<T = unknown> {
   /** The adapter module's slug, e.g. "billing-adapter-stripe". */
   slug: string;
-  /** Its `./server` `adapter` export (the target's contract). */
+  /**
+   * Its `./server` `adapter` export, or `adapters[target]` for a connector
+   * serving several modules (the target's contract).
+   */
   adapter: T;
 }
 
@@ -595,6 +601,22 @@ export async function getModAdapters<T>(
   return (await pending) as ModAdapterEntry<T>[];
 }
 
+/**
+ * The contract a module's `./server` exports for `target`: `adapters[target]`
+ * for a connector serving several modules, else its single `adapter`. The
+ * generated loaders of multi-target connectors call it.
+ */
+export function pickModAdapter(
+  mod: unknown,
+  target: string,
+): { adapter?: unknown } {
+  const m = mod as {
+    adapters?: Record<string, unknown>;
+    adapter?: unknown;
+  } | null;
+  return { adapter: m?.adapters?.[target] ?? m?.adapter };
+}
+
 /** Test helper: register already-loaded adapters for a target. */
 export function setModAdaptersForTest(
   target: string,
@@ -615,6 +637,51 @@ export function setModAdaptersForTest(
 
 /** A module's `services` export: plain async functions, typed by the module. */
 export type ModServices = Record<string, (...args: never[]) => unknown>;
+
+const SERVICES_KEY = Symbol.for("acme.mod-kit.services");
+
+/**
+ * Register the installed modules' `services` (the generated server registry
+ * calls this with `modServices`, kit ≥ 2.21). Replaces the table, so
+ * re-running is harmless.
+ */
+export function registerModServices(
+  table: Record<string, ModServices | undefined>,
+): void {
+  (globalThis as { [SERVICES_KEY]?: Record<string, ModServices | undefined> })[
+    SERVICES_KEY
+  ] = { ...table };
+}
+
+/**
+ * Another module's `services`, or null when it isn't installed (or no
+ * registry has run: tests, CLIs). The module → module seam for a dependency
+ * that is OPTIONAL: a connector can't import a target it doesn't `require`
+ * (a workspace dependency on an absent module breaks `pnpm install`), so it
+ * calls e.g. chat's `handleChannelMessage` through
+ * `getModServices<ChatServices>("chat")` and degrades on null. The module
+ * types `T` itself (a structural copy of the target's contract).
+ */
+export function getModServices<T = ModServices>(slug: string): T | null {
+  const table = (
+    globalThis as { [SERVICES_KEY]?: Record<string, ModServices | undefined> }
+  )[SERVICES_KEY];
+  return (table?.[slug] as T | undefined) ?? null;
+}
+
+/** Test helper: set (or with `null`, clear) one module's services. */
+export function setModServicesForTest(
+  slug: string,
+  services: ModServices | null,
+): void {
+  const g = globalThis as {
+    [SERVICES_KEY]?: Record<string, ModServices | undefined>;
+  };
+  const table = { ...(g[SERVICES_KEY] ?? {}) };
+  if (services) table[slug] = services;
+  else delete table[slug];
+  g[SERVICES_KEY] = table;
+}
 
 /* -------------------------------------------------------------------------- */
 /* Connector broker — the host's link to meetdream.com for OAuth connections   */
