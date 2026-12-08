@@ -170,6 +170,55 @@ describe.skipIf(!supportsMergeBase())("mergeUpstream", () => {
   });
 });
 
+describe.skipIf(!supportsMergeBase())(
+  "mergeUpstream after a duplicate snapshot",
+  () => {
+    it("chains onto refs/mod-base/<slug> when it is ahead of the lock's base", () => {
+      // A second add run pushed another snapshot of the same release after
+      // the lock that merged was written: the ref is one commit past it.
+      const { repo, oldBase } = installedRepo({ "a.txt": "a v1\n" });
+      const duplicate = snapshotModule(repo, "demo", "1.0.0");
+      expect(git(repo, ["rev-parse", `${duplicate}^`])).toBe(oldBase);
+
+      const result = mergeUpstream(
+        repo,
+        "demo",
+        upstream({ "a.txt": "a v2\n" }),
+        "1.1.0",
+        oldBase, // what modules.lock still names
+      );
+
+      // The ref only moves forward, so the workflow's atomic push succeeds.
+      // Throws if `duplicate` is not an ancestor of the new base.
+      git(repo, ["merge-base", "--is-ancestor", duplicate, result.baseCommit]);
+      expect(git(repo, ["rev-parse", `${result.baseCommit}^`])).toBe(duplicate);
+      // The merge itself still used the lock's base.
+      expect(result.base).toBe(oldBase);
+      expect(read(repo, "a.txt")).toBe("a v2\n");
+    });
+
+    it("keeps the lock's base when the ref is not its descendant", () => {
+      const { repo, oldBase } = installedRepo({ "a.txt": "a v1\n" });
+      // An unrelated ref (e.g. a re-install that started a new chain).
+      git(repo, ["update-ref", "-d", "refs/mod-base/demo"]);
+      writeFiles(path.join(repo, "modules/demo"), { "a.txt": "a other\n" });
+      const unrelated = snapshotModule(repo, "demo", "1.0.0");
+      writeFiles(path.join(repo, "modules/demo"), { "a.txt": "a v1\n" });
+
+      const result = mergeUpstream(
+        repo,
+        "demo",
+        upstream({ "a.txt": "a v2\n" }),
+        "1.1.0",
+        oldBase,
+      );
+
+      expect(git(repo, ["rev-parse", `${result.baseCommit}^`])).toBe(oldBase);
+      expect(unrelated).not.toBe(oldBase);
+    });
+  },
+);
+
 describe.skipIf(!supportsMergeBase())("keepReleaseSide", () => {
   it("takes the release's file and saves the app's edit as a patch", () => {
     const { repo, oldBase } = installedRepo({ "a.txt": "a v1\n" });
