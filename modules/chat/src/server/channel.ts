@@ -334,3 +334,29 @@ function computeStickiness(
   }
   return { slug: null, turns: 0 };
 }
+
+/**
+ * One buffered, token-capped completion with the site's default chat model
+ * and privacy options: for server work another module does on staff-enabled
+ * settings (e.g. the Slack connector extracting huddle action items). Not a
+ * route: callers decide who triggers it and must rate-limit themselves.
+ */
+export async function generateChatText(params: {
+  system: string;
+  prompt: string;
+  maxOutputTokens?: number;
+}): Promise<{ text: string }> {
+  const payload = await getPayload({ config });
+  const settings = await loadChatSettings(payload);
+  const result = await generateText({
+    model: getLanguageModel(settings.defaultModel),
+    instructions: params.system,
+    providerOptions: gatewayPrivacyOptions(settings),
+    messages: [{ role: "user" as const, content: params.prompt }],
+    maxOutputTokens: Math.min(
+      params.maxOutputTokens ?? AI_MAX_OUTPUT_TOKENS,
+      AI_MAX_OUTPUT_TOKENS,
+    ),
+  });
+  return { text: result.text };
+}

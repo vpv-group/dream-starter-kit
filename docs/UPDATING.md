@@ -80,6 +80,23 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.21.0 — connectors serving several modules, module replacement and
+Slack.** A module can now be a **connector** (`kind: "connector"`) that serves
+several modules at once: `adapters: [{ for, server, web, native }]` lists its
+targets, which are optional (a target that isn't installed is skipped), and
+`cms.settingsTabFor` takes a list. Connectors reach an optional target's
+functions with `getModServices(slug)`. A module can also `replace` an
+installed one: `pnpm mod add` removes it keeping its data and carries its
+migration history over, and the install PR waits for your review like a
+removal. The connector broker gains Slack (`getConnectorBroker()?.slack`),
+which Meet Dream's Slack connector uses (Lists, AI Chat, canvases and huddle
+notes). AI Chat 1.8.0 exposes its channel framework and a token-capped
+`generateChatText` as services (`getModServices("chat")`) for connectors
+that serve chat without importing it. Installed modules keep working
+unchanged; this update changes `.github/workflows/module-ops.yml` (the PR
+title and label of a replacing install), so its PR waits for your review. See
+[MODULES.md](MODULES.md) → Adapters and connectors, Slack sync and Lifecycle.
+
 **New in 2.20.0 — context menu and hover card in `@acme/ui`.** The shared
 UI package gains shadcn's `context-menu` and `hover-card` (added with the
 shadcn CLI), and dropdown submenu triggers now look like the other menu items.

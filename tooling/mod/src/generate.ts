@@ -1,4 +1,10 @@
-import { memberWidgets, routeBase } from "@acme/mod-kit";
+import {
+  adapterEntries,
+  memberWidgets,
+  moduleKind,
+  routeBase,
+  settingsTabTargets,
+} from "@acme/mod-kit";
 
 import type { ModulesLock } from "./lock";
 import type { LoadedModule } from "./manifests";
@@ -33,6 +39,45 @@ const ESLINT_OFF = "/* eslint-disable */\n";
 export const GENERATED_PREFIX = `${ESLINT_OFF}${HEADER}`;
 
 const ident = (slug: string): string => slug.replace(/[^A-Za-z0-9_]/g, "_");
+
+/**
+ * A module's adapter entries whose target is installed (`adapter`, or every
+ * `adapters` entry). A connector's targets are optional: one that isn't
+ * installed is left out of every registry, so no generated file imports it.
+ */
+function installedAdapters(
+  e: LoadedModule,
+  installed: ReadonlySet<string>,
+): ReturnType<typeof adapterEntries> {
+  return adapterEntries(e.manifest).filter((a) => installed.has(a.for));
+}
+
+/** The installed targets of `cms.settingsTabFor` (one or several). */
+function installedTabTargets(
+  e: LoadedModule,
+  installed: ReadonlySet<string>,
+): string[] {
+  return settingsTabTargets(e.manifest).filter((t) => installed.has(t));
+}
+
+/**
+ * The installed modules a connector plugs into: its adapter targets, then its
+ * settings-tab targets, each once. Empty for a plain module.
+ */
+function connectorTargets(
+  e: LoadedModule,
+  installed: ReadonlySet<string>,
+): string[] {
+  return [
+    ...new Set([
+      ...installedAdapters(e, installed).map((a) => a.for),
+      ...installedTabTargets(e, installed),
+    ]),
+  ];
+}
+
+const slugSet = (mods: LoadedModule[]): Set<string> =>
+  new Set(mods.map((e) => e.manifest.slug));
 
 const sysMod = (m: LoadedModule["manifest"]): boolean =>
   m.routes.web.some((r) => r.mount !== undefined) ||
@@ -122,7 +167,7 @@ function renderInstalled(mods: LoadedModule[]): string {
   if (mods.length === 0) return "[]";
   const rows = mods.map(
     ({ manifest: m }) =>
-      `  { slug: ${quote(m.slug)}, name: ${quote(m.name)}, version: ${quote(m.version)}, system: ${sysMod(m)}${(m.access.nav ?? m.access.check) ? `, accessCheck: ${quote(m.access.nav ?? m.access.check ?? "")}` : ""}${m.database.tables.length > 0 ? `, tables: [${m.database.tables.map(quote).join(", ")}]` : ""}${m.requires.length > 0 ? `, requires: [${m.requires.map(quote).join(", ")}]` : ""} },`,
+      `  { slug: ${quote(m.slug)}, name: ${quote(m.name)}, version: ${quote(m.version)}, system: ${sysMod(m)}${(m.access.nav ?? m.access.check) ? `, accessCheck: ${quote(m.access.nav ?? m.access.check ?? "")}` : ""}${m.database.tables.length > 0 ? `, tables: [${m.database.tables.map(quote).join(", ")}]` : ""}${m.requires.length > 0 ? `, requires: [${m.requires.map(quote).join(", ")}]` : ""}${moduleKind(m) === "connector" ? `, kind: "connector"` : ""} },`,
   );
   return `[\n${rows.join("\n")}\n]`;
 }
@@ -142,6 +187,12 @@ const SHARED_TYPES = `export interface ModInstalled {
   tables?: string[];
   /** Modules it requires (manifest requires): their updates go first. */
   requires?: string[];
+  /**
+   * "connector" for a module that links another company's service to one or
+   * more modules (manifest kind, adapter, adapters or cms.settingsTabFor);
+   * omitted for a plain module.
+   */
+  kind?: "connector";
 }
 
 export interface ModNavDefault {
@@ -292,11 +343,22 @@ export function buildNextClientRegistry(mods: LoadedModule[]): string {
   }
   imports.push('import type { ModWidgetEntry } from "@acme/mod-kit/react";');
   imports.push(...webWidgets.imports);
-  const adapterMods = webMods.filter((e) => e.manifest.adapter?.web);
-  for (const e of adapterMods) {
-    imports.push(
-      `import { ${e.manifest.adapter?.web} as adapter_${ident(e.manifest.slug)} } from "${e.packageName}/web";`,
-    );
+  // One row per (connector, installed target) with that entry's export.
+  const webInstalled = slugSet(mods);
+  const clientAdapterRows: string[] = [];
+  for (const e of webMods) {
+    for (const a of installedAdapters(e, webInstalled)) {
+      if (!a.web) continue;
+      const local = a.multi
+        ? `adapter_${ident(e.manifest.slug)}_${ident(a.for)}`
+        : `adapter_${ident(e.manifest.slug)}`;
+      imports.push(
+        `import { ${a.web} as ${local} } from "${e.packageName}/web";`,
+      );
+      clientAdapterRows.push(
+        `  { slug: ${quote(e.manifest.slug)}, target: ${quote(a.for)}, adapter: ${local} },`,
+      );
+    }
   }
   const slotRows: string[] = [];
   for (const e of webMods) {
@@ -313,14 +375,9 @@ export function buildNextClientRegistry(mods: LoadedModule[]): string {
     }
   }
   const clientAdapters =
-    adapterMods.length === 0
+    clientAdapterRows.length === 0
       ? "[]"
-      : `[\n${adapterMods
-          .map(
-            (e) =>
-              `  { slug: ${quote(e.manifest.slug)}, target: ${quote(e.manifest.adapter?.for ?? "")}, adapter: adapter_${ident(e.manifest.slug)} },`,
-          )
-          .join("\n")}\n]`;
+      : `[\n${clientAdapterRows.join("\n")}\n]`;
   const slots = slotRows.length === 0 ? "[]" : `[\n${slotRows.join("\n")}\n]`;
 
   const widgets =
@@ -344,7 +401,7 @@ export const modWidgets: ModWidgetEntry[] = ${widgets};
 export const modIcons: Record<string, React.ComponentType<{ className?: string }>> = ${icons};
 
 /**
- * Client adapters (manifest adapter.web) — handed to ModAdaptersProvider
+ * Client adapters (manifest adapter.web / adapters[].web) — handed to ModAdaptersProvider
  * (enabled modules only); the target reads them with useModAdapters().
  */
 export const modClientAdapters: { slug: string; target: string; adapter: unknown }[] = ${clientAdapters};
@@ -360,27 +417,37 @@ export const modSlots: { slug: string; name: string; Component: React.ComponentT
  * grouped by target. Shared by the server and payload registries.
  */
 function adapterLoaders(mods: LoadedModule[]): string | null {
-  const byTarget = new Map<string, LoadedModule[]>();
+  const installed = slugSet(mods);
+  const byTarget = new Map<string, string[]>();
   for (const e of mods) {
-    const a = e.manifest.adapter;
-    if (!a?.server) continue;
-    byTarget.set(a.for, [...(byTarget.get(a.for) ?? []), e]);
+    for (const a of installedAdapters(e, installed)) {
+      if (!a.server) continue;
+      const load = `import(${quote(`${e.packageName}/server`)})`;
+      // A connector serving several modules exports `adapters` keyed by
+      // target; pick this target's contract.
+      const row = a.multi
+        ? `    { slug: ${quote(e.manifest.slug)}, load: () => ${load}.then((m) => pickModAdapter(m, ${quote(a.for)})) },`
+        : `    { slug: ${quote(e.manifest.slug)}, load: () => ${load} },`;
+      byTarget.set(a.for, [...(byTarget.get(a.for) ?? []), row]);
+    }
   }
   if (byTarget.size === 0) return null;
   const targets = [...byTarget.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(
-      ([target, rows]) =>
-        `  ${propKey(target)}: [\n${rows
-          .map(
-            (e) =>
-              `    { slug: ${quote(e.manifest.slug)}, load: () => import(${quote(`${e.packageName}/server`)}) },`,
-          )
-          .join("\n")}\n  ],`,
+      ([target, rows]) => `  ${propKey(target)}: [\n${rows.join("\n")}\n  ],`,
     );
-  return `// Adapters (manifest adapter.for), loaded lazily on first use so the
-// Payload CLI never evaluates server-only adapter code.
+  return `// Adapters (manifest adapter.for / adapters[].for), loaded lazily on first
+// use so the Payload CLI never evaluates server-only adapter code.
 registerModAdapters({\n${targets.join("\n")}\n});`;
+}
+
+/** What the adapter loaders use from @acme/mod-kit/server, each with ", ". */
+function loaderImports(loaders: string | null): string {
+  if (!loaders) return "";
+  return loaders.includes("pickModAdapter(")
+    ? "pickModAdapter, registerModAdapters, "
+    : "registerModAdapters, ";
 }
 
 export function buildNextServerRegistry(mods: LoadedModule[]): string {
@@ -421,9 +488,7 @@ export function buildNextServerRegistry(mods: LoadedModule[]): string {
           )
           .join("\n")}\n}`;
 
-  const kitImport = loaders
-    ? `import { type ModMcpExtension, type ModPublicRouteTable, type ModRouteTable, type ModServices, registerModAdapters } from "@acme/mod-kit/server";`
-    : `import type { ModMcpExtension, ModPublicRouteTable, ModRouteTable, ModServices } from "@acme/mod-kit/server";`;
+  const kitImport = `import { type ModMcpExtension, type ModPublicRouteTable, type ModRouteTable, type ModServices, ${loaderImports(loaders)}registerModServices } from "@acme/mod-kit/server";`;
 
   return `${ESLINT_OFF}${HEADER}import "server-only";
 
@@ -443,6 +508,10 @@ export const modMcp: Record<string, ModMcpExtension> = ${table(mcpMods, "mcp")};
  * code calls \`modServices.<slug>?.fn(...)\` instead of importing modules.
  */
 export const modServices: Record<string, ModServices> = ${table(serviceMods, "services")};
+
+// The same services for other modules (getModServices from
+// @acme/mod-kit/server): how a connector reaches a target it can't import.
+registerModServices(modServices);
 ${loaders ? `\n${loaders}\n` : ""}`;
 }
 
@@ -462,6 +531,7 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
     );
   });
   const loaders = adapterLoaders(mods);
+  const installed = slugSet(mods);
 
   const imports = cmsMods.map(
     (e) =>
@@ -479,22 +549,37 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
       `  ...placeModuleCollections({ slug: ${quote(e.manifest.slug)}, name: ${quote(e.manifest.name)}, section: ${quote(e.manifest.admin.section)} }, payload_${ident(e.manifest.slug)}.collections, isModuleDisabledCached),`,
     ),
   );
-  const collectionTabs = cmsMods.flatMap((e) =>
-    spread(
-      e.manifest.cms.hasCollectionTabs,
-      `  ...payload_${ident(e.manifest.slug)}.collectionTabs,`,
-    ),
-  );
+  const collectionTabs = cmsMods.flatMap((e) => {
+    if (!e.manifest.cms.hasCollectionTabs) return [];
+    // A connector with optional targets keeps only the tabs on the kit's
+    // collections and on installed targets' (composeCollectionTabs throws
+    // on a collection that isn't there).
+    const optional =
+      e.manifest.adapters !== undefined ||
+      Array.isArray(e.manifest.cms.settingsTabFor);
+    const keep = ["core", ...connectorTargets(e, installed)];
+    return [
+      optional
+        ? `  ...payload_${ident(e.manifest.slug)}.collectionTabs.filter((t) => [${keep.map(quote).join(", ")}].includes(t.target)),`
+        : `  ...payload_${ident(e.manifest.slug)}.collectionTabs,`,
+    ];
+  });
   // Adapters that contribute a settings TAB to another module's settings
-  // global (cms.settingsTabFor) instead of owning their own — grouped by target.
-  const contributorsByTarget = new Map<string, LoadedModule[]>();
+  // global (cms.settingsTabFor) instead of owning their own — grouped by
+  // target. A connector serving several modules exports `settingsTabs` (one
+  // per target); targets that aren't installed are skipped.
+  const contributorsByTarget = new Map<string, string[]>();
   for (const e of cmsMods) {
-    const target = e.manifest.cms.settingsTabFor;
-    if (!target) continue;
-    contributorsByTarget.set(target, [
-      ...(contributorsByTarget.get(target) ?? []),
-      e,
-    ]);
+    const multi = Array.isArray(e.manifest.cms.settingsTabFor);
+    for (const target of installedTabTargets(e, installed)) {
+      const tab = multi
+        ? `  ...payload_${ident(e.manifest.slug)}.settingsTabs.filter((t) => t.target === ${quote(target)})`
+        : `  payload_${ident(e.manifest.slug)}.settings`;
+      contributorsByTarget.set(target, [
+        ...(contributorsByTarget.get(target) ?? []),
+        tab,
+      ]);
+    }
   }
   // The settings expression for a module: its own definition, or — when
   // adapters target it — a composeSettingsTabs(...) over a generated const.
@@ -504,9 +589,7 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
       : `payload_${ident(e.manifest.slug)}.settings`;
   const settingsConsts = [...contributorsByTarget.entries()].map(
     ([target, contribs]) => {
-      const tabs = contribs
-        .map((c) => `  payload_${ident(c.manifest.slug)}.settings`)
-        .join(",\n");
+      const tabs = contribs.join(",\n");
       return `const ${ident(target)}Settings = composeSettingsTabs(payload_${ident(target)}.settings, [\n${tabs},\n]);`;
     },
   );
@@ -560,7 +643,7 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
       ? `import { ${composeNames.join(", ")} } from "@acme/mod-kit/payload";\n`
       : "";
   const loaderImport = loaders
-    ? `import { registerModAdapters } from "@acme/mod-kit/server";\n`
+    ? `import { ${loaderImports(loaders).replace(/, $/, "")} } from "@acme/mod-kit/server";\n`
     : "";
   const disabledImport =
     collections.length > 0
@@ -610,9 +693,9 @@ export function buildNextPayloadRegistry(mods: LoadedModule[]): string {
   // What the /admin sidebar needs to know about each module.
   const adminNav = mods.map((e) => {
     const m = e.manifest;
-    // An adapter is listed as a connector of the module it plugs into.
-    const parent = m.adapter?.for ?? m.cms.settingsTabFor;
-    return `  { slug: ${quote(m.slug)}, name: ${quote(m.name)}, section: ${quote(m.admin.section)}, ownsSection: ${m.admin.ownsSection}, hasSettings: ${m.cms.hasSettings}, connectorFor: ${parent ? quote(parent) : "null"} },`;
+    // A connector is listed under the installed modules it plugs into.
+    const parents = connectorTargets(e, installed);
+    return `  { slug: ${quote(m.slug)}, name: ${quote(m.name)}, kind: ${quote(moduleKind(m))}, section: ${quote(m.admin.section)}, ownsSection: ${m.admin.ownsSection}, hasSettings: ${m.cms.hasSettings}, connectorFor: [${parents.map(quote).join(", ")}] },`;
   });
   // Tabs modules add to other collections: to another module's (merged in
   // here) or to one of the kit's own (merged in by payload.config.ts).
@@ -663,16 +746,23 @@ export const modSettings: Record<string, ModuleSettings> = ${obj(settings)};
 /**
  * Modules with their own admin settings component (manifest
  * admin.settingsComponent) — rendered on the module's page in /admin (or, for
- * an adapter, on \`page\`: its target module's page) through the kit's
+ * a connector, on \`page\`: a target module's page — one row per installed
+ * target) through the kit's
  * ModuleAdminSettings wrapper (registry.admin.generated.tsx).
  */
 export const modAdminSettings: { slug: string; page?: string }[] = ${arr(
     mods
       .filter((e) => e.manifest.admin.settingsComponent)
-      .map((e) => {
-        // An adapter's panel renders on its target module's page.
-        const page = e.manifest.adapter?.for ?? e.manifest.cms.settingsTabFor;
-        return `  { slug: ${quote(e.manifest.slug)}${page ? `, page: ${quote(page)}` : ""} },`;
+      .flatMap((e) => {
+        // A connector's panel renders on each installed target module's
+        // page (its own page when none is installed).
+        const pages = connectorTargets(e, installed);
+        return pages.length === 0
+          ? [`  { slug: ${quote(e.manifest.slug)} },`]
+          : pages.map(
+              (page) =>
+                `  { slug: ${quote(e.manifest.slug)}, page: ${quote(page)} },`,
+            );
       }),
   )};
 
@@ -687,8 +777,14 @@ export interface ModAdminNavEntry {
   section: AdminSection | "module";
   ownsSection: boolean;
   hasSettings: boolean;
-  /** A connector (adapter): the slug of the module it plugs into. */
-  connectorFor: string | null;
+  /** "connector": links another company's service to one or more modules. */
+  kind: "module" | "connector";
+  /**
+   * A connector: the installed modules it plugs into (adapter targets, then
+   * settings-tab targets). Empty for a plain module, and for a connector
+   * none of whose targets is installed.
+   */
+  connectorFor: string[];
 }
 
 export const modAdminNav: ModAdminNavEntry[] = ${arr(adminNav)};
@@ -1026,23 +1122,26 @@ export function buildExpoRegistry(mods: LoadedModule[]): string {
   }
   const nativeSlots =
     nativeSlotRows.length === 0 ? "[]" : `[\n${nativeSlotRows.join("\n")}\n]`;
-  const nativeAdapterMods = nativeMods.filter(
-    (e) => e.manifest.adapter?.native,
-  );
-  for (const e of nativeAdapterMods) {
-    imports.push(
-      `import { ${e.manifest.adapter?.native} as adapter_${ident(e.manifest.slug)} } from "${e.packageName}/native";`,
-    );
+  const nativeInstalled = slugSet(mods);
+  const nativeAdapterRows: string[] = [];
+  for (const e of nativeMods) {
+    for (const a of installedAdapters(e, nativeInstalled)) {
+      if (!a.native) continue;
+      const local = a.multi
+        ? `adapter_${ident(e.manifest.slug)}_${ident(a.for)}`
+        : `adapter_${ident(e.manifest.slug)}`;
+      imports.push(
+        `import { ${a.native} as ${local} } from "${e.packageName}/native";`,
+      );
+      nativeAdapterRows.push(
+        `  { slug: ${quote(e.manifest.slug)}, target: ${quote(a.for)}, adapter: ${local} },`,
+      );
+    }
   }
   const nativeAdapters =
-    nativeAdapterMods.length === 0
+    nativeAdapterRows.length === 0
       ? "[]"
-      : `[\n${nativeAdapterMods
-          .map(
-            (e) =>
-              `  { slug: ${quote(e.manifest.slug)}, target: ${quote(e.manifest.adapter?.for ?? "")}, adapter: adapter_${ident(e.manifest.slug)} },`,
-          )
-          .join("\n")}\n]`;
+      : `[\n${nativeAdapterRows.join("\n")}\n]`;
   const screens =
     screenRows.length === 0 ? "{}" : `{\n${screenRows.join("\n")}\n}`;
 
@@ -1070,7 +1169,7 @@ export const modNativeScreens: Record<string, React.ComponentType> = ${screens};
 /** Home-screen widgets declared by installed modules (native components). */
 export const modWidgets: ModWidgetEntry[] = ${widgets};
 
-/** Native adapters (manifest adapter.native) — for ModAdaptersProvider. */
+/** Native adapters (manifest adapter.native / adapters[].native) — for ModAdaptersProvider. */
 export const modClientAdapters: { slug: string; target: string; adapter: unknown }[] = ${nativeAdapters};
 
 /** Module UI other surfaces render (manifest slots.native) — see <ModSlot />. */

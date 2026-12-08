@@ -8,6 +8,7 @@ import {
   alertsLabel,
   CONNECTION_LABEL,
   CONNECTION_PILL_STYLE,
+  namesList,
 } from "~/lib/admin/modules";
 import { getConnections, getModulesInfo } from "~/lib/admin/modules-server";
 import { isAdminUser } from "~/lib/admin/provider-utils";
@@ -150,8 +151,8 @@ export async function AllSettingsView(view: AdminViewServerProps) {
                   href={href("/connections")}
                   key={connector.slug}
                   line={
-                    connector.parent
-                      ? `Used by ${connector.parent.name}`
+                    connector.parents.length > 0
+                      ? `Used by ${namesList(connector.parents.map((p) => p.name))}`
                       : undefined
                   }
                   pills={

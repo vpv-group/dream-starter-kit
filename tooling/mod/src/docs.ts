@@ -8,6 +8,8 @@ import {
 import path from "node:path";
 import { format, resolveConfig } from "prettier";
 
+import { settingsTabTargets } from "@acme/mod-kit";
+
 import type { LoadedModule } from "./manifests";
 import { buildStubs } from "./generate";
 import { loadModules } from "./manifests";
@@ -383,7 +385,17 @@ export function buildModuleFacts(mod: LoadedModule): string {
         ["Version", m.version],
         ["kitCompat", code(m.kitCompat)],
         ["Requires", m.requires.map(code).join(", ") || "none"],
-        ["Adapter for", m.adapter ? code(m.adapter.for) : "not an adapter"],
+        [
+          "Adapter for",
+          m.adapters
+            ? `${m.adapters.map((a) => code(a.for)).join(", ")} (connector; targets are optional)`
+            : m.adapter
+              ? code(m.adapter.for)
+              : "not an adapter",
+        ],
+        ...(m.replaces.length > 0
+          ? [["Replaces", m.replaces.map(code).join(", ")]]
+          : []),
         [
           "Platforms",
           [m.platforms.web && "web", m.platforms.native && "native"]
@@ -534,7 +546,7 @@ export function buildModuleFacts(mod: LoadedModule): string {
           c.hasSettings
             ? "yes (Modules → this module)"
             : c.settingsTabFor
-              ? `tab on ${code(c.settingsTabFor)}`
+              ? `tab on ${settingsTabTargets(m).map(code).join(", ")}`
               : "no",
         ],
         ["Payload collections", c.collections.map(code).join(", ") || "none"],

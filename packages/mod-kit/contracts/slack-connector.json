@@ -1,0 +1,108 @@
+{
+  "$comment": "The Slack contract between a kit site and meetdream.com (docs/MODULES.md → Slack sync). Both sides test against this file: the kit's connector client (apps/nextjs/src/lib/mod/connectors-core.test.ts) and meet-dream's broker. Change it only together with both sides. Paths are relative to the registry base (DREAM_REGISTRY_URL); every call carries X-Dream-License-Key. Meet Dream holds the Slack bot token; the site never sends one.",
+  "version": 1,
+  "broker": {
+    "start": {
+      "method": "POST",
+      "path": "/connect/slack/sync/start",
+      "request": {
+        "returnTo": "https://site.example/admin/collections/kit-modules/4",
+        "forwardPath": "/api/mod/slack/events",
+        "part": "chat"
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "url": "https://slack.com/oauth/v2/authorize?client_id=1&state=abc"
+        }
+      }
+    },
+    "access": {
+      "method": "GET",
+      "path": "/sites/slack/sync",
+      "responses": {
+        "granted": {
+          "status": 200,
+          "body": {
+            "lists": [
+              { "listId": "F0123LIST", "teamId": "T0123", "name": "Roadmap" }
+            ],
+            "chat": { "teamId": "T0123" },
+            "botUserId": "U0BOT",
+            "forwardPath": "/api/mod/slack/events",
+            "forwardSecret": "fwd_site_secret",
+            "canvases": [
+              { "teamId": "T0123", "canvasId": "F0123CANVAS", "name": "Notes" }
+            ],
+            "channels": [
+              {
+                "teamId": "T0123",
+                "channelId": "C0123",
+                "name": "leadership",
+                "huddles": true,
+                "notify": false
+              }
+            ],
+            "parts": {
+              "projects": {
+                "forwardPath": "/api/mod/slack/events",
+                "forwardSecret": "fwd_site_secret"
+              }
+            }
+          }
+        },
+        "noGrant": {
+          "status": 200,
+          "body": {
+            "lists": [],
+            "chat": null,
+            "botUserId": null,
+            "forwardPath": null,
+            "forwardSecret": null
+          }
+        },
+        "notConnected": {
+          "status": 404,
+          "body": {
+            "code": "not_connected",
+            "message": "This site isn't connected to Slack"
+          }
+        }
+      }
+    },
+    "call": {
+      "method": "POST",
+      "path": "/sites/slack/call",
+      "requests": {
+        "list": {
+          "listId": "F0123LIST",
+          "method": "slackLists.items.list",
+          "args": { "limit": 100 }
+        },
+        "chat": {
+          "channel": "C0123",
+          "teamId": "T0123",
+          "method": "chat.postMessage",
+          "args": { "text": "Hello" }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": { "data": { "ok": true, "ts": "1700000000.000100" } }
+      },
+      "notGranted": {
+        "status": 403,
+        "body": {
+          "code": "not_granted",
+          "message": "This list isn't granted to the site"
+        }
+      }
+    },
+    "revoke": {
+      "method": "DELETE",
+      "path": "/sites/slack/sync",
+      "request": { "listId": "F0123LIST" },
+      "response": { "status": 200, "body": { "revoked": true } }
+    }
+  }
+}

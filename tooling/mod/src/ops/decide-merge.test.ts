@@ -105,6 +105,18 @@ describe("decideMerge", () => {
       { action: "review", reason: "removal" },
     ],
     [
+      "an approved install that replaces a module",
+      pr({
+        op: "add",
+        replaces: ["chat-adapter-slack"],
+        labels: ["dream-update", APPROVED_LABEL],
+      }),
+      green,
+      settings(),
+      ctx(),
+      { action: "review", reason: "removal" },
+    ],
+    [
       "no checks at all",
       pr(),
       { total: 0, pending: 0, failed: 0 },

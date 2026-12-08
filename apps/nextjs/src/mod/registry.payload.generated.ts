@@ -86,7 +86,8 @@ export const modSettings: Record<string, ModuleSettings> = {
 /**
  * Modules with their own admin settings component (manifest
  * admin.settingsComponent) — rendered on the module's page in /admin (or, for
- * an adapter, on `page`: its target module's page) through the kit's
+ * a connector, on `page`: a target module's page — one row per installed
+ * target) through the kit's
  * ModuleAdminSettings wrapper (registry.admin.generated.tsx).
  */
 export const modAdminSettings: { slug: string; page?: string }[] = [
@@ -106,20 +107,26 @@ export interface ModAdminNavEntry {
   section: AdminSection | "module";
   ownsSection: boolean;
   hasSettings: boolean;
-  /** A connector (adapter): the slug of the module it plugs into. */
-  connectorFor: string | null;
+  /** "connector": links another company's service to one or more modules. */
+  kind: "module" | "connector";
+  /**
+   * A connector: the installed modules it plugs into (adapter targets, then
+   * settings-tab targets). Empty for a plain module, and for a connector
+   * none of whose targets is installed.
+   */
+  connectorFor: string[];
 }
 
 export const modAdminNav: ModAdminNavEntry[] = [
-  { slug: "billing", name: "Billing", section: "commerce", ownsSection: true, hasSettings: true, connectorFor: null },
-  { slug: "billing-adapter-stripe", name: "Stripe", section: "module", ownsSection: false, hasSettings: false, connectorFor: "billing" },
-  { slug: "chat", name: "AI Chat", section: "module", ownsSection: false, hasSettings: true, connectorFor: null },
-  { slug: "chat-adapter-sendblue", name: "Sendblue Adapter", section: "module", ownsSection: false, hasSettings: false, connectorFor: "chat" },
-  { slug: "chat-adapter-slack", name: "Slack Adapter", section: "module", ownsSection: false, hasSettings: false, connectorFor: "chat" },
-  { slug: "dashboard", name: "Dashboard", section: "module", ownsSection: false, hasSettings: false, connectorFor: null },
-  { slug: "docs", name: "Docs", section: "content", ownsSection: false, hasSettings: true, connectorFor: null },
-  { slug: "notifications", name: "Notifications", section: "module", ownsSection: false, hasSettings: false, connectorFor: null },
-  { slug: "reminders", name: "Reminders", section: "module", ownsSection: false, hasSettings: false, connectorFor: null },
+  { slug: "billing", name: "Billing", kind: "module", section: "commerce", ownsSection: true, hasSettings: true, connectorFor: [] },
+  { slug: "billing-adapter-stripe", name: "Stripe", kind: "connector", section: "module", ownsSection: false, hasSettings: false, connectorFor: ["billing"] },
+  { slug: "chat", name: "AI Chat", kind: "module", section: "module", ownsSection: false, hasSettings: true, connectorFor: [] },
+  { slug: "chat-adapter-sendblue", name: "Sendblue Adapter", kind: "connector", section: "module", ownsSection: false, hasSettings: false, connectorFor: ["chat"] },
+  { slug: "chat-adapter-slack", name: "Slack Adapter", kind: "connector", section: "module", ownsSection: false, hasSettings: false, connectorFor: ["chat"] },
+  { slug: "dashboard", name: "Dashboard", kind: "module", section: "module", ownsSection: false, hasSettings: false, connectorFor: [] },
+  { slug: "docs", name: "Docs", kind: "module", section: "content", ownsSection: false, hasSettings: true, connectorFor: [] },
+  { slug: "notifications", name: "Notifications", kind: "module", section: "module", ownsSection: false, hasSettings: false, connectorFor: [] },
+  { slug: "reminders", name: "Reminders", kind: "module", section: "module", ownsSection: false, hasSettings: false, connectorFor: [] },
 ];
 
 /**
@@ -175,8 +182,8 @@ export interface ModAdminAssistant {
 
 export const modAdminAssistant: ModAdminAssistant | null = { module: "chat", component: "Assistant", composer: "AssistantComposer", label: "Assistant" };
 
-// Adapters (manifest adapter.for), loaded lazily on first use so the
-// Payload CLI never evaluates server-only adapter code.
+// Adapters (manifest adapter.for / adapters[].for), loaded lazily on first
+// use so the Payload CLI never evaluates server-only adapter code.
 registerModAdapters({
   billing: [
     { slug: "billing-adapter-stripe", load: () => import("@acme/mod-billing-adapter-stripe/server") },

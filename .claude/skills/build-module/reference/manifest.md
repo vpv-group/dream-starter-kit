@@ -16,6 +16,8 @@ older kits ignore it, so set `kitCompat` to at least that version.
 | `kitCompat`                                                                 | required        | 2.0             | Semver range that must include the running kit                                                                              |
 | `description`                                                               | –               | 2.0             | One line, shown in the Modules list                                                                                         |
 | `requires`                                                                  | `[]`            | 2.0             | Slugs this module imports or writes to                                                                                      |
+| `kind`                                                                      | `"module"`      | 2.21            | `"connector"`: links a service to modules; implied by `adapter`/`adapters`/`settingsTabFor`                                 |
+| `replaces`                                                                  | `[]`            | 2.21            | Installed modules `mod add` replaces, keeping their data (table-less only for a connector)                                  |
 | `requireVersions`                                                           | `{}`            | 2.11.2          | `{ crm: ">=1.4.0" }`; keys must be in `requires`                                                                            |
 | `platforms.web` / `.native`                                                 | `true` / `true` | 2.0             | Turning one off forbids its nav, routes, widgets, slots                                                                     |
 | `nav.web[]`                                                                 | `[]`            | 2.0             | `{ title, href, icon?, order=100, audience, children[] }`                                                                   |
@@ -42,9 +44,10 @@ older kits ignore it, so set `kitCompat` to at least that version.
 | `cms.collections` / `.globals`                                              | `[]`            | 2.0             | Payload slugs, `mod-<slug>-*`                                                                                               |
 | `cms.hasPlugins` / `hasMigrations` / `hasSeed`                              | `false`         | 2.0             | `./payload` exports `plugins` / `migrations` / `seed`                                                                       |
 | `cms.hasSettings`                                                           | `false`         | 2.0             | `./payload` exports `settings` (`defineModuleSettings`)                                                                     |
-| `cms.settingsTabFor`                                                        | –               | 2.6             | Adapter: `settings` is a tab on the target's settings                                                                       |
+| `cms.settingsTabFor`                                                        | –               | 2.6 (list 2.21) | Adapter: `settings` is a tab on the target's settings; a list → `settingsTabs`, one per target                              |
 | `cms.hasCollectionTabs`                                                     | `false`         | 2.6             | `./payload` exports `collectionTabs`                                                                                        |
 | `adapter`                                                                   | –               | 2.6             | `{ for, server=false, web?, native? }`                                                                                      |
+| `adapters`                                                                  | –               | 2.21            | Connector: `[{ for, server, web?, native? }]`; optional targets; `./server` exports `adapters`                              |
 | `slots.web` / `.native`                                                     | `{}`            | 2.6 / 2.11      | `{ "<name>": "<Export>" }`; names kebab-case, optional `surface.` prefix                                                    |
 | `access.check`                                                              | –               | 2.0             | `mod_<slug>_*` SQL function, no args, returns boolean                                                                       |
 | `access.nav`                                                                | –               | 2.11            | Separate menu-only check                                                                                                    |
@@ -81,10 +84,15 @@ Package and files (`tooling/mod/src/manifests.ts`):
 One module (`validateManifest`):
 
 - Tables `mod_<snake>` / `mod_<snake>_*`; CMS slugs `mod-<slug>` / `mod-<slug>-*`.
-- `hasSettings` and `settingsTabFor` are exclusive; `settingsTabFor`,
-  `adapter.for` and `requireVersions` keys must be in `requires`.
-- An adapter declares at least one of `server`, `web`, `native`, each on an
-  enabled platform.
+- `hasSettings` and `settingsTabFor` are exclusive; `adapter.for` and
+  `requireVersions` keys must be in `requires`; `settingsTabFor` targets
+  must be in `requires` or `adapters[].for`.
+- `adapter` and `adapters` are exclusive. `adapters[].for` need NOT be in
+  `requires` (optional targets: registries skip absent ones), unique, not
+  the module itself.
+- Each adapter entry declares at least one of `server`, `web`, `native`,
+  each on an enabled platform.
+- `replaces` doesn't include the module itself or anything it `requires`.
 - `ownsSection` needs a real section and `cms.hasSettings`.
 - `assistant` needs `admin.components`; `home.stats` ids are unique.
 - Edge functions are prefixed `<slug>-`; `triggersOn` lists core hook-points or `mod_*` tables.
@@ -100,8 +108,10 @@ All modules together (`validateManifestSet`):
 
 - Unique slugs; no two modules claim the same table, CMS slug, `/a/<segment>`,
   mount, edge function, slot name or the admin assistant.
-- Every required module is installed; `dml` and `triggersOn` tables belong to
-  a required module (or the core whitelist).
+- Every required module is installed (connector targets aren't checked);
+  `dml` and `triggersOn` tables belong to a required module (or the core
+  whitelist).
+- A module and a module it `replaces` are not both installed.
 
 SQL (`lintModuleSql`, every migration and `drop.sql`):
 

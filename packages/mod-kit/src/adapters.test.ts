@@ -14,10 +14,14 @@ import {
   getConnectorBroker,
   getHostServices,
   getModAdapters,
+  getModServices,
+  pickModAdapter,
   registerConnectorBroker,
   registerHostServices,
   registerModAdapters,
+  registerModServices,
   setModAdaptersForTest,
+  setModServicesForTest,
 } from "./server";
 import { validateManifest, validateManifestSet } from "./validate";
 
@@ -294,5 +298,73 @@ describe("host services", () => {
       getBranding: () => Promise.resolve({ appName: "Acme" }),
     });
     expect(await getHostServices()?.getBranding()).toEqual({ appName: "Acme" });
+  });
+});
+
+describe("connectors serving several modules", () => {
+  it("picks each target's contract from one ./server, falling back to adapter", async () => {
+    const server = {
+      adapters: {
+        projects: { id: "slack-projects" },
+        chat: { id: "slack-chat" },
+      },
+    };
+    registerModAdapters({
+      projects: [
+        {
+          slug: "slack",
+          load: () => Promise.resolve(pickModAdapter(server, "projects")),
+        },
+      ],
+      chat: [
+        {
+          slug: "slack",
+          load: () => Promise.resolve(pickModAdapter(server, "chat")),
+        },
+        {
+          slug: "chat-adapter-x",
+          load: () =>
+            Promise.resolve(pickModAdapter({ adapter: { id: "x" } }, "chat")),
+        },
+      ],
+      crm: [
+        {
+          slug: "slack",
+          // No entry for crm: dropped like an adapter that exports nothing.
+          load: () => Promise.resolve(pickModAdapter(server, "crm")),
+        },
+      ],
+    });
+    const ids = async (target: string) =>
+      (await getModAdapters<{ id: string }>(target)).map(
+        (a) => `${a.slug}:${a.adapter.id}`,
+      );
+    expect(await ids("projects")).toEqual(["slack:slack-projects"]);
+    expect(await ids("chat")).toEqual(["slack:slack-chat", "chat-adapter-x:x"]);
+    expect(await getModAdapters("crm")).toEqual([]);
+
+    setModAdaptersForTest("chat", [{ slug: "slack", adapter: { id: "t" } }]);
+    expect(await ids("chat")).toEqual(["slack:t"]);
+  });
+});
+
+describe("module services", () => {
+  it("is null until registered, then serves each module's services", async () => {
+    expect(getModServices("chat")).toBeNull();
+    const handleChannelMessage = (text: string) =>
+      Promise.resolve(`re: ${text}`);
+    registerModServices({ chat: { handleChannelMessage } });
+    const chat = getModServices<{
+      handleChannelMessage: (text: string) => Promise<string>;
+    }>("chat");
+    expect(await chat?.handleChannelMessage("hi")).toBe("re: hi");
+    expect(getModServices("projects")).toBeNull();
+
+    setModServicesForTest("projects", { ping: () => "pong" });
+    expect(getModServices("projects")).not.toBeNull();
+    setModServicesForTest("projects", null);
+    expect(getModServices("projects")).toBeNull();
+    registerModServices({});
+    expect(getModServices("chat")).toBeNull();
   });
 });

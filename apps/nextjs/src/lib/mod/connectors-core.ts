@@ -5,6 +5,9 @@ import type {
   ConnectorStatus,
   GithubSyncRepo,
   GithubSyncToken,
+  SlackSyncAccess,
+  SlackSyncPart,
+  SlackSyncScope,
 } from "@acme/mod-kit/server";
 
 import type { CallOpts, UpdatesProblem } from "./updates-core";
@@ -27,7 +30,8 @@ import { call } from "./updates-core";
  *   (Meet Dream delivers the provider's events there, signed with `secret`)
  * - `POST /sites/connectors/<target>/disconnect` → stop brokering
  *
- * Stripe is the first target (docs/STRIPE.md → Connect with Stripe).
+ * Stripe is the first target (docs/STRIPE.md → Connect with Stripe). GitHub
+ * issue sync and Slack have endpoints of their own (below).
  */
 
 const statusSchema = z.object({
@@ -217,6 +221,117 @@ export async function githubSyncRevoke(
   const res = await call(opts, "/sites/github/sync", {
     method: "DELETE",
     body: { repo },
+  });
+  if (!("ok" in res)) return problem(res);
+  const parsed = z.object({ revoked: z.boolean() }).safeParse(res.body);
+  return parsed.success
+    ? { status: "ok", revoked: parsed.data.revoked }
+    : UNEXPECTED;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Slack (ConnectorBroker.slack). The site's owner grants lists (Projects) or  */
+/* a workspace (AI Chat) on meetdream.com; Meet Dream holds the bot token and  */
+/* makes the Slack Web API calls, and forwards Slack's events.                 */
+/* -------------------------------------------------------------------------- */
+
+export async function slackSyncStart(
+  opts: CallOpts,
+  returnTo: string,
+  forwardPath: string,
+  part: SlackSyncPart,
+): Promise<ConnectorResult<{ url: string }>> {
+  const res = await call(opts, "/connect/slack/sync/start", {
+    method: "POST",
+    body: { returnTo, forwardPath, part },
+  });
+  if (!("ok" in res)) return problem(res);
+  const parsed = z.object({ url: z.url() }).safeParse(res.body);
+  return parsed.success ? { status: "ok", url: parsed.data.url } : UNEXPECTED;
+}
+
+// Loose, so fields a newer broker adds reach connectors instead of being
+// stripped; the ones the kit knows get defaults for older brokers.
+const slackAccessSchema = z.looseObject({
+  lists: z.array(
+    z.object({
+      listId: z.string().min(1),
+      teamId: z.string().min(1),
+      name: z.string(),
+    }),
+  ),
+  chat: z
+    .object({ teamId: z.string().min(1) })
+    .nullable()
+    .default(null),
+  botUserId: z.string().nullable().default(null),
+  forwardPath: z.string().nullable().default(null),
+  forwardSecret: z.string().nullable().default(null),
+  canvases: z
+    .array(
+      z.object({
+        teamId: z.string().min(1),
+        canvasId: z.string().min(1),
+        name: z.string(),
+      }),
+    )
+    .default([]),
+  channels: z
+    .array(
+      z.object({
+        teamId: z.string().min(1),
+        channelId: z.string().min(1),
+        name: z.string(),
+        huddles: z.boolean().default(false),
+        notify: z.boolean().default(false),
+      }),
+    )
+    .default([]),
+  parts: z
+    .partialRecord(
+      z.enum(["projects", "chat", "notes", "huddles"]),
+      z.object({
+        forwardPath: z.string().min(1),
+        forwardSecret: z.string().min(1),
+      }),
+    )
+    .default({}),
+});
+
+export async function slackSyncAccess(
+  opts: CallOpts,
+): Promise<ConnectorResult<SlackSyncAccess>> {
+  const res = await call(opts, "/sites/slack/sync");
+  if (!("ok" in res)) return problem(res);
+  const parsed = slackAccessSchema.safeParse(res.body);
+  return parsed.success ? { status: "ok", ...parsed.data } : UNEXPECTED;
+}
+
+export async function slackSyncCall(
+  opts: CallOpts,
+  scope: SlackSyncScope,
+  method: string,
+  args: Record<string, unknown>,
+): Promise<ConnectorResult<{ data: unknown }>> {
+  const res = await call(opts, "/sites/slack/call", {
+    method: "POST",
+    body: { ...scope, method, args },
+  });
+  if (!("ok" in res)) return problem(res);
+  // `data` is Slack's own response body, passed through.
+  const parsed = z.object({ data: z.unknown() }).safeParse(res.body);
+  return parsed.success && parsed.data.data !== undefined
+    ? { status: "ok", data: parsed.data.data }
+    : UNEXPECTED;
+}
+
+export async function slackSyncRevoke(
+  opts: CallOpts,
+  listId: string,
+): Promise<ConnectorResult<{ revoked: boolean }>> {
+  const res = await call(opts, "/sites/slack/sync", {
+    method: "DELETE",
+    body: { listId },
   });
   if (!("ok" in res)) return problem(res);
   const parsed = z.object({ revoked: z.boolean() }).safeParse(res.body);

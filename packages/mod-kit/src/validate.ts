@@ -1,5 +1,9 @@
 import type { ModuleManifest } from "./manifest";
-import { ADMIN_WIDGET_WIDTHS } from "./manifest";
+import {
+  adapterEntries,
+  ADMIN_WIDGET_WIDTHS,
+  settingsTabTargets,
+} from "./manifest";
 
 /**
  * Pure validation logic for module manifests — namespacing, mount
@@ -132,16 +136,23 @@ export function validateManifest(m: ModuleManifest): string[] {
       `[${m.slug}] "${settingsGlobalSlug(m.slug)}" is implicit via cms.hasSettings — don't also list it in cms.globals`,
     );
   }
-  if (m.cms.settingsTabFor) {
+  const tabTargets = settingsTabTargets(m);
+  const optionalTargets = (m.adapters ?? []).map((a) => a.for);
+  if (tabTargets.length > 0) {
     if (m.cms.hasSettings) {
       errors.push(
         `[${m.slug}] cms.settingsTabFor and cms.hasSettings are mutually exclusive — an adapter contributes a tab OR owns a settings global, not both`,
       );
     }
-    if (!m.requires.includes(m.cms.settingsTabFor)) {
-      errors.push(
-        `[${m.slug}] cms.settingsTabFor "${m.cms.settingsTabFor}" must be listed in requires (the target's settings global hosts the tab)`,
-      );
+    for (const t of tabTargets) {
+      if (!m.requires.includes(t) && !optionalTargets.includes(t)) {
+        errors.push(
+          `[${m.slug}] cms.settingsTabFor "${t}" must be listed in requires or adapters[].for (the target's settings global hosts the tab)`,
+        );
+      }
+    }
+    if (new Set(tabTargets).size !== tabTargets.length) {
+      errors.push(`[${m.slug}] cms.settingsTabFor lists a target twice`);
     }
   }
   for (const dep of Object.keys(m.requireVersions)) {
@@ -151,25 +162,53 @@ export function validateManifest(m: ModuleManifest): string[] {
       );
     }
   }
-  if (m.adapter) {
-    if (!m.requires.includes(m.adapter.for)) {
+  if (m.adapter && m.adapters) {
+    errors.push(
+      `[${m.slug}] adapter and adapters are mutually exclusive — a connector serving several modules lists every target in adapters`,
+    );
+  }
+  if (m.adapter && !m.requires.includes(m.adapter.for)) {
+    errors.push(
+      `[${m.slug}] adapter.for "${m.adapter.for}" must be listed in requires (the target hosts the extension point)`,
+    );
+  }
+  if (m.adapters) {
+    const targets = m.adapters.map((a) => a.for);
+    if (m.adapters.length === 0) {
+      errors.push(`[${m.slug}] adapters is empty — list at least one target`);
+    }
+    if (new Set(targets).size !== targets.length) {
+      errors.push(`[${m.slug}] adapters lists a target twice`);
+    }
+    if (targets.includes(m.slug)) {
+      errors.push(`[${m.slug}] adapters cannot target the module itself`);
+    }
+  }
+  for (const a of adapterEntries(m)) {
+    const field = a.multi ? `adapters[${a.for}]` : "adapter";
+    if (!a.server && !a.web && !a.native) {
       errors.push(
-        `[${m.slug}] adapter.for "${m.adapter.for}" must be listed in requires (the target hosts the extension point)`,
+        `[${m.slug}] ${field} declares no contribution — set ${field}.server, ${field}.web or ${field}.native`,
       );
     }
-    if (!m.adapter.server && !m.adapter.web && !m.adapter.native) {
+    if (a.web && !m.platforms.web) {
       errors.push(
-        `[${m.slug}] adapter declares no contribution — set adapter.server, adapter.web or adapter.native`,
+        `[${m.slug}] declares a web adapter${a.multi ? ` for ${a.for}` : ""} but platforms.web is false`,
       );
     }
-    if (m.adapter.web && !m.platforms.web) {
+    if (a.native && !m.platforms.native) {
       errors.push(
-        `[${m.slug}] declares a web adapter but platforms.web is false`,
+        `[${m.slug}] declares a native adapter${a.multi ? ` for ${a.for}` : ""} but platforms.native is false`,
       );
     }
-    if (m.adapter.native && !m.platforms.native) {
+  }
+  if (m.replaces.includes(m.slug)) {
+    errors.push(`[${m.slug}] cannot replace itself`);
+  }
+  for (const r of m.replaces) {
+    if (m.requires.includes(r)) {
       errors.push(
-        `[${m.slug}] declares a native adapter but platforms.native is false`,
+        `[${m.slug}] replaces "${r}" and also requires it — a module can't need what it removes`,
       );
     }
   }
@@ -482,6 +521,15 @@ export function validateManifestSet(manifests: ModuleManifest[]): string[] {
   }
 
   for (const m of manifests) {
+    // A module and the module it replaces never run side by side: the
+    // replacer took over its routes, settings and migration pins.
+    for (const r of m.replaces) {
+      if (slugs.has(r)) {
+        errors.push(
+          `[${m.slug}] replaces "${r}", which is still installed — remove it (pnpm mod add removes it when it installs ${m.slug})`,
+        );
+      }
+    }
     for (const dep of m.requires) {
       if (!slugs.has(dep)) {
         errors.push(

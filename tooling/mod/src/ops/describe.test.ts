@@ -87,6 +87,29 @@ describe("describeModuleOp", () => {
     expect(parsePrMeta(/^marker=(.*)$/m.exec(out)?.[1] ?? "")).toEqual(meta);
   });
 
+  it("names the modules a replacing install takes out", () => {
+    const meta = describeModuleOp(
+      "add",
+      {
+        chat: entry("1.0.0", registry),
+        "chat-adapter-slack": entry("1.1.0", registry),
+      },
+      { chat: entry("1.0.0", registry), slack: entry("0.1.0", registry) },
+      "",
+      ["dream:slack"],
+    );
+    expect(meta).toMatchObject({
+      slug: "slack",
+      replaces: ["chat-adapter-slack"],
+    });
+    const out = describeOutput(meta);
+    expect(out).toContain("replaces=chat-adapter-slack\n");
+    expect(parsePrMeta(/^marker=(.*)$/m.exec(out)?.[1] ?? "")).toEqual(meta);
+    expect(
+      describeModuleOp("add", {}, { crm: entry("1.0.0", registry) }),
+    ).not.toHaveProperty("replaces");
+  });
+
   it("leaves also out when one module was added", () => {
     const meta = describeModuleOp("add", {}, { crm: entry("1.0.0", registry) });
     expect(meta).not.toHaveProperty("also");

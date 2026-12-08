@@ -27,6 +27,8 @@ export interface PrFacts {
   changedFiles: string[];
   /** The PR adds a migration with a contract step (migration-safety.ts). */
   contractMigration: boolean;
+  /** add: installed modules the new module replaces (and so removes). */
+  replaces?: string[];
 }
 
 export interface CheckSummary {
@@ -118,7 +120,10 @@ export function decideMerge(
   ) {
     return { action: "review", reason: "conflicts" };
   }
-  if (pr.op === "remove") return { action: "review", reason: "removal" };
+  // A replacing install removes a module too: a person reviews it.
+  if (pr.op === "remove" || (pr.replaces?.length ?? 0) > 0) {
+    return { action: "review", reason: "removal" };
+  }
   if (checks.total === 0) return { action: "review", reason: "no-checks" };
   if (checks.pending > 0) return { action: "wait", reason: "checks-pending" };
   if (checks.failed > 0) return { action: "review", reason: "checks-failed" };

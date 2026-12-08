@@ -157,6 +157,16 @@ const adminWidgetSchema = z.object({
   default: widgetDefaultSchema,
 });
 
+const adapterEntrySchema = z.object({
+  for: z.string().regex(SLUG_RE),
+  /** `./server` exports `adapter` (the target's server contract). */
+  server: z.boolean().default(false),
+  /** Named export from `./web` implementing the target's web contract. */
+  web: z.string().min(1).optional(),
+  /** Named export from `./native` implementing the target's native contract. */
+  native: z.string().min(1).optional(),
+});
+
 export const moduleManifestSchema = z.object({
   slug: z.string().regex(SLUG_RE, "slug must match ^[a-z][a-z0-9-]{1,30}$"),
   name: z.string().min(1),
@@ -176,6 +186,23 @@ export const moduleManifestSchema = z.object({
   requireVersions: z
     .record(z.string().regex(SLUG_RE), z.string().min(1))
     .default({}),
+  /**
+   * What the module is (kit ≥ 2.21): a feature `"module"` (the default) or a
+   * `"connector"` — a link to another company's service that serves one or
+   * more modules (`adapter` / `adapters`). /admin lists connectors on
+   * Connections instead of the Modules zone. A module with `adapter`,
+   * `adapters` or `cms.settingsTabFor` counts as a connector even when it
+   * doesn't say so (modules written before 2.21).
+   */
+  kind: z.enum(["module", "connector"]).default("module"),
+  /**
+   * Modules this one takes over (kit ≥ 2.21), e.g. a `slack` connector
+   * replacing `chat-adapter-slack`. `pnpm mod add` removes each installed one
+   * keeping its data (no drop migration) and hands its migration pins to this
+   * module, which ships the same SQL. Only a module with no tables of its own
+   * can be replaced by a connector; the two can never be installed together.
+   */
+  replaces: z.array(z.string().regex(SLUG_RE)).default([]),
   platforms: z
     .object({
       web: z.boolean().default(true),
@@ -309,9 +336,17 @@ export const moduleManifestSchema = z.object({
        * `./payload` exports `settings` as an adapter contribution
        * (`defineAdapterSettings`) merged as a TAB into the named target
        * module's settings global instead of owning its own. Mutually
-       * exclusive with `hasSettings`. The target must be a `requires` dep.
+       * exclusive with `hasSettings`. The target must be a `requires` dep
+       * or one of `adapters[].for`.
+       *
+       * Kit ≥ 2.21: a list of targets (a connector serving several modules).
+       * `./payload` then exports `settingsTabs`, one `defineAdapterSettings`
+       * result per target; tabs for targets that aren't installed are left
+       * out.
        */
-      settingsTabFor: z.string().min(1).optional(),
+      settingsTabFor: z
+        .union([z.string().min(1), z.array(z.string().min(1)).min(1)])
+        .optional(),
       /**
        * `./payload` exports `collectionTabs` (`defineAdapterCollectionTab`):
        * unnamed tabs merged into another collection — one of the module named
@@ -331,17 +366,16 @@ export const moduleManifestSchema = z.object({
    * the target never imports its adapters. `for` must be in `requires`.
    * Needs kit ≥ 2.6.
    */
-  adapter: z
-    .object({
-      for: z.string().regex(SLUG_RE),
-      /** `./server` exports `adapter` (the target's server contract). */
-      server: z.boolean().default(false),
-      /** Named export from `./web` implementing the target's web contract. */
-      web: z.string().min(1).optional(),
-      /** Named export from `./native` implementing the target's native contract. */
-      native: z.string().min(1).optional(),
-    })
-    .optional(),
+  adapter: adapterEntrySchema.optional(),
+  /**
+   * Connector serving several modules (kit ≥ 2.21): one entry per target,
+   * each shaped like `adapter`. Mutually exclusive with `adapter`. Targets
+   * are OPTIONAL — they need not be in `requires`, and a target that isn't
+   * installed is skipped by the generated registries. `./server` exports
+   * `adapters: { <target>: contract }`. A module using it declares
+   * `kitCompat >=2.21.0` (older kits ignore the key).
+   */
+  adapters: z.array(adapterEntrySchema).optional(),
   /**
    * UI slots the HOST (or another module) renders with `<ModSlot name>`,
    * keyed by slot name → named export: `web` from `./web` (generated
@@ -520,6 +554,41 @@ export const moduleManifestSchema = z.object({
     })
     .prefault({}),
 });
+
+export type ModAdapterEntry = z.output<typeof adapterEntrySchema>;
+
+/**
+ * Every adapter entry of a module: `adapters`, else `[adapter]`, else none.
+ * `exportName` is the `./server` export holding the contract (`adapters` keyed
+ * by target for a multi-target connector, `adapter` otherwise).
+ */
+export function adapterEntries(
+  m: Pick<ModuleManifest, "adapter" | "adapters">,
+): (ModAdapterEntry & { multi: boolean })[] {
+  if (m.adapters) return m.adapters.map((a) => ({ ...a, multi: true }));
+  return m.adapter ? [{ ...m.adapter, multi: false }] : [];
+}
+
+/** The targets of `cms.settingsTabFor` as a list (empty when unset). */
+export function settingsTabTargets(m: Pick<ModuleManifest, "cms">): string[] {
+  const t = m.cms.settingsTabFor;
+  if (t === undefined) return [];
+  return Array.isArray(t) ? t : [t];
+}
+
+/**
+ * Whether the module is a connector: `kind: "connector"`, or (modules written
+ * before kit 2.21) it plugs into another module with `adapter`, `adapters` or
+ * `cms.settingsTabFor`.
+ */
+export function moduleKind(
+  m: Pick<ModuleManifest, "kind" | "adapter" | "adapters" | "cms">,
+): "module" | "connector" {
+  if (m.kind === "connector") return "connector";
+  return m.adapter || m.adapters || m.cms.settingsTabFor !== undefined
+    ? "connector"
+    : "module";
+}
 
 export type ModuleManifestInput = z.input<typeof moduleManifestSchema>;
 export type ModuleManifest = z.output<typeof moduleManifestSchema>;

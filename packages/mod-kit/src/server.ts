@@ -513,15 +513,21 @@ export interface ModMcpExtension {
 
 /* -------------------------------------------------------------------------- */
 /* Adapters — modules that plug into another module's extension point          */
-/* (manifest `adapter.for`). The target calls OUT to them; it never imports    */
-/* its adapters. The generated server + payload registries register every      */
-/* installed adapter here at load time (idempotent).                           */
+/* (manifest `adapter.for`, or `adapters[].for` for a connector serving        */
+/* several modules). The target calls OUT to them; it never imports its        */
+/* adapters. The generated server + payload registries register every          */
+/* installed adapter here at load time (idempotent). A multi-target            */
+/* connector's `./server` exports `adapters: { <target>: contract }`; its      */
+/* loader picks the target's entry, so `getModAdapters` reads the same.        */
 /* -------------------------------------------------------------------------- */
 
 export interface ModAdapterEntry<T = unknown> {
   /** The adapter module's slug, e.g. "billing-adapter-stripe". */
   slug: string;
-  /** Its `./server` `adapter` export (the target's contract). */
+  /**
+   * Its `./server` `adapter` export, or `adapters[target]` for a connector
+   * serving several modules (the target's contract).
+   */
   adapter: T;
 }
 
@@ -595,6 +601,22 @@ export async function getModAdapters<T>(
   return (await pending) as ModAdapterEntry<T>[];
 }
 
+/**
+ * The contract a module's `./server` exports for `target`: `adapters[target]`
+ * for a connector serving several modules, else its single `adapter`. The
+ * generated loaders of multi-target connectors call it.
+ */
+export function pickModAdapter(
+  mod: unknown,
+  target: string,
+): { adapter?: unknown } {
+  const m = mod as {
+    adapters?: Record<string, unknown>;
+    adapter?: unknown;
+  } | null;
+  return { adapter: m?.adapters?.[target] ?? m?.adapter };
+}
+
 /** Test helper: register already-loaded adapters for a target. */
 export function setModAdaptersForTest(
   target: string,
@@ -615,6 +637,51 @@ export function setModAdaptersForTest(
 
 /** A module's `services` export: plain async functions, typed by the module. */
 export type ModServices = Record<string, (...args: never[]) => unknown>;
+
+const SERVICES_KEY = Symbol.for("acme.mod-kit.services");
+
+/**
+ * Register the installed modules' `services` (the generated server registry
+ * calls this with `modServices`, kit ≥ 2.21). Replaces the table, so
+ * re-running is harmless.
+ */
+export function registerModServices(
+  table: Record<string, ModServices | undefined>,
+): void {
+  (globalThis as { [SERVICES_KEY]?: Record<string, ModServices | undefined> })[
+    SERVICES_KEY
+  ] = { ...table };
+}
+
+/**
+ * Another module's `services`, or null when it isn't installed (or no
+ * registry has run: tests, CLIs). The module → module seam for a dependency
+ * that is OPTIONAL: a connector can't import a target it doesn't `require`
+ * (a workspace dependency on an absent module breaks `pnpm install`), so it
+ * calls e.g. chat's `handleChannelMessage` through
+ * `getModServices<ChatServices>("chat")` and degrades on null. The module
+ * types `T` itself (a structural copy of the target's contract).
+ */
+export function getModServices<T = ModServices>(slug: string): T | null {
+  const table = (
+    globalThis as { [SERVICES_KEY]?: Record<string, ModServices | undefined> }
+  )[SERVICES_KEY];
+  return (table?.[slug] as T | undefined) ?? null;
+}
+
+/** Test helper: set (or with `null`, clear) one module's services. */
+export function setModServicesForTest(
+  slug: string,
+  services: ModServices | null,
+): void {
+  const g = globalThis as {
+    [SERVICES_KEY]?: Record<string, ModServices | undefined>;
+  };
+  const table = { ...(g[SERVICES_KEY] ?? {}) };
+  if (services) table[slug] = services;
+  else delete table[slug];
+  g[SERVICES_KEY] = table;
+}
 
 /* -------------------------------------------------------------------------- */
 /* Connector broker — the host's link to meetdream.com for OAuth connections   */
@@ -689,6 +756,12 @@ export interface ConnectorBroker {
    * host built before it has none, so callers degrade to "not connected".
    */
   githubSync?: GithubSyncBroker;
+  /**
+   * Slack workspaces granted to the Slack connector (kit ≥ 2.21): lists for
+   * the Projects sync hub and one workspace for AI Chat. Optional: a host
+   * built before it has none, so callers degrade to "not connected".
+   */
+  slack?: SlackSyncBroker;
 }
 
 /** A repository the site's owner granted for sync on meetdream.com. */
@@ -739,6 +812,90 @@ export interface GithubSyncBroker {
   token(repo: string): Promise<ConnectorResult<{ token: GithubSyncToken }>>;
   /** Stop syncing a repository (revokes its grant on meetdream.com). */
   revoke(repo: string): Promise<ConnectorResult<{ revoked: boolean }>>;
+}
+
+/** A Slack list granted for sync (a channel or Slack List the site syncs). */
+export interface SlackSyncList {
+  listId: string;
+  /** The Slack workspace (`T…`). */
+  teamId: string;
+  name: string;
+}
+
+/** What the site's owner granted on meetdream.com for Slack. */
+export interface SlackSyncAccess {
+  /** Lists granted for the Projects sync hub. */
+  lists: SlackSyncList[];
+  /** The workspace AI Chat answers in, or null before that grant. */
+  chat: { teamId: string } | null;
+  /** The Meet Dream Slack app's bot user in the workspace (ignore its own messages). */
+  botUserId: string | null;
+  /** The projects part's forwarding (kept for hosts before parts). */
+  forwardPath: string | null;
+  forwardSecret: string | null;
+  /** Canvases granted for notes sync (empty from older brokers). */
+  canvases: { teamId: string; canvasId: string; name: string }[];
+  /** Channels granted for huddle notes and posting (empty from older brokers). */
+  channels: {
+    teamId: string;
+    channelId: string;
+    name: string;
+    huddles: boolean;
+    notify: boolean;
+  }[];
+  /** Forwarding per part (older brokers send none: use forwardPath). */
+  parts: Partial<
+    Record<SlackSyncPart, { forwardPath: string; forwardSecret: string }>
+  >;
+}
+
+/** What a Slack grant is for: Lists, AI Chat, canvas notes or huddles. */
+export type SlackSyncPart = "projects" | "chat" | "notes" | "huddles";
+
+/**
+ * Where a brokered Slack call acts: a List, a canvas, a huddle file, a
+ * channel, or the workspace itself (user and channel lookups).
+ */
+export type SlackSyncScope =
+  | { listId: string }
+  | { canvasId: string }
+  | { teamId: string; fileId: string }
+  | { channel: string; teamId: string }
+  | { teamId: string };
+
+/**
+ * Slack through the Meet Dream Slack app (docs/MODULES.md → Slack sync).
+ * Meet Dream holds the bot token: the module asks it to make Slack Web API
+ * calls for a granted list or chat workspace (`call`), and meetdream.com
+ * forwards Slack's events to `forwardPath`, signed like GitHub's
+ * (`X-Dream-Signature: sha256=<HMAC-SHA256 of the body with forwardSecret>`).
+ */
+export interface SlackSyncBroker {
+  /**
+   * Start granting. The browser opens `url` (Slack sign-in and install) and
+   * returns to `returnTo?slack=sync-connected`. `part` says what is granted:
+   * lists for Projects, the workspace for AI Chat, canvases for notes, or
+   * channels for huddle notes.
+   */
+  startGrant(
+    returnTo: string,
+    forwardPath: string,
+    part: SlackSyncPart,
+  ): Promise<ConnectorResult<{ url: string }>>;
+  /** Granted lists, the chat workspace and the forwarding secret. */
+  access(): Promise<ConnectorResult<SlackSyncAccess>>;
+  /**
+   * One Slack Web API call (`method`, e.g. `chat.postMessage`) made by Meet
+   * Dream for a granted list, or for a channel of the granted chat workspace.
+   * `data` is Slack's response body.
+   */
+  call(
+    scope: SlackSyncScope,
+    method: string,
+    args: Record<string, unknown>,
+  ): Promise<ConnectorResult<{ data: unknown }>>;
+  /** Stop syncing a list (revokes its grant on meetdream.com). */
+  revoke(listId: string): Promise<ConnectorResult<{ revoked: boolean }>>;
 }
 
 const BROKER_KEY = Symbol.for("acme.mod-kit.connector-broker");

@@ -10,6 +10,10 @@ import {
   githubSyncRevoke,
   githubSyncStart,
   githubSyncToken,
+  slackSyncAccess,
+  slackSyncCall,
+  slackSyncRevoke,
+  slackSyncStart,
 } from "./connectors-core";
 
 const REGISTRY = "https://www.meetdream.com/api/mod/modules/v1";
@@ -292,5 +296,237 @@ describe("Stripe connector contract (packages/mod-kit/contracts)", async () => {
     );
     expect((await connectorDisconnect(opts(f), "stripe")).status).toBe("ok");
     expect(urlOf(f)).toBe(`${REGISTRY}${broker.disconnect.path}`);
+  });
+});
+
+describe("Slack sync", () => {
+  it("starts a grant for one part with the return URL and the forward route", async () => {
+    const fetcher = fake(200, { url: "https://slack.com/oauth/v2/authorize" });
+    const res = await slackSyncStart(
+      opts(fetcher),
+      "https://app.example.com/admin/collections/kit-modules/4",
+      "/api/mod/slack/events",
+      "projects",
+    );
+    expect(res).toEqual({
+      status: "ok",
+      url: "https://slack.com/oauth/v2/authorize",
+    });
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(url).toBe(`${REGISTRY}/connect/slack/sync/start`);
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(init?.body as string)).toEqual({
+      returnTo: "https://app.example.com/admin/collections/kit-modules/4",
+      forwardPath: "/api/mod/slack/events",
+      part: "projects",
+    });
+  });
+
+  it("reads the grants, defaulting what an older broker leaves out", async () => {
+    const fetcher = fake(200, {
+      lists: [{ listId: "F1", teamId: "T1", name: "Roadmap" }],
+    });
+    const res = await slackSyncAccess(opts(fetcher));
+    expect(res).toEqual({
+      status: "ok",
+      lists: [{ listId: "F1", teamId: "T1", name: "Roadmap" }],
+      chat: null,
+      botUserId: null,
+      forwardPath: null,
+      forwardSecret: null,
+      canvases: [],
+      channels: [],
+      parts: {},
+    });
+    expect(fetcher.mock.calls[0]?.[0]).toBe(`${REGISTRY}/sites/slack/sync`);
+    expect(fetcher.mock.calls[0]?.[1]?.method).toBe("GET");
+  });
+
+  it("passes canvases, channels, parts and newer fields through", async () => {
+    const fetcher = fake(200, {
+      lists: [],
+      canvases: [{ teamId: "T1", canvasId: "F9", name: "Notes" }],
+      channels: [
+        { teamId: "T1", channelId: "C1", name: "team", huddles: true },
+      ],
+      parts: { notes: { forwardPath: "/n", forwardSecret: "s" } },
+      later: { field: 1 },
+    });
+    const res = await slackSyncAccess(opts(fetcher));
+    expect(res).toMatchObject({
+      status: "ok",
+      canvases: [{ teamId: "T1", canvasId: "F9", name: "Notes" }],
+      channels: [
+        {
+          teamId: "T1",
+          channelId: "C1",
+          name: "team",
+          huddles: true,
+          notify: false,
+        },
+      ],
+      parts: { notes: { forwardPath: "/n", forwardSecret: "s" } },
+      later: { field: 1 },
+    });
+  });
+
+  it("makes a Web API call for a list or a chat channel", async () => {
+    const fetcher = fake(200, { data: { ok: true } });
+    expect(
+      await slackSyncCall(
+        opts(fetcher),
+        { listId: "F1" },
+        "slackLists.items.list",
+        {
+          limit: 10,
+        },
+      ),
+    ).toEqual({ status: "ok", data: { ok: true } });
+    await slackSyncCall(
+      opts(fetcher),
+      { channel: "C1", teamId: "T1" },
+      "chat.postMessage",
+      { text: "hi" },
+    );
+    const bodies = fetcher.mock.calls.map(
+      ([, init]) => JSON.parse(init?.body as string) as unknown,
+    );
+    expect(fetcher.mock.calls[0]?.[0]).toBe(`${REGISTRY}/sites/slack/call`);
+    expect(bodies).toEqual([
+      { listId: "F1", method: "slackLists.items.list", args: { limit: 10 } },
+      {
+        channel: "C1",
+        teamId: "T1",
+        method: "chat.postMessage",
+        args: { text: "hi" },
+      },
+    ]);
+  });
+
+  it("reports an ungranted list as not connected and a body without data as an error", async () => {
+    expect(
+      await slackSyncCall(
+        opts(fake(403, { code: "not_granted", message: "Not granted" })),
+        { listId: "F2" },
+        "slackLists.items.list",
+        {},
+      ),
+    ).toEqual({ status: "not_connected", message: "Not granted" });
+    expect(
+      (
+        await slackSyncCall(
+          opts(fake(200, { ok: true })),
+          { listId: "F2" },
+          "x",
+          {},
+        )
+      ).status,
+    ).toBe("error");
+  });
+
+  it("revokes a list with DELETE", async () => {
+    const fetcher = fake(200, { revoked: true });
+    expect(await slackSyncRevoke(opts(fetcher), "F1")).toEqual({
+      status: "ok",
+      revoked: true,
+    });
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(url).toBe(`${REGISTRY}/sites/slack/sync`);
+    expect(init?.method).toBe("DELETE");
+    expect(JSON.parse(init?.body as string)).toEqual({ listId: "F1" });
+  });
+});
+
+describe("Slack connector contract (packages/mod-kit/contracts)", async () => {
+  const { default: contract } =
+    (await import("../../../../../packages/mod-kit/contracts/slack-connector.json")) as {
+      default: {
+        broker: {
+          start: {
+            path: string;
+            request: {
+              returnTo: string;
+              forwardPath: string;
+              part: "projects" | "chat";
+            };
+            response: { status: number; body: unknown };
+          };
+          access: {
+            path: string;
+            responses: Record<string, { status: number; body: unknown }>;
+          };
+          call: {
+            path: string;
+            requests: {
+              list: {
+                listId: string;
+                method: string;
+                args: Record<string, unknown>;
+              };
+              chat: {
+                channel: string;
+                teamId: string;
+                method: string;
+                args: Record<string, unknown>;
+              };
+            };
+            response: { status: number; body: unknown };
+            notGranted: { status: number; body: unknown };
+          };
+          revoke: {
+            path: string;
+            request: { listId: string };
+            response: { status: number; body: unknown };
+          };
+        };
+      };
+    };
+  const { broker } = contract;
+  const urlOf = (f: ReturnType<typeof fake>) => f.mock.calls[0]?.[0];
+  const bodyOf = (f: ReturnType<typeof fake>): unknown =>
+    JSON.parse(f.mock.calls[0]?.[1]?.body as string) as unknown;
+
+  it("start", async () => {
+    const f = fake(broker.start.response.status, broker.start.response.body);
+    const { returnTo, forwardPath, part } = broker.start.request;
+    const res = await slackSyncStart(opts(f), returnTo, forwardPath, part);
+    expect(res.status).toBe("ok");
+    expect(urlOf(f)).toBe(`${REGISTRY}${broker.start.path}`);
+    expect(bodyOf(f)).toEqual(broker.start.request);
+  });
+
+  it("access: granted, no grant and not connected", async () => {
+    for (const [name, answer] of Object.entries(broker.access.responses)) {
+      const f = fake(answer.status, answer.body);
+      const res = await slackSyncAccess(opts(f));
+      expect(urlOf(f), name).toBe(`${REGISTRY}${broker.access.path}`);
+      expect(res.status, name).toBe(
+        name === "notConnected" ? "not_connected" : "ok",
+      );
+    }
+  });
+
+  it("call: a list and a chat channel", async () => {
+    for (const request of Object.values(broker.call.requests)) {
+      const f = fake(broker.call.response.status, broker.call.response.body);
+      const { method, args, ...scope } = request;
+      const res = await slackSyncCall(opts(f), scope, method, args);
+      expect(res.status).toBe("ok");
+      expect(urlOf(f)).toBe(`${REGISTRY}${broker.call.path}`);
+      expect(bodyOf(f)).toEqual(request);
+    }
+    const f = fake(broker.call.notGranted.status, broker.call.notGranted.body);
+    const { method, args, ...scope } = broker.call.requests.list;
+    expect((await slackSyncCall(opts(f), scope, method, args)).status).toBe(
+      "not_connected",
+    );
+  });
+
+  it("revoke", async () => {
+    const f = fake(broker.revoke.response.status, broker.revoke.response.body);
+    const res = await slackSyncRevoke(opts(f), broker.revoke.request.listId);
+    expect(res).toEqual({ status: "ok", revoked: true });
+    expect(urlOf(f)).toBe(`${REGISTRY}${broker.revoke.path}`);
+    expect(bodyOf(f)).toEqual(broker.revoke.request);
   });
 });

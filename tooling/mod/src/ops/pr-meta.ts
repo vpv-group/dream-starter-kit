@@ -47,6 +47,15 @@ const metaSchema = z.object({
     .max(20)
     .optional(),
   /**
+   * add: installed modules this PR removes because the new module replaces
+   * them (manifest `replaces`, kit ≥ 2.21). Their data is kept, but such a
+   * PR always waits for a person, like a removal.
+   */
+  replaces: z
+    .array(z.string().regex(/^[a-z][a-z0-9-]{0,63}$/))
+    .max(20)
+    .optional(),
+  /**
    * Updates queued behind this one (`pnpm mod ops queue`, queue.ts): when
    * this PR merges, module-ops.yml's `after-merge` job starts the ones it
    * unblocked and passes the rest on. Set by "Update all" in /admin.

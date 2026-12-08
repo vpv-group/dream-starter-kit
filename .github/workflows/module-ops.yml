@@ -344,6 +344,7 @@ jobs:
           FROM: ${{ steps.cli.outputs.from }}
           TO: ${{ steps.cli.outputs.to }}
           ALSO: ${{ steps.cli.outputs.also }}
+          REPLACES: ${{ steps.cli.outputs.replaces }}
           MARKER: ${{ steps.cli.outputs.marker }}
           CONFLICTS: ${{ steps.cli.outputs.conflicts == 'true' }}
           APPROVED: ${{ inputs.approved == 'true' }}
@@ -360,6 +361,8 @@ jobs:
               TITLE="Install ${SLUG:-$SOURCE}${TO:+ $TO}"
               # Modules it required (or the rest of a batch) come in this PR.
               [ -n "$ALSO" ] && TITLE="$TITLE (with ${ALSO// /, })"
+              # A module that takes over others (manifest `replaces`).
+              [ -n "$REPLACES" ] && TITLE="$TITLE (replaces ${REPLACES// /, })"
               ;;
             update) TITLE="Update $SLUG${FROM:+ $FROM →}${TO:+ $TO}" ;;
             remove) TITLE="Remove $SLUG" ;;
@@ -369,6 +372,10 @@ jobs:
             BODY="$BODY"$'\n\n'"Also installs: ${ALSO// /, } (required by the module, or requested in the same batch)."
           fi
           LABELS=(dream-update)
+          if [ "$OP" = "add" ] && [ -n "$REPLACES" ]; then
+            BODY="$BODY"$'\n\n'"**Replaces:** ${REPLACES// /, }. Removed with their data kept: no drop migration, and their migration history carries over to the new module. It never merges itself."
+            LABELS+=(dream-remove)
+          fi
           if [ "$OP" = "remove" ]; then
             BODY="$BODY"$'\n\n'"⚠️ **Data loss:** this PR includes a drop migration for the module's tables (unless kept). It never merges itself."
             LABELS+=(dream-remove)

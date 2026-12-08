@@ -8,7 +8,10 @@ import type { Alert } from "./attention";
 import { disabledModuleSlugs } from "~/lib/mod/enabled";
 import { modConnections } from "~/mod/registry.admin-server.generated";
 import { modInstalled } from "~/mod/registry.data.generated";
-import { modAdminNav } from "~/mod/registry.payload.generated";
+import {
+  modAdminNav,
+  modAdminSettings,
+} from "~/mod/registry.payload.generated";
 import { getAlerts } from "./attention-server";
 import { connectorLabel, modulePath, moduleSettingsPath } from "./modules";
 import { withTimeout } from "./provider-utils";
@@ -26,9 +29,12 @@ export interface ModuleInfo {
   /** The app shell depends on it. */
   system: boolean;
   enabled: boolean;
-  /** A connector plugs into another module (its parent). */
+  /** A connector plugs into other modules (its parents). */
   kind: "module" | "connector";
+  /** The first module a connector plugs into (null for a module). */
   parent: { slug: string; name: string } | null;
+  /** Every installed module a connector plugs into (empty for a module). */
+  parents: { slug: string; name: string }[];
   /** Where its settings are: its own page, or its parent's for a connector. */
   settingsPath: string | null;
   /** Its page in /admin. */
@@ -53,9 +59,19 @@ export async function getModulesInfo(
 
   return modInstalled.map((installed) => {
     const entry = nav.get(installed.slug);
-    const parentSlug = entry?.connectorFor ?? null;
-    const isConnector = parentSlug !== null;
-    const hasOwnSettings = entry?.hasSettings ?? false;
+    const isConnector =
+      (entry?.kind ?? installed.kind ?? "module") === "connector";
+    const parents = (entry?.connectorFor ?? []).map((slug) => ({
+      slug,
+      name: names.get(slug) ?? slug,
+    }));
+    const parentSlug = parents[0]?.slug ?? null;
+    // A connector none of whose targets is installed shows its panel on
+    // its own page.
+    const hasOwnSettings =
+      (entry?.hasSettings ?? false) ||
+      (isConnector &&
+        modAdminSettings.some((a) => a.slug === installed.slug && !a.page));
     return {
       slug: installed.slug,
       name: isConnector ? connectorLabel(installed.name) : installed.name,
@@ -63,10 +79,10 @@ export async function getModulesInfo(
       system: installed.system,
       enabled: !disabled.has(installed.slug),
       kind: isConnector ? "connector" : "module",
-      parent: parentSlug
-        ? { slug: parentSlug, name: names.get(parentSlug) ?? parentSlug }
-        : null,
-      settingsPath: isConnector
+      parent: parents[0] ?? null,
+      parents,
+      // A connector's settings are a tab on its (first) parent's page.
+      settingsPath: parentSlug
         ? moduleSettingsPath(parentSlug)
         : hasOwnSettings
           ? moduleSettingsPath(installed.slug)
