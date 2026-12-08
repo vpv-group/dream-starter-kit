@@ -1,5 +1,5 @@
 {
-  "$comment": "First-party modules that live in their own repos. `pnpm mod ci` installs a required module from here (newest tag, release candidates included) before trying the registry, and the kit's CI installs each one (ci.yml \u2192 official-modules) so a kit change that breaks them fails here, not in their repos. Private repos: CI needs DREAM_MODULES_TOKEN.",
+  "$comment": "First-party modules that live in their own repos. `pnpm mod ci` installs a required module from here (newest tag, release candidates included) before trying the registry, and the kit's CI installs each one (ci.yml → official-modules) so a kit change that breaks them fails here, not in their repos. Private repos: CI needs DREAM_MODULES_TOKEN. A repo can carry `#vX.Y.Z` to pin a tag when its newest tag belongs to an older module (dream-mod-projects-adapter-github still holds projects-adapter-github's v0.1.0, which sorts after github's v0.1.0-beta.1); move the pin with each github release.",
   "modules": [
     {
       "slug": "client-portal",
@@ -8,6 +8,10 @@
     {
       "slug": "crm",
       "repo": "https://github.com/vpv-group/dream-mod-crm"
+    },
+    {
+      "slug": "github",
+      "repo": "https://github.com/vpv-group/dream-mod-projects-adapter-github#v0.1.0-beta.1"
     },
     {
       "slug": "intercom",
@@ -24,6 +28,10 @@
     {
       "slug": "projects-adapter-github",
       "repo": "https://github.com/vpv-group/dream-mod-projects-adapter-github"
+    },
+    {
+      "slug": "slack",
+      "repo": "https://github.com/vpv-group/dream-con-slack"
     }
   ]
 }
