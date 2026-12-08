@@ -7,7 +7,7 @@
 | Field           | Value                                                                          |
 | --------------- | ------------------------------------------------------------------------------ |
 | Package         | `@acme/mod-chat`                                                               |
-| Version         | 1.7.1                                                                          |
+| Version         | 1.8.0                                                                          |
 | kitCompat       | `>=2.13.0 <3`                                                                  |
 | Requires        | none                                                                           |
 | Adapter for     | not an adapter                                                                 |
@@ -38,7 +38,7 @@
 
 ## API routes (`/api/mod/chat/…`)
 
-Manifest: routes on, publicRoutes on, mcp off, services off. Keys found in `src/server` (static read; whether a key is public depends on which table it's in):
+Manifest: routes on, publicRoutes on, mcp off, services on. Keys found in `src/server` (static read; whether a key is public depends on which table it's in):
 
 | Route                           | File                  |
 | ------------------------------- | --------------------- |

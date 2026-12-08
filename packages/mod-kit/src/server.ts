@@ -830,9 +830,33 @@ export interface SlackSyncAccess {
   chat: { teamId: string } | null;
   /** The Meet Dream Slack app's bot user in the workspace (ignore its own messages). */
   botUserId: string | null;
+  /** The projects part's forwarding (kept for hosts before parts). */
   forwardPath: string | null;
   forwardSecret: string | null;
+  /** Canvases granted for notes sync (empty from older brokers). */
+  canvases: { teamId: string; canvasId: string; name: string }[];
+  /** Channels granted for huddle notes and posting (empty from older brokers). */
+  channels: {
+    teamId: string;
+    channelId: string;
+    name: string;
+    huddles: boolean;
+    notify: boolean;
+  }[];
+  /** Forwarding per part (older brokers send none: use forwardPath). */
+  parts: Partial<
+    Record<SlackSyncPart, { forwardPath: string; forwardSecret: string }>
+  >;
 }
+
+/** What a Slack grant is for: Lists, AI Chat, canvas notes or huddles. */
+export type SlackSyncPart = "projects" | "chat" | "notes" | "huddles";
+
+/** Where a brokered Slack call acts: a List, a canvas or a channel. */
+export type SlackSyncScope =
+  | { listId: string }
+  | { canvasId: string }
+  | { channel: string; teamId: string };
 
 /**
  * Slack through the Meet Dream Slack app (docs/MODULES.md → Slack sync).
@@ -845,12 +869,13 @@ export interface SlackSyncBroker {
   /**
    * Start granting. The browser opens `url` (Slack sign-in and install) and
    * returns to `returnTo?slack=sync-connected`. `part` says what is granted:
-   * lists for Projects, or the workspace for AI Chat.
+   * lists for Projects, the workspace for AI Chat, canvases for notes, or
+   * channels for huddle notes.
    */
   startGrant(
     returnTo: string,
     forwardPath: string,
-    part: "projects" | "chat",
+    part: SlackSyncPart,
   ): Promise<ConnectorResult<{ url: string }>>;
   /** Granted lists, the chat workspace and the forwarding secret. */
   access(): Promise<ConnectorResult<SlackSyncAccess>>;
@@ -860,7 +885,7 @@ export interface SlackSyncBroker {
    * `data` is Slack's response body.
    */
   call(
-    scope: { listId: string } | { channel: string; teamId: string },
+    scope: SlackSyncScope,
     method: string,
     args: Record<string, unknown>,
   ): Promise<ConnectorResult<{ data: unknown }>>;

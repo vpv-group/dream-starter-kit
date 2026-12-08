@@ -650,19 +650,24 @@ never sees it. Contract: `packages/mod-kit/contracts/slack-connector.json`.
 
 - `startGrant(returnTo, forwardPath, part)` sends the site's owner to
   meetdream.com to install the Slack app and grant `part`: `"projects"`
-  (lists) or `"chat"` (the workspace). The browser comes back to
+  (lists), `"chat"` (the workspace), `"notes"` (canvases) or `"huddles"`
+  (channels whose huddle notes reach the site). The browser comes back to
   `returnTo?slack=sync-connected`.
-- `access()` returns the granted `lists` (`{ listId, teamId, name }`), the
-  `chat` workspace (`{ teamId }` or null), the app's `botUserId` (ignore its
-  own messages), `forwardPath` and `forwardSecret`.
+- `access()` returns the granted `lists` (`{ listId, teamId, name }`),
+  `canvases` (`{ teamId, canvasId, name }`), `channels` (`{ teamId,
+channelId, name, huddles, notify }`), the `chat` workspace (`{ teamId }` or
+  null), the app's `botUserId` (ignore its own messages) and `parts`, each
+  part's `{ forwardPath, forwardSecret }`. Top-level `forwardPath` and
+  `forwardSecret` are the projects part's (older brokers send only those, and
+  empty lists for the rest). Fields a newer broker adds pass through.
 - `call(scope, method, args)` makes one Slack Web API call (`method`, e.g.
-  `chat.postMessage`) for a granted list (`{ listId }`) or a channel of the
-  chat workspace (`{ channel, teamId }`); `data` is Slack's response body. A
-  scope that isn't granted answers `not_connected`.
+  `chat.postMessage`) for a granted list (`{ listId }`), canvas
+  (`{ canvasId }`) or channel (`{ channel, teamId }`); `data` is Slack's
+  response body. A scope that isn't granted answers `not_connected`.
 - `revoke(listId)` drops a list's grant.
 - meetdream.com forwards Slack's events to `forwardPath`, signed like
   GitHub's (`X-Dream-Signature: sha256=<HMAC-SHA256 of the raw body, keyed
-  with the forwarding secret>`); verify it with a constant-time compare.
+with the forwarding secret>`); verify it with a constant-time compare.
 - Every method degrades like `githubSync`'s: `no_key` / `not_connected` mean
   "show Connect".
 

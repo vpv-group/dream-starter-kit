@@ -30,7 +30,25 @@
             "chat": { "teamId": "T0123" },
             "botUserId": "U0BOT",
             "forwardPath": "/api/mod/slack/events",
-            "forwardSecret": "fwd_site_secret"
+            "forwardSecret": "fwd_site_secret",
+            "canvases": [
+              { "teamId": "T0123", "canvasId": "F0123CANVAS", "name": "Notes" }
+            ],
+            "channels": [
+              {
+                "teamId": "T0123",
+                "channelId": "C0123",
+                "name": "leadership",
+                "huddles": true,
+                "notify": false
+              }
+            ],
+            "parts": {
+              "projects": {
+                "forwardPath": "/api/mod/slack/events",
+                "forwardSecret": "fwd_site_secret"
+              }
+            }
           }
         },
         "noGrant": {

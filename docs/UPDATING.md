@@ -89,7 +89,10 @@ functions with `getModServices(slug)`. A module can also `replace` an
 installed one: `pnpm mod add` removes it keeping its data and carries its
 migration history over, and the install PR waits for your review like a
 removal. The connector broker gains Slack (`getConnectorBroker()?.slack`),
-which Meet Dream's Slack connector uses. Installed modules keep working
+which Meet Dream's Slack connector uses (Lists, AI Chat, canvases and huddle
+notes). AI Chat 1.8.0 exposes its channel framework and a token-capped
+`generateChatText` as services (`getModServices("chat")`) for connectors
+that serve chat without importing it. Installed modules keep working
 unchanged; this update changes `.github/workflows/module-ops.yml` (the PR
 title and label of a replacing install), so its PR waits for your review. See
 [MODULES.md](MODULES.md) → Adapters and connectors, Slack sync and Lifecycle.

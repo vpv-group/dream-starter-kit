@@ -334,9 +334,40 @@ describe("Slack sync", () => {
       botUserId: null,
       forwardPath: null,
       forwardSecret: null,
+      canvases: [],
+      channels: [],
+      parts: {},
     });
     expect(fetcher.mock.calls[0]?.[0]).toBe(`${REGISTRY}/sites/slack/sync`);
     expect(fetcher.mock.calls[0]?.[1]?.method).toBe("GET");
+  });
+
+  it("passes canvases, channels, parts and newer fields through", async () => {
+    const fetcher = fake(200, {
+      lists: [],
+      canvases: [{ teamId: "T1", canvasId: "F9", name: "Notes" }],
+      channels: [
+        { teamId: "T1", channelId: "C1", name: "team", huddles: true },
+      ],
+      parts: { notes: { forwardPath: "/n", forwardSecret: "s" } },
+      later: { field: 1 },
+    });
+    const res = await slackSyncAccess(opts(fetcher));
+    expect(res).toMatchObject({
+      status: "ok",
+      canvases: [{ teamId: "T1", canvasId: "F9", name: "Notes" }],
+      channels: [
+        {
+          teamId: "T1",
+          channelId: "C1",
+          name: "team",
+          huddles: true,
+          notify: false,
+        },
+      ],
+      parts: { notes: { forwardPath: "/n", forwardSecret: "s" } },
+      later: { field: 1 },
+    });
   });
 
   it("makes a Web API call for a list or a chat channel", async () => {

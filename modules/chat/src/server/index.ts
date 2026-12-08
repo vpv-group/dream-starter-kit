@@ -61,6 +61,7 @@ import {
 } from "../vendor/lib/utils";
 import { assistantRoute } from "./assistant";
 import { getServiceClient } from "./channel";
+import * as channelServices from "./channel";
 import { json, requireGateway, staffOnly, streamErrorMessage } from "./http";
 import {
   indexKnowledge,
@@ -82,6 +83,7 @@ import { mergeApprovals, saveFinishedTurn, streamBodySchema } from "./turn";
 // Channel framework — the typed service that chat-adapter-* modules call
 // from their webhooks (the kit's cross-module "plain typed export" pattern).
 export {
+  generateChatText,
   handleChannelMessage,
   linkChannelContact,
   type HandleChannelMessageParams,
@@ -91,6 +93,17 @@ export {
 export { transcribeAudio } from "./transcribe";
 // Settings staff edit under AI Chat (e.g. the transcription model).
 export { loadChatSettings } from "./settings";
+
+/**
+ * Services: the channel framework again, for modules that reach AI Chat at
+ * runtime (`getModServices("chat")`) because chat is an optional target
+ * they can't import statically, e.g. the Slack connector.
+ */
+export const services = {
+  handleChannelMessage: channelServices.handleChannelMessage,
+  linkChannelContact: channelServices.linkChannelContact,
+  generateChatText: channelServices.generateChatText,
+};
 
 const parseChannel = (channel: string | undefined): ChatChannel =>
   channel && (CHAT_CHANNELS as readonly string[]).includes(channel)

@@ -6,6 +6,8 @@ import type {
   GithubSyncRepo,
   GithubSyncToken,
   SlackSyncAccess,
+  SlackSyncPart,
+  SlackSyncScope,
 } from "@acme/mod-kit/server";
 
 import type { CallOpts, UpdatesProblem } from "./updates-core";
@@ -237,7 +239,7 @@ export async function slackSyncStart(
   opts: CallOpts,
   returnTo: string,
   forwardPath: string,
-  part: "projects" | "chat",
+  part: SlackSyncPart,
 ): Promise<ConnectorResult<{ url: string }>> {
   const res = await call(opts, "/connect/slack/sync/start", {
     method: "POST",
@@ -248,7 +250,9 @@ export async function slackSyncStart(
   return parsed.success ? { status: "ok", url: parsed.data.url } : UNEXPECTED;
 }
 
-const slackAccessSchema = z.object({
+// Loose, so fields a newer broker adds reach connectors instead of being
+// stripped; the ones the kit knows get defaults for older brokers.
+const slackAccessSchema = z.looseObject({
   lists: z.array(
     z.object({
       listId: z.string().min(1),
@@ -263,6 +267,35 @@ const slackAccessSchema = z.object({
   botUserId: z.string().nullable().default(null),
   forwardPath: z.string().nullable().default(null),
   forwardSecret: z.string().nullable().default(null),
+  canvases: z
+    .array(
+      z.object({
+        teamId: z.string().min(1),
+        canvasId: z.string().min(1),
+        name: z.string(),
+      }),
+    )
+    .default([]),
+  channels: z
+    .array(
+      z.object({
+        teamId: z.string().min(1),
+        channelId: z.string().min(1),
+        name: z.string(),
+        huddles: z.boolean().default(false),
+        notify: z.boolean().default(false),
+      }),
+    )
+    .default([]),
+  parts: z
+    .partialRecord(
+      z.enum(["projects", "chat", "notes", "huddles"]),
+      z.object({
+        forwardPath: z.string().min(1),
+        forwardSecret: z.string().min(1),
+      }),
+    )
+    .default({}),
 });
 
 export async function slackSyncAccess(
@@ -276,7 +309,7 @@ export async function slackSyncAccess(
 
 export async function slackSyncCall(
   opts: CallOpts,
-  scope: { listId: string } | { channel: string; teamId: string },
+  scope: SlackSyncScope,
   method: string,
   args: Record<string, unknown>,
 ): Promise<ConnectorResult<{ data: unknown }>> {
