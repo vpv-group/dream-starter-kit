@@ -16,6 +16,8 @@ import { hasModule } from "~/mod/registry.client.generated";
 const FALLBACK_TITLES: Record<string, string> = {
   "/profile": "Profile",
   "/a/notifications": "Notifications",
+  "/workspace": "Workspace",
+  "/billing": "Billing",
 };
 
 export function SiteHeader({
