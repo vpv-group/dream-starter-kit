@@ -82,6 +82,10 @@ jobs:
         uses: ./tooling/github/setup
 
       - name: Typecheck
+        # An app's tsc for apps/nextjs outgrew Node's default heap (about
+        # 2 GB) on a private repo's 2-core runner, which has about 7 GB.
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm typecheck
 
   test:
@@ -206,6 +210,23 @@ jobs:
       # already-seeded).
       - name: Install Playwright browser
         run: pnpm --filter @acme/web-e2e exec playwright install --with-deps chromium
+
+      # A private repo's runner has 2 cores, about 7.7GB of memory and no
+      # swap. The production build (`next build`) reaches about 4.2GB next to
+      # the Supabase containers, which left about 400MB free and wedged the
+      # runner until the job was cancelled (an app on kit 2.21.0). Swap gives
+      # the build room to spill over instead of freezing the machine. Skipped
+      # when swap already exists.
+      - name: Add swap
+        run: |
+          if [ "$(free -m | awk '/^Swap:/{print $2}')" -gt 0 ]; then
+            free -m; exit 0
+          fi
+          sudo fallocate -l 8G /dream-swapfile
+          sudo chmod 600 /dream-swapfile
+          sudo mkswap /dream-swapfile >/dev/null
+          sudo swapon /dream-swapfile
+          free -m
 
       # Step-level timeout (vs. relying on the job cap): when the runner or a
       # spec wedges past Playwright's own globalTimeout, the JOB cap kills
