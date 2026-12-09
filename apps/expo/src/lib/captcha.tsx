@@ -6,10 +6,11 @@
 // auth calls in a row need two takeToken() calls.
 //
 // React Native has no DOM, so the widget runs inside a react-native-webview
-// rendering a tiny HTML page (`buildTurnstileHtml`) that postMessages each
-// token back. The page's `baseUrl` is the web app's origin (EXPO_PUBLIC_API_URL)
-// so Turnstile's hostname check passes — the widget only lists the site's
-// hostname(s). The WebView sits offscreen while Cloudflare solves silently and
+// that loads the web app's own page for it (`turnstilePageUrl`:
+// <EXPO_PUBLIC_API_URL origin>/native/turnstile, which serves
+// `buildTurnstileHtml`) and postMessages each token back. A real page on the
+// site is what Cloudflare documents for WebViews; it passes the hostname check
+// and keeps the site's cookies and storage. The WebView sits offscreen while Cloudflare solves silently and
 // is shown in a small sheet only when it demands interaction
 // (`before-interactive-callback`).
 //
@@ -31,11 +32,10 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { WebView } from "react-native-webview";
 
 import {
-  buildTurnstileHtml,
   createCaptchaTokenStore,
   parseTurnstileMessage,
   TURNSTILE_RESET_JS,
-  turnstileBaseUrl,
+  turnstilePageUrl,
 } from "@acme/app";
 import { Text } from "@acme/ui-native/text";
 
@@ -167,14 +167,9 @@ export function CaptchaProvider({
     [store],
   );
 
+  // The key turns the CAPTCHA on; the page itself uses the web app's key.
   const source = useMemo(
-    () =>
-      siteKey
-        ? {
-            html: buildTurnstileHtml(siteKey),
-            baseUrl: turnstileBaseUrl(siteUrl),
-          }
-        : undefined,
+    () => (siteKey ? { uri: turnstilePageUrl(siteUrl) } : undefined),
     [siteKey, siteUrl],
   );
 

@@ -272,6 +272,47 @@ map by `error_code` to fixed text). A bare `?error=` (used by `/sign-in` and the
 invite pages) is left alone. Pasting the kit templates is still preferred — the
 first link then opens `/confirm-email` and its full "One more step" page.
 
+## Email links open the app
+
+An auth email links to `https://<site>/confirm-email?token_hash=…&type=…` (the
+kit's templates in `supabase/templates/`). With verified links set up, that same
+link **opens the native app when it's installed** and the website when it isn't,
+the way most apps do it. The app's `confirm-email` screen
+(`apps/expo/src/app/(auth)/confirm-email.tsx`) verifies the one-time token with
+`verifyOtp` (`verifyEmailLink` in `@acme/app`), which needs no CAPTCHA and no
+PKCE verifier. Sign-up confirmation, magic-link sign-in and the secure email
+change all work this way.
+
+iOS (Universal Links) and Android (App Links) check both sides, so no other app
+can claim these links:
+
+| Side | What                                                                                         | Where                                                                                                       |
+| ---- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Site | `/.well-known/apple-app-site-association` lists the app ids allowed to open `/confirm-email` | `NATIVE_IOS_APP_IDS` = `<TeamID>.<bundle id>` (comma list)                                                  |
+| Site | `/.well-known/assetlinks.json` lists the Android package and its signing certificate         | `NATIVE_ANDROID_PACKAGE`, `NATIVE_ANDROID_CERT_SHA256` (Play Console → App integrity, or `eas credentials`) |
+| App  | claims the site's host (`associatedDomains`, verified `intentFilters`)                       | `EXPO_PUBLIC_APP_LINK_HOSTS` (comma list), then a **new native build**                                      |
+
+Only `/confirm-email` opens the app (`APP_LINK_PATHS` in
+`apps/nextjs/src/lib/native-app-links.ts` and `apps/expo/app.config.ts`); every
+other page stays on the website. Both files answer 404 until configured.
+
+Setup checklist:
+
+1. Supabase **Site URL** is the host the emails link to. Use the host that serves
+   the site **without a redirect** (e.g. `https://www.example.com` if the apex
+   redirects to `www`): iOS won't follow a redirect to read the association file.
+2. Paste the kit's templates into the Supabase dashboard (Authentication → Emails:
+   Magic Link, Confirm signup, Change Email Address), since hosted Supabase
+   doesn't read `supabase/templates/`.
+3. Set the three `NATIVE_*` variables on the web app and redeploy. Check that
+   `https://<host>/.well-known/apple-app-site-association` returns JSON.
+4. Set `EXPO_PUBLIC_APP_LINK_HOSTS` to that host in the EAS environment and make a
+   new native build. On iOS, EAS turns on the Associated Domains capability when
+   it manages the credentials.
+
+Until this is set up, the email's 6-digit code still signs people in to the app:
+"Email me a code", then type it on the code screen.
+
 ## Auth events
 
 `public.auth_events` records, per user, every **auth email** Supabase sends
