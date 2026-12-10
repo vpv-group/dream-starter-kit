@@ -1,4 +1,9 @@
-import { fetchSiteInvites, setSiteInviteExpiry } from "./helpers/db";
+import {
+  fetchAuthUserByEmail,
+  fetchProfile,
+  fetchSiteInvites,
+  setSiteInviteExpiry,
+} from "./helpers/db";
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
 import { fetchAuthEmail } from "./helpers/mailpit";
 import { expect, test } from "./helpers/test";
@@ -110,6 +115,78 @@ test("inviting a staff user from /admin → accept invite → /admin", async ({
   // /welcome marked it accepted: the link now says it was used.
   expect((await fetchSiteInvites(email))[0]?.status).toBe("accepted");
   await inviteeContext.close();
+});
+
+test("a Member invited from /admin sets a password and lands in the app; resend rotates the link", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const email = `member-invitee-${Date.now()}@test.local`;
+
+  // Create New with the default role (Member): an app user, not staff.
+  await page.goto("/admin/collections/users/create");
+  await page.locator("#field-inviteEmail").fill(email);
+  await page.locator("#field-name").fill("Invited Member");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText(/successfully/i)).toBeVisible({
+    timeout: 30_000,
+  });
+  const { link: firstLink } = await fetchAuthEmail(email);
+  expect(firstLink).toMatch(/\/invite\/[A-Za-z0-9_-]{43}$/);
+
+  // Resend Invites (the Users list action's route): a new link, and the
+  // first one stops working.
+  const users = (await (
+    await page.request.get(
+      `/cms-api/users?where[email][equals]=${encodeURIComponent(email)}&depth=0`,
+    )
+  ).json()) as { docs: { id: number | string }[] };
+  const resent = await page.request.post("/api/cms/users/resend-invites", {
+    data: { ids: [users.docs[0]?.id] },
+  });
+  expect(((await resent.json()) as { sent: number }).sent).toBe(1);
+  let link = firstLink;
+  await expect(async () => {
+    link = (await fetchAuthEmail(email)).link;
+    expect(link).not.toBe(firstLink);
+  }).toPass({ timeout: 30_000 });
+  const statuses = (await fetchSiteInvites(email)).map((i) => i.status);
+  expect(statuses).toEqual(["revoked", "pending"]);
+
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
+  const invitee = await context.newPage();
+  await invitee.goto(firstLink);
+  await expect(
+    invitee.getByRole("heading", { name: "Ask for a new invite" }),
+  ).toBeVisible({ timeout: 30_000 });
+
+  // The new link: Continue → set a password → the member app, not /admin.
+  await invitee.goto(link);
+  await invitee.getByRole("link", { name: `Continue as ${email}` }).click();
+  await invitee.waitForURL(/\/accept-invite/);
+  await expect(
+    invitee.getByRole("heading", { name: "You’re invited" }),
+  ).toBeVisible({ timeout: 15_000 });
+  await invitee.waitForLoadState("networkidle");
+  await invitee.getByLabel("Password", { exact: true }).fill("password123");
+  await invitee.getByLabel("Confirm password").fill("password123");
+  await invitee.getByRole("button", { name: "Continue" }).click();
+  await invitee.waitForURL(/\/a(?:[/?#]|$)/, { timeout: 30_000 });
+
+  const authUser = await fetchAuthUserByEmail(email);
+  expect(authUser?.email_confirmed_at).toBeTruthy();
+  expect((await fetchProfile(authUser?.id ?? ""))?.is_staff).toBe(false);
+  expect((await fetchSiteInvites(email)).at(-1)?.status).toBe("accepted");
+
+  // Opening it again says it was used.
+  await invitee.goto(link);
+  await expect(
+    invitee.getByRole("heading", { name: "Already used" }),
+  ).toBeVisible({ timeout: 30_000 });
+  await context.close();
 });
 
 test("an expired staff invite link asks for a new invite", async ({
