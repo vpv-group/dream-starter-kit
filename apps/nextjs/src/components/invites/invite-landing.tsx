@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import type { Branding } from "~/lib/payload";
 import { WorkspaceMark } from "~/components/invites/workspace-mark";
 import {
@@ -97,12 +95,13 @@ export function InviteLanding({
           </Button>
           <p className="text-muted-foreground text-center text-sm">
             {invitedEmail ? "Not you? " : "Already have an account? "}
-            <Link
+            {/* Also a route handler: a plain link, so it is never prefetched. */}
+            <a
               href={signInHref}
               className="text-primary underline underline-offset-4"
             >
               {invitedEmail ? "Sign in with another account" : "Sign in"}
-            </Link>
+            </a>
           </p>
         </div>
       </div>

@@ -33,6 +33,19 @@ export async function GET(
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
+  // Only a real navigation may act. The client router's prefetch / RSC fetch
+  // of a link to this handler would otherwise run it in the background: mint
+  // a second sign-in token, or answer late with signed-out cookies that wipe
+  // the session the click just set.
+  if (
+    req.headers.has("next-router-prefetch") ||
+    req.headers.has("rsc") ||
+    (req.headers.get("sec-purpose") ?? req.headers.get("purpose") ?? "")
+      .toLowerCase()
+      .includes("prefetch")
+  ) {
+    return new NextResponse(null, { status: 204 });
+  }
   const siteUrl = getSiteUrl();
   if (!WORKSPACE_TOKEN_RE.test(token)) {
     return NextResponse.redirect(
