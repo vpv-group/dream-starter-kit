@@ -15,6 +15,7 @@ import { ensureBillingTags, ensureCmsUser } from "~/lib/cms/mirror-user";
 import { getPayloadClient } from "~/lib/cms/payload-client";
 import { isCmsSeeded } from "~/lib/cms/seed-status";
 import { ensureDbProvisioned } from "~/lib/db/bootstrap-runner";
+import { acceptSiteInvite } from "~/lib/invites/site-invite";
 import { billingServices } from "~/lib/mod/billing";
 import { getAuthSettings } from "~/lib/payload";
 import { getSiteUrl } from "~/lib/site-url";
@@ -260,8 +261,21 @@ export async function GET(request: NextRequest) {
     pendingInvites = pending?.length ?? 0;
   }
 
+  // Site invites (/admin → Users, lib/invites/site-invite.ts) share the
+  // /invite/{token} URL and the pending-token cookie with workspace invites.
+  // Accept one here in every account model; it's not a workspace token.
+  const requestToken = readToken(request);
+  let isSiteInvite = false;
+  if (requestToken?.kind === "invite") {
+    try {
+      ({ isSiteInvite } = await acceptSiteInvite(requestToken.value, user.id));
+    } catch (e) {
+      console.warn("[welcome] site invite acceptance failed", e);
+    }
+  }
+
   // Invite links obey the founder's Account model → allowInviteLinks switch.
-  let token = workspaceMode ? readToken(request) : null;
+  let token = workspaceMode && !isSiteInvite ? requestToken : null;
   if (token?.kind === "join" && !settings.allowInviteLinks) token = null;
 
   const input: PostAuthInput = {

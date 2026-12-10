@@ -86,7 +86,8 @@ export function InviteLanding({
         ) : null}
         <div className="mt-auto flex flex-col gap-3 min-[760px]:mt-0">
           <Button asChild size="lg" className="w-full">
-            <Link href={continueHref}>
+            {/* A route handler that can sign the invitee in: no prefetch. */}
+            <Link href={continueHref} prefetch={false}>
               {invitedEmail
                 ? `Continue as ${invitedEmail}`
                 : "Create an account"}

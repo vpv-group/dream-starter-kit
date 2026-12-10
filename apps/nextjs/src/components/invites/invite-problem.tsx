@@ -38,6 +38,7 @@ export function InviteProblem({
   allowedDomains,
   workspaceLabel,
   canCreateWorkspace,
+  scope = "workspace",
 }: {
   branding: Branding;
   kind: InviteProblemKind;
@@ -52,9 +53,15 @@ export function InviteProblem({
   allowedDomains?: string[];
   workspaceLabel: string;
   canCreateWorkspace: boolean;
+  /** "site": an invite from /admin → Users (resent from the Users list). */
+  scope?: "workspace" | "site";
 }) {
-  const ws = workspaceName ?? `this ${workspaceLabel.toLowerCase()}`;
+  const ws =
+    scope === "site"
+      ? branding.appName
+      : (workspaceName ?? `this ${workspaceLabel.toLowerCase()}`);
   const who = inviterName ?? `an admin of ${ws}`;
+  const resendFrom = scope === "site" ? "" : ` from ${ws}’s member list`;
   const banner: Record<InviteProblemKind, string> = {
     expired: expiresAt
       ? `This invite to ${ws} expired on ${formatDate(expiresAt)}.`
@@ -78,7 +85,7 @@ export function InviteProblem({
     domain: "Use your work email",
   };
   const body: Record<InviteProblemKind, string> = {
-    expired: `Invites last ${inviteExpiryDays} days. Ask ${who} to send a new one from ${ws}’s member list.${invitedEmail ? ` It will arrive at ${invitedEmail}.` : ""}`,
+    expired: `Invites last ${inviteExpiryDays} days. Ask ${who} to send a new one${resendFrom}.${invitedEmail ? ` It will arrive at ${invitedEmail}.` : ""}`,
     revoked: `Ask ${who} to send a new one if you still need access.`,
     used: `If that was you, sign in to open ${ws}.`,
     not_found:
@@ -112,7 +119,7 @@ export function InviteProblem({
               <Link href="/sign-in">Sign in</Link>
             </Button>
           ) : null}
-          {canCreateWorkspace ? (
+          {canCreateWorkspace && scope === "workspace" ? (
             <Button asChild size="lg" variant="secondary" className="w-full">
               <Link href={signedInEmail ? "/onboarding/workspace" : "/sign-up"}>
                 Create your own {labelLower(workspaceLabel)}

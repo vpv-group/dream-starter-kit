@@ -463,14 +463,17 @@ app accepts the publishable and secret keys as its anon and service-role keys.)
      broken by design, since re-sends carry no PKCE state) and shows the
      `{{ .Token }}` code the manual-code option on `/check-email` needs.
    - **Invite user** ← [`supabase/templates/invite.html`](./supabase/templates/invite.html)
-     — links straight to `/accept-invite?token_hash=…` so the one-time invite token is
-     verified explicitly by the page instead of being consumed by following a redirect;
-     the default link-style token gets burned by mail-scanner prefetch or a browser
-     navigation restart. (`/accept-invite` is covered by the `/**` Redirect URL wildcard
-     above — no extra entry needed.) The same template sends **workspace invites**
-     (Teams / Both account models): it switches to "{inviter} invited you to
-     {workspace}" copy from the invite's metadata and carries `redirect_to` so the
-     invitee lands in that workspace. Re-paste it whenever the file changes.
+     — links to the kit's own `/invite/{token}` page, which lasts **Invite Expiry
+     Days** (Authentication → Account Model, default 7) instead of Supabase's
+     one-hour email OTP; **Continue** there signs the invitee in and
+     `/accept-invite` sets a password (docs/AUTH.md → Invites). Staff invites
+     from /admin → Users and **workspace invites** (Teams / Both account models)
+     both use it: it switches to "{inviter} invited you to {workspace}" copy
+     from the invite's metadata. Anything else that sends it (billing's guest
+     checkout) gets an `/accept-invite?token_hash=…` link, verified explicitly
+     by the page so mail-scanner prefetch can't burn it. (Both pages are covered
+     by the `/**` Redirect URL wildcard above — no extra entry needed.)
+     Re-paste it whenever the file changes.
    - **Change Email Address** ← [`supabase/templates/email_change.html`](./supabase/templates/email_change.html)
      — sent to **both** the old and new address when a member changes their email on
      `/profile` (keep **Secure email change** on); links to
@@ -574,7 +577,7 @@ creates them on first boot**, taking the password from `PAYLOAD_DATABASE_URL`:
    provisions your CMS user, and triggers the demo-content seed (with a progress bar)
    before landing in the admin, so the CMS is populated out of the box; edit or replace
    that content for real prod. Grant more editors from **`/admin` → Users → Create
-   New** — they receive a Supabase invite email and set a password on `/accept-invite`
+   New** — they receive an invite email (valid for Invite Expiry Days) and set a password on `/accept-invite`
    (needs `SUPABASE_SERVICE_ROLE_KEY` set in Vercel; inviting an email that already has
    an account just promotes it to staff, without sending an email).
 

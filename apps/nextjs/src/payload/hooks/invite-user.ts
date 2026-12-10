@@ -2,9 +2,11 @@ import type { CollectionBeforeChangeHook } from "payload";
 import { APIError } from "payload";
 
 import type { User } from "@acme/cms";
+import { normalizeAuthSettings } from "@acme/app";
 import { CORE_PERMISSIONS } from "@acme/mod-kit/permissions";
 
-import { getSiteUrl } from "~/lib/site-url";
+import { findAuthUserByEmail } from "~/lib/invites/auth-users";
+import { sendSiteInvite } from "~/lib/invites/site-invite";
 import { createAdminClient } from "~/lib/supabase/admin";
 import { userCan } from "../access";
 import {
@@ -19,8 +21,10 @@ import {
  * User invite — runs when an admin creates a row in the `users` collection
  * from the CMS (`/admin` → Users → Create New, or POST /cms-api/users).
  *
- * Sends a Supabase invite email (the invitee clicks it, lands on
- * /accept-invite and sets a password) and gives them the chosen role
+ * Sends an invite email (lib/invites: the same sender workspace invites use).
+ * It links to the kit's /invite/{token} page, valid for Invite Expiry Days
+ * (authentication-settings); Continue there signs them in and /accept-invite
+ * sets a password. The hook also gives them the chosen role
  * (`kit_user_roles` via `kit_set_user_role`; Roles & Permissions,
  * docs/ROLES.md): a staff role continues to /admin, a member role is an app
  * user (/welcome sends them to the app). `profiles.is_staff` follows the
@@ -64,30 +68,45 @@ export const inviteUserOnCreate: CollectionBeforeChangeHook<User> = async ({
   if (refusal) throw new APIError(refusal, 403);
 
   const admin = createAdminClient();
-  const { data: invited, error } = await admin.auth.admin.inviteUserByEmail(
-    email,
-    {
-      // Invite links carry their tokens in the URL hash (implicit flow — there
-      // is no PKCE state for an admin-generated link), so they're handled by
-      // the client-side /accept-invite page, not /auth/callback.
-      redirectTo: `${getSiteUrl()}/accept-invite`,
-      // Picked up by the handle_new_user trigger for the profile display
-      // name. The Display Name the admin typed wins: the profile name is
-      // mirrored back onto this row later, so sending anything else (or
-      // nothing, which falls back to the email's first part) would replace
-      // it.
-      data: inviteMetadata(data),
-    },
+  // Read with `req` so the lookup joins this operation's transaction.
+  const settings = normalizeAuthSettings(
+    await req.payload.findGlobal({
+      slug: "authentication-settings",
+      depth: 0,
+      req,
+    }),
   );
+  const sent = await sendSiteInvite({
+    email,
+    role,
+    invitedBy:
+      (req.user as { supabaseUserId?: string | null }).supabaseUserId ?? null,
+    expiryDays: settings.inviteExpiryDays,
+    // Picked up by the handle_new_user trigger for the profile display
+    // name. The Display Name the admin typed wins: the profile name is
+    // mirrored back onto this row later, so sending anything else (or
+    // nothing, which falls back to the email's first part) would replace
+    // it.
+    metadata: inviteMetadata(data),
+  });
 
   let supabaseUserId: string;
-  if (error) {
-    if (error.code !== "email_exists") {
-      throw new APIError(`Could not send the invite: ${error.message}`, 502);
-    }
-    // Already an app user → link (and set staff access) instead of emailing
-    // an invite (an invite would be a confusing "create account" prompt).
-    const existing = await findAuthUserByEmail(admin, email);
+  if (sent.delivery === "sent") {
+    supabaseUserId = sent.userId;
+  } else if (sent.delivery === "send_failed") {
+    throw new APIError(
+      `Could not send the invite: ${sent.error ?? "unknown error"}`,
+      502,
+    );
+  } else {
+    // existing_account: already an app user → link (and set staff access)
+    // instead of emailing an invite (an invite would be a confusing "create
+    // account" prompt).
+    const existing = await findAuthUserByEmail(admin, email).catch(
+      (e: unknown) => {
+        throw new APIError(e instanceof Error ? e.message : String(e), 502);
+      },
+    );
     if (!existing) {
       throw new APIError(
         `${email} already has an account, but it could not be looked up to promote it.`,
@@ -98,8 +117,6 @@ export const inviteUserOnCreate: CollectionBeforeChangeHook<User> = async ({
     req.payload.logger.info(
       `User invite: ${email} already has an account — linking it without sending an email.`,
     );
-  } else {
-    supabaseUserId = invited.user.id;
   }
 
   // The role. The profiles row exists by now: handle_new_user fires
@@ -138,26 +155,4 @@ export function inviteMetadata(data: {
     if (name) return { display_name: name };
   }
   return undefined;
-}
-
-/**
- * Look up an auth user by email via the admin API. Paged scan — O(users), fine
- * at starter-kit scale; swap for a `profiles` email mirror if it ever matters.
- */
-async function findAuthUserByEmail(
-  admin: ReturnType<typeof createAdminClient>,
-  email: string,
-) {
-  const target = email.toLowerCase();
-  const perPage = 200;
-  for (let page = 1; ; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({
-      page,
-      perPage,
-    });
-    if (error) throw new APIError(error.message, 502);
-    const match = data.users.find((u) => u.email?.toLowerCase() === target);
-    if (match) return match;
-    if (data.users.length < perPage) return null;
-  }
 }

@@ -1,13 +1,15 @@
+import { fetchSiteInvites, setSiteInviteExpiry } from "./helpers/db";
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
 import { fetchAuthEmail } from "./helpers/mailpit";
 import { expect, test } from "./helpers/test";
 
 /**
  * Staff invite e2e: the founder creates a user in the Payload admin (Users →
- * Create New), which sends a Supabase invite email and flags the invitee as
- * staff (payload/hooks/invite-user.ts). The invitee opens the link
- * (/accept-invite?token_hash=… from the kit's invite template), sets a
- * password, and lands in /admin.
+ * Create New), which emails an invite and gives the invitee their role
+ * (payload/hooks/invite-user.ts → lib/invites). The email links to the kit's
+ * /invite/{token} page, valid for Invite Expiry Days rather than Supabase's
+ * one-hour email OTP; Continue signs the invitee in, /accept-invite sets a
+ * password, and they land in /admin.
  *
  * Acts as the founder via the session saved by founder.setup.ts. The invite
  * link is opened in a FRESH browser context on purpose: invites must work in a
@@ -62,9 +64,20 @@ test("inviting a staff user from /admin → accept invite → /admin", async ({
     });
   }
 
-  // The invite email links straight to /accept-invite?token_hash=… (kit
-  // template) — no code; only the sign-up confirmation template includes one.
+  // The invite email links to the kit's /invite/{token} page: no Supabase
+  // token in it, so Supabase's email OTP expiry doesn't apply.
   const { link } = await fetchAuthEmail(email);
+  expect(link).toMatch(/\/invite\/[A-Za-z0-9_-]{43}$/);
+  expect(link).not.toContain("token_hash");
+
+  // The kit token lasts Invite Expiry Days (7 by default).
+  const [invite] = await fetchSiteInvites(email);
+  expect(invite?.status).toBe("pending");
+  const days =
+    (Date.parse(invite?.expires_at ?? "") -
+      Date.parse(invite?.created_at ?? "")) /
+    86_400_000;
+  expect(Math.round(days)).toBe(7);
 
   // Fresh context = different "browser" than the founder's. The empty
   // storageState matters: browser.newContext() inherits the test's context
@@ -76,7 +89,8 @@ test("inviting a staff user from /admin → accept invite → /admin", async ({
   const inviteePage = await inviteeContext.newPage();
   await inviteePage.goto(link);
 
-  // The page verifies the token_hash (verifyOtp) and shows the password form.
+  // The invite page, then Continue signs them in and asks for a password.
+  await inviteePage.getByRole("link", { name: `Continue as ${email}` }).click();
   await inviteePage.waitForURL(/\/accept-invite/);
   await expect(
     inviteePage.getByRole("heading", { name: "You’re invited" }),
@@ -93,5 +107,36 @@ test("inviting a staff user from /admin → accept invite → /admin", async ({
   // gate passes) and the SSO bridge maps the session onto the cms.users row above.
   await inviteePage.waitForURL(/\/admin/, { timeout: 30_000 });
 
+  // /welcome marked it accepted: the link now says it was used.
+  expect((await fetchSiteInvites(email))[0]?.status).toBe("accepted");
   await inviteeContext.close();
+});
+
+test("an expired staff invite link asks for a new invite", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const email = `expired-${Date.now()}@test.local`;
+
+  await page.goto("/admin/collections/users/create");
+  await page.locator("#field-inviteEmail").fill(email);
+  await page.locator("#field-name").fill("Expired Invitee");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText(/successfully/i)).toBeVisible({
+    timeout: 30_000,
+  });
+  const { link } = await fetchAuthEmail(email);
+
+  await setSiteInviteExpiry(email, new Date(Date.now() - 60_000));
+
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
+  const invitee = await context.newPage();
+  await invitee.goto(link);
+  await expect(
+    invitee.getByRole("heading", { name: "Ask for a new invite" }),
+  ).toBeVisible({ timeout: 30_000 });
+  await context.close();
 });

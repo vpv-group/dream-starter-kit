@@ -16,8 +16,17 @@ import { createClient } from "~/lib/supabase/client";
 import { inviteTokenFromRedirect } from "~/lib/workspaces/pending-token";
 
 /**
- * Staff-invite landing page. Reached from the Supabase invite email sent by
- * the Users-collection hook (payload/hooks/invite-user.ts).
+ * Set-a-password page for invitees.
+ *
+ * Kit invites (lib/invites: /admin → Users and workspace invites) link to
+ * /invite/{token}; its Continue route signs the invitee in and sends them
+ * here with `?redirect_to=/invite/{token}` and a session already set — the
+ * page just asks for a password, then /welcome?invite={token} accepts the
+ * invite.
+ *
+ * Older links still work (an invite sent before kit 2.21.2, a hosted project
+ * whose Invite template wasn't re-pasted, and billing's guest-checkout
+ * invites):
  *
  * The kit's invite template (supabase/templates/invite.html) links here with
  * `?token_hash=…`, verified by an explicit `verifyOtp(type: "invite")` call —
@@ -140,9 +149,9 @@ export default function AcceptInvitePage() {
       <div className="flex flex-col gap-4 text-center">
         <h1 className="text-2xl font-semibold">Invite link invalid</h1>
         <p className="text-muted-foreground text-sm">
-          This invite link is invalid or has expired. Ask your admin to invite
-          you again, or <Link href="/sign-in">sign in</Link> if you already have
-          an account.
+          This invite link is invalid or has expired. Ask your admin to resend
+          the invite, or <Link href="/sign-in">sign in</Link> if you already
+          have an account.
         </p>
       </div>
     );

@@ -54,7 +54,7 @@ seed; staff can change it here afterwards. Full model, routing and data:
 | `accountModelChosenAt` | —                                                   | Hidden. Stamped by the `/cms-setup` picker, or by the first save here that changes the model, so the picker shows exactly once.                                                                     |
 | `workspaceLabel`       | Workspace                                           | Workspace / Organization / Team / Studio / Practice — substituted into all workspace copy.                                                                                                          |
 | `workspaceUrlPrefix`   | site host                                           | Shown before the URL field on Name your workspace. Blank = the host of `getSiteUrl()`.                                                                                                              |
-| `inviteExpiryDays`     | 7                                                   | Days before an emailed invite expires (1–30).                                                                                                                                                       |
+| `inviteExpiryDays`     | 7                                                   | Days before an emailed invite expires (1–30): workspace invites **and** invites from /admin → Users (see [Invites](#invites)).                                                                      |
 | `allowInviteLinks`     | on                                                  | Whether workspace admins may share a join link.                                                                                                                                                     |
 | `workspaceOnSignup`    | `ask`                                               | Someone who wants a team but has no workspace: **Ask them to name one**, or **Create one automatically** (docs/WORKSPACES.md → A workspace for everyone).                                           |
 | `autoAcceptInvites`    | off                                                 | Join pending invitations without the "You've been invited" step.                                                                                                                                    |
@@ -312,3 +312,36 @@ Payload content type".
 Session/JWT expiry, refresh-token rotation, server-side password requirements,
 OTP length/expiry, rate limits, and MFA live in `supabase/config.toml` (or the
 hosted dashboard) and are **not** controllable from this screen.
+
+## Invites
+
+Every invite email goes through one sender, `issueInvite`
+(`apps/nextjs/src/lib/invites/issue-invite.ts`):
+
+| Invite                                 | Sent from                                                              | Token stored in                      |
+| -------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------ |
+| Site invite (staff, partner or member) | /admin → Users → Create New, and Users → ⋯ → Resend Invites            | `public.site_invitations` (deny-all) |
+| Workspace invite                       | the workspace's Invite step or Settings → Members (docs/WORKSPACES.md) | `public.invitations`                 |
+
+- The token is 32 random bytes, stored only as SHA-256, and expires after
+  **Invite Expiry Days** (Authentication → Account Model, default 7).
+- Supabase's **Invite user** template (`supabase/templates/invite.html`)
+  delivers it and creates the account. The link opens the kit's
+  `/invite/{token}` page, not Supabase's one-time token, so Supabase's
+  **Email OTP Expiration** (one hour by default) doesn't limit it.
+- On that page, **Continue** signs the invited account in
+  (`lib/invites/start-session.ts` mints a Supabase sign-in token with the
+  admin API and verifies it in the same request), `/accept-invite` sets a
+  password, and `/welcome` accepts the invite. Expired, cancelled and used
+  links show "Ask for a new invite".
+- Resending rotates the token: the old link stops working and the new one
+  gets a fresh Invite Expiry Days.
+- An address that already has an account gets no email (Supabase refuses
+  `email_exists`): a site invite links the account and sets its role, a
+  workspace invite shows in the app and gives the admin a link to share.
+- Hosted Supabase doesn't read the template file: re-paste
+  `supabase/templates/invite.html` into **Authentication → Emails → Invite
+  user** after updating to kit 2.21.2. Until you do, invites keep working but
+  expire with Supabase's email OTP.
+- The billing module's guest-checkout invites don't use a kit token yet; the
+  template gives them the `/accept-invite?token_hash=…` link as before.

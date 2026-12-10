@@ -7,7 +7,8 @@ import { expect, test } from "./helpers/test";
  * Workspace invitations (docs/WORKSPACES.md, Flow B), in Teams mode (the
  * `workspaces` project; workspaces.setup.ts flips the model):
  *  1. an owner invites a new address from the Invite step → the Supabase
- *     "Invite user" email (Mailpit) → /accept-invite sets a password →
+ *     "Invite user" email (Mailpit) → /invite/{token} → Continue →
+ *     /accept-invite sets a password →
  *     /welcome?invite= joins → invitee steps → /a in that workspace;
  *  2. the owner creates an invite link in Settings → Members → a new person
  *     opens it, creates an account → lands in the same workspace.
@@ -67,12 +68,18 @@ test("an emailed invite (Supabase Invite template) lands the invitee in the work
 
   // The Supabase "Invite user" email, with workspace copy and the redirect.
   const { link } = await fetchAuthEmail(inviteeEmail, { timeoutMs: 30_000 });
-  expect(link).toContain("/accept-invite?token_hash=");
-  expect(link).toContain("redirect_to=");
+  // The kit's /invite/{token} page (Invite Expiry Days), not Supabase's
+  // one-hour token.
+  expect(link).toMatch(/\/invite\/[A-Za-z0-9_-]{43}$/);
 
   const inviteeContext = await browser.newContext();
   const invitee = await inviteeContext.newPage();
   await invitee.goto(link);
+  // Continue signs the new account in from the invite → set a password.
+  await invitee
+    .getByRole("link", { name: `Continue as ${inviteeEmail}` })
+    .click();
+  await invitee.waitForURL(/\/accept-invite/);
   await expect(invitee.getByRole("heading", { name: /invited/i })).toBeVisible({
     timeout: 30_000,
   });
