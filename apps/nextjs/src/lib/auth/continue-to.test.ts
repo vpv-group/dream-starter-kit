@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { continueTo } from "./continue-to";
+import { continueTo, safeInternalPath } from "./continue-to";
 
 const ORIGIN = "https://app.example.com";
 const go = (qs: string, fallback = "/welcome") =>
@@ -27,6 +27,21 @@ describe("continueTo (confirm-email open-redirect guard)", () => {
     }
   });
 
+  it("unwraps the sign-in forms' /auth/callback?next= redirect_to", () => {
+    const callback = `${ORIGIN}/auth/callback?next=${encodeURIComponent("/checkout?plan=3")}`;
+    expect(go(`redirect_to=${encodeURIComponent(callback)}`)).toBe(
+      `${ORIGIN}/checkout?plan=3`,
+    );
+    const evil = `${ORIGIN}/auth/callback?next=${encodeURIComponent("//evil.com")}`;
+    expect(go(`redirect_to=${encodeURIComponent(evil)}`)).toBe(
+      `${ORIGIN}/welcome`,
+    );
+    // The mobile app's deep link is not a page here.
+    expect(go("redirect_to=dreamstarter%3A%2F%2Fauth-callback")).toBe(
+      `${ORIGIN}/welcome`,
+    );
+  });
+
   it("follows a same-origin redirect_to and unwraps /confirm-email", () => {
     expect(
       go(`redirect_to=${encodeURIComponent(`${ORIGIN}/profile?t=1`)}`),
@@ -45,5 +60,33 @@ describe("continueTo (confirm-email open-redirect guard)", () => {
     expect(
       go(`redirect_to=${encodeURIComponent("https://evil.com/x")}`, "/profile"),
     ).toBe(`${ORIGIN}/profile`);
+  });
+});
+
+describe("safeInternalPath", () => {
+  it("keeps in-app paths with their query and hash", () => {
+    expect(safeInternalPath("/billing?account=org:1#plan")).toBe(
+      "/billing?account=org:1#plan",
+    );
+    expect(safeInternalPath("/oauth/authorize?client_id=a&state=b")).toBe(
+      "/oauth/authorize?client_id=a&state=b",
+    );
+  });
+
+  it("refuses anything a browser would take off-site", () => {
+    for (const value of [
+      "//evil.com",
+      "/\\evil.com",
+      "/\t/evil.com",
+      "/\n/evil.com",
+      "/\t\\evil.com",
+      "https://evil.com",
+      "evil.com",
+      "",
+      null,
+      undefined,
+    ]) {
+      expect(safeInternalPath(value)).toBeNull();
+    }
   });
 });

@@ -35,12 +35,14 @@ export function SiteInviteLanding({
           <p className="font-medium">{invitedEmail}</p>
         </div>
         <div className="mt-auto flex flex-col gap-3 min-[760px]:mt-0">
-          <Button asChild size="lg" className="w-full">
-            {/* A plain link, not next/link: the client router would fetch this
-                route handler and then navigate to it again, minting two
-                one-time sign-in tokens where the second voids the first. */}
-            <a href={continueHref}>Continue as {invitedEmail}</a>
-          </Button>
+          {/* A form post, not a link: signing the invitee in is a side
+              effect, and a GET can be repeated by prefetch, a reload or a
+              mail scanner (each mint would void the one before). */}
+          <form method="post" action={continueHref}>
+            <Button type="submit" size="lg" className="w-full">
+              Continue as {invitedEmail}
+            </Button>
+          </form>
           <p className="text-muted-foreground text-center text-sm">
             Already set a password?{" "}
             <Link

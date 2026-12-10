@@ -38,7 +38,7 @@ function rateLimit(userId: string): boolean {
  * not staff — so the SSO bridge never provisions them either) would be missing
  * from the admin Users page until they happened to pass through /welcome. The
  * client calls this right after the session is established. See lib/cms/mirror-
- * user.ts and the (app) layout backstop.
+ * user.ts; the `cms-user-sync` job (payload/jobs) is the backstop.
  *
  * Authenticated by the caller's OWN Supabase session (cookie on web, Bearer
  * token from Expo) — it only ever mirrors the authenticated user, so there is

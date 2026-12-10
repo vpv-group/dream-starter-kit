@@ -21,22 +21,38 @@ import {
  * survives the emailed magic-link / code hop that ends at /welcome.
  *
  * An account the invite itself created has no password yet, so instead of
- * the sign-in this signs it in from the invite (lib/invites/start-session.ts)
+ * the sign-in the Continue button (a POST; a GET never signs anyone in) signs
+ * it in from the invite (lib/invites/start-session.ts)
  * and sends it to /accept-invite to set one: a workspace invite while the
  * account is unconfirmed, a site invite (/admin → Users) while the invite is
  * valid. The kit token is the only thing that expires (Invite Expiry Days).
  */
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ token: string }> },
-) {
+interface Ctx {
+  params: Promise<{ token: string }>;
+}
+
+/** Links ("Sign in with another account", an old email): never signs in. */
+export async function GET(req: NextRequest, ctx: Ctx) {
+  return handle(req, ctx, false);
+}
+
+/** The Continue button: the only request that may sign the invitee in. */
+export async function POST(req: NextRequest, ctx: Ctx) {
+  return handle(req, ctx, true);
+}
+
+async function handle(req: NextRequest, { params }: Ctx, mayMint: boolean) {
   const { token } = await params;
+  // After a POST the browser must GET the next page (303, not 307).
+  const redirect = (url: string) => NextResponse.redirect(url, 303);
+  const landing = (t: string) =>
+    `${getSiteUrl()}/invite/${encodeURIComponent(t)}`;
   // Only a real navigation may act. The client router's prefetch / RSC fetch
-  // of a link to this handler would otherwise run it in the background: mint
-  // a second sign-in token, or answer late with signed-out cookies that wipe
-  // the session the click just set.
+  // of a link to this handler would otherwise run it in the background and
+  // answer late with signed-out cookies that wipe the session a click just
+  // set.
   if (
     req.headers.has("next-router-prefetch") ||
     req.headers.has("rsc") ||
@@ -48,9 +64,7 @@ export async function GET(
   }
   const siteUrl = getSiteUrl();
   if (!WORKSPACE_TOKEN_RE.test(token)) {
-    return NextResponse.redirect(
-      `${siteUrl}/invite/${encodeURIComponent(token)}`,
-    );
+    return redirect(landing(token));
   }
 
   const supabase = await createClient();
@@ -72,19 +86,17 @@ export async function GET(
     // Not a workspace invite: a site invite (/admin → Users), or unknown.
     const site = await previewSiteInvite(token);
     if (site?.status !== "valid") {
-      return NextResponse.redirect(
-        `${siteUrl}/invite/${encodeURIComponent(token)}`,
-      );
+      return redirect(landing(token));
     }
     if (!signedOut) {
       // Signed in: /welcome accepts it for the invited account only.
       if (user.id !== site.userId) {
-        return NextResponse.redirect(
-          `${siteUrl}/invite/${encodeURIComponent(token)}`,
-        );
+        return redirect(landing(token));
       }
-      return withPendingToken(NextResponse.redirect(target), token, siteUrl);
+      return withPendingToken(redirect(target), token, siteUrl);
     }
+    // A GET never signs anyone in: back to the page with the Continue button.
+    if (!mayMint) return redirect(landing(token));
     const admin = createAdminClient();
     const invitee = site.userId
       ? await getAuthUserById(admin, site.userId)
@@ -98,10 +110,11 @@ export async function GET(
     } else {
       target = setPassword;
     }
-    return withPendingToken(NextResponse.redirect(target), token, siteUrl);
+    return withPendingToken(redirect(target), token, siteUrl);
   }
 
   if (
+    mayMint &&
     signedOut &&
     wsPreview.status === "valid" &&
     wsPreview.email &&
@@ -116,11 +129,7 @@ export async function GET(
     if (invitee && !invitee.email_confirmed_at) {
       const session = await startInviteSession(invitee);
       if (session.ok) {
-        return withPendingToken(
-          NextResponse.redirect(setPassword),
-          token,
-          siteUrl,
-        );
+        return withPendingToken(redirect(setPassword), token, siteUrl);
       }
       console.warn("[invite] workspace invite sign-in failed", session.error);
     }
@@ -135,7 +144,7 @@ export async function GET(
     target = `${siteUrl}/sign-in?${query.toString()}`;
   }
 
-  return withPendingToken(NextResponse.redirect(target), token, siteUrl);
+  return withPendingToken(redirect(target), token, siteUrl);
 }
 
 /** Remember the invite for /welcome (it survives emailed sign-in hops). */

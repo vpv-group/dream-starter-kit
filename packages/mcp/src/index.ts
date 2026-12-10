@@ -31,6 +31,12 @@ export {
   resourceIdentifier,
 } from "./auth/oauth-metadata";
 export {
+  CONSENT_TICKET_TTL_SECONDS,
+  signConsentTicket,
+  verifyConsentTicket,
+} from "./auth/consent";
+export type { ConsentBinding } from "./auth/consent";
+export {
   handleClientRegistration,
   handleTokenRequest,
   issueAuthorizationCode,

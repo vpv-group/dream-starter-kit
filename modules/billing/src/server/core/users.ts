@@ -33,6 +33,7 @@ export async function resolveOrInviteGuest(
   displayName: string | null,
   origin: string,
 ): Promise<string | null> {
+  await clearKitInviteLink(admin, email);
   const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
     redirectTo: `${origin}/accept-invite`,
     data: displayName ? { display_name: displayName } : undefined,
@@ -44,6 +45,33 @@ export async function resolveOrInviteGuest(
   }
   console.error("[billing] guest invite failed", error);
   return null;
+}
+
+/**
+ * The buyer may already hold a pending kit invite (/admin → Users or a
+ * workspace). Supabase re-sends the invite template with the metadata the
+ * account was first invited with, and `invite_expiry_days` there makes the
+ * template link to the redirect alone — for this invite, /accept-invite with
+ * no token, a dead link. Clear it so this email carries the token link; the
+ * kit invite's own /invite/{token} link keeps working. Best effort.
+ */
+async function clearKitInviteLink(
+  admin: AdminClient,
+  email: string,
+): Promise<void> {
+  try {
+    const userId = await findUserIdByEmail(admin, email);
+    if (!userId) return;
+    const { data } = await admin.auth.admin.getUserById(userId);
+    const user = data.user;
+    if (!user || user.email_confirmed_at) return;
+    if (user.user_metadata.invite_expiry_days == null) return;
+    await admin.auth.admin.updateUserById(userId, {
+      user_metadata: { invite_expiry_days: null },
+    });
+  } catch (error) {
+    console.warn("[billing] could not prepare the guest invite", error);
+  }
 }
 
 /**

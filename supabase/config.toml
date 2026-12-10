@@ -312,6 +312,16 @@ content_path = "./supabase/templates/invite.html"
 subject = "Your sign-in link"
 content_path = "./supabase/templates/magic_link.html"
 
+# Password reset email ("Forgot password?"). Links to
+# /confirm-email?token_hash=…&type=recovery (explicit verifyOtp, then
+# /reset-password) instead of GoTrue's redirect link, which only works in the
+# browser that asked and is burned by mail scanners.
+# HOSTED projects must mirror this template in the Dashboard (Authentication ->
+# Emails -> Reset Password) — see README -> Deploy.
+[auth.email.template.recovery]
+subject = "Reset your password"
+content_path = "./supabase/templates/recovery.html"
+
 # Email-change confirmation (supabase.auth.updateUser({ email }) from /profile and
 # the paywall's anon->permanent conversion). With double_confirm_changes ON it is
 # sent to BOTH the old and the new address; links to /confirm-email?token_hash=…

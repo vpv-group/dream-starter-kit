@@ -47,6 +47,7 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "~/components/ui/input-otp";
+import { safeInternalPath } from "~/lib/auth/continue-to";
 import {
   LAST_USED_LABEL,
   readLastUsedMethod,
@@ -114,17 +115,18 @@ export function AuthFlow({
   const embedded = Boolean(onAuthenticated);
 
   // Same-origin redirect only (the value drives a full navigation + OAuth `next`).
-  const redirectParam = useSearchParams().get("redirectTo");
+  const searchParams = useSearchParams();
+  const redirectParam = searchParams.get("redirectTo");
+  // /auth/callback sends a failed code exchange back here.
+  const callbackFailed = searchParams.get("error") === "auth_callback";
   const configuredDest = isSignUp
     ? (settings.postSignupRedirect ?? "/welcome")
     : (settings.postLoginRedirect ?? "/welcome");
   const dest =
     redirectToProp ??
-    // Same-origin only: a leading `/` but not `//` or `/\` (browsers treat a
-    // backslash as a slash, so `/\evil.com` would navigate to a foreign origin).
-    (!isSignUp && redirectParam && /^\/(?![/\\])/.test(redirectParam)
-      ? redirectParam
-      : configuredDest);
+    // Same-origin only, resolved the way a browser would (safeInternalPath).
+    (isSignUp ? null : safeInternalPath(redirectParam)) ??
+    configuredDest;
   const callback = authCallbackUrl(dest);
 
   // Finish a client-completable auth path: hand control back to an embedding
@@ -152,7 +154,11 @@ export function AuthFlow({
   const [otpMode, setOtpMode] = useState<"link" | "code">("link");
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    callbackFailed
+      ? "That sign-in link didn’t work or has expired. Please try again."
+      : null,
+  );
   // Teams/Both only (consumer mode renders exactly as before): the
   // "You used {method} last time" hint, read after mount from a cookie.
   const workspaceMode = isWorkspaceMode(settings);
@@ -465,6 +471,11 @@ export function AuthFlow({
           {subtitle && (
             <FieldDescription className="text-center">
               {subtitle}
+            </FieldDescription>
+          )}
+          {error && (
+            <FieldDescription className="text-destructive text-center">
+              {error}
             </FieldDescription>
           )}
 

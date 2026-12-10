@@ -70,7 +70,11 @@ export default function ConfirmEmailPage() {
       // /profile for an account-settings email change.
       const next = continueTo(
         query,
-        isEmailChange ? "/profile" : "/welcome",
+        isEmailChange
+          ? "/profile"
+          : type === "recovery"
+            ? "/reset-password"
+            : "/welcome",
         window.location.origin,
       );
       history.replaceState(null, "", window.location.pathname);
@@ -100,6 +104,13 @@ export default function ConfirmEmailPage() {
         // /profile as if it worked: say the link is no good.
         if (isEmailChange) {
           setStatus("email-change-invalid");
+          return;
+        }
+        // A dead reset link must never continue on whatever session this
+        // browser already holds: /reset-password would then set THAT
+        // account's password.
+        if (type === "recovery") {
+          setStatus("invalid");
           return;
         }
       }

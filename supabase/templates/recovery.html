@@ -1,0 +1,28 @@
+<!--
+  Password reset email (Supabase "Reset Password" template), sent by
+  "Forgot password?" on the sign-in page.
+
+  Like the kit's other emails it avoids GoTrue's default
+  {{ .ConfirmationURL }} redirect link, whose one-time token only works in the
+  browser that asked (PKCE state) and gets burned by mail-scanner prefetch or
+  a navigation restart. It links to /confirm-email?token_hash=…&type=recovery,
+  verified by an explicit verifyOtp call from the page, which then continues
+  to /reset-password (also when the request came from the mobile app: the
+  reset is finished on the web). Works from any browser or device.
+
+  Hosted Supabase does not read this file — paste the same markup into the
+  Dashboard (Authentication -> Emails -> Reset Password). See README -> Deploy.
+-->
+<h2>Reset your password</h2>
+
+<p>Follow this link to choose a new password:</p>
+<p>
+  <a
+    href="{{ .SiteURL }}/confirm-email?token_hash={{ .TokenHash }}&type=recovery&redirect_to={{ .RedirectTo }}"
+    >Reset password</a
+  >
+</p>
+
+<p>
+  If you didn’t ask to reset your password, you can safely ignore this email.
+</p>

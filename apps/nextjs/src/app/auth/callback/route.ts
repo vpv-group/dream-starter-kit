@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
+import { safeInternalPath } from "~/lib/auth/continue-to";
 import { ensureBillingTags, ensureCmsUser } from "~/lib/cms/mirror-user";
 import { getSiteUrl } from "~/lib/site-url";
 import { createClient } from "~/lib/supabase/server";
@@ -12,10 +13,7 @@ import { createClient } from "~/lib/supabase/server";
  * `/a`.
  */
 function safeNext(raw: string | null): string {
-  // Leading `/` but not `//` or `/\` — browsers treat a backslash as a slash,
-  // so `/\evil.com` would resolve to a foreign origin if this value were ever
-  // fed to `new URL(next, base)` instead of concatenated onto a fixed origin.
-  return raw && /^\/(?![/\\])/.test(raw) ? raw : "/a";
+  return safeInternalPath(raw) ?? "/a";
 }
 
 /**

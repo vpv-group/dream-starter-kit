@@ -96,7 +96,9 @@ test("inviting a staff user from /admin → accept invite → /admin", async ({
   await inviteePage.goto(link);
 
   // The invite page, then Continue signs them in and asks for a password.
-  await inviteePage.getByRole("link", { name: `Continue as ${email}` }).click();
+  await inviteePage
+    .getByRole("button", { name: `Continue as ${email}` })
+    .click();
   await inviteePage.waitForURL(/\/accept-invite/);
   await expect(
     inviteePage.getByRole("heading", { name: "You’re invited" }),
@@ -166,7 +168,7 @@ test("a Member invited from /admin sets a password and lands in the app; resend 
 
   // The new link: Continue → set a password → the member app, not /admin.
   await invitee.goto(link);
-  await invitee.getByRole("link", { name: `Continue as ${email}` }).click();
+  await invitee.getByRole("button", { name: `Continue as ${email}` }).click();
   await invitee.waitForURL(/\/accept-invite/);
   await expect(
     invitee.getByRole("heading", { name: "You’re invited" }),
@@ -219,7 +221,7 @@ test("someone invited before 2.21.2 gets the new link when invited again", async
   });
   const invitee = await context.newPage();
   await invitee.goto(link);
-  await invitee.getByRole("link", { name: `Continue as ${email}` }).click();
+  await invitee.getByRole("button", { name: `Continue as ${email}` }).click();
   await invitee.waitForURL(/\/accept-invite/);
   await expect(
     invitee.getByRole("heading", { name: "You’re invited" }),

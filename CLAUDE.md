@@ -542,8 +542,10 @@ origin page, never touching `/welcome`); the **paywall guest-checkout** flow, wh
 signs the buyer in client-side via a one-time `loginToken` and unlocks inline —
 billing's `paywall-modal.tsx` + `/confirm-email` POST `/api/cms/mirror-self` (mirrors the
 current session user) so those buyers aren't stranded out of the table; and a
-universal best-effort backstop in the `(app)` shell layout (any member reaching the
-app is mirrored regardless of entry path). All paths are idempotent. The catch-up
+universal backstop: a trigger on `public.profiles` queues every new or changed
+account (`cms_user_sync`), and the `cms-user-sync` Payload task mirrors it within
+a minute whatever the entry path (Background Jobs must be running). All paths are
+idempotent. The catch-up
 tool for accounts created before any of this — or when a mirror call was missed —
 is **`pnpm cms:backfill-users`** (idempotent; lists Supabase users and mirrors each).
 Mirror failures are logged (`[mirror-user]`), never silently swallowed. The
@@ -715,7 +717,9 @@ enters the Expo bundle). It's **gated by `MCP_JWT_SECRET`** (`isMcpConfigured`/`
   `/oauth/authorize` + `/oauth/token`. **`/oauth/authorize` reuses the existing Supabase
   `/sign-in`** (redirects anonymous users there with itself as `redirectTo`) and gates on
   the `mcp.use` permission (staff roles, and Partner users — who only get modules'
-  partner-aware tools, docs/MCP.md) — signing in IS the consent, there's no second login UI. Access tokens
+  partner-aware tools, docs/MCP.md). There is no second login, but a permitted person must press
+  **Allow** on the approval screen (`/oauth/consent`) before a code is issued: clients register
+  themselves, so a session alone never connects one (consent ticket, `auth/consent.ts`). Access tokens
   are stateless **HS256 JWTs** (verified with `MCP_JWT_SECRET`, no DB hit); refresh tokens are
   opaque, hashed, and **rotate with reuse detection**. OAuth state lives in three **server-only,
   deny-all-RLS** `public.mcp_oauth_*` tables (see `docs/ERD.md`). `proxy.ts` bypasses session

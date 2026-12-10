@@ -77,7 +77,7 @@ test("an emailed invite (Supabase Invite template) lands the invitee in the work
   await invitee.goto(link);
   // Continue signs the new account in from the invite → set a password.
   await invitee
-    .getByRole("link", { name: `Continue as ${inviteeEmail}` })
+    .getByRole("button", { name: `Continue as ${inviteeEmail}` })
     .click();
   await invitee.waitForURL(/\/accept-invite/);
   await expect(invitee.getByRole("heading", { name: /invited/i })).toBeVisible({

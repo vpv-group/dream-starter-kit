@@ -8,6 +8,9 @@
     - a link to /confirm-email?token_hash=…&type=magiclink — verified by an
       explicit verifyOtp call from the page (works from any browser/device and
       isn't burned by mail-scanner prefetch / Critical-CH navigation restarts).
+      redirect_to carries the caller's emailRedirectTo, so the page continues
+      to where the person was heading (a ?redirectTo= page, the post-login
+      redirect, an MCP client's approval screen) instead of always /welcome.
     - {{ .Token }} — the 6-digit code for "Enter code manually" (the default
       Magic Link template omits it, which stranded that button).
 
@@ -19,12 +22,14 @@
 <p>Follow this link to sign in:</p>
 <p>
   <a
-    href="{{ .SiteURL }}/confirm-email?token_hash={{ .TokenHash }}&type=magiclink"
+    href="{{ .SiteURL }}/confirm-email?token_hash={{ .TokenHash }}&type=magiclink&redirect_to={{ .RedirectTo }}"
     >Sign in</a
   >
 </p>
 
 <p>Or enter this code on the “Check your email” screen:</p>
-<p style="font-size: 24px; letter-spacing: 4px"><strong>{{ .Token }}</strong></p>
+<p style="font-size: 24px; letter-spacing: 4px">
+  <strong>{{ .Token }}</strong>
+</p>
 
 <p>If you didn’t request this, you can safely ignore this email.</p>

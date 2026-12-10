@@ -32,10 +32,12 @@ export async function startInviteSession(
   if (error) return { ok: false, error: error.message };
 
   const supabase = await createClient();
-  const { error: verifyError } = await supabase.auth.verifyOtp({
+  const { data: verified, error: verifyError } = await supabase.auth.verifyOtp({
     type,
     token_hash: data.properties.hashed_token,
   });
   if (verifyError) return { ok: false, error: verifyError.message };
+  // Without a session the next page (/accept-invite) would call the link dead.
+  if (!verified.session) return { ok: false, error: "no_session" };
   return { ok: true };
 }

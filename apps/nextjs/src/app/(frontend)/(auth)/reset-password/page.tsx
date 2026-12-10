@@ -1,10 +1,15 @@
 "use client";
 
+import { useMemo } from "react";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useForm } from "react-hook-form";
 
 import type { ResetPasswordInput } from "@acme/app";
-import { resetPasswordSchema, updatePassword } from "@acme/app";
+import {
+  makeChangePasswordSchema,
+  updatePassword,
+  useAuthConfig,
+} from "@acme/app";
 import { toast } from "@acme/ui/toast";
 
 import { Button } from "~/components/ui/button";
@@ -13,17 +18,24 @@ import { Label } from "~/components/ui/label";
 import { createClient } from "~/lib/supabase/client";
 
 /**
- * Reached via the password-reset email → /auth/callback (which exchanges the
- * code for a session) → here. The recovery session lets us call updateUser.
+ * Reached via the password-reset email → /confirm-email (which verifies the
+ * link's token for a session; /auth/callback for the default template) →
+ * here. The recovery session lets us call updateUser.
  */
 export default function ResetPasswordPage() {
   const supabase = createClient();
+  // Authentication → Min Password Length, as sign-up and /profile enforce it.
+  const { minPasswordLength } = useAuthConfig();
+  const schema = useMemo(
+    () => makeChangePasswordSchema(minPasswordLength),
+    [minPasswordLength],
+  );
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<ResetPasswordInput>({
-    resolver: standardSchemaResolver(resetPasswordSchema),
+    resolver: standardSchemaResolver(schema),
   });
 
   async function onSubmit({ password }: ResetPasswordInput) {

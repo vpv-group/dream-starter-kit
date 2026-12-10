@@ -141,7 +141,8 @@ export async function GET(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  // An anonymous session is not an account: nothing to mirror or route.
+  if (!user || user.is_anonymous) {
     return NextResponse.redirect(`${siteUrl}/sign-in`);
   }
   const hadTokenCookie = request.cookies.has(PENDING_TOKEN_COOKIE);
@@ -175,7 +176,7 @@ export async function GET(request: NextRequest) {
   // anon account. If this (now permanent) user hasn't transacted yet, merge any
   // orphaned anonymous users that carry their email. Cheap guard avoids the
   // listUsers scan for accounts that already have billing. Best-effort.
-  if (!user.is_anonymous && user.email) {
+  if (user.email) {
     try {
       const billing = await billingServices();
       if (billing && !(await billing.hasBillingRecord({ userId: user.id }))) {

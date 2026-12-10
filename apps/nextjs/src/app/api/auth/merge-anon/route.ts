@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod/v4";
 
-import { findUserIdByEmail, mergeAnonUser } from "~/lib/auth/merge-anon";
+import {
+  anonHasBilling,
+  findUserIdByEmail,
+  mergeAnonUser,
+} from "~/lib/auth/merge-anon";
 import { authCallbackUrl } from "~/lib/site-url";
 import { createAdminClient } from "~/lib/supabase/admin";
 import { createClient } from "~/lib/supabase/server";
@@ -29,17 +33,23 @@ export async function POST(req: Request) {
   if (!user) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
+  // One answer whatever happens below: the response must not reveal whether
+  // an email has an account.
+  const done = NextResponse.json({ ok: true });
   // Only an anonymous user merges into someone else; a real user keeps theirs.
-  if (!user.is_anonymous) {
-    return NextResponse.json({ ok: true, merged: false });
-  }
+  if (!user.is_anonymous) return done;
+
+  // SECURITY: the email is typed by the caller, not proven. Without a check,
+  // any anonymous session could graft its rows onto someone else's account.
+  // The one case this route exists for is a buyer who just paid with an email
+  // that already has an account, so a real purchase is the proof required
+  // (the same rule as reconcileAnonByEmail).
+  if (!(await anonHasBilling(user.id))) return done;
 
   const admin = createAdminClient();
   const realId = await findUserIdByEmail(admin, email);
-  if (!realId || realId === user.id) {
-    // Email isn't actually taken — nothing to merge.
-    return NextResponse.json({ ok: true, merged: false });
-  }
+  // Email isn't taken (or is this user's): nothing to merge.
+  if (!realId || realId === user.id) return done;
 
   await mergeAnonUser(admin, user.id, realId);
 
@@ -52,5 +62,5 @@ export async function POST(req: Request) {
     })
     .catch(() => undefined);
 
-  return NextResponse.json({ ok: true, merged: true });
+  return done;
 }
