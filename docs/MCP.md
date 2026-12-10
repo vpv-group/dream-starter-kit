@@ -110,7 +110,9 @@ authorization spec. Endpoints (all under `apps/nextjs/src/app/`):
 `MCP_JWT_SECRET`) — verified on every request with no DB hit (issuer/audience/expiry
 checked). Refresh tokens are **opaque, stored only as a SHA-256 hash, and rotate on
 use**; replaying a rotated token is treated as compromise and revokes the whole chain
-for that user+client (reuse detection).
+for that user+client (reuse detection). A token is taken out of use in one
+conditional update, so of two refreshes that arrive together only one succeeds
+and the other counts as a reuse.
 
 **Storage.** Three **server-only** tables in `public` —
 `mcp_oauth_clients`, `mcp_authorization_codes`, `mcp_refresh_tokens` (migration

@@ -160,9 +160,11 @@ key runs in the Next.js app:
   `POST /api/mod/billing-adapter-stripe/webhook` verifies signatures and records
   purchases through billing's core services (§4.7).
 - **Account deletion** — `POST /api/account/delete` verifies the caller, queues
-  the erasure job, has billing's payment providers cancel live subscriptions
-  (`modServices.billing.onAccountDelete`) and deletes the auth user (the
-  database cascades clean-up).
+  the erasure job, has billing's payment providers set live subscriptions to
+  end with their period (`modServices.billing.beginAccountDelete`), deletes the
+  auth user (the database cascades clean-up), then cancels them at once. If
+  the deletion fails, the subscriptions are put back as they were. The last
+  Owner is refused.
 - **Scheduled work** — Supabase Cron (pg_cron + pg_net) calls the app's Payload
   Jobs Queue and module cron routes, with a secret kept in Supabase Vault; SQL
   retention runs inside the database (`private.run_housekeeping()`).

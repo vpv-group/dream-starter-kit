@@ -28,8 +28,11 @@ never enter `/admin`.
 | Connect an AI assistant (MCP)                      | ✓     | ✓                   | ✓      | ✓                                   | ✓                                             |
 
 - **Owner** always holds every permission. Only owners grant or remove Owner
-  and Admin, or edit the Admin role. There is always at least one owner while
-  anyone else is staff. The first person to sign up is the owner (and
+  and Admin, or edit the Admin role. Only owners and admins grant or remove
+  any other staff role (kit ≥ 2.21.3): someone else who manages people can
+  move people between member and partner roles only. There is always at least
+  one owner while anyone else is staff, and the last owner can't delete their
+  own account. The first person to sign up is the owner (and
   `pnpm dev:setup` makes the dev admin one).
 - Upgrading changes nothing for existing people: the migration gives each
   person the role their CMS roles implied, and the founder becomes Owner.

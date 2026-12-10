@@ -40,6 +40,12 @@ export type BillingStatus =
 /** Statuses that grant the entitlement (same as the mod_billing_entitlements view). */
 export const ACTIVE_STATUSES: readonly BillingStatus[] = ["active", "trialing"];
 
+/** See `BillingProvider.beginAccountDelete`. */
+export interface AccountDeleteHandle {
+  commit(): Promise<void>;
+  rollback(): Promise<void>;
+}
+
 /**
  * One subscription or one-time purchase, in provider-neutral form — what an
  * adapter hands `applySubscription()`. `id` is the provider's id, which must
@@ -201,8 +207,22 @@ export interface BillingProvider {
    * already carry the discount keep it. Best effort, like `deletePlan`.
    */
   deleteCoupon?(args: CatalogDeleteArgs): Promise<void>;
-  /** Cancel what the user still pays for before their account is deleted. */
+  /**
+   * Cancel what the user still pays for before their account is deleted.
+   * Used only when the provider has no `beginAccountDelete`.
+   */
   onAccountDelete?(input: { userId: string }): Promise<void>;
+  /**
+   * Account deletion in two steps, so a deletion that fails costs the person
+   * nothing. Called before the account is deleted: make the cancellation
+   * reversible (e.g. cancel at period end) and return how to finish it
+   * (`commit`, after the account is gone) or take it back (`rollback`, when
+   * the deletion failed). Billing rows are gone by `commit`, so the handle
+   * must carry what it needs. Null when there is nothing to cancel.
+   */
+  beginAccountDelete?(input: {
+    userId: string;
+  }): Promise<AccountDeleteHandle | null>;
   /** For the admin panel. */
   status?(): Promise<ProviderStatus>;
   /**

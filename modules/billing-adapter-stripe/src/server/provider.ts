@@ -209,6 +209,51 @@ export const adapter: BillingProvider = {
     await Promise.all(live.map((id) => stripe.subscriptions.cancel(id)));
   },
 
+  async beginAccountDelete({ userId }) {
+    const customerId = await findUserCustomer(
+      createAdminClient(),
+      userId,
+      "stripe",
+    );
+    if (!customerId) return null;
+    const stripe = await getStripeOrNull();
+    if (!stripe) return null;
+    const live: string[] = [];
+    // Those this call set to end with the period (rollback restores them).
+    const scheduled: string[] = [];
+    for await (const sub of stripe.subscriptions.list({
+      customer: customerId,
+      status: "all",
+      limit: 100,
+    })) {
+      if (sub.status === "canceled") continue;
+      live.push(sub.id);
+      if (sub.cancel_at_period_end) continue;
+      try {
+        await stripe.subscriptions.update(sub.id, {
+          cancel_at_period_end: true,
+        });
+        scheduled.push(sub.id);
+      } catch (err) {
+        // e.g. an incomplete subscription: `commit` still cancels it.
+        console.warn("[stripe] could not schedule a cancellation", err);
+      }
+    }
+    if (live.length === 0) return null;
+    return {
+      commit: async () => {
+        await Promise.all(live.map((id) => stripe.subscriptions.cancel(id)));
+      },
+      rollback: async () => {
+        await Promise.all(
+          scheduled.map((id) =>
+            stripe.subscriptions.update(id, { cancel_at_period_end: false }),
+          ),
+        );
+      },
+    };
+  },
+
   async status(): Promise<ProviderStatus> {
     const settings = await stripeSettings();
     const creds = await stripeCredentials();

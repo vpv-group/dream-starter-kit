@@ -86,13 +86,16 @@ vi.mock("./store", () => ({
   getRefreshToken: vi.fn((_db: unknown, hash: string) =>
     Promise.resolve(state.refresh.get(hash) ?? null),
   ),
+  claimRefreshToken: vi.fn((_db: unknown, hash: string) => {
+    const row = state.refresh.get(hash);
+    if (!row || row.revoked_at || row.rotated_to) return Promise.resolve(false);
+    row.revoked_at = new Date().toISOString();
+    return Promise.resolve(true);
+  }),
   markRefreshTokenRotated: vi.fn(
     (_db: unknown, oldHash: string, newHash: string) => {
       const row = state.refresh.get(oldHash);
-      if (row) {
-        row.rotated_to = newHash;
-        row.revoked_at = new Date().toISOString();
-      }
+      if (row) row.rotated_to = newHash;
       return Promise.resolve();
     },
   ),
@@ -282,5 +285,32 @@ describe("token: refresh_token grant", () => {
     expect(
       state.refresh.get(hashToken(second.refresh_token))?.revoked_at,
     ).toBeTruthy();
+  });
+
+  it("lets only one of two simultaneous refreshes win", async () => {
+    const { clientId, verifier, code } = await fullFlow();
+    const first = await handleTokenRequest(
+      db,
+      config,
+      new URLSearchParams({
+        grant_type: "authorization_code",
+        code,
+        client_id: clientId,
+        redirect_uri: REDIRECT,
+        code_verifier: verifier,
+      }),
+    );
+    const refreshForm = new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: first.refresh_token,
+      client_id: clientId,
+    });
+    // Both read the token as fresh before either writes.
+    const results = await Promise.allSettled([
+      handleTokenRequest(db, config, refreshForm),
+      handleTokenRequest(db, config, refreshForm),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
   });
 });

@@ -26,6 +26,10 @@ export interface BillingHostServices {
     email: string | null;
   }>;
   onAccountDelete(input: { userId: string }): Promise<void>;
+  /** Two-step deletion (billing ≥ 2.11.1); absent on an older billing. */
+  beginAccountDelete?(input: {
+    userId: string;
+  }): Promise<{ commit(): Promise<void>; rollback(): Promise<void> }>;
   onUserMerge(
     ctx: ServiceContext,
     input: { fromId: string; toId: string },

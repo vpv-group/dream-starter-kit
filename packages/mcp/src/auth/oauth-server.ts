@@ -6,6 +6,7 @@ import {
 } from "./oauth-metadata";
 import { isSupportedChallengeMethod, verifyPkceS256 } from "./pkce";
 import {
+  claimRefreshToken,
   consumeAuthorizationCode,
   getClient,
   getRefreshToken,
@@ -356,9 +357,16 @@ async function refreshTokenGrant(
   if (row.client_id !== clientId)
     throw new OAuthError("invalid_grant", "client_id does not match the token");
 
+  const expired = Date.parse(row.expires_at) <= Date.now();
   // Reuse detection: a token already rotated or revoked means the chain is
-  // compromised — revoke everything for this user+client and reject.
-  if (row.rotated_to || row.revoked_at) {
+  // compromised — revoke everything for this user+client and reject. The
+  // claim is one conditional update, so of two refreshes that arrive
+  // together exactly one wins; the other lands here as a reuse.
+  if (
+    row.rotated_to ||
+    row.revoked_at ||
+    (!expired && !(await claimRefreshToken(store, hash)))
+  ) {
     await revokeRefreshTokensForUserClient(
       store,
       row.supabase_user_id,
@@ -369,8 +377,7 @@ async function refreshTokenGrant(
       "Refresh token has already been used",
     );
   }
-  if (Date.parse(row.expires_at) <= Date.now())
-    throw new OAuthError("invalid_grant", "Refresh token expired");
+  if (expired) throw new OAuthError("invalid_grant", "Refresh token expired");
 
   const pair = await mintPair(store, config, {
     subject: row.supabase_user_id,
