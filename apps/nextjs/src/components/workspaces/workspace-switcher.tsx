@@ -264,6 +264,17 @@ export function WorkspaceSwitcher({
             align="start"
             side={isMobile ? "bottom" : "right"}
             sideOffset={4}
+            // The trigger opens and closes the menu itself. Its pointerdown is
+            // never "outside": while a refresh after a pick is rendering, the
+            // click that reopens the menu could otherwise also be taken as a
+            // click outside, shutting the menu as it opens.
+            onPointerDownOutside={(e) => {
+              if (
+                e.target instanceof Element &&
+                e.target.closest('[data-slot="workspace-switcher"]')
+              )
+                e.preventDefault();
+            }}
           >
             {workspaces.map((w) => {
               const selected = isStaff
