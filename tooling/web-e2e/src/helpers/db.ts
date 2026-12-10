@@ -322,3 +322,53 @@ export async function fetchChatPaywallEvents(
   if (!res.ok) throw new Error(`fetchChatPaywallEvents failed: ${res.status}`);
   return ((await res.json()) as { kind: string }[]).map((r) => r.kind);
 }
+
+/**
+ * Site invites (/admin → Users, public.site_invitations — server-only, so
+ * service role): read the invite for `email`, or move its expiry to test
+ * that the kit token, not Supabase's email OTP, decides when it ends.
+ */
+export async function fetchSiteInvites(
+  email: string,
+): Promise<{ status: string; expires_at: string; created_at: string }[]> {
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/site_invitations?email=eq.${encodeURIComponent(email)}&select=status,expires_at,created_at&order=created_at.asc`,
+    { headers: serviceHeaders() },
+  );
+  if (!res.ok) throw new Error(`site_invitations read failed: ${res.status}`);
+  return (await res.json()) as {
+    status: string;
+    expires_at: string;
+    created_at: string;
+  }[];
+}
+
+export async function setSiteInviteExpiry(
+  email: string,
+  expiresAt: Date,
+): Promise<void> {
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/site_invitations?email=eq.${encodeURIComponent(email)}&status=eq.pending`,
+    {
+      method: "PATCH",
+      headers: { ...serviceHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ expires_at: expiresAt.toISOString() }),
+    },
+  );
+  if (!res.ok) throw new Error(`site_invitations update failed: ${res.status}`);
+}
+
+/**
+ * An invite as sent before kit 2.21.2 (and still by billing's guest
+ * checkout): straight from GoTrue, no kit token, no `invite_expiry_days`, so
+ * the template gives it the one-hour /accept-invite?token_hash=… link.
+ */
+export async function sendLegacyInvite(email: string): Promise<string> {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/invite`, {
+    method: "POST",
+    headers: { ...serviceHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  if (!res.ok) throw new Error(`GoTrue invite failed: ${res.status}`);
+  return ((await res.json()) as { id: string }).id;
+}

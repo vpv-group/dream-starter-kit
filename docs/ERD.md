@@ -289,6 +289,7 @@ erDiagram
 
 **Remote MCP server** _(OAuth state — server-only)_
 
+- `site_invitations` — invites sent from /admin → Users (staff, partner and member accounts). `email`, `user_id` (the account the invite created), `role_key`, `token_hash` (SHA-256 of the 32-byte token; the plaintext lives only in the emailed `/invite/{token}` link), `invited_by`, `status` (pending/accepted/revoked), `expires_at` (Invite Expiry Days), `accepted_at`. One pending invite per `lower(email)`. **Deny-all** like the MCP tables below: RLS on, no policies, privileges revoked from `anon`/`authenticated`/`payload_cms`; only the service-role client (`apps/nextjs/src/lib/invites/site-invite.ts`) touches it. The RLS suite asserts it.
 - `mcp_oauth_clients` / `mcp_authorization_codes` / `mcp_refresh_tokens` — OAuth 2.1 state for the remote MCP server (`packages/mcp`, mounted at `/mcp`). Unlike every other `public` table these are **deny-all**: RLS is enabled with **no policies**, and privileges are revoked from `anon`/`authenticated`/`payload_cms`. Only the service-role client (BYPASSRLS) touches them — never an RLS browser/mobile client. Access tokens are stateless signed JWTs (no table). The RLS suite asserts the deny-all stance.
 
 **Content** _(Payload CMS — outside this ERD)_

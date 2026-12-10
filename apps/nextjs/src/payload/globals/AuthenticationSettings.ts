@@ -168,7 +168,8 @@ export const AuthenticationSettings: GlobalConfig = {
                   admin: {
                     width: "50%",
                     step: 1,
-                    description: "Days before an emailed invite expires.",
+                    description:
+                      "Days before an emailed invite expires: workspace invites and invites from Users.",
                   },
                 },
                 {

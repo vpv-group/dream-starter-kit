@@ -4,6 +4,8 @@ import { inviteProblemFromCode, isWorkspaceMode } from "@acme/app";
 
 import { InviteLanding } from "~/components/invites/invite-landing";
 import { InviteProblem } from "~/components/invites/invite-problem";
+import { SiteInviteLanding } from "~/components/invites/site-invite-landing";
+import { previewSiteInvite } from "~/lib/invites/site-invite";
 import { getAuthSettings, getBranding } from "~/lib/payload";
 import { createClient } from "~/lib/supabase/server";
 import { WORKSPACE_TOKEN_RE } from "~/lib/workspaces/pending-token";
@@ -12,7 +14,10 @@ export const metadata = { title: "Join workspace", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 /**
- * Public email-invite page (wireframes InviteLanding / InviteProblem).
+ * Public email-invite page (wireframes InviteLanding / InviteProblem). Every
+ * emailed invite links here (lib/invites/issue-invite.ts): workspace invites
+ * (public.invitations) and site invites from /admin → Users
+ * (public.site_invitations), both valid for Invite Expiry Days.
  *  - unknown / expired / revoked / used → InviteProblem
  *  - signed in as the invited address → accept (via /continue → /welcome)
  *  - signed in as someone else → InviteProblem "wrong account"
@@ -56,6 +61,40 @@ export default async function InvitePage({
     workspaceLabel: settings.workspaceLabel,
     canCreateWorkspace: isWorkspaceMode(settings),
   };
+
+  if (
+    (!preview || preview.status === "not_found") &&
+    WORKSPACE_TOKEN_RE.test(token)
+  ) {
+    const site = await previewSiteInvite(token);
+    if (site) {
+      const siteCommon = {
+        ...common,
+        workspaceName: branding.appName,
+        invitedEmail: site.email,
+        expiresAt: site.expiresAt,
+        canCreateWorkspace: false,
+        scope: "site" as const,
+      };
+      if (site.status !== "valid") {
+        return <InviteProblem {...siteCommon} kind={site.status} />;
+      }
+      if (
+        signedInEmail &&
+        signedInEmail.toLowerCase() !== site.email.toLowerCase()
+      ) {
+        return <InviteProblem {...siteCommon} kind="wrong_account" />;
+      }
+      return (
+        <SiteInviteLanding
+          branding={branding}
+          roleName={site.roleName}
+          invitedEmail={site.email}
+          continueHref={`/invite/${token}/continue`}
+        />
+      );
+    }
+  }
 
   if (preview?.status !== "valid") {
     const status = preview?.status;

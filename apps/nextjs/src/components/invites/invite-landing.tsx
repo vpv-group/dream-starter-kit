@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import type { Branding } from "~/lib/payload";
 import { WorkspaceMark } from "~/components/invites/workspace-mark";
 import {
@@ -86,20 +84,24 @@ export function InviteLanding({
         ) : null}
         <div className="mt-auto flex flex-col gap-3 min-[760px]:mt-0">
           <Button asChild size="lg" className="w-full">
-            <Link href={continueHref}>
+            {/* A plain link, not next/link: the client router would fetch this
+                route handler and then navigate to it again, minting two
+                one-time sign-in tokens where the second voids the first. */}
+            <a href={continueHref}>
               {invitedEmail
                 ? `Continue as ${invitedEmail}`
                 : "Create an account"}
-            </Link>
+            </a>
           </Button>
           <p className="text-muted-foreground text-center text-sm">
             {invitedEmail ? "Not you? " : "Already have an account? "}
-            <Link
+            {/* Also a route handler: a plain link, so it is never prefetched. */}
+            <a
               href={signInHref}
               className="text-primary underline underline-offset-4"
             >
               {invitedEmail ? "Sign in with another account" : "Sign in"}
-            </Link>
+            </a>
           </p>
         </div>
       </div>

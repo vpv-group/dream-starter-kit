@@ -55,7 +55,8 @@ async function fetchLatestMessage(
 /**
  * Poll Mailpit for the newest message to `email` and return its auth content:
  * the action link (the app's `/confirm-email?token_hash=…` /
- * `/accept-invite?token_hash=…` links from the kit templates, or a Supabase
+ * `/accept-invite?token_hash=…` / `/invite/{token}` links from the kit
+ * templates, or a Supabase
  * `/auth/v1/verify` link from default templates) and, when present, the
  * 6-digit OTP code from the customized confirmation template.
  */
@@ -108,7 +109,7 @@ function parseAuthEmail(
   email: string,
 ): { link: string; code: string | null } {
   const actionUrl =
-    /https?:\/\/[^\s"'<>]*(?:\/auth\/v1\/verify|\/(?:accept-invite|confirm-email)\?token_hash=)[^\s"'<>]*/;
+    /https?:\/\/[^\s"'<>]*(?:\/auth\/v1\/verify|\/(?:accept-invite|confirm-email)\?token_hash=|\/invite\/[A-Za-z0-9_-]{16,256})[^\s"'<>]*/;
   // Prefer the plain-text body; fall back to HTML (with entities unescaped).
   const link =
     actionUrl.exec(message.Text)?.[0] ??

@@ -1,20 +1,24 @@
 <!--
-  Supabase "Invite user" template. Two senders share it:
+  Supabase "Invite user" template. The kit's invites all go through one
+  sender, lib/invites/issue-invite.ts:
 
-  1. Workspace invites (B2B, docs/WORKSPACES.md) — POST
-     /api/workspaces/:id/invitations calls auth.admin.inviteUserByEmail with
-     user metadata { invited_to_workspace, invited_by_name, app_name } and
-     redirectTo = {SITE}/invite/{token}. The link carries that as redirect_to,
-     so after setting a password /accept-invite forwards to
-     /welcome?invite={token}, which joins the workspace.
-  2. Staff invites — an admin creating a user in /admin
-     (payload/hooks/invite-user.ts). No workspace metadata → the staff copy.
+  1. Workspace invites (B2B, docs/WORKSPACES.md) — user metadata
+     { invited_to_workspace, invited_by_name, app_name, invite_expiry_days }.
+  2. Site invites — an admin creating or re-inviting a user in /admin → Users
+     (payload/hooks/invite-user.ts). Metadata { display_name,
+     invite_expiry_days }; no workspace → the site copy.
 
-  Both link to the app's /accept-invite page with {{ .TokenHash }}; the page
-  verifies it with an explicit verifyOtp(type: "invite") call. This keeps the
-  one-time token out of the navigation redirect chain, so link prefetchers
-  (mail scanners) and browser navigation restarts can't burn it — unlike the
-  default {{ .ConfirmationURL }} flow.
+  Both set redirectTo = {SITE}/invite/{token}, the kit's own invite page,
+  and `invite_expiry_days` tells this template to link there: the kit token
+  lasts Invite Expiry Days (authentication-settings), and the page mints the
+  Supabase sign-in token only when the invitee clicks Continue. Supabase's
+  {{ .TokenHash }} (one-hour email OTP expiry) is not in those links.
+
+  Anything else that sends this template without `invite_expiry_days` (the
+  billing module's guest-checkout invites, or an invite sent before kit
+  2.21.2) gets the older link: /accept-invite?token_hash=…, verified with an
+  explicit verifyOtp(type: "invite") call so mail scanners and navigation
+  restarts can't burn it. That link expires with Supabase's email OTP.
 
   Optional metadata is read with `if`/`with` so a missing key renders nothing.
 
@@ -29,30 +33,38 @@
 </h2>
 
 <p>
-  Join {{ .Data.invited_to_workspace }} on {{ with .Data.app_name }}{{ .
-  }}{{ else }}{{ $.SiteURL }}{{ end }}. Follow this link to accept the invite
-  and set your password:
+  Join {{ .Data.invited_to_workspace }} on {{ with .Data.app_name }}{{ . }}{{
+  else }}{{ $.SiteURL }}{{ end }}. Follow this link to accept the invite and set
+  your password:
 </p>
 <p>
+  {{ if .Data.invite_expiry_days }}
+  <a href="{{ .RedirectTo }}">Join {{ .Data.invited_to_workspace }}</a>
+  {{ else }}
   <a
     href="{{ .SiteURL }}/accept-invite?token_hash={{ .TokenHash }}&type=invite&redirect_to={{ .RedirectTo }}"
     >Join {{ .Data.invited_to_workspace }}</a
   >
+  {{ end }}
 </p>
-
-<p>If you weren’t expecting this invitation, you can ignore this email.</p>
 {{ else }}
 <h2>You have been invited</h2>
 
 <p>
-  You have been invited to create a staff account on {{ .SiteURL }}. Follow
-  this link to accept the invite and set your password:
+  You have been invited to create an account on {{ .SiteURL }}. Follow this link
+  to accept the invite and set your password:
 </p>
 <p>
+  {{ if .Data.invite_expiry_days }}
+  <a href="{{ .RedirectTo }}">Accept the invite</a>
+  {{ else }}
   <a href="{{ .SiteURL }}/accept-invite?token_hash={{ .TokenHash }}&type=invite"
     >Accept the invite</a
   >
+  {{ end }}
 </p>
+{{ end }} {{ with .Data.invite_expiry_days }}
+<p>This link works for {{ . }} days.</p>
+{{ end }}
 
 <p>If you weren’t expecting this invitation, you can ignore this email.</p>
-{{ end }}

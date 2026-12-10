@@ -1648,6 +1648,45 @@ export type Database = {
           },
         ];
       };
+      site_invitations: {
+        Row: {
+          accepted_at: string | null;
+          created_at: string;
+          email: string;
+          expires_at: string;
+          id: string;
+          invited_by: string | null;
+          role_key: string;
+          status: string;
+          token_hash: string;
+          user_id: string | null;
+        };
+        Insert: {
+          accepted_at?: string | null;
+          created_at?: string;
+          email: string;
+          expires_at: string;
+          id?: string;
+          invited_by?: string | null;
+          role_key?: string;
+          status?: string;
+          token_hash: string;
+          user_id?: string | null;
+        };
+        Update: {
+          accepted_at?: string | null;
+          created_at?: string;
+          email?: string;
+          expires_at?: string;
+          id?: string;
+          invited_by?: string | null;
+          role_key?: string;
+          status?: string;
+          token_hash?: string;
+          user_id?: string | null;
+        };
+        Relationships: [];
+      };
       staff_member_previews: {
         Row: {
           org_id: string;

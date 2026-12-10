@@ -4,12 +4,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { adminsDeleteOthers } from "../access";
 import { inviteMetadata, inviteUserOnCreate } from "./invite-user";
 
-const inviteUserByEmail =
-  vi.fn<(email: string, opts: { data?: unknown }) => unknown>();
+const sendSiteInvite =
+  vi.fn<
+    (input: {
+      email: string;
+      role: string;
+      expiryDays: number;
+      metadata?: unknown;
+    }) => unknown
+  >();
 
+vi.mock("~/lib/invites/site-invite", () => ({
+  sendSiteInvite: (input: never) => sendSiteInvite(input),
+}));
 vi.mock("~/lib/supabase/admin", () => ({
   createAdminClient: () => ({
-    auth: { admin: { inviteUserByEmail } },
     rpc: () => Promise.resolve({ error: null }),
     from: () => ({
       select: () =>
@@ -41,11 +50,8 @@ describe("inviteMetadata", () => {
 
 describe("inviteUserOnCreate", () => {
   beforeEach(() => {
-    inviteUserByEmail.mockReset();
-    inviteUserByEmail.mockResolvedValue({
-      data: { user: { id: "u1" } },
-      error: null,
-    });
+    sendSiteInvite.mockReset();
+    sendSiteInvite.mockResolvedValue({ delivery: "sent", userId: "u1" });
   });
 
   it("invites with the Display Name, so the mirror keeps it", async () => {
@@ -55,14 +61,38 @@ describe("inviteUserOnCreate", () => {
       operation: "create",
       req: {
         user: { id: 1, role: "admin", roles: ["admin"] },
-        payload: { logger: { info: vi.fn() } },
+        payload: {
+          logger: { info: vi.fn() },
+          findGlobal: () => Promise.resolve({ inviteExpiryDays: 10 }),
+        },
       },
     });
-    expect(inviteUserByEmail).toHaveBeenCalledWith(
-      "r@test.local",
-      expect.objectContaining({ data: { display_name: "Riley" } }),
+    expect(sendSiteInvite).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: "r@test.local",
+        role: "member",
+        metadata: { display_name: "Riley" },
+      }),
     );
     expect(out).toMatchObject({ supabaseUserId: "u1" });
+  });
+
+  it("gives the invite the Invite Expiry Days from Authentication", async () => {
+    const run = inviteUserOnCreate as (a: Record<string, unknown>) => unknown;
+    await run({
+      data: { email: "e@test.local", role: "member" },
+      operation: "create",
+      req: {
+        user: { id: 1, role: "admin", roles: ["admin"] },
+        payload: {
+          logger: { info: vi.fn() },
+          findGlobal: () => Promise.resolve({ inviteExpiryDays: 10 }),
+        },
+      },
+    });
+    expect(sendSiteInvite).toHaveBeenCalledWith(
+      expect.objectContaining({ expiryDays: 10 }),
+    );
   });
 });
 

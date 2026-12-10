@@ -882,6 +882,35 @@ describe("RLS: MCP OAuth tables are server-only (deny-all)", () => {
   });
 });
 
+describe("RLS: site invitations are server-only (deny-all)", () => {
+  // public.site_invitations (20261210000000_site_invitations.sql) holds the
+  // hashed tokens of invites sent from /admin → Users. RLS on, no policies:
+  // only the service role (lib/invites/site-invite.ts) reads or writes it.
+  const TABLE = "site_invitations";
+
+  it("anonymous and signed-in users read nothing and cannot insert", async () => {
+    const anon = createClient(SUPABASE_URL, ANON_KEY, noPersist);
+    const { data: anonRows } = await anon.from(TABLE).select("*");
+    expect(anonRows ?? []).toHaveLength(0);
+
+    const authed = clientA as unknown as SupabaseClient;
+    const { data: rows } = await authed.from(TABLE).select("*");
+    expect(rows ?? []).toHaveLength(0);
+    const { error } = await authed.from(TABLE).insert({
+      email: `evil_${stamp}@test.local`,
+      token_hash: `evil_${stamp}`,
+      expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    expect(error).not.toBeNull();
+  });
+
+  it("the service role bypasses RLS (can read)", async () => {
+    const svc = admin as unknown as SupabaseClient;
+    const { error } = await svc.from(TABLE).select("id").limit(1);
+    expect(error).toBeNull();
+  });
+});
+
 describe("RLS: push tickets are server-only (deny-all)", () => {
   // mod_notifications_push_tickets (notifications 007) has RLS enabled with
   // NO policies: only the service role (the dispatcher and the push-receipts

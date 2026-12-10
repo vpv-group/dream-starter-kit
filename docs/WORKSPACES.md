@@ -155,14 +155,21 @@ The tables, RPCs and policies are documented in
    Members. `POST /api/workspaces/:id/invitations` calls `create_invitations`
    as the caller (admin check, dedupe, skip members, ~50 per workspace per day),
    which returns a fresh 32-byte token per address, stored only as SHA-256.
-2. The route calls `auth.admin.inviteUserByEmail` with metadata
-   `{ invited_to_workspace, invited_by_name, app_name }` and
+2. The route emails each token through the kit's one invite sender,
+   `issueInvite` (`lib/invites/issue-invite.ts`, shared with invites from
+   /admin → Users, docs/AUTH.md → Invites). It calls
+   `auth.admin.inviteUserByEmail` with metadata
+   `{ invited_to_workspace, invited_by_name, app_name, invite_expiry_days }` and
    `redirectTo = {site}/invite/{token}`. `supabase/templates/invite.html`
-   switches to "{inviter} invited you to {workspace}" copy and links to
-   `/accept-invite?token_hash=…&redirect_to=…`.
-3. The invitee sets a password on `/accept-invite`, which forwards to
-   `/welcome?invite={token}`; `accept_invitation` joins them (their email is now
-   confirmed and matches) and they walk the invitee steps (profile, updates).
+   switches to "{inviter} invited you to {workspace}" copy and links straight
+   to `/invite/{token}`, so the link lasts **Invite Expiry Days**
+   (`inviteExpiryDays`, default 7), not Supabase's one-hour email OTP.
+3. On `/invite/{token}`, Continue signs a new account in from the invite
+   (`lib/invites/start-session.ts`: a Supabase sign-in token minted and used in
+   the same request) and `/accept-invite` asks for a password, then forwards
+   to `/welcome?invite={token}`; `accept_invitation` joins them (their email is
+   now confirmed and matches) and they walk the invitee steps (profile,
+   updates).
 
 **Existing accounts.** Supabase refuses to send its Invite template to an
 address that already has an account (`email_exists`). Those invites are still

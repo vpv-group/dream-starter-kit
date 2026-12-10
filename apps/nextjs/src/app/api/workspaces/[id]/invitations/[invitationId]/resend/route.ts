@@ -3,10 +3,13 @@ import { NextResponse } from "next/server";
 
 import { workspaceErrorMessage } from "@acme/app";
 
+import { inviteLink } from "~/lib/invites/issue-invite";
 import { getAuthSettings, getBranding } from "~/lib/payload";
 import { getRequestClient } from "~/lib/supabase/request-client";
-import { inviteLink, sendWorkspaceInvite } from "~/lib/workspaces/invite-email";
-import { workspaceName } from "~/lib/workspaces/invite-service";
+import {
+  sendWorkspaceInvite,
+  workspaceName,
+} from "~/lib/workspaces/invite-service";
 
 /**
  * POST /api/workspaces/:id/invitations/:invitationId/resend — rotate a
@@ -55,6 +58,7 @@ export async function POST(
     workspaceName: orgName ?? settings.workspaceLabel,
     inviterName: inviter?.display_name ?? null,
     appName: branding.appName,
+    expiryDays: settings.inviteExpiryDays,
   });
   return NextResponse.json(
     delivery === "existing_account"

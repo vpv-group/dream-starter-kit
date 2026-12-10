@@ -3,9 +3,9 @@ import { NextResponse } from "next/server";
 
 import { workspaceErrorMessage } from "@acme/app";
 
+import { joinLink } from "~/lib/invites/issue-invite";
 import { getAuthSettings } from "~/lib/payload";
 import { getRequestClient } from "~/lib/supabase/request-client";
-import { joinLink } from "~/lib/workspaces/invite-email";
 
 /**
  * POST /api/workspaces/:id/join-link — owners/admins create or rotate the
