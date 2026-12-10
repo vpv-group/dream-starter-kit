@@ -42,3 +42,23 @@ export function continueTo(
   // Rebuild from the trusted origin so only path/query/hash are carried over.
   return origin + target.pathname + target.search + target.hash;
 }
+
+/**
+ * A caller-supplied in-app path (`?redirectTo=`), or null when it could leave
+ * the site. Resolved the way a browser would (tabs and newlines stripped,
+ * backslashes as slashes) and returned normalized, so what was checked is
+ * exactly what gets navigated to.
+ */
+export function safeInternalPath(
+  value: string | null | undefined,
+): string | null {
+  if (!value?.startsWith("/")) return null;
+  const base = "http://internal.invalid";
+  try {
+    const url = new URL(value, base);
+    if (url.origin !== base) return null;
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return null;
+  }
+}

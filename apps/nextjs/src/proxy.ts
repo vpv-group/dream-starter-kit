@@ -147,6 +147,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // The MCP approval screen must never be framed by another site.
+  if (pathname === "/oauth/consent") {
+    response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+    response.headers.set("X-Frame-Options", "DENY");
+  }
+
   return response;
 }
 

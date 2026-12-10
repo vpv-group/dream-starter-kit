@@ -715,7 +715,9 @@ enters the Expo bundle). It's **gated by `MCP_JWT_SECRET`** (`isMcpConfigured`/`
   `/oauth/authorize` + `/oauth/token`. **`/oauth/authorize` reuses the existing Supabase
   `/sign-in`** (redirects anonymous users there with itself as `redirectTo`) and gates on
   the `mcp.use` permission (staff roles, and Partner users — who only get modules'
-  partner-aware tools, docs/MCP.md) — signing in IS the consent, there's no second login UI. Access tokens
+  partner-aware tools, docs/MCP.md). There is no second login, but a permitted person must press
+  **Allow** on the approval screen (`/oauth/consent`) before a code is issued: clients register
+  themselves, so a session alone never connects one (consent ticket, `auth/consent.ts`). Access tokens
   are stateless **HS256 JWTs** (verified with `MCP_JWT_SECRET`, no DB hit); refresh tokens are
   opaque, hashed, and **rotate with reuse detection**. OAuth state lives in three **server-only,
   deny-all-RLS** `public.mcp_oauth_*` tables (see `docs/ERD.md`). `proxy.ts` bypasses session

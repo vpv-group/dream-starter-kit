@@ -87,7 +87,7 @@ export async function mergeAnonUser(
 
 /** Whether an anon user actually transacted (a purchase or a customer link,
  *  any provider). Proof of a real prior purchase — see reconcileAnonByEmail. */
-async function anonHasBilling(anonId: string): Promise<boolean> {
+export async function anonHasBilling(anonId: string): Promise<boolean> {
   const billing = await billingServices();
   return (await billing?.hasBillingRecord({ userId: anonId })) ?? false;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { continueTo } from "./continue-to";
+import { continueTo, safeInternalPath } from "./continue-to";
 
 const ORIGIN = "https://app.example.com";
 const go = (qs: string, fallback = "/welcome") =>
@@ -45,5 +45,33 @@ describe("continueTo (confirm-email open-redirect guard)", () => {
     expect(
       go(`redirect_to=${encodeURIComponent("https://evil.com/x")}`, "/profile"),
     ).toBe(`${ORIGIN}/profile`);
+  });
+});
+
+describe("safeInternalPath", () => {
+  it("keeps in-app paths with their query and hash", () => {
+    expect(safeInternalPath("/billing?account=org:1#plan")).toBe(
+      "/billing?account=org:1#plan",
+    );
+    expect(safeInternalPath("/oauth/authorize?client_id=a&state=b")).toBe(
+      "/oauth/authorize?client_id=a&state=b",
+    );
+  });
+
+  it("refuses anything a browser would take off-site", () => {
+    for (const value of [
+      "//evil.com",
+      "/\\evil.com",
+      "/\t/evil.com",
+      "/\n/evil.com",
+      "/\t\\evil.com",
+      "https://evil.com",
+      "evil.com",
+      "",
+      null,
+      undefined,
+    ]) {
+      expect(safeInternalPath(value)).toBeNull();
+    }
   });
 });

@@ -102,6 +102,13 @@ export default function ConfirmEmailPage() {
           setStatus("email-change-invalid");
           return;
         }
+        // A dead reset link must never continue on whatever session this
+        // browser already holds: /reset-password would then set THAT
+        // account's password.
+        if (type === "recovery") {
+          setStatus("invalid");
+          return;
+        }
       }
 
       const { data } = await supabase.auth.getSession();

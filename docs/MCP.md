@@ -53,8 +53,13 @@ The connection URL is your deployed origin + `/mcp`, e.g. `https://your-app.com/
 
 **Who can connect:** anyone whose role holds **Connect an AI assistant**
 (`mcp.use`, Roles & Permissions — [`ROLES.md`](./ROLES.md)): staff roles by
-default, and **Partner users** (kit ≥ 2.16). Signing in **is** the consent —
-there is no second approval screen; anyone else is denied with an OAuth
+default, and **Partner users** (kit ≥ 2.16). After signing in they see
+an **approval screen** (`/oauth/consent`) naming the client and the address it
+will send them to; only its **Allow** button issues the authorization code
+(kit ≥ 2.21.3). Any client can register itself, so a session alone is never
+enough: the Allow post carries a short-lived consent ticket bound to the
+person, the client, the redirect and the PKCE challenge
+(`packages/mcp/src/auth/consent.ts`). Anyone else is denied with an OAuth
 `access_denied`. Partners get **no core CMS tools**: only the tools of modules
 whose MCP extension sets `partners: true` (CRM, Projects), each limited by the
 module's `authorize` to the partner's assigned records — and every tool runs

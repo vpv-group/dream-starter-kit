@@ -1,82 +1,104 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
-import {
-  issueAuthorizationCode,
-  OAuthError,
-  OAuthRedirectError,
-  validateAuthorizeRequest,
-} from "@acme/mcp";
+import { issueAuthorizationCode, verifyConsentTicket } from "@acme/mcp";
 
-import { getMcpStoreClient, isMcpEnabled } from "~/lib/mcp/config";
-import { createClient } from "~/lib/supabase/server";
+import { resolveAuthorize } from "~/lib/mcp/authorize";
+import {
+  getMcpOAuthConfig,
+  getMcpStoreClient,
+  isMcpEnabled,
+} from "~/lib/mcp/config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * OAuth 2.1 authorization endpoint. Reuses the app's existing Supabase
- * /sign-in: an unauthenticated user is bounced there with this URL as
- * `redirectTo`, then returns here authenticated. Staff (profiles.is_staff) get
- * an authorization code; everyone else is denied. The act of signing in IS the
- * consent — there is no separate approval screen.
+ * OAuth 2.1 authorization endpoint.
+ *
+ * GET: an unauthenticated user is bounced to the app's own /sign-in with this
+ * URL as `redirectTo`, then returns here. A signed-in person whose role holds
+ * `mcp.use` is sent to the consent page (/oauth/consent), which names the
+ * client and where it will send them.
+ *
+ * POST (the consent page's Allow button): issues the authorization code. It
+ * must carry the consent ticket that page embedded (@acme/mcp consent.ts).
+ * A session alone never issues a code: anyone can register a client, so a
+ * crafted authorize link must not connect an attacker's client as whoever
+ * opened it.
  */
 export async function GET(req: NextRequest) {
   if (!isMcpEnabled()) return new NextResponse("Not found", { status: 404 });
 
   const params = req.nextUrl.searchParams;
-  const store = getMcpStoreClient();
-
-  let validated;
-  try {
-    validated = await validateAuthorizeRequest(store, params);
-  } catch (err) {
-    if (err instanceof OAuthRedirectError) {
-      return NextResponse.redirect(err.toRedirectUrl());
+  const state = await resolveAuthorize(params);
+  switch (state.kind) {
+    case "error":
+      return text(state.message, state.status);
+    case "client-redirect":
+      return NextResponse.redirect(state.url);
+    case "sign-in": {
+      // Reuse the existing sign-in flow; come back to this exact authorize URL.
+      const signIn = new URL("/sign-in", req.nextUrl.origin);
+      signIn.searchParams.set(
+        "redirectTo",
+        `/oauth/authorize?${params.toString()}`,
+      );
+      return NextResponse.redirect(signIn);
     }
-    if (err instanceof OAuthError) {
-      // Bad client_id / redirect_uri — unsafe to redirect, so show the error.
-      return new NextResponse(`${err.error}: ${err.description}`, {
-        status: err.status,
-        headers: { "Content-Type": "text/plain; charset=utf-8" },
-      });
+    case "ready": {
+      const consent = new URL("/oauth/consent", req.nextUrl.origin);
+      consent.search = params.toString();
+      return NextResponse.redirect(consent);
     }
-    throw err;
+  }
+}
+
+export async function POST(req: NextRequest) {
+  if (!isMcpEnabled()) return new NextResponse("Not found", { status: 404 });
+
+  const form = await req.formData().catch(() => null);
+  if (!form) return text("invalid_request: expected a form post", 400);
+  const params = new URLSearchParams();
+  for (const [key, value] of form.entries()) {
+    if (typeof value === "string") params.set(key, value);
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    // Reuse the existing sign-in flow; come back to this exact authorize URL.
-    const signIn = new URL("/sign-in", req.nextUrl.origin);
-    signIn.searchParams.set(
-      "redirectTo",
-      `/oauth/authorize?${params.toString()}`,
-    );
-    return NextResponse.redirect(signIn);
+  const state = await resolveAuthorize(params);
+  switch (state.kind) {
+    case "error":
+      return text(state.message, state.status);
+    case "client-redirect":
+      return NextResponse.redirect(state.url, 303);
+    case "sign-in":
+      return text("access_denied: sign in and try again", 401);
+    case "ready": {
+      const { jwtSecret } = getMcpOAuthConfig(req.nextUrl.origin);
+      if (
+        !verifyConsentTicket(
+          jwtSecret,
+          params.get("consent_ticket"),
+          state.binding,
+        )
+      ) {
+        return text(
+          "access_denied: this approval has expired. Start the connection again from your AI assistant.",
+          400,
+        );
+      }
+      const redirectUrl = await issueAuthorizationCode(
+        getMcpStoreClient(),
+        state.validated,
+        state.userId,
+      );
+      return NextResponse.redirect(redirectUrl, 303);
+    }
   }
+}
 
-  // Staff and Partner users whose role holds `mcp.use` (Roles &
-  // Permissions, docs/ROLES.md) — asked as the person (their own session).
-  const [{ data: kind }, { data: canMcp }] = await Promise.all([
-    supabase.rpc("caller_role_kind"),
-    supabase.rpc("has_permission", { _key: "mcp.use" }),
-  ]);
-
-  if ((kind !== "staff" && kind !== "partner") || canMcp !== true) {
-    // Authenticated but not allowed: deny via the OAuth error redirect.
-    const denied = new OAuthRedirectError(
-      validated.redirectUri,
-      "access_denied",
-      "This account does not have access to the MCP server (it needs a staff or partner role that may connect an AI assistant).",
-      validated.state,
-    );
-    return NextResponse.redirect(denied.toRedirectUrl());
-  }
-
-  const redirectUrl = await issueAuthorizationCode(store, validated, user.id);
-  return NextResponse.redirect(redirectUrl);
+function text(message: string, status: number) {
+  return new NextResponse(message, {
+    status,
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
 }

@@ -47,6 +47,7 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "~/components/ui/input-otp";
+import { safeInternalPath } from "~/lib/auth/continue-to";
 import {
   LAST_USED_LABEL,
   readLastUsedMethod,
@@ -120,11 +121,9 @@ export function AuthFlow({
     : (settings.postLoginRedirect ?? "/welcome");
   const dest =
     redirectToProp ??
-    // Same-origin only: a leading `/` but not `//` or `/\` (browsers treat a
-    // backslash as a slash, so `/\evil.com` would navigate to a foreign origin).
-    (!isSignUp && redirectParam && /^\/(?![/\\])/.test(redirectParam)
-      ? redirectParam
-      : configuredDest);
+    // Same-origin only, resolved the way a browser would (safeInternalPath).
+    (isSignUp ? null : safeInternalPath(redirectParam)) ??
+    configuredDest;
   const callback = authCallbackUrl(dest);
 
   // Finish a client-completable auth path: hand control back to an embedding
