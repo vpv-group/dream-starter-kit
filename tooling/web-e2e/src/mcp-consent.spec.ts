@@ -13,7 +13,7 @@ import { expect, test } from "./helpers/test";
  */
 test.use({ storageState: FOUNDER_STORAGE_STATE });
 
-// Never served: the redirect to it is intercepted below.
+// Never served: the test reads the redirect to it, it never follows it.
 const REDIRECT = "https://mcp-client.example/callback";
 
 test("an MCP client gets a code only after Allow", async ({
@@ -62,9 +62,6 @@ test("an MCP client gets a code only after Allow", async ({
     expect(forged.status()).toBe(400);
 
     // The approval screen names the client and where it sends the person.
-    await page.route(`${REDIRECT}*`, (route) =>
-      route.fulfill({ status: 200, contentType: "text/plain", body: "ok" }),
-    );
     await page.goto(`/oauth/authorize?${params.toString()}`);
     await expect(
       page.getByRole("heading", { name: "Connect an AI assistant?" }),
@@ -72,9 +69,19 @@ test("an MCP client gets a code only after Allow", async ({
     await expect(page.getByText(name)).toBeVisible();
     await expect(page.getByText("mcp-client.example")).toBeVisible();
 
-    await page.getByRole("button", { name: "Allow" }).click();
-    await page.waitForURL(`${REDIRECT}*`);
-    const landed = new URL(page.url());
+    // Allow posts the form; the answer redirects to the client's address
+    // (never served, so read it from the response instead of following it).
+    const [allowed] = await Promise.all([
+      page.waitForResponse(
+        (r) =>
+          r.request().method() === "POST" &&
+          new URL(r.url()).pathname === "/oauth/authorize",
+      ),
+      page.getByRole("button", { name: "Allow" }).click(),
+    ]);
+    expect(allowed.status()).toBe(303);
+    const landed = new URL(allowed.headers().location ?? "");
+    expect(`${landed.origin}${landed.pathname}`).toBe(REDIRECT);
     expect(landed.searchParams.get("state")).toBe("e2e-state");
     const code = landed.searchParams.get("code");
     expect(code).toBeTruthy();
