@@ -542,8 +542,10 @@ origin page, never touching `/welcome`); the **paywall guest-checkout** flow, wh
 signs the buyer in client-side via a one-time `loginToken` and unlocks inline —
 billing's `paywall-modal.tsx` + `/confirm-email` POST `/api/cms/mirror-self` (mirrors the
 current session user) so those buyers aren't stranded out of the table; and a
-universal best-effort backstop in the `(app)` shell layout (any member reaching the
-app is mirrored regardless of entry path). All paths are idempotent. The catch-up
+universal backstop: a trigger on `public.profiles` queues every new or changed
+account (`cms_user_sync`), and the `cms-user-sync` Payload task mirrors it within
+a minute whatever the entry path (Background Jobs must be running). All paths are
+idempotent. The catch-up
 tool for accounts created before any of this — or when a mirror call was missed —
 is **`pnpm cms:backfill-users`** (idempotent; lists Supabase users and mirrors each).
 Mirror failures are logged (`[mirror-user]`), never silently swallowed. The

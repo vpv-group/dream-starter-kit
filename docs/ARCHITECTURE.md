@@ -310,8 +310,9 @@ panel) get the admin UI; every app signup is mirrored in as a `member` by
 just the staff the SSO bridge JIT-provisions. The mirror runs everywhere a session
 can first appear — the server auth routes `/welcome` + `/auth/callback`, the
 `/confirm-email` page, the paywall guest-checkout flow (client-side sign-in →
-`POST /api/cms/mirror-self`), and a best-effort backstop in the `(app)` shell layout
-— all idempotent; `pnpm cms:backfill-users` catches up anything missed.
+`POST /api/cms/mirror-self`), and a backstop for every other path: a trigger on
+`public.profiles` queues the account and the `cms-user-sync` background job mirrors
+it within a minute — all idempotent; `pnpm cms:backfill-users` catches up anything missed.
 Member-scoped collections (comments, enrollments, …) carry
 owner-scoped access rules (`ownsOrStaff`), with the owner forced to the
 requesting user on create — but note the **SSO bridge currently authenticates

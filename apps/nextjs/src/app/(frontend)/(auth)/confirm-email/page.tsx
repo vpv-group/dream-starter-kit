@@ -70,7 +70,11 @@ export default function ConfirmEmailPage() {
       // /profile for an account-settings email change.
       const next = continueTo(
         query,
-        isEmailChange ? "/profile" : "/welcome",
+        isEmailChange
+          ? "/profile"
+          : type === "recovery"
+            ? "/reset-password"
+            : "/welcome",
         window.location.origin,
       );
       history.replaceState(null, "", window.location.pathname);

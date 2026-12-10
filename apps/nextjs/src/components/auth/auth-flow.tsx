@@ -115,7 +115,10 @@ export function AuthFlow({
   const embedded = Boolean(onAuthenticated);
 
   // Same-origin redirect only (the value drives a full navigation + OAuth `next`).
-  const redirectParam = useSearchParams().get("redirectTo");
+  const searchParams = useSearchParams();
+  const redirectParam = searchParams.get("redirectTo");
+  // /auth/callback sends a failed code exchange back here.
+  const callbackFailed = searchParams.get("error") === "auth_callback";
   const configuredDest = isSignUp
     ? (settings.postSignupRedirect ?? "/welcome")
     : (settings.postLoginRedirect ?? "/welcome");
@@ -151,7 +154,11 @@ export function AuthFlow({
   const [otpMode, setOtpMode] = useState<"link" | "code">("link");
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    callbackFailed
+      ? "That sign-in link didn’t work or has expired. Please try again."
+      : null,
+  );
   // Teams/Both only (consumer mode renders exactly as before): the
   // "You used {method} last time" hint, read after mount from a cookie.
   const workspaceMode = isWorkspaceMode(settings);
@@ -464,6 +471,11 @@ export function AuthFlow({
           {subtitle && (
             <FieldDescription className="text-center">
               {subtitle}
+            </FieldDescription>
+          )}
+          {error && (
+            <FieldDescription className="text-destructive text-center">
+              {error}
             </FieldDescription>
           )}
 

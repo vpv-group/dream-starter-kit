@@ -1,8 +1,10 @@
 /**
  * The same-origin URL to continue to after confirming. `next` is a relative
  * path; `redirect_to` is the caller's full `emailRedirectTo` URL (the kit's
- * email_change template carries it). A `redirect_to` that points back at this
- * page (the paywall conversion's `/confirm-email?next=…`) is unwrapped.
+ * email templates carry it). A `redirect_to` that points back at this page
+ * (the paywall conversion's `/confirm-email?next=…`) or at the code-exchange
+ * route (`/auth/callback?next=…`, what the sign-in forms pass; there is no
+ * code to exchange on this path) is unwrapped to its `next`.
  *
  * Open-redirect guard: every candidate is resolved with `new URL` against this
  * origin and dropped unless it stays on it. A string check alone isn't enough
@@ -35,7 +37,8 @@ export function continueTo(
       return fallbackUrl;
     }
     if (url.origin !== origin) return fallbackUrl;
-    if (url.pathname !== "/confirm-email") return url;
+    if (url.pathname !== "/confirm-email" && url.pathname !== "/auth/callback")
+      return url;
     return sameOrigin(url.searchParams.get("next")) ?? fallbackUrl;
   };
   const target = pick();

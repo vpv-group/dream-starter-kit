@@ -462,6 +462,11 @@ app accepts the publishable and secret keys as its anon and service-role keys.)
      confirmations, from any browser — re-sent links from the default template are
      broken by design, since re-sends carry no PKCE state) and shows the
      `{{ .Token }}` code the manual-code option on `/check-email` needs.
+   - **Magic Link** ← [`supabase/templates/magic_link.html`](./supabase/templates/magic_link.html)
+     and **Reset Password** ← [`supabase/templates/recovery.html`](./supabase/templates/recovery.html)
+     — the same `/confirm-email?token_hash=…` links, so they work from any
+     browser and survive mail scanners. The sign-up and magic-link emails
+     carry `redirect_to`, so the person lands where they were heading.
    - **Invite user** ← [`supabase/templates/invite.html`](./supabase/templates/invite.html)
      — links to the kit's own `/invite/{token}` page, which lasts **Invite Expiry
      Days** (Authentication → Account Model, default 7) instead of Supabase's

@@ -27,6 +27,21 @@ describe("continueTo (confirm-email open-redirect guard)", () => {
     }
   });
 
+  it("unwraps the sign-in forms' /auth/callback?next= redirect_to", () => {
+    const callback = `${ORIGIN}/auth/callback?next=${encodeURIComponent("/checkout?plan=3")}`;
+    expect(go(`redirect_to=${encodeURIComponent(callback)}`)).toBe(
+      `${ORIGIN}/checkout?plan=3`,
+    );
+    const evil = `${ORIGIN}/auth/callback?next=${encodeURIComponent("//evil.com")}`;
+    expect(go(`redirect_to=${encodeURIComponent(evil)}`)).toBe(
+      `${ORIGIN}/welcome`,
+    );
+    // The mobile app's deep link is not a page here.
+    expect(go("redirect_to=dreamstarter%3A%2F%2Fauth-callback")).toBe(
+      `${ORIGIN}/welcome`,
+    );
+  });
+
   it("follows a same-origin redirect_to and unwraps /confirm-email", () => {
     expect(
       go(`redirect_to=${encodeURIComponent(`${ORIGIN}/profile?t=1`)}`),

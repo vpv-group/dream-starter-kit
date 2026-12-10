@@ -8,7 +8,8 @@
       implicit-flow hash tokens a server route can't read; and a one-time
       token in a redirect chain gets burned by mail-scanner prefetch or
       browser navigation restarts. token_hash works for original AND re-sent
-      emails, from any browser/device.
+      emails, from any browser/device. redirect_to carries the caller's
+      emailRedirectTo so the page continues to where sign-up was heading.
     - {{ .Token }} — the 6-digit code for "Enter code manually".
 
   Hosted Supabase does not read this file — paste the same markup into the
@@ -18,12 +19,15 @@
 
 <p>Follow this link to confirm your email and finish creating your account:</p>
 <p>
-  <a href="{{ .SiteURL }}/confirm-email?token_hash={{ .TokenHash }}&type=signup"
+  <a
+    href="{{ .SiteURL }}/confirm-email?token_hash={{ .TokenHash }}&type=signup&redirect_to={{ .RedirectTo }}"
     >Confirm your email</a
   >
 </p>
 
 <p>Or enter this code on the “Check your email” screen:</p>
-<p style="font-size: 24px; letter-spacing: 4px"><strong>{{ .Token }}</strong></p>
+<p style="font-size: 24px; letter-spacing: 4px">
+  <strong>{{ .Token }}</strong>
+</p>
 
 <p>If you didn’t sign up, you can safely ignore this email.</p>

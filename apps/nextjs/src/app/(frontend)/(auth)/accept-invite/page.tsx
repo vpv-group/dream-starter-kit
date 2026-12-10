@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useForm } from "react-hook-form";
 
 import type { ResetPasswordInput } from "@acme/app";
-import { resetPasswordSchema, updatePassword } from "@acme/app";
+import {
+  makeChangePasswordSchema,
+  updatePassword,
+  useAuthConfig,
+} from "@acme/app";
 import { toast } from "@acme/ui/toast";
 
 import { Button } from "~/components/ui/button";
@@ -111,12 +115,18 @@ export default function AcceptInvitePage() {
     void adoptSession();
   }, [supabase]);
 
+  // Authentication → Min Password Length, as sign-up and /profile enforce it.
+  const { minPasswordLength } = useAuthConfig();
+  const schema = useMemo(
+    () => makeChangePasswordSchema(minPasswordLength),
+    [minPasswordLength],
+  );
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<ResetPasswordInput>({
-    resolver: standardSchemaResolver(resetPasswordSchema),
+    resolver: standardSchemaResolver(schema),
   });
 
   async function onSubmit({ password }: ResetPasswordInput) {

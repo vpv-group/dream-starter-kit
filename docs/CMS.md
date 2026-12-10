@@ -69,9 +69,10 @@ caller's Supabase session and JIT-provisions a `cms.users` row (linked by
   **`/welcome`** + **`/auth/callback`**; the **`/confirm-email`** client page; the
   **paywall guest-checkout** flow (signs the buyer in client-side and unlocks
   inline — `paywall-modal.tsx` + `/confirm-email` call **`POST /api/cms/mirror-self`**,
-  which mirrors the current session user); and a best-effort backstop in the **`(app)`
-  shell layout** (mirrors any member the first time they reach the app). All are
-  idempotent. Run **`pnpm cms:backfill-users`** (idempotent) to catch up accounts
+  which mirrors the current session user); and a backstop for every other path: a
+  trigger on `public.profiles` queues each new or changed account (`cms_user_sync`)
+  and the **`cms-user-sync`** background job mirrors it within a minute (so Users
+  stops filling if Background Jobs aren't running). All are idempotent. Run **`pnpm cms:backfill-users`** (idempotent) to catch up accounts
   created before this — or whenever a row is unexpectedly missing. Mirror failures
   log under `[mirror-user]` rather than failing silently.
 - Only users with `profiles.is_staff = true` pass the SSO bridge — **the CMS API is

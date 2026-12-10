@@ -35,7 +35,7 @@ const matchesPrefix = (pathname: string, prefix: string) =>
   pathname === prefix || pathname.startsWith(`${prefix}/`);
 
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
   // The remote MCP server (packages/mcp) authenticates by OAuth bearer token /
   // dynamic client registration — NOT the Supabase session cookie — so these
@@ -96,7 +96,7 @@ export async function proxy(request: NextRequest) {
         const url = request.nextUrl.clone();
         url.pathname = "/sign-in";
         url.search = "";
-        url.searchParams.set("redirectTo", pathname);
+        url.searchParams.set("redirectTo", `${pathname}${search}`);
         return NextResponse.redirect(url);
       }
       const { data: profile } = await supabase
@@ -134,11 +134,20 @@ export async function proxy(request: NextRequest) {
   if (!user && PROTECTED_PREFIXES.some((p) => matchesPrefix(pathname, p))) {
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
-    url.searchParams.set("redirectTo", pathname);
+    // The page they asked for, query string included, comes back as one
+    // value (not spread over the sign-in URL's own query).
+    url.search = "";
+    url.searchParams.set("redirectTo", `${pathname}${search}`);
     return NextResponse.redirect(url);
   }
 
-  if (user && AUTH_PREFIXES.some((p) => matchesPrefix(pathname, p))) {
+  // An anonymous session (a visitor who favorited or started a checkout) is
+  // not signed in: it must still be able to reach the sign-in pages.
+  if (
+    user &&
+    !user.is_anonymous &&
+    AUTH_PREFIXES.some((p) => matchesPrefix(pathname, p))
+  ) {
     const url = request.nextUrl.clone();
     // /welcome routes by role: staff into the CMS, everyone else to /a
     // — same destination logic as a fresh sign-in.
