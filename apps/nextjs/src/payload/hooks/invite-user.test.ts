@@ -64,6 +64,7 @@ describe("inviteUserOnCreate", () => {
         payload: {
           logger: { info: vi.fn() },
           findGlobal: () => Promise.resolve({ inviteExpiryDays: 10 }),
+          find: () => Promise.resolve({ docs: [] }),
         },
       },
     });
@@ -87,12 +88,45 @@ describe("inviteUserOnCreate", () => {
         payload: {
           logger: { info: vi.fn() },
           findGlobal: () => Promise.resolve({ inviteExpiryDays: 10 }),
+          find: () => Promise.resolve({ docs: [] }),
         },
       },
     });
     expect(sendSiteInvite).toHaveBeenCalledWith(
       expect.objectContaining({ expiryDays: 10 }),
     );
+  });
+
+  // The user sync job can mirror the new account before this insert.
+  async function createWithExistingRow(createdAt: string) {
+    const remove = vi.fn(() => Promise.resolve({}));
+    const run = inviteUserOnCreate as (a: Record<string, unknown>) => unknown;
+    await run({
+      data: { email: "e@test.local", role: "member" },
+      operation: "create",
+      req: {
+        user: { id: 1, role: "admin", roles: ["admin"] },
+        payload: {
+          logger: { info: vi.fn() },
+          findGlobal: () => Promise.resolve({ inviteExpiryDays: 10 }),
+          find: () => Promise.resolve({ docs: [{ id: 7, createdAt }] }),
+          delete: remove,
+        },
+      },
+    });
+    return remove;
+  }
+
+  it("replaces a row the user sync made during the invite", async () => {
+    const remove = await createWithExistingRow(new Date().toISOString());
+    expect(remove).toHaveBeenCalledWith(
+      expect.objectContaining({ collection: "users", id: 7 }),
+    );
+  });
+
+  it("leaves an older row for the same account alone", async () => {
+    const remove = await createWithExistingRow("2020-01-01T00:00:00.000Z");
+    expect(remove).not.toHaveBeenCalled();
   });
 });
 

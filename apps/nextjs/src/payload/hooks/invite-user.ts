@@ -76,6 +76,7 @@ export const inviteUserOnCreate: CollectionBeforeChangeHook<User> = async ({
       req,
     }),
   );
+  const startedAt = Date.now();
   const sent = await sendSiteInvite({
     email,
     role,
@@ -93,6 +94,7 @@ export const inviteUserOnCreate: CollectionBeforeChangeHook<User> = async ({
   let supabaseUserId: string;
   if (sent.delivery === "sent") {
     supabaseUserId = sent.userId;
+    await dropRacedMirrorRow(req, supabaseUserId, startedAt);
   } else if (sent.delivery === "send_failed") {
     throw new APIError(
       `Could not send the invite: ${sent.error ?? "unknown error"}`,
@@ -144,6 +146,43 @@ export const inviteUserOnCreate: CollectionBeforeChangeHook<User> = async ({
     supabaseUserId,
   };
 };
+
+/** Clock slack between this server and the database, for the check below. */
+const MIRROR_RACE_SLACK_MS = 60_000;
+
+/**
+ * The invite creates the Supabase account, and the `cms-user-sync` job
+ * (payload/jobs) mirrors new accounts into this collection. If it runs
+ * between the invite and this insert, its row already holds the
+ * `supabaseUserId` and the insert fails as a duplicate. That row is seconds
+ * old and has only what this create is about to write, so remove it — but
+ * only a row made since the invite went out. An older one (a pending account
+ * re-invited through Create New) is a real duplicate and still fails, with
+ * Payload's own message.
+ */
+async function dropRacedMirrorRow(
+  req: Parameters<CollectionBeforeChangeHook<User>>[0]["req"],
+  supabaseUserId: string,
+  startedAt: number,
+): Promise<void> {
+  const { docs } = await req.payload.find({
+    collection: "users",
+    where: { supabaseUserId: { equals: supabaseUserId } },
+    depth: 0,
+    limit: 1,
+    pagination: false,
+    req,
+  });
+  const row = docs[0];
+  if (!row) return;
+  if (new Date(row.createdAt).getTime() < startedAt - MIRROR_RACE_SLACK_MS) {
+    return;
+  }
+  await req.payload.delete({ collection: "users", id: row.id, req });
+  req.payload.logger.info(
+    `User invite: replaced the row the user sync made for ${supabaseUserId} during the invite.`,
+  );
+}
 
 /** The invite's user metadata: the name the new profile starts with. */
 export function inviteMetadata(data: {

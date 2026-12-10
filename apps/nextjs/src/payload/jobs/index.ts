@@ -142,7 +142,15 @@ export const coreTasks: TaskConfig[] = [
       const acked: number[] = [];
       let failed = 0;
       for (const [userId, msgIds] of msgIdsByUser) {
-        const { data } = await admin.auth.admin.getUserById(userId);
+        const { data, error: userError } =
+          await admin.auth.admin.getUserById(userId);
+        // A lookup that failed (network, rate limit) says nothing about the
+        // account: leave the message for the next run. Only "not found"
+        // means it was deleted.
+        if (userError && userError.status !== 404) {
+          failed++;
+          continue;
+        }
         const user = data.user;
         // Deleted since it was queued: nothing to mirror.
         if (!user || user.is_anonymous) {
