@@ -36,10 +36,10 @@ export function SiteInviteLanding({
         </div>
         <div className="mt-auto flex flex-col gap-3 min-[760px]:mt-0">
           <Button asChild size="lg" className="w-full">
-            {/* A route handler that sets the session: no prefetch. */}
-            <Link href={continueHref} prefetch={false}>
-              Continue as {invitedEmail}
-            </Link>
+            {/* A plain link, not next/link: the client router would fetch this
+                route handler and then navigate to it again, minting two
+                one-time sign-in tokens where the second voids the first. */}
+            <a href={continueHref}>Continue as {invitedEmail}</a>
           </Button>
           <p className="text-muted-foreground text-center text-sm">
             Already set a password?{" "}
