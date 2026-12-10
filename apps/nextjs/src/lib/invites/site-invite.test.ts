@@ -13,8 +13,22 @@ const inviteUserByEmail =
     ) => Promise<unknown>
   >();
 
+const getUserById = vi.fn<(id: string) => Promise<unknown>>();
+const updateUserById =
+  vi.fn<(id: string, attrs: { user_metadata?: unknown }) => Promise<unknown>>();
+let profileRow: { id: string } | null = null;
+
 vi.mock("~/lib/supabase/admin", () => ({
-  createAdminClient: () => ({ auth: { admin: { inviteUserByEmail } } }),
+  createAdminClient: () => ({
+    auth: { admin: { inviteUserByEmail, getUserById, updateUserById } },
+    from: () => ({
+      select: () => ({
+        ilike: () => ({
+          maybeSingle: () => Promise.resolve({ data: profileRow }),
+        }),
+      }),
+    }),
+  }),
 }));
 vi.mock("~/lib/site-url", () => ({
   getSiteUrl: () => "https://app.example.com",
@@ -69,7 +83,52 @@ describe("siteInviteStatus", () => {
 });
 
 describe("issueInvite", () => {
-  beforeEach(() => inviteUserByEmail.mockReset());
+  beforeEach(() => {
+    inviteUserByEmail.mockReset();
+    getUserById.mockReset();
+    updateUserById.mockReset();
+    updateUserById.mockResolvedValue({ error: null });
+    profileRow = null;
+  });
+
+  it("refreshes a pending account's metadata so a re-invite gets the new link", async () => {
+    profileRow = { id: "u9" };
+    getUserById.mockResolvedValue({
+      data: { user: { id: "u9", email_confirmed_at: null } },
+    });
+    inviteUserByEmail.mockResolvedValue({
+      data: { user: { id: "u9" } },
+      error: null,
+    });
+    await issueInvite({
+      email: "old@test.local",
+      token: "t",
+      metadata: { invite_expiry_days: 7 },
+    });
+    expect(updateUserById).toHaveBeenCalledWith("u9", {
+      user_metadata: { invite_expiry_days: 7 },
+    });
+    expect(updateUserById.mock.invocationCallOrder[0]).toBeLessThan(
+      inviteUserByEmail.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it("leaves a confirmed account's metadata alone", async () => {
+    profileRow = { id: "u8" };
+    getUserById.mockResolvedValue({
+      data: { user: { id: "u8", email_confirmed_at: "2026-01-01T00:00:00Z" } },
+    });
+    inviteUserByEmail.mockResolvedValue({
+      data: { user: null },
+      error: { code: "email_exists", message: "exists" },
+    });
+    await issueInvite({
+      email: "member@test.local",
+      token: "t",
+      metadata: { display_name: "Other" },
+    });
+    expect(updateUserById).not.toHaveBeenCalled();
+  });
 
   it("links the email to the kit's /invite/{token} page", async () => {
     inviteUserByEmail.mockResolvedValue({

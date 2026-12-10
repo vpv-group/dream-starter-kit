@@ -84,7 +84,14 @@ export async function sendSiteInvite(input: {
   const result = await issueInvite({
     email,
     token,
-    metadata: { ...input.metadata, invite_expiry_days: input.expiryDays },
+    metadata: {
+      ...input.metadata,
+      invite_expiry_days: input.expiryDays,
+      // The site copy: clear workspace copy an earlier workspace invite may
+      // have left on a pending account (issue-invite.ts merges metadata).
+      invited_to_workspace: null,
+      invited_by_name: null,
+    },
   });
   if (result.delivery === "sent") {
     await admin.from(TABLE).update({ user_id: result.userId }).eq("id", row.id);

@@ -357,3 +357,18 @@ export async function setSiteInviteExpiry(
   );
   if (!res.ok) throw new Error(`site_invitations update failed: ${res.status}`);
 }
+
+/**
+ * An invite as sent before kit 2.21.2 (and still by billing's guest
+ * checkout): straight from GoTrue, no kit token, no `invite_expiry_days`, so
+ * the template gives it the one-hour /accept-invite?token_hash=… link.
+ */
+export async function sendLegacyInvite(email: string): Promise<string> {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/invite`, {
+    method: "POST",
+    headers: { ...serviceHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  if (!res.ok) throw new Error(`GoTrue invite failed: ${res.status}`);
+  return ((await res.json()) as { id: string }).id;
+}

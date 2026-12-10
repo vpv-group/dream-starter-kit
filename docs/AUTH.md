@@ -339,6 +339,10 @@ Every invite email goes through one sender, `issueInvite`
 - An address that already has an account gets no email (Supabase refuses
   `email_exists`): a site invite links the account and sets its role, a
   workspace invite shows in the app and gives the admin a link to share.
+- Re-inviting an account that never accepted (including one invited before
+  kit 2.21.2) first merges the new invite's details into that account, so
+  the email gets the new link: Supabase otherwise re-sends the template with
+  the details from the first invite.
 - Hosted Supabase doesn't read the template file: re-paste
   `supabase/templates/invite.html` into **Authentication → Emails → Invite
   user** after updating to kit 2.21.2. Until you do, invites keep working but

@@ -41,6 +41,7 @@ export async function issueInvite(input: {
   | { delivery: "existing_account" | "send_failed"; error?: string }
 > {
   const admin = createAdminClient();
+  await refreshPendingAccountMetadata(admin, input.email, input.metadata);
   const { data, error } = await admin.auth.admin.inviteUserByEmail(
     input.email,
     { redirectTo: inviteLink(input.token), data: input.metadata },
@@ -51,4 +52,39 @@ export async function issueInvite(input: {
   }
   console.error("[invite] inviteUserByEmail failed", error.message);
   return { delivery: "send_failed", error: error.message };
+}
+
+/**
+ * Re-inviting an account that hasn't accepted yet re-sends the template with
+ * the metadata it was FIRST invited with: Supabase doesn't update it. An
+ * account invited before kit 2.21.2 (or by billing's guest checkout) would
+ * then get the old one-hour `token_hash` link, or the wrong copy. So merge
+ * this invite's metadata in first — only for an unconfirmed account; a
+ * confirmed one gets no email (`email_exists`) and keeps its metadata.
+ */
+async function refreshPendingAccountMetadata(
+  admin: ReturnType<typeof createAdminClient>,
+  email: string,
+  metadata: Record<string, unknown> | undefined,
+): Promise<void> {
+  if (!metadata) return;
+  try {
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("id")
+      .ilike(
+        "email",
+        email.replace(/[\\%_]/g, (c) => `\\${c}`),
+      )
+      .maybeSingle();
+    if (!profile) return;
+    const { data } = await admin.auth.admin.getUserById(profile.id);
+    if (!data.user || data.user.email_confirmed_at) return;
+    await admin.auth.admin.updateUserById(profile.id, {
+      user_metadata: metadata,
+    });
+  } catch (error) {
+    // Best effort: the invite still goes out, possibly with older copy.
+    console.warn("[invite] could not refresh invite metadata", error);
+  }
 }

@@ -2,6 +2,7 @@ import {
   fetchAuthUserByEmail,
   fetchProfile,
   fetchSiteInvites,
+  sendLegacyInvite,
   setSiteInviteExpiry,
 } from "./helpers/db";
 import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
@@ -186,6 +187,49 @@ test("a Member invited from /admin sets a password and lands in the app; resend 
   await expect(
     invitee.getByRole("heading", { name: "Already used" }),
   ).toBeVisible({ timeout: 30_000 });
+  await context.close();
+});
+
+test("someone invited before 2.21.2 gets the new link when invited again", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const email = `legacy-invitee-${Date.now()}@test.local`;
+
+  // The old one-hour link, on an account that never accepted it.
+  await sendLegacyInvite(email);
+  const legacy = await fetchAuthEmail(email);
+  expect(legacy.link).toContain("/accept-invite?token_hash=");
+
+  // Inviting them from /admin re-sends to the same pending account: its
+  // metadata is refreshed first, so the email has the kit link this time.
+  const created = await page.request.post("/cms-api/users", {
+    data: { email, displayName: "Legacy Invitee", role: "member" },
+  });
+  expect(created.ok()).toBeTruthy();
+  let link = legacy.link;
+  await expect(async () => {
+    link = (await fetchAuthEmail(email)).link;
+    expect(link).toMatch(/\/invite\/[A-Za-z0-9_-]{43}$/);
+  }).toPass({ timeout: 90_000 });
+
+  const context = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
+  const invitee = await context.newPage();
+  await invitee.goto(link);
+  await invitee.getByRole("link", { name: `Continue as ${email}` }).click();
+  await invitee.waitForURL(/\/accept-invite/);
+  await expect(
+    invitee.getByRole("heading", { name: "You’re invited" }),
+  ).toBeVisible({ timeout: 15_000 });
+  await invitee.waitForLoadState("networkidle");
+  await invitee.getByLabel("Password", { exact: true }).fill("password123");
+  await invitee.getByLabel("Confirm password").fill("password123");
+  await invitee.getByRole("button", { name: "Continue" }).click();
+  await invitee.waitForURL(/\/a(?:[/?#]|$)/, { timeout: 30_000 });
+  expect((await fetchSiteInvites(email)).at(-1)?.status).toBe("accepted");
   await context.close();
 });
 
