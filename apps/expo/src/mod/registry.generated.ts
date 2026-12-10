@@ -52,8 +52,8 @@ export interface ModNavDefault {
 }
 
 export const modInstalled: ModInstalled[] = [
-  { slug: "billing", name: "Billing", version: "2.11.0", system: true, tables: ["mod_billing_customers", "mod_billing_customer_links", "mod_billing_org_customer_links", "mod_billing_webhook_events", "mod_billing_products", "mod_billing_prices", "mod_billing_subscriptions", "mod_billing_managed_tags"] },
-  { slug: "billing-adapter-stripe", name: "Stripe", version: "1.4.0", system: false, requires: ["billing"], kind: "connector" },
+  { slug: "billing", name: "Billing", version: "2.11.1", system: true, tables: ["mod_billing_customers", "mod_billing_customer_links", "mod_billing_org_customer_links", "mod_billing_webhook_events", "mod_billing_products", "mod_billing_prices", "mod_billing_subscriptions", "mod_billing_managed_tags"] },
+  { slug: "billing-adapter-stripe", name: "Stripe", version: "1.4.1", system: false, requires: ["billing"], kind: "connector" },
   { slug: "chat", name: "AI Chat", version: "1.8.0", system: false, tables: ["mod_chat_threads", "mod_chat_messages", "mod_chat_documents", "mod_chat_suggestions", "mod_chat_votes", "mod_chat_channel_contacts", "mod_chat_channel_threads", "mod_chat_processed_inbound", "mod_chat_outbound_counters", "mod_chat_content_chunks", "mod_chat_paywall_events"] },
   { slug: "chat-adapter-sendblue", name: "Sendblue Adapter", version: "1.0.1", system: false, requires: ["chat"], kind: "connector" },
   { slug: "chat-adapter-slack", name: "Slack Adapter", version: "1.1.0", system: false, requires: ["chat"], kind: "connector" },

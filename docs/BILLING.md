@@ -198,6 +198,9 @@ interface BillingProvider {
   deletePlan?(args): Promise<void>;
   deleteCoupon?(args): Promise<void>;
   onAccountDelete?(i: { userId }): Promise<void>; // cancel before deletion
+  // Preferred: reversible first, so a failed deletion costs nothing. Returns
+  // { commit(), rollback() }: commit after the account is gone, else rollback.
+  beginAccountDelete?(i: { userId }): Promise<AccountDeleteHandle | null>;
   status?(): Promise<ProviderStatus>;
   legacyRoutes?: ModPublicRouteTable; // billing 1.x paths billing still forwards
 }
@@ -259,7 +262,7 @@ purchase provider's `purchase(plan)` goes (§7).
 
 Billing exposes `services` (manifest `server.services`) that the host reaches through
 the generated `modServices.billing` (`apps/nextjs/src/lib/mod/billing.ts`):
-`getViewerEntitlement`, `onAccountDelete`, `onUserMerge`, `onUserCreated`,
+`getViewerEntitlement`, `onAccountDelete`, `beginAccountDelete`, `onUserMerge`, `onUserCreated`,
 `hasBillingRecord`, `getPremiumPlan`. Without billing installed they're absent and
 the host degrades (nobody is premium, nothing to cancel, no tags).
 

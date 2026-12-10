@@ -134,7 +134,7 @@ warning.
   `upsertPrice`, `resolveOrInviteGuest`, `projectSubscriptionToCms`,
   `entitlementFor`, `grantPlan`, …).
 - Host services (`modServices.billing`): `getViewerEntitlement`,
-  `onAccountDelete`, `onUserMerge`, `onUserCreated`, `hasBillingRecord`,
+  `onAccountDelete`, `beginAccountDelete`, `onUserMerge`, `onUserCreated`, `hasBillingRecord`,
   `getPremiumPlan`.
 - Uses core: `profiles`, `organizations`, `memberships`, `tags`/`user_tags`
   (dml), `is_org_admin`, `audit_log_event`, the `auth-flow` host component

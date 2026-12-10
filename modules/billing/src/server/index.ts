@@ -12,6 +12,7 @@ import type {
 } from "@acme/mod-kit/server";
 
 import type {
+  AccountDeleteHandle,
   AdminClient,
   BillingServiceContext,
   BillingSubject,
@@ -400,6 +401,39 @@ export const services = {
         console.error(`[billing] ${p.id} account-delete cleanup failed`, err);
       }
     }
+  },
+
+  /**
+   * Account deletion in two steps (the host calls this before deleting, then
+   * `commit` once the account is gone or `rollback` when the deletion
+   * failed): each provider makes its cancellation reversible first, so a
+   * failed deletion never costs the person their plan. A provider without
+   * `beginAccountDelete` cancels at once, as before. Never throws.
+   */
+  beginAccountDelete: async ({ userId }: { userId: string }) => {
+    const handles: { id: string; handle: AccountDeleteHandle }[] = [];
+    for (const p of await getBillingProviders()) {
+      try {
+        if (p.beginAccountDelete) {
+          const handle = await p.beginAccountDelete({ userId });
+          if (handle) handles.push({ id: p.id, handle });
+        } else if (p.onAccountDelete) {
+          await p.onAccountDelete({ userId });
+        }
+      } catch (err) {
+        console.error(`[billing] ${p.id} account-delete cleanup failed`, err);
+      }
+    }
+    const each = async (step: "commit" | "rollback") => {
+      for (const { id, handle } of handles) {
+        try {
+          await handle[step]();
+        } catch (err) {
+          console.error(`[billing] ${id} account-delete ${step} failed`, err);
+        }
+      }
+    };
+    return { commit: () => each("commit"), rollback: () => each("rollback") };
   },
 
   /**

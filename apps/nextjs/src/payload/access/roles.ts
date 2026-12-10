@@ -47,6 +47,16 @@ export async function loadRoles(
   return new Map((data ?? []).map((r) => [r.key, r]));
 }
 
+/** Whether a role gives staff access (an unknown role counts: fail closed). */
+export function isStaffRole(
+  roles: Map<string, RoleRow>,
+  role: string | null | undefined,
+): boolean {
+  if (!role) return false;
+  const row = roles.get(role);
+  return row ? row.kind === "staff" : true;
+}
+
 /** The built-in role a role is (or is based on). */
 export function builtInBaseOf(
   roles: Map<string, RoleRow>,
@@ -73,6 +83,9 @@ export function roleChangeRefusal(opts: {
   actorIsTarget: boolean;
   from: string | null | undefined;
   to: string;
+  /** Whether the current / the new role is a staff role (kit_roles.kind). */
+  fromIsStaff: boolean;
+  toIsStaff: boolean;
 }): string | null {
   const { actorRole, actorManagesPeople, actorIsTarget, from, to } = opts;
   if (!actorManagesPeople) return "You can't change people's roles.";
@@ -80,6 +93,9 @@ export function roleChangeRefusal(opts: {
     r === "owner" || r === "admin";
   if ((privileged(from) || privileged(to)) && actorRole !== "owner") {
     return "Only owners can grant or remove Owner and Admin.";
+  }
+  if ((opts.fromIsStaff || opts.toIsStaff) && !privileged(actorRole)) {
+    return "Only owners and admins can grant or remove staff roles.";
   }
   if (actorIsTarget && actorRole !== "owner") {
     return "You can't change your own role. Ask an owner.";

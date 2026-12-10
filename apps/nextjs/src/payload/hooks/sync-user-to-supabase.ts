@@ -9,6 +9,7 @@ import { createAdminClient } from "../../lib/supabase/admin";
 import { userCan } from "../access";
 import {
   builtInBaseOf,
+  isStaffRole,
   legacyRolesForRole,
   loadRoles,
   requestedRole,
@@ -83,12 +84,15 @@ export const syncUserToSupabase: CollectionBeforeChangeHook<User> = async ({
   const roleChanged = nextRole !== null;
   const syncStaff = roleChanged;
   if (roleChanged) {
+    const roles = await loadRoles(createAdminClient());
     const refusal = roleChangeRefusal({
       actorRole: (req.user as { role?: string | null }).role,
       actorManagesPeople: userCan(req.user, CORE_PERMISSIONS.people, "all"),
       actorIsTarget: String(req.user.id) === String(originalDoc?.id),
       from: originalDoc?.role,
       to: nextRole,
+      fromIsStaff: isStaffRole(roles, originalDoc?.role),
+      toIsStaff: isStaffRole(roles, nextRole),
     });
     if (refusal) throw new APIError(refusal, 403);
   }

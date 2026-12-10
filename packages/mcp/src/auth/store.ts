@@ -228,7 +228,28 @@ export async function getRefreshToken(
   return data ?? null;
 }
 
-/** Mark a refresh token rotated to a successor (revokes the old one). */
+/**
+ * Take a refresh token out of use in ONE conditional update: true only for
+ * the request that changed the row. Two refreshes that arrive together both
+ * read the token as fresh, so a read-then-write would let both succeed; here
+ * the database lets exactly one win, and the other is a reuse.
+ */
+export async function claimRefreshToken(
+  db: McpStoreClient,
+  tokenHash: string,
+): Promise<boolean> {
+  const { data, error } = await db
+    .from("mcp_refresh_tokens")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("token_hash", tokenHash)
+    .is("revoked_at", null)
+    .is("rotated_to", null)
+    .select("token_hash");
+  if (error) throw new Error(`claimRefreshToken failed: ${error.message}`);
+  return data.length === 1;
+}
+
+/** Record a claimed refresh token's successor. */
 export async function markRefreshTokenRotated(
   db: McpStoreClient,
   oldHash: string,
@@ -236,7 +257,7 @@ export async function markRefreshTokenRotated(
 ): Promise<void> {
   const { error } = await db
     .from("mcp_refresh_tokens")
-    .update({ rotated_to: newHash, revoked_at: new Date().toISOString() })
+    .update({ rotated_to: newHash })
     .eq("token_hash", oldHash);
   if (error)
     throw new Error(`markRefreshTokenRotated failed: ${error.message}`);

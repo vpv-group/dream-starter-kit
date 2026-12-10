@@ -7,7 +7,7 @@
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
 | Package         | `@acme/mod-billing-adapter-stripe`                                 |
-| Version         | 1.4.0                                                              |
+| Version         | 1.4.1                                                              |
 | kitCompat       | `>=2.6.0 <3`                                                       |
 | Requires        | `billing`                                                          |
 | Adapter for     | `billing`                                                          |

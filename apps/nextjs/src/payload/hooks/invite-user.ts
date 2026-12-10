@@ -11,6 +11,7 @@ import { createAdminClient } from "~/lib/supabase/admin";
 import { userCan } from "../access";
 import {
   builtInBaseOf,
+  isStaffRole,
   legacyRolesForRole,
   loadRoles,
   requestedRole,
@@ -58,16 +59,19 @@ export const inviteUserOnCreate: CollectionBeforeChangeHook<User> = async ({
   // Check the role before anyone is emailed (the same rules the database
   // applies when it's set below).
   const role = requestedRole(data) ?? "member";
+  const admin = createAdminClient();
+  const roles = await loadRoles(admin);
   const refusal = roleChangeRefusal({
     actorRole: (req.user as { role?: string | null }).role,
     actorManagesPeople: userCan(req.user, CORE_PERMISSIONS.people, "all"),
     actorIsTarget: false,
     from: null,
     to: role,
+    fromIsStaff: false,
+    toIsStaff: isStaffRole(roles, role),
   });
   if (refusal) throw new APIError(refusal, 403);
 
-  const admin = createAdminClient();
   // Read with `req` so the lookup joins this operation's transaction.
   const settings = normalizeAuthSettings(
     await req.payload.findGlobal({
@@ -135,7 +139,6 @@ export const inviteUserOnCreate: CollectionBeforeChangeHook<User> = async ({
       502,
     );
   }
-  const roles = await loadRoles(admin);
   return {
     ...data,
     role,
