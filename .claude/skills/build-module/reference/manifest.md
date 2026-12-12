@@ -126,3 +126,12 @@ SQL (`lintModuleSql`, every migration and `drop.sql`):
 - The host imports modules only through generated files (no lint rule).
 - Definer functions in installed modules guard their caller
   (`definer-guards.test.ts` only warns for them).
+
+## Open product decisions
+
+- **Module seed on install (#293):** seed steps today only run inside the
+  founder's first CMS seed. After setup, `pnpm mod add` never seeds. Decide:
+  (1) when to run seed (install vs enable), (2) how to track
+  `mod_seed_runs`, (3) how sample rows are marked and cleared, (4) shared
+  sample profiles that cannot sign in, (5) whether new members/workspaces
+  get `onFirstVisit` / `onWorkspaceCreated` starter data. Ping @vincentpv2.
