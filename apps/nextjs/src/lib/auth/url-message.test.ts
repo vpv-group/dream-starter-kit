@@ -45,6 +45,25 @@ describe("parseAuthUrlMessage", () => {
     });
   });
 
+  it("strips an expired Supabase link silently on pages that check the invite", () => {
+    const hash =
+      "#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired";
+    for (const path of ["/invite/tok_123456789012345", "/accept-invite"]) {
+      expect(parseAuthUrlMessage("", hash, path)).toEqual({
+        toast: null,
+        search: "",
+        hash: "",
+      });
+    }
+    // Anywhere else it still reports.
+    expect(parseAuthUrlMessage("", hash, "/sign-in")?.toast?.kind).toBe(
+      "error",
+    );
+    expect(parseAuthUrlMessage("", hash, "/accept-invites")?.toast?.kind).toBe(
+      "error",
+    );
+  });
+
   it("never renders attacker-supplied text", () => {
     const unknownMessage = parseAuthUrlMessage("?message=Call+us+at+555", "");
     expect(unknownMessage).toEqual({ toast: null, search: "", hash: "" });
