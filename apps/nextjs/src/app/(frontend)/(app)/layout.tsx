@@ -15,7 +15,7 @@ import { HomeGettingStarted } from "~/components/workspaces/home-getting-started
 import { MemberPreviewBanner } from "~/components/workspaces/member-preview-banner";
 import { WorkspaceViewClientProvider } from "~/components/workspaces/workspace-view-provider";
 import { disabledModuleSlugs } from "~/lib/mod/enabled";
-import { getWebNavItems } from "~/lib/mod/nav";
+import { getNavGroupLabel, getWebNavItems } from "~/lib/mod/nav";
 import { flattenNav } from "~/lib/mod/nav-tree";
 import { getWebTabMenu } from "~/lib/mod/web-tab-menu";
 import { deniedWidgetSlugs } from "~/lib/mod/widgets";
@@ -44,21 +44,30 @@ export default async function AppLayout({
 
   if (!user) redirect("/sign-in");
 
-  const [branding, navItems, tabMenu, disabledSlugs, profile, deniedSlugs] =
-    await Promise.all([
-      getBranding(),
-      // CMS-driven menu (nav-items collection) — staff edits in /admin show up
-      // without a redeploy; degrades to the generated defaults if the CMS is down.
-      getWebNavItems(),
-      // Phone/tablet bottom tab bar: the SAME menu as the native app's tab bar
-      // (/admin → Navigation → "iOS and Android App"), filtered per user.
-      getWebTabMenu(),
-      disabledModuleSlugs(),
-      // Staff/admin flag gates the header's CMS settings shortcut (RLS read-own).
-      supabase.from("profiles").select("is_staff").eq("id", user.id).single(),
-      // Dashboard widgets of modules whose access check denies this person.
-      deniedWidgetSlugs(),
-    ]);
+  const [
+    branding,
+    navItems,
+    tabMenu,
+    disabledSlugs,
+    profile,
+    deniedSlugs,
+    navGroupLabel,
+  ] = await Promise.all([
+    getBranding(),
+    // CMS-driven menu (nav-items collection) — staff edits in /admin show up
+    // without a redeploy; degrades to the generated defaults if the CMS is down.
+    getWebNavItems(),
+    // Phone/tablet bottom tab bar: the SAME menu as the native app's tab bar
+    // (/admin → Navigation → "iOS and Android App"), filtered per user.
+    getWebTabMenu(),
+    disabledModuleSlugs(),
+    // Staff/admin flag gates the header's CMS settings shortcut (RLS read-own).
+    supabase.from("profiles").select("is_staff").eq("id", user.id).single(),
+    // Dashboard widgets of modules whose access check denies this person.
+    deniedWidgetSlugs(),
+    // The sidebar's bottom group: "Staff", or "Partner" for partners.
+    getNavGroupLabel(),
+  ]);
   const isStaff = profile.data?.is_staff ?? false;
   // The header title and the tab bar's active state match the current path
   // against every link, submenu entries included.
@@ -166,6 +175,7 @@ export default async function AppLayout({
               variant="inset"
               navItems={navItems}
               workspaces={sidebarWorkspaces}
+              groupLabel={navGroupLabel}
             />
             {/* --app-bottom-inset: room the bottom tab bar takes below `lg`
               (62px bar + its bottom offset + a 12px gap); 0 on desktop.

@@ -786,10 +786,16 @@ Per-user rules, on both platforms:
   config sends `members` rows as `audience: "everyone"` plus
   `hideForStaff: true`, because installed app builds parse `audience` as a
   two-value enum.
-  On the web sidebar, top-level "Staff only" entries (with their submenus)
-  are listed in a separate **Staff** group at the bottom, just above the
-  user menu (`staffOnly` from `buildNavTree`, `components/app-sidebar.tsx`).
-  To move a module's entry there, set its audience to "Staff only".
+  On the web sidebar, top-level "Staff only", "Staff and partners" and
+  "Partners only" entries (with their submenus) are listed in a separate
+  group at the bottom, just above the user menu (`staffOnly` from
+  `buildNavTree`, `components/app-sidebar.tsx`). It is labelled **Staff**,
+  or **Partner** for Partner users and staff previewing a partner company
+  (`getNavGroupLabel` in `lib/mod/nav.ts`). To move a module's entry there,
+  set its audience to one of those.
+- A module's nav entry may name its own `check` SQL function (manifest nav
+  `check`, kit ≥ 2.21.4; docs/MODULES.md → Access): the web sidebar shows it
+  only while the check passes. Not stored here, so not editable.
 - Entries of a module with an access check (manifest `access.check`) are also
   dropped for users the check denies.
 

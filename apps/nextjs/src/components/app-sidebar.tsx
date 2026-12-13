@@ -81,9 +81,12 @@ export interface SidebarWorkspaces {
 export function AppSidebar({
   navItems,
   workspaces,
+  groupLabel = "Staff",
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   navItems: NavMenuItem[];
+  /** The bottom group's label: "Staff", or "Partner" for partners. */
+  groupLabel?: string;
   /** Omitted in consumer mode for non-staff, which renders exactly as before. */
   workspaces?: SidebarWorkspaces;
 }) {
@@ -111,8 +114,8 @@ export function AppSidebar({
       url: sub.href,
     })),
   });
-  // "Staff only" entries sit in their own group at the bottom, just above
-  // the user menu; everything else keeps its CMS order at the top.
+  // Staff and partner entries sit in their own group at the bottom, just
+  // above the user menu; everything else keeps its CMS order at the top.
   const navMain = navItems.filter((i) => !i.staffOnly).map(toNavMain);
   const navStaff = navItems.filter((i) => i.staffOnly).map(toNavMain);
   // One active entry across both groups, submenu items included, so a staff
@@ -192,7 +195,7 @@ export function AppSidebar({
           <NavMain
             items={navStaff}
             activeUrl={activeUrl}
-            label="Staff"
+            label={groupLabel}
             className="mt-auto"
             end={<QuickFeedbackRow />}
           />

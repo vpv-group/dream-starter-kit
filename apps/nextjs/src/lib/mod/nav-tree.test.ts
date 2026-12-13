@@ -83,6 +83,23 @@ describe("buildNavTree", () => {
     expect(tree[1]?.items?.map((i) => i.key)).toEqual(["leads"]);
     expect(tree[3]?.items?.map((i) => i.key)).toEqual(["notes"]);
   });
+
+  it("puts staff-and-partner and partner-only entries in the bottom group", () => {
+    const tree = buildNavTree([
+      row(1, "home"),
+      row(2, "crm", { audience: "staff_partners" }),
+      row(3, "accounts", { parent: 2 }),
+      row(4, "partner", { audience: "partners" }),
+      row(5, "requests", { audience: "members" }),
+    ]);
+    expect(tree.map((i) => [i.key, i.staffOnly ?? false])).toEqual([
+      ["home", false],
+      ["crm", true],
+      ["partner", true],
+      ["requests", false],
+    ]);
+    expect(tree[1]?.items?.map((i) => i.key)).toEqual(["accounts"]);
+  });
 });
 
 describe("flattenNav / isNavHrefActive", () => {

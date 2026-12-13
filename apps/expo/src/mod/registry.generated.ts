@@ -49,6 +49,11 @@ export interface ModNavDefault {
   audience?: "everyone" | "staff" | "members" | "partners" | "staff_partners";
   /** Web submenu entry: the key of the entry it's listed under. */
   parent?: string;
+  /**
+   * A SQL function that must pass for the entry to show in the web sidebar
+   * (manifest nav `check`); read by key at request time, never stored.
+   */
+  check?: string;
 }
 
 export const modInstalled: ModInstalled[] = [

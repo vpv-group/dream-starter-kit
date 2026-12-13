@@ -277,6 +277,17 @@ export function validateManifest(m: ModuleManifest): string[] {
     );
   }
 
+  // Per-entry nav checks are the module's own SQL functions too.
+  for (const entry of [
+    ...m.nav.web.flatMap((n) => [n, ...n.children]),
+    ...m.nav.native,
+  ]) {
+    if (entry.check !== undefined && !startsWithPrefix(entry.check, prefix))
+      errors.push(
+        `[${m.slug}] nav "${entry.href}" check "${entry.check}" must be a "${prefix}_*" SQL function`,
+      );
+  }
+
   // Web nav: every entry (submenu children included) is its own menu row,
   // keyed by href, so an href may appear only once.
   const webHrefs = m.nav.web.flatMap((n) => [

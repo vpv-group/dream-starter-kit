@@ -513,6 +513,15 @@ screens still follow `check`, so links keep working while the entry is
 hidden. Projects uses it to drop its own menu entry for clients while the
 client portal hosts it.
 
+Kit ≥ 2.21.4: a single nav entry (a submenu child included) may name its
+own `check: "mod_<slug>_<fn>"`, for an entry that only makes sense while a
+feature is on. The web sidebar shows it only while the function returns
+true for the current user, on top of its audience and the module's access
+check (`lib/mod/nav.ts`). It is read from the generated defaults by the
+row's key, never stored in the CMS, so staff can't edit it. The CRM's
+**Partners** item uses `mod_crm_can_manage_partners` (Partners on, and the
+person may manage them). Native ignores it; older kits show the entry.
+
 **Services** (cross-module): declare `requires: ["notifications"]` and
 import the provider's exported APIs directly — e.g.
 `notify()` from `@acme/mod-notifications/server`, `usePremium()` from

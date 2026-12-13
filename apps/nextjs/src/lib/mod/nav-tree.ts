@@ -14,11 +14,17 @@ export interface NavTreeRow {
   icon?: string | null;
   /** "group" for a staff-made heading with no link of its own. */
   kind?: string | null;
-  /** "everyone" | "members" | "staff" (already applied by the caller). */
+  /**
+   * "everyone" | "members" | "staff" | "partners" | "staff_partners"
+   * (already applied by the caller).
+   */
   audience?: string | null;
   /** The row it's listed under: an id, or the populated row (depth ≥ 1). */
   parent?: number | string | { id: number | string } | null;
 }
+
+/** Audiences whose top-level rows go in the sidebar's bottom group. */
+const BOTTOM_GROUP_AUDIENCES = new Set(["staff", "staff_partners", "partners"]);
 
 const parentIdOf = (row: NavTreeRow): number | string | null =>
   row.parent == null
@@ -60,8 +66,10 @@ export function buildNavTree(rows: readonly NavTreeRow[]): NavMenuItem[] {
       href: row.href ?? "",
       icon: row.icon ?? undefined,
     };
-    // Its submenu moves with it, whatever its items' own audience.
-    if (row.audience === "staff") item.staffOnly = true;
+    // Staff and partner entries sit in the sidebar's bottom group (labelled
+    // "Staff", or "Partner" for partners); the submenu moves with its row,
+    // whatever its items' own audience.
+    if (BOTTOM_GROUP_AUDIENCES.has(row.audience ?? "")) item.staffOnly = true;
     if (children.length > 0) {
       item.items = children.map((c) => ({
         key: c.key,

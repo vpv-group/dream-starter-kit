@@ -112,6 +112,8 @@ interface NavLiteral {
   audience: "everyone" | "staff" | "members" | "partners" | "staff_partners";
   /** Web submenu entries: the key of the entry they're listed under. */
   parent?: string;
+  /** Manifest nav `check`: a SQL function that must pass to show it. */
+  check?: string;
 }
 
 function navLiterals(
@@ -132,6 +134,7 @@ function navLiterals(
         icon: entry.icon,
         order: entry.order,
         audience: entry.audience,
+        ...(entry.check ? { check: entry.check } : {}),
       });
       // Web submenus: each child is its own row, ordered right after its
       // parent in declared order (fractional, so it never collides with
@@ -147,6 +150,7 @@ function navLiterals(
           order: entry.order + (i + 1) / 100,
           audience: child.audience,
           parent: key,
+          ...(child.check ? { check: child.check } : {}),
         });
       });
     });
@@ -158,7 +162,7 @@ function renderNav(items: NavLiteral[], indent: string): string {
   if (items.length === 0) return "[]";
   const rows = items.map(
     (n) =>
-      `${indent}  { key: ${quote(n.key)}, module: ${quote(n.module)}, title: ${quote(n.title)}, href: ${quote(n.href)}, ${n.icon ? `icon: ${quote(n.icon)}, ` : ""}order: ${n.order}${n.audience !== "everyone" ? `, audience: ${quote(n.audience)}` : ""}${n.parent ? `, parent: ${quote(n.parent)}` : ""} },`,
+      `${indent}  { key: ${quote(n.key)}, module: ${quote(n.module)}, title: ${quote(n.title)}, href: ${quote(n.href)}, ${n.icon ? `icon: ${quote(n.icon)}, ` : ""}order: ${n.order}${n.audience !== "everyone" ? `, audience: ${quote(n.audience)}` : ""}${n.parent ? `, parent: ${quote(n.parent)}` : ""}${n.check ? `, check: ${quote(n.check)}` : ""} },`,
   );
   return `[\n${rows.join("\n")}\n${indent}]`;
 }
@@ -206,6 +210,11 @@ export interface ModNavDefault {
   audience?: "everyone" | "staff" | "members" | "partners" | "staff_partners";
   /** Web submenu entry: the key of the entry it's listed under. */
   parent?: string;
+  /**
+   * A SQL function that must pass for the entry to show in the web sidebar
+   * (manifest nav \`check\`); read by key at request time, never stored.
+   */
+  check?: string;
 }
 `;
 

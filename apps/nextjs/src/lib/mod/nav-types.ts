@@ -12,8 +12,10 @@ export interface NavMenuItem {
   /** Web sidebar submenu (one level deep). Present only on groups. */
   items?: NavMenuItem[];
   /**
-   * A top-level entry whose audience is "Staff only": the web sidebar lists
-   * these in their own group at the bottom, above the user menu.
+   * A top-level entry whose audience is "Staff only", "Staff and partners"
+   * or "Partners only": the web sidebar lists these in their own group at
+   * the bottom, above the user menu (labelled "Staff", or "Partner" for
+   * partners).
    */
   staffOnly?: boolean;
 }
