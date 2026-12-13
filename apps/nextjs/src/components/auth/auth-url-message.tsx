@@ -20,7 +20,7 @@ export function AuthUrlMessage() {
     ran.current = true;
 
     const { pathname, search, hash } = window.location;
-    const result = parseAuthUrlMessage(search, hash);
+    const result = parseAuthUrlMessage(search, hash, pathname);
     if (!result) return;
 
     if (result.toast) {

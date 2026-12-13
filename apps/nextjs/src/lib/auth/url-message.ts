@@ -50,6 +50,18 @@ const ERROR_COPY: Record<string, string> = {
 };
 const GENERIC_ERROR = "That link didn’t work. Please try again.";
 
+/**
+ * Pages that check the invite themselves, where GoTrue's error is stripped
+ * without a toast. A kit invite email whose button goes through Supabase's
+ * own /verify link (`{{ .ConfirmationURL }}`, e.g. a hosted Invite template
+ * that wasn't re-pasted) lands on /invite/{token} with `#error_code=
+ * otp_expired` once Supabase's one-hour token has lapsed. That token isn't
+ * needed: the kit token lasts Invite Expiry Days and Continue signs the
+ * invitee in, so the page works and the toast would only contradict it.
+ * /accept-invite shows its own "Invite link invalid" state.
+ */
+const SELF_CHECKING_PATHS = [/^\/invite\//, /^\/accept-invite(\/|$)/];
+
 export interface AuthUrlMessage {
   /** `null` when the URL only had params to strip (unknown values). */
   toast: { kind: "success" | "error"; text: string } | null;
@@ -74,11 +86,14 @@ const strip = (
  * Reads the status params from a URL's `search` + `hash` (GoTrue writes
  * `message` to both — one result). Returns `null` when none are present.
  * An error wins over a success notice (an expired 2nd email-change link
- * redirects to `…?notice=email-changed#error=…`).
+ * redirects to `…?notice=email-changed#error=…`), except on a page that
+ * checks the invite itself (`pathname`, see SELF_CHECKING_PATHS), where the
+ * error is stripped silently.
  */
 export function parseAuthUrlMessage(
   search: string,
   hash: string,
+  pathname = "",
 ): AuthUrlMessage | null {
   const query = new URLSearchParams(search.replace(/^\?/, ""));
   const fragment = new URLSearchParams(hash.replace(/^#/, ""));
@@ -90,6 +105,14 @@ export function parseAuthUrlMessage(
   const gotrueError = has("error_code") || has("error_description");
   let toast: AuthUrlMessage["toast"] = null;
   if (gotrueError) {
+    // Stripped silently where the page checks the invite itself.
+    if (SELF_CHECKING_PATHS.some((re) => re.test(pathname))) {
+      return {
+        toast: null,
+        search: strip(query, "?", true),
+        hash: strip(fragment, "#", true),
+      };
+    }
     const code = get("error_code");
     toast = {
       kind: "error",
