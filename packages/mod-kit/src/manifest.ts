@@ -35,6 +35,15 @@ const navLeafSchema = z.object({
   audience: z
     .enum(["everyone", "staff", "members", "partners", "staff_partners"])
     .default("everyone"),
+  /**
+   * Web sidebar, kit ≥ 2.21.4: a `mod_<slug>_*` SQL function (no args,
+   * returns boolean) that must pass for this entry to show, on top of its
+   * audience and the module's access check. For entries that only make
+   * sense while a feature is on (e.g. the CRM's Partners item while
+   * Partners is enabled). Not stored in the CMS: staff can't edit it.
+   * Older kits ignore it and show the entry.
+   */
+  check: z.string().min(1).optional(),
 });
 
 const navEntrySchema = navLeafSchema.extend({

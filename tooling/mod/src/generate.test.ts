@@ -625,6 +625,12 @@ describe("module access + admin settings", () => {
             children: [
               { title: "Leads", href: "/a/crm/leads", icon: "IconUserPlus" },
               { title: "Cases", href: "/a/crm/cases", audience: "members" },
+              {
+                title: "Partners",
+                href: "/a/crm/partner",
+                audience: "staff",
+                check: "mod_crm_can_manage_partners",
+              },
             ],
           },
         ],
@@ -638,6 +644,10 @@ describe("module access + admin settings", () => {
     );
     expect(data).toContain(
       '{ key: "mod:crm:/a/crm/cases", module: "crm", title: "Cases", href: "/a/crm/cases", order: 20.02, audience: "members", parent: "mod:crm:/a/crm" },',
+    );
+    // A child's own check travels with its row.
+    expect(data).toContain(
+      '{ key: "mod:crm:/a/crm/partner", module: "crm", title: "Partners", href: "/a/crm/partner", order: 20.03, audience: "staff", parent: "mod:crm:/a/crm", check: "mod_crm_can_manage_partners" },',
     );
     // Native stays flat, and child icons reach the web icon map.
     expect(buildExpoRegistry([grouped])).not.toContain("/a/crm/leads");

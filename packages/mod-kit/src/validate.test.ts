@@ -64,6 +64,39 @@ describe("validateManifest", () => {
     expect(validateManifest(bad)[0]).toContain("access.check");
   });
 
+  it("requires a nav entry's check to be one of the module's own SQL functions", () => {
+    const nav = (check: string) =>
+      defineModule({
+        ...base,
+        slug: "crm",
+        nav: {
+          web: [
+            {
+              title: "CRM",
+              href: "/a/crm",
+              children: [{ title: "Partners", href: "/a/crm/partner", check }],
+            },
+          ],
+        },
+        routes: {
+          web: [
+            { path: "", component: "CrmPage" },
+            { path: "partner", component: "CrmPartnerPage" },
+          ],
+        },
+      });
+    expect(
+      validateManifest(nav("mod_crm_can_manage_partners")).filter((e) =>
+        e.includes("check"),
+      ),
+    ).toEqual([]);
+    expect(
+      validateManifest(nav("partners_enabled")).some((e) =>
+        e.includes('check "partners_enabled"'),
+      ),
+    ).toBe(true);
+  });
+
   it("rejects tables outside the module's prefix", () => {
     const m = defineModule({
       ...base,
