@@ -25,6 +25,12 @@ export function registerMediaTools(
     "generate_media",
     {
       title: "Generate media (AI image)",
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
       description:
         "Render an image from a text prompt via the AI Gateway and store it as " +
         "a reusable Media asset, returning its id + public URL (reference the id " +

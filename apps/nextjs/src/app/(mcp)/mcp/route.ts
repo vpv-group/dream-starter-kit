@@ -7,6 +7,7 @@ import {
   handleMcpRequest,
   issuerIdentifier,
   resourceIdentifier,
+  scopeAccess,
   verifyAccessToken,
 } from "@acme/mcp";
 
@@ -58,7 +59,7 @@ function unauthorized(origin: string): NextResponse {
 
 /**
  * Verify the bearer token and resolve the caller (staff, or a Partner user —
- * docs/ROLES.md). Returns the tool
+ * docs/ROLES.md) and what the token's scope allows. Returns the tool
  * context, or a Response (401/403) to short-circuit.
  */
 async function authenticate(
@@ -69,8 +70,9 @@ async function authenticate(
   const match = /^Bearer (.+)$/i.exec(authHeader);
   if (!match) return unauthorized(origin);
 
-  const { jwtSecret } = getMcpOAuthConfig(origin);
+  const { jwtSecret } = await getMcpOAuthConfig(origin);
   let supabaseUserId: string;
+  let scope: string;
   try {
     const claims = await verifyAccessToken({
       secret: jwtSecret,
@@ -79,6 +81,7 @@ async function authenticate(
       token: match[1] ?? "",
     });
     supabaseUserId = claims.sub;
+    scope = claims.scope;
   } catch {
     return unauthorized(origin);
   }
@@ -97,12 +100,15 @@ async function authenticate(
       },
     );
   }
-  return ctx;
+  // An mcp:read token runs only the tools annotated read-only (@acme/mcp
+  // refuses the rest); tokens from before scopes carry `mcp` = read and change.
+  return { ...ctx, access: scopeAccess(scope) };
 }
 
 async function dispatch(req: NextRequest): Promise<Response> {
   const origin = getMcpOrigin(req);
-  if (!isMcpEnabled()) return new NextResponse("Not found", { status: 404 });
+  if (!(await isMcpEnabled()))
+    return new NextResponse("Not found", { status: 404 });
 
   const auth = await authenticate(req, origin);
   if (auth instanceof NextResponse) return auth;

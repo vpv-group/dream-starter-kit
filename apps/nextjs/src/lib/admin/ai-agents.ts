@@ -1,4 +1,6 @@
 import type { McpStoreClient } from "@acme/mcp";
+import type { McpAccess } from "@acme/mcp/scopes";
+import { scopeAccess } from "@acme/mcp/scopes";
 
 /**
  * Channels → AI Agents (PLAN §11.25): the MCP clients (Claude, ChatGPT,
@@ -12,13 +14,14 @@ import type { McpStoreClient } from "@acme/mcp";
  * Revoking ends every refresh token of that client for that person; the
  * access token it already holds (stateless, one hour) runs out by itself.
  */
-export type McpStatus = "enabled" | "disabled" | "not-configured";
+export type McpStatus = "enabled" | "disabled";
 
-export function mcpStatus(env: {
-  MCP_JWT_SECRET?: string | null;
-  MCP_ENABLED?: string | null;
-}): McpStatus {
-  if (!env.MCP_JWT_SECRET) return "not-configured";
+/**
+ * The MCP server is on by default: its signing secret comes from
+ * `MCP_JWT_SECRET` or is provisioned in Supabase Vault (lib/mcp/config.ts).
+ * Only `MCP_ENABLED=off` turns it off.
+ */
+export function mcpStatus(env: { MCP_ENABLED?: string | null }): McpStatus {
   return env.MCP_ENABLED === "off" ? "disabled" : "enabled";
 }
 
@@ -29,6 +32,8 @@ export interface TokenRow {
   expires_at: string;
   rotated_to: string | null;
   revoked_at: string | null;
+  /** The OAuth scope granted (`mcp:read`, `mcp:read mcp:write`, legacy `mcp`). */
+  scope?: string | null;
 }
 
 export interface ClientRow {
@@ -43,6 +48,8 @@ export interface Connection {
   supabaseUserId: string;
   /** When it last refreshed its access (its newest refresh token). */
   lastUsedAt: string;
+  /** Read only (`mcp:read`) or read and change, from its newest token. */
+  access: McpAccess;
 }
 
 /** A trimmed name, or the fallback when it is missing or blank. */
@@ -74,6 +81,7 @@ export function summarizeConnections(
       clientName: nameOr(names.get(token.client_id), "Unnamed client"),
       supabaseUserId: token.supabase_user_id,
       lastUsedAt: token.created_at,
+      access: scopeAccess(token.scope ?? "mcp"),
     });
   }
   return [...byKey.values()].sort((a, b) =>
@@ -89,7 +97,7 @@ export async function listConnections(
   const { data: tokens, error } = await db
     .from("mcp_refresh_tokens")
     .select(
-      "client_id, supabase_user_id, created_at, expires_at, rotated_to, revoked_at",
+      "client_id, supabase_user_id, created_at, expires_at, rotated_to, revoked_at, scope",
     )
     .is("revoked_at", null)
     .is("rotated_to", null)
@@ -126,19 +134,18 @@ export async function revokeConnection(
 }
 
 /**
- * The sidebar's AI Agents link (Channels): only once the MCP server has a
- * signing secret (docs/MCP.md). Without one the page 404s, so there's no link.
+ * The sidebar's AI Agents link (Channels). The MCP server is on by default,
+ * so the link is always there; when it is switched off (`MCP_ENABLED=off`)
+ * the page says so.
  */
-export function aiAgentsNavLinks(status: ReturnType<typeof mcpStatus>) {
-  return status === "not-configured"
-    ? []
-    : [
-        {
-          id: "nav-ai-agents",
-          label: "AI Agents",
-          path: "/ai-agents",
-          section: "channels",
-          order: 50,
-        } as const,
-      ];
+export function aiAgentsNavLinks() {
+  return [
+    {
+      id: "nav-ai-agents",
+      label: "AI Agents",
+      path: "/ai-agents",
+      section: "channels",
+      order: 50,
+    } as const,
+  ];
 }

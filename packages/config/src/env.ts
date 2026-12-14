@@ -83,14 +83,15 @@ export const serverEnvSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   S3_BUCKET: z.string().min(1).default("cms-media"),
 
-  // --- Remote MCP server (packages/mcp) — optional until configured ---
+  // --- Remote MCP server (packages/mcp) — on by default ---
   /**
-   * HMAC secret the MCP OAuth server signs access-token JWTs with. The remote
-   * MCP server (/mcp + /oauth/*) is OFF until this is set; `isMcpConfigured()`
-   * gates it. Generate with `openssl rand -base64 32`.
+   * Optional override for the HMAC secret the MCP OAuth server signs
+   * access-token JWTs with. Unset, the app provisions one in Supabase Vault on
+   * first use (apps/nextjs lib/mcp/config.ts), so /mcp works with no setup.
+   * Generate with `openssl rand -base64 32`.
    */
   MCP_JWT_SECRET: z.string().min(1).optional(),
-  /** Explicit kill switch — set to "off" to disable MCP even when the secret is present. */
+  /** Kill switch — set to "off" to turn the MCP server off. */
   MCP_ENABLED: z.enum(["on", "off"]).optional(),
   /**
    * Shared secret guarding scheduled worker endpoints (the in-app notifications
@@ -190,10 +191,10 @@ export function isAiGatewayConfigured(
 }
 
 /**
- * Is the remote MCP server enabled? Needs a signing secret AND not explicitly
- * switched off. Routes (`/mcp`, `/oauth/*`, `/.well-known/oauth-*`) gate on this
- * so a deploy without `MCP_JWT_SECRET` simply 404s the MCP surface instead of
- * exposing half-configured OAuth endpoints.
+ * Does the env alone configure the remote MCP server (`MCP_JWT_SECRET` set and
+ * not switched off)? The web app no longer needs it: with no env secret it
+ * provisions one in Supabase Vault, so its routes gate on `isMcpEnabled()`
+ * (apps/nextjs lib/mcp/config.ts), which only `MCP_ENABLED=off` turns off.
  */
 export function isMcpConfigured(
   source: Record<string, string | undefined> = process.env,

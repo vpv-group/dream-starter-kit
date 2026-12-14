@@ -155,12 +155,9 @@ export default defineConfig({
         PORT: new URL(baseURL).port || "3000",
         DREAM_REGISTRY_URL: `${STUB_URL}/registry`,
         DREAM_GITHUB_API_URL: `${STUB_URL}/github`,
-        // The MCP server is on in E2E, so AI Agents and its Revoke are
-        // tested (admin-ai-agents.spec.ts). A throwaway test secret; the
-        // "not set up" case is a unit test (lib/admin/ai-agents.test.ts).
-        MCP_JWT_SECRET:
-          process.env.MCP_JWT_SECRET ??
-          "e2e-only-mcp-signing-secret-not-for-production",
+        // No MCP_JWT_SECRET: the MCP server is on by default with a signing
+        // secret the kit provisions in Supabase Vault, which is what a fresh
+        // site runs (mcp-consent.spec.ts, admin-ai-agents.spec.ts).
         // The AI chat answers with its mock models (chat.spec.ts;
         // modules/chat/src/vendor/lib/ai/providers.ts): no AI Gateway key.
         PLAYWRIGHT: "1",

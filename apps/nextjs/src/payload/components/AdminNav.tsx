@@ -17,8 +17,7 @@ import {
 } from "@acme/mod-kit/permissions";
 
 import type { NavEntity, NavLink } from "~/lib/admin/nav-model";
-import { env } from "~/env";
-import { aiAgentsNavLinks, mcpStatus } from "~/lib/admin/ai-agents";
+import { aiAgentsNavLinks } from "~/lib/admin/ai-agents";
 import { NAV_EXTRA_PATHS } from "~/lib/admin/families";
 import { hasOwnSettings } from "~/lib/admin/modules";
 import { getNavBadges } from "~/lib/admin/nav-badges";
@@ -181,8 +180,8 @@ export async function AdminNav(props: ServerProps & { req?: PayloadRequest }) {
             section: "system" as const,
             order: 20,
           },
-          // Only once the MCP server has a signing secret (docs/MCP.md).
-          ...aiAgentsNavLinks(mcpStatus(env)),
+          // The MCP server is on by default (docs/MCP.md).
+          ...aiAgentsNavLinks(),
         ]
       : []),
   ];

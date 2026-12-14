@@ -1,6 +1,7 @@
 import type { Payload, TypedUser, Where } from "payload";
 import type { z } from "zod";
 
+import type { McpAccess } from "./auth/scopes";
 import type { CollectionInfo } from "./tools/registry";
 import type { KitUpdatesArgs, KitUpdatesReport } from "./tools/updates";
 
@@ -65,6 +66,13 @@ export interface McpToolContext {
    * installed modules' tools their grants allow.
    */
   coreTools?: boolean;
+  /**
+   * What the caller's token allows (its OAuth scope, `auth/scopes.ts`):
+   * "read" (`mcp:read`) calls only tools annotated `readOnlyHint: true`;
+   * every other tool answers with an error. Default "write" (read and
+   * change), e.g. the in-process admin assistant.
+   */
+  access?: McpAccess;
 }
 
 /** Roles allowed to use the MCP at all — mirrors /admin's canAccessAdmin gate. */

@@ -151,6 +151,11 @@ export function registerContentTools(
     "create_content",
     {
       title: "Create content",
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+      },
       description:
         "Create a document in a collection. `data` is the collection's fields " +
         "as JSON. For image-enabled collections (posts, pages, videos, audio, " +
@@ -185,6 +190,11 @@ export function registerContentTools(
     "update_content",
     {
       title: "Update content",
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+      },
       description:
         "Update a document by id. `data` contains only the fields to change. " +
         "Setting `imagePrompt` on an image-enabled collection regenerates any " +
@@ -218,6 +228,11 @@ export function registerContentTools(
     "delete_content",
     {
       title: "Delete content",
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+      },
       description:
         "Delete a document by id. Soft-deletes (moves to Trash) for collections " +
         "with trash enabled; hard-deletes otherwise.",

@@ -50,6 +50,11 @@ export function registerNotificationTools(
     "notify_create",
     {
       title: "Create notification (draft)",
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+      },
       description:
         "Create a push/email/SMS/in-app notification as a DRAFT (not sent). " +
         "Use notify_schedule to schedule delivery.",
@@ -83,6 +88,11 @@ export function registerNotificationTools(
     "notify_schedule",
     {
       title: "Schedule notification",
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+      },
       description:
         "Create and SCHEDULE a notification for delivery. `scheduledAt` is an " +
         "ISO timestamp; omit to send as soon as the dispatcher next runs. The " +
@@ -155,6 +165,11 @@ export function registerNotificationTools(
     "notify_cancel",
     {
       title: "Cancel a scheduled notification",
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+      },
       description:
         "Unschedule a notification by moving it back to draft (only affects " +
         "notifications that haven't been sent yet).",

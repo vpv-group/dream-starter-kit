@@ -17,23 +17,16 @@ const token = (over: Partial<TokenRow>): TokenRow => ({
 });
 
 describe("mcpStatus", () => {
-  it("reads the env", () => {
-    expect(mcpStatus({})).toBe("not-configured");
-    expect(mcpStatus({ MCP_JWT_SECRET: "s" })).toBe("enabled");
-    expect(mcpStatus({ MCP_JWT_SECRET: "s", MCP_ENABLED: "off" })).toBe(
-      "disabled",
-    );
+  it("is on by default; only MCP_ENABLED=off turns it off", () => {
+    expect(mcpStatus({})).toBe("enabled");
+    expect(mcpStatus({ MCP_ENABLED: "on" })).toBe("enabled");
+    expect(mcpStatus({ MCP_ENABLED: "off" })).toBe("disabled");
   });
 });
 
 describe("aiAgentsNavLinks", () => {
-  it("links AI Agents only once MCP has a signing secret", () => {
-    expect(aiAgentsNavLinks("not-configured")).toEqual([]);
-    expect(aiAgentsNavLinks("enabled").map((l) => l.path)).toEqual([
-      "/ai-agents",
-    ]);
-    // Switched off with MCP_ENABLED=off: the page explains it.
-    expect(aiAgentsNavLinks("disabled")).toHaveLength(1);
+  it("always links AI Agents (the page explains when MCP is off)", () => {
+    expect(aiAgentsNavLinks().map((l) => l.path)).toEqual(["/ai-agents"]);
   });
 });
 
@@ -60,9 +53,27 @@ describe("summarizeConnections", () => {
         clientName: "Claude",
         supabaseUserId: "u1",
         lastUsedAt: "2026-11-29T09:00:00Z",
+        access: "write",
       },
       expect.objectContaining({ clientId: "c1", supabaseUserId: "u2" }),
       expect.objectContaining({ clientId: "c2", clientName: "Unnamed client" }),
+    ]);
+  });
+
+  it("says whether each connection is read only", () => {
+    const rows = summarizeConnections(
+      [
+        token({ scope: "mcp:read" }),
+        token({ supabase_user_id: "u2", scope: "mcp:read mcp:write" }),
+        token({ supabase_user_id: "u3", scope: "mcp" }),
+      ],
+      clients,
+      now,
+    );
+    expect(rows.map((r) => [r.supabaseUserId, r.access])).toEqual([
+      ["u1", "read"],
+      ["u2", "write"],
+      ["u3", "write"],
     ]);
   });
 
