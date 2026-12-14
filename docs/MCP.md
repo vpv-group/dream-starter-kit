@@ -20,18 +20,34 @@ unit-testable, and never enters the Expo bundle.
 
 ## Enabling it
 
-The entire MCP surface (`/mcp`, `/oauth/*`, `/.well-known/oauth-*`) **404s until
-configured.** Three server-only env vars (zod schema in `packages/config/env` +
-`apps/nextjs/src/env.ts`, documented in `.env.example`):
+The MCP surface (`/mcp`, `/oauth/*`, `/.well-known/oauth-*`) is **on by
+default**: a fresh site serves it with no setup. Three server-only env vars,
+all optional (zod schema in `packages/config/env` + `apps/nextjs/src/env.ts`,
+documented in `.env.example`):
 
 | Variable              | Required         | Notes                                                                                                                                                                                                      |
 | --------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MCP_JWT_SECRET`      | to turn on       | HMAC secret signing OAuth access-token JWTs. Generate: `openssl rand -base64 32`.                                                                                                                          |
-| `MCP_ENABLED`         | optional         | Explicit kill switch — set to `"off"` to disable even when the secret is present.                                                                                                                          |
+| `MCP_JWT_SECRET`      | optional         | Overrides the signing secret (see below). Generate: `openssl rand -base64 32`. Changing it signs every connected client out.                                                                               |
+| `MCP_ENABLED`         | optional         | Kill switch — `"off"` turns the whole surface off (404).                                                                                                                                                   |
 | `SUPABASE_JWT_SECRET` | for module tools | The project's JWT secret (legacy HS256, Supabase → Project Settings → JWT Keys; the Vercel integration injects it). Module tools that act as the caller (CRM, Projects, …) are only offered when it's set. |
 
-`isMcpConfigured()` / `isMcpEnabled()` gate every route. There is **no** separate
-provider signup — auth reuses your existing Supabase login.
+`isMcpEnabled()` (`apps/nextjs/src/lib/mcp/config.ts`) gates every route. There
+is **no** separate provider signup — auth reuses your existing Supabase login.
+
+### Signing secret
+
+Access tokens and consent tickets are signed with an HMAC secret:
+
+1. `MCP_JWT_SECRET`, when set, always wins.
+2. Otherwise the app asks Postgres for `kit_mcp_signing_secret()` (migration
+   `20261214000000_mcp_signing_secret.sql`, service role only), which returns
+   the Supabase Vault secret `kit_mcp_jwt_secret` and creates a random 256-bit
+   one the first time. Every instance reads the same secret; each caches it for
+   its lifetime (`lib/mcp/signing-secret.ts`). If Vault can't be read the MCP
+   surface answers 404 and the next request tries again.
+
+To rotate the provisioned secret, update `kit_mcp_jwt_secret` in Vault and
+redeploy: every connected client has to sign in again.
 
 > The notification **dispatch worker** is independent of MCP and uses `CRON_SECRET`
 > (it sends scheduled notifications whether or not MCP is enabled).
@@ -58,8 +74,10 @@ an **approval screen** (`/oauth/consent`) naming the client and the address it
 will send them to; only its **Allow** button issues the authorization code
 (kit ≥ 2.21.3). Any client can register itself, so a session alone is never
 enough: the Allow post carries a short-lived consent ticket bound to the
-person, the client, the redirect and the PKCE challenge
-(`packages/mcp/src/auth/consent.ts`). Anyone else is denied with an OAuth
+person, the client, the redirect, the PKCE challenge and the scope
+(`packages/mcp/src/auth/consent.ts`). The screen says which access the client
+asked for: **Read only** (`mcp:read`) or **Read and change** (see Scopes
+below). Anyone else is denied with an OAuth
 `access_denied`. Partners get **no core CMS tools**: only the tools of modules
 whose MCP extension sets `partners: true` (CRM, Projects), each limited by the
 module's `authorize` to the partner's assigned records — and every tool runs
@@ -67,11 +85,10 @@ as the caller, so RLS enforces it again. A module's tools see who is calling
 in `ctx.principal` (`{ kind: "staff", … }` or `{ kind: "partner", role,
 permissions, partnerOrgId }`).
 
-**In /admin:** **Channels → AI Agents** (`/admin/ai-agents`, admins; the page and its
-sidebar link exist only once `MCP_JWT_SECRET` is set) shows whether the server is on
-(Enabled, or Disabled by `MCP_ENABLED=off`), the `/mcp` address with a copy button, and
-every connected client: its name, who signed it in, and when it last refreshed its
-access (Last Used). **Revoke** (after a confirmation) ends that client's refresh tokens
+**In /admin:** **Channels → AI Agents** (`/admin/ai-agents`, admins) shows whether the
+server is on (Enabled, or Disabled by `MCP_ENABLED=off`), the `/mcp` address with a copy
+button, and every connected client: its name, who signed it in, its access (Read only or
+Read and change) and when it last refreshed its access (Last Used). **Revoke** (after a confirmation) ends that client's refresh tokens
 for that person (`/api/cms/mcp/revoke`, `lib/admin/ai-agents.ts`); the access token it
 already holds is stateless and runs out within an hour.
 
@@ -85,10 +102,11 @@ authorization spec. Endpoints (all under `apps/nextjs/src/app/`):
 | Path                                      | Purpose                                                                                            |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `/.well-known/oauth-protected-resource`   | RFC 9728 — advertises `/mcp` + its authorization server (also at `…/oauth-protected-resource/mcp`) |
-| `/.well-known/oauth-authorization-server` | RFC 8414 — endpoints, PKCE (S256), grant types                                                     |
+| `/.well-known/oauth-authorization-server` | RFC 8414 — endpoints, PKCE (S256), grant types, scopes, revocation                                 |
 | `POST /oauth/register`                    | RFC 7591 dynamic client registration (rate-limited per IP)                                         |
 | `GET /oauth/authorize`                    | Authorization endpoint — reuses Supabase `/sign-in`                                                |
 | `POST /oauth/token`                       | `authorization_code` + `refresh_token` grants                                                      |
+| `POST /oauth/revoke`                      | RFC 7009 token revocation (advertised as `revocation_endpoint`; rate-limited per IP)               |
 
 **Flow:**
 
@@ -99,15 +117,44 @@ authorization spec. Endpoints (all under `apps/nextjs/src/app/`):
      **`/sign-in?redirectTo=/oauth/authorize?…`** — whatever login methods your site
      has enabled (password, Google/Apple, magic link) all work. After login the user
      lands back on `/oauth/authorize`, now authenticated.
-   - **Signed in + staff?** An authorization `code` (single-use, ~60s TTL, bound to the
-     PKCE challenge) is issued and the user is redirected back to the client.
+   - **Signed in with `mcp.use`?** The approval screen; **Allow** issues an
+     authorization `code` (single-use, ~60s TTL, bound to the PKCE challenge and
+     the granted scope) and redirects back to the client.
    - **Signed in but not staff?** Denied via `error=access_denied`.
 3. The client exchanges the code at `/oauth/token` with its `code_verifier` (PKCE
    verified). It receives a short-lived **access token** + a **refresh token**.
 4. Every `/mcp` request carries `Authorization: Bearer <access token>`.
 
+**Scopes.** The server issues `mcp:read` and `mcp:write`
+(`packages/mcp/src/auth/scopes.ts`), advertised as `scopes_supported` in both
+discovery documents. A client asks with `/oauth/authorize?scope=…`; the granted
+scope is carried in the access token's `scope` claim and in the token response.
+
+- `scope=mcp:read` → **read only**: the token can call only tools annotated
+  `readOnlyHint: true`. Every other tool stays listed but answers an `isError`
+  result ("This connection is read only…") without running — `/mcp` enforces
+  it, whatever the client does with the annotations.
+- `mcp:write` (or both) → **read and change**. `mcp:write` includes reading.
+- **No scope** (or only scopes the server doesn't issue) → both, so clients
+  written before scopes keep working. Tokens minted before scopes carry `mcp`,
+  which also means both.
+- A refresh may ask for the same or a narrower scope (RFC 6749 §6); asking for
+  more is `invalid_scope`.
+
+Scopes only narrow what the person can do: Payload's access control and each
+module's grant still apply on top.
+
+**Revocation.** `POST /oauth/revoke` (RFC 7009) takes `token`, `client_id` and
+an optional `token_type_hint` (form-encoded). A refresh token revokes its
+**family** — every refresh token of that person for that client — so the
+client's next refresh fails. An access token does the same for the person and
+client it was issued to (the JWT itself stays valid until it expires, at most
+an hour). An unknown, expired or already revoked token answers **200**, as the
+RFC requires; a token issued to a different client is refused with
+`unauthorized_client`.
+
 **Tokens.** Access tokens are **stateless HS256 JWTs** (`jose`, signed with
-`MCP_JWT_SECRET`) — verified on every request with no DB hit (issuer/audience/expiry
+the signing secret above) — verified on every request with no DB hit (issuer/audience/expiry
 checked). Refresh tokens are **opaque, stored only as a SHA-256 hash, and rotate on
 use**; replaying a rotated token is treated as compromise and revokes the whole chain
 for that user+client (reuse detection). A token is taken out of use in one
@@ -122,7 +169,8 @@ from `anon`/`authenticated`/`payload_cms`. Only the service-role client (BYPASSR
 touches them. The RLS suite (`tooling/rls-tests`) asserts this.
 
 **Proxy.** `apps/nextjs/src/proxy.ts` bypasses Supabase session refresh for the
-bearer/DCR endpoints (`/mcp`, `/.well-known/oauth-`, `/oauth/register`, `/oauth/token`).
+bearer/DCR endpoints (`/mcp`, `/.well-known/oauth-`, `/oauth/register`, `/oauth/token`,
+`/oauth/revoke`).
 `/oauth/authorize` flows through normally so it can read the session.
 
 ---
@@ -137,7 +185,8 @@ store, ideal for serverless. Per request it:
    `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource"`
    (this header is what makes the client start the OAuth flow — required).
 2. Resolves the staff `cms.users` row from the token's `sub` (rejects missing/trashed/
-   non-staff → `403`).
+   non-staff → `403`), and reads the token's scope: an `mcp:read` token runs
+   only read-only tools (see Scopes above).
 3. Runs **every tool through the Payload Local API as that user with
    `overrideAccess: false`** — so Payload's role-based access control
    (`payload/access`) is enforced exactly as in `/admin`. The MCP can never do what the
@@ -157,13 +206,14 @@ modules' tools.
 - Modules reach it through the host service `ctx.host.mcp`
   (`lib/mod/host-mcp.ts`; docs/MODULES.md → Host services). It returns
   `null` for non-staff, and when `MCP_ENABLED=off`.
-- It doesn't need `MCP_JWT_SECRET`, and it isn't counted in `/mcp`'s rate
+- It doesn't need the signing secret, and it isn't counted in `/mcp`'s rate
   limit (the caller's route has its own).
 - Every call writes an audit row (`audit_log_event`, the caller's action,
   `entity_type` `mcp_tool`, IDs only, `via: "assistant"`).
-- Read tools carry `readOnlyHint`: `list_collections`, `search_content`,
+- Read tools carry `readOnlyHint: true`: `list_collections`, `search_content`,
   `read_content`, `search`, `fetch`, `notify_list`, `kit_updates`, and module tools marked
-  `readOnly`. The admin assistant asks for Confirm before every other tool.
+  `readOnly`. The admin assistant asks for Confirm before every other tool. It
+  runs with read-and-change access (`ctx.access` unset).
 
 ---
 
@@ -323,8 +373,14 @@ partner limited to some accounts) can be added without changing any tool.
 
 **Annotations.** `readOnly`, `destructive` (deletes or overwrites; clients
 warn harder) and `idempotent` become the MCP `readOnlyHint`,
-`destructiveHint` and `idempotentHint`. The admin assistant asks the person
-to confirm every tool that isn't read-only.
+`destructiveHint` and `idempotentHint`. Declare them on every tool: a tool
+without `readOnly: true` is a write — an `mcp:read` token can't call it — and
+one that declares neither flag is advertised as destructive (the MCP
+defaults). The admin assistant asks the person to confirm every tool that
+isn't read-only. The kit's own tools are checked by a test
+(`packages/mcp/src/tools/access.test.ts`) and installed modules' tools by
+`apps/nextjs/src/mod/mcp-annotations.test.ts`: a tool without annotations
+fails `pnpm test`.
 
 **Audit and limits.** Every remote call to a module tool writes one
 `audit_log_event` row (`mcp.tool_call`, `via: "mcp"`, module, ok, and IDs
@@ -439,8 +495,11 @@ Backend-dependent (need `supabase start` + `.env`):
 
 - `pnpm test:rls` — asserts the `mcp_oauth_*` tables are deny-all to anon/authenticated
   and reachable only by the service role.
-- End-to-end: set `MCP_JWT_SECRET`, run `next dev`, then drive the OAuth dance and a live
-  `tools/call` with the MCP SDK client over Streamable HTTP (Playwright / `tooling/web-e2e`).
+- End-to-end (`tooling/web-e2e/src/mcp-consent.spec.ts`, no `MCP_JWT_SECRET`, so the
+  Vault-provisioned secret is used): the OAuth dance with and without `scope=mcp:read`
+  and the consent copy, live `tools/list` / `tools/call` over Streamable HTTP (a read-only
+  token reads but gets an error on `create_content`), and `/oauth/revoke` making the next
+  refresh fail.
 - Dispatch: seed a due `scheduled` notification, `POST /api/cms/notifications/dispatch`
   with `Authorization: Bearer $CRON_SECRET`, and assert the row flips to `sent` and an
   `mod_notifications` row was inserted.
@@ -449,13 +508,16 @@ Backend-dependent (need `supabase start` + `.env`):
 
 ## Troubleshooting
 
-- **Client can't connect / no login prompt** — `MCP_JWT_SECRET` is unset (everything
-  404s), or the `.well-known` URLs aren't reachable on the host you typed into
+- **Client can't connect / no login prompt** — the server is off (`MCP_ENABLED=off`, or
+  the signing secret couldn't be read from Vault: everything 404s and the server log says
+  `[mcp] couldn't read or provision the signing secret`), or the `.well-known` URLs aren't reachable on the host you typed into
   the client. The metadata always names the host of the request, so open
   `https://<your-host>/.well-known/oauth-protected-resource` and check that `resource`
   is `https://<your-host>/mcp`. (Deployed on a subdomain, versions before this fix
   advertised `NEXT_PUBLIC_SITE_URL` / Vercel's production domain instead, which the
   client rejected when it differed.)
+- **A tool answers "This connection is read only"** — the client was connected with
+  `mcp:read`. Reconnect it and allow read and change access.
 - **401 loop** — the client isn't honoring the `WWW-Authenticate` header; confirm it
   supports OAuth remote MCP servers.
 - **`access_denied` after login** — that account's role doesn't hold Connect an AI

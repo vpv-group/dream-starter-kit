@@ -441,7 +441,8 @@ notifications in natural language. Full reference: **[`docs/MCP.md`](./MCP.md)**
   `/api/mod/<slug>`) can't serve. Logic lives in the server-only package
   **`packages/mcp`**; thin Next.js route handlers inject Payload + the service-role
   client, so the package stays framework-agnostic, unit-testable, and out of the
-  Expo bundle. Gated by `MCP_JWT_SECRET` — the surface 404s until set.
+  Expo bundle. On by default (signing secret from `MCP_JWT_SECRET`, else provisioned
+  in Supabase Vault); `MCP_ENABLED=off` turns the surface off.
 - **Auth = OAuth 2.1 browser login** (MCP authorization spec): the app is its own
   authorization server (discovery metadata, dynamic client registration, PKCE
   S256). `/oauth/authorize` **reuses the existing Supabase `/sign-in`** and gates on
