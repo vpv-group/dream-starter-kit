@@ -71,30 +71,96 @@ deployments, and tell people what happens.
 - **Tests:** unit tests on the decision function for each `VERCEL_ENV`
   value plus the existing domain cases.
 
-### KIT-2 Send an environment hint
+### KIT-2 The check-in: everything the site reports, in one documented body
 
-- **Change:** add an optional `environment` field to the register and
-  check-in bodies: `production` when `VERCEL_ENV=production` (or unset on a
+Register and the daily check-in (`site-core.ts` → `syncSite`) send one
+documented body. It grows from today's `{ kitVersion, repo, staff }` to:
+
+```ts
+// Header on check-ins (unchanged): X-Dream-License-Key: <site license key>
+interface SiteReport {
+  domain: string; // this deployment's public host; the registry checks it matches the key's site
+  environment: "production" | "staging" | "development"; // VERCEL_ENV, or DREAM_SITE_KIND
+  kitVersion: string; // root package.json (today)
+  repo?: string; // "owner/name" from Vercel's git env (today)
+  owner: { email: string }; // earliest admin (today only at registration; now every check-in, so owner changes are seen)
+  staff: { email: string; admin: boolean }[]; // other admins/editors (today: emails only, no admin flag)
+  modules: {
+    slug: string;
+    version: string;
+    source: "registry" | "local" | "vendored"; // from modules.lock
+    enabled: boolean; // turned on in /admin → Modules
+  }[];
+  connections: { id: string; status: ConnectionStatus }[]; // KIT-6 catalog ids and statuses only
+}
+```
+
+- **Environment:** `production` when `VERCEL_ENV=production` (or unset on a
   public domain), `development` otherwise. New optional env var
   `DREAM_SITE_KIND` (`production` | `staging`) overrides it, so a long-lived
   staging deployment can say what it is. Add it to `.env.example` **and**
   the zod schema (`apps/nextjs/src/env.ts`), server-only.
+- **Modules:** read from the generated `~/mod/lock.generated` (the same
+  source `lib/mod/outdated.ts` and `changelog.ts` use) plus each module's
+  enabled state. Every installed module is listed, including local ones,
+  so their slugs reach the registry; the disclosure says so.
+- **Never sent:** environment variable values, keys or secrets (only the
+  license key header, as today), content, member or customer data, names
+  other than emails, connection details (hosts, project refs, repository
+  names beyond `repo`), and anything for members.
+- **One schema:** define `SiteReport` with zod in `site-core.ts`, build it
+  in one function, and test that it contains nothing else (a snapshot of the
+  keys and a no-secrets assertion that fails if any env value appears in
+  the body).
 - **Response:** if the registry answers with `kind`, store it on the
-  `dream-site` state; ignore it when absent.
-- **Acceptance:** register and check-in bodies carry the hint; an older
-  registry that ignores it still registers the site.
-- **Tests:** unit tests for the hint and the override; a contract test that
-  the body still parses with the old fields only.
+  `dream-site` state; ignore unknown fields.
+- **Compatibility:** an older registry ignores the new fields and still
+  registers the site.
+- **Docs:** a "What your site shares with Dream" section in
+  `docs/MODULES.md` → Site license listing every field above and every
+  other call below, kept in step with the schema (a test compares them).
+- **Acceptance:** register and check-in bodies match `SiteReport`; turning
+  a module off shows `enabled: false` on the next check-in; changing the
+  first admin sends the new owner; `DREAM_TELEMETRY=off` sends nothing.
+- **Tests:** unit tests for building the body (environment and override,
+  modules from a fixture lock, staff admin flag), the no-secrets assertion,
+  and a contract test that an old-registry reply still works.
+
+#### What a site already shares with the registry (kit 2.21.5)
+
+Beyond registration and the check-in, these calls also reach the Dream
+registry today. List them in the same docs section; none change here.
+
+| When                              | Call                                                                           | What it sends                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Registration                      | `POST /sites/challenge`, `/sites/register`                                     | domain, kit version, repo, owner and staff emails; the registry then fetches `/.well-known/dream-site.json` from the domain     |
+| Daily                             | `POST /sites/heartbeat`                                                        | license key, kit version, repo, staff emails                                                                                    |
+| Every request                     | (transport)                                                                    | the server's IP address (the registry keeps the last one) and the site license key header                                       |
+| `/admin` → Modules, installs      | `GET /entitlements`, module downloads                                          | license key; which modules are downloaded                                                                                       |
+| `/admin` → Updates                | `GET /sites/updates`, `PUT /sites/settings`, `POST /sites/github-token`        | license key; the owner's update settings (automatic merge, hold)                                                                |
+| Connect GitHub / Supabase         | `POST /connect/github/start`, `/connect/backend/supabase/start`                | license key, return URL, the site's public Supabase URL                                                                         |
+| Projects ↔ GitHub sync            | `/connect/github/sync/start`, `/sites/github/sync`, `/sites/github/sync-token` | license key, which repositories to sync                                                                                         |
+| Slack (through Dream's Slack app) | `/connect/slack/sync/start`, `/sites/slack/sync`, `POST /sites/slack/call`     | license key and the Slack API calls themselves, including message text, relayed through the registry                            |
+| Connect with Stripe               | the connector broker (`getConnectorBroker()`)                                  | Stripe API calls relayed with `Stripe-Account`, including customer, payment and subscription data; webhooks come back re-signed |
+| Kit updates (GitHub Actions)      | `module-ops.yml`                                                               | the workflow's GitHub OIDC token (repository identity)                                                                          |
+| "What's new"                      | `kit_updates` MCP tool, Updates page                                           | nothing about the site (reads the changelog feed)                                                                               |
+
+The Slack and Stripe relays carry business data (messages, customers,
+payments) through meetdream.com because the site uses Dream's Slack app and
+Stripe platform; sites with their own Slack app or Stripe keys don't. The
+disclosure and the docs should say this plainly.
 
 ### KIT-3 Disclosure copy for the owner's claim email
 
 - **Where:** `site-license-notice.tsx` (both places it's used) and
   `docs/MODULES.md` → Site license.
 - **Copy (proposed):** "When your site goes live, it registers with Dream
-  for a free license key and update checks, and reports which services
-  are connected (never their keys). Dream creates accounts for the site's
-  admins and sends the owner one email to claim theirs. Set
-  `DREAM_TELEMETRY=off` to opt out."
+  for a free license key and update checks. Once a day it tells Dream its
+  domain, its admins' and editors' emails, its kit version, the modules
+  installed and which services are connected (never their keys). Dream
+  creates accounts for the site's admins and sends the owner one email to
+  claim theirs. Set `DREAM_TELEMETRY=off` to opt out." Link "What your site
+  shares with Dream" to the docs section from KIT-2.
 - **Acceptance:** both pages show the new copy; the E2E checks that assert
   the notice (search `tooling/web-e2e` for its text) are updated.
 
@@ -265,9 +331,9 @@ the same PR (add the rule to `CLAUDE.md` → Conventions).
 
 #### Reporting to the registry
 
-- The daily check-in (with KIT-2) adds `connections: [{ id, status }]` for
-  every catalog entry: ids and statuses only, never values, hosts or
-  details. The registry uses it to show a site's connections to its owner
+- This fills KIT-2's `connections` field with every catalog entry: ids and
+  statuses only, never values, hosts or details. Until KIT-6 ships, KIT-2
+  sends `connections: []`. The registry uses it to show a site's connections to its owner
   and to people the owner lets act for them.
 - `DREAM_TELEMETRY=off` stops it with the rest of the check-in; the KIT-3
   disclosure mentions "which services are connected (not their keys)".
@@ -299,7 +365,7 @@ in `docs/MODULES.md` and a new `docs/CONNECTIONS.md`.
 
 ## 4. Order
 
-One PR each, in this order: KIT-1, KIT-3, KIT-6, KIT-2, KIT-4, KIT-5. Each
+One PR each, in this order: KIT-1, KIT-2, KIT-3, KIT-6, KIT-4, KIT-5. Each
 PR runs `pnpm typecheck && pnpm lint && pnpm test`, plus `pnpm test:e2e` for
 KIT-3, KIT-4 and KIT-6. KIT-6 can ship before the registry adds Vercel and
 "connected by": those cards fill in when the registry sends them. Patch version bumps only; ask Vincent before a minor or major
