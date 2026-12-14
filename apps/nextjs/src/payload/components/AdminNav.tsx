@@ -20,11 +20,15 @@ import type { NavEntity, NavLink } from "~/lib/admin/nav-model";
 import { env } from "~/env";
 import { aiAgentsNavLinks, mcpStatus } from "~/lib/admin/ai-agents";
 import { NAV_EXTRA_PATHS } from "~/lib/admin/families";
+import { hasOwnSettings } from "~/lib/admin/modules";
 import { getNavBadges } from "~/lib/admin/nav-badges";
 import { buildNavModel, NAV_PINS_PREFERENCE_KEY } from "~/lib/admin/nav-model";
 import { getAdminPreference, isAdminUser } from "~/lib/admin/provider-utils";
 import { disabledModuleSlugs } from "~/lib/mod/enabled";
-import { modAdminNav } from "~/mod/registry.payload.generated";
+import {
+  modAdminNav,
+  modAdminSettings,
+} from "~/mod/registry.payload.generated";
 import { AdminNavGroups, SettingsMenuButton } from "./AdminNavClient";
 
 type NavPreferences = {
@@ -186,7 +190,11 @@ export async function AdminNav(props: ServerProps & { req?: PayloadRequest }) {
   const disabledModules = await disabledModuleSlugs();
   const groups = buildNavModel({
     entities,
-    modules: modAdminNav,
+    // A module's own settings panel counts as settings too.
+    modules: modAdminNav.map((mod) => ({
+      ...mod,
+      hasSettings: hasOwnSettings(mod, modAdminSettings),
+    })),
     links,
     disabledModules,
     badges: req ? await getNavBadges(req, disabledModules) : [],

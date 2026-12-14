@@ -13,7 +13,12 @@ import {
   modAdminSettings,
 } from "~/mod/registry.payload.generated";
 import { getAlerts } from "./attention-server";
-import { connectorLabel, modulePath, moduleSettingsPath } from "./modules";
+import {
+  connectorLabel,
+  hasOwnSettings,
+  modulePath,
+  moduleSettingsPath,
+} from "./modules";
 import { withTimeout } from "./provider-utils";
 
 /**
@@ -66,12 +71,12 @@ export async function getModulesInfo(
       name: names.get(slug) ?? slug,
     }));
     const parentSlug = parents[0]?.slug ?? null;
-    // A connector none of whose targets is installed shows its panel on
-    // its own page.
-    const hasOwnSettings =
-      (entry?.hasSettings ?? false) ||
-      (isConnector &&
-        modAdminSettings.some((a) => a.slug === installed.slug && !a.page));
+    // A Payload settings global, or a settings panel of its own (also a
+    // connector none of whose targets is installed).
+    const ownSettings = hasOwnSettings(
+      { slug: installed.slug, hasSettings: entry?.hasSettings ?? false },
+      modAdminSettings,
+    );
     return {
       slug: installed.slug,
       name: isConnector ? connectorLabel(installed.name) : installed.name,
@@ -84,7 +89,7 @@ export async function getModulesInfo(
       // A connector's settings are a tab on its (first) parent's page.
       settingsPath: parentSlug
         ? moduleSettingsPath(parentSlug)
-        : hasOwnSettings
+        : ownSettings
           ? moduleSettingsPath(installed.slug)
           : null,
       path: modulePath(installed.slug),

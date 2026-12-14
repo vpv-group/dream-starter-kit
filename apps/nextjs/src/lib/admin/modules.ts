@@ -8,6 +8,21 @@ export function connectorLabel(name: string): string {
   return `${name.replace(/\s+(adapter|connector)$/i, "")} Connector`;
 }
 
+/**
+ * Whether a module has settings of its own to show in /admin: a Payload
+ * settings global (`cms.hasSettings`) or its own settings panel
+ * (`admin.settingsComponent`) drawn on its own page. A panel with a `page`
+ * belongs to another module's page (an adapter's tab), so it doesn't count.
+ */
+export function hasOwnSettings(
+  mod: { slug: string; hasSettings: boolean },
+  adminSettings: readonly { slug: string; page?: string }[],
+): boolean {
+  return (
+    mod.hasSettings || adminSettings.some((a) => a.slug === mod.slug && !a.page)
+  );
+}
+
 /** Where a module's pages live in /admin. */
 export const modulePath = (slug: string): string => `/modules/${slug}`;
 export const moduleSettingsPath = (slug: string): string =>
