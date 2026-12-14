@@ -18,6 +18,8 @@ export const maxDuration = 60;
 const SKIP_MESSAGES = {
   opted_out:
     "Site licenses are turned off on this deployment (DREAM_TELEMETRY=off).",
+  preview:
+    "Preview deployments never register. Register from the production deployment.",
   no_public_domain:
     "This site has no public domain yet. Set NEXT_PUBLIC_SITE_URL to your public URL. Localhost and private hosts never register.",
   no_owner: "No admin user with an email was found to own the license.",

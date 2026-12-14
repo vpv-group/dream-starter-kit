@@ -1430,7 +1430,11 @@ sends only:
 - the repository slug.
 
 Local and private hosts (localhost, IPs, `.local`, `.test`, …) never
-register. Set **`DREAM_TELEMETRY=off`** to turn all of it off. Errors never
+register. Preview deployments never register: a deployment with
+`VERCEL_ENV=preview` (set by Vercel) sends neither the registration nor the
+daily report, so a preview that shares the production database can't replace
+the production site's key. A production `<project>.vercel.app` URL still
+registers. Set **`DREAM_TELEMETRY=off`** to turn all of it off. Errors never
 break the app: they are recorded in the global's `lastError`.
 
 ## Paid modules (Dream registry)
