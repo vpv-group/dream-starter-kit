@@ -5,6 +5,7 @@ import {
   CONNECTION_LABEL,
   CONNECTION_PILL_STYLE,
   connectorLabel,
+  hasOwnSettings,
   modulePath,
   moduleSettingsPath,
 } from "./modules";
@@ -33,5 +34,40 @@ describe("module naming in /admin", () => {
     expect(alertsLabel(0)).toBeNull();
     expect(alertsLabel(1)).toBe("1 alert");
     expect(alertsLabel(3)).toBe("3 alerts");
+  });
+});
+
+describe("hasOwnSettings", () => {
+  const panels = [
+    { slug: "crm" },
+    { slug: "billing" },
+    { slug: "billing-adapter-stripe", page: "billing" },
+  ];
+
+  it("counts a Payload settings global", () => {
+    expect(hasOwnSettings({ slug: "docs", hasSettings: true }, panels)).toBe(
+      true,
+    );
+  });
+
+  it("counts a settings panel of the module's own (client portal, CRM)", () => {
+    expect(hasOwnSettings({ slug: "crm", hasSettings: false }, panels)).toBe(
+      true,
+    );
+  });
+
+  it("doesn't count a panel drawn on another module's page", () => {
+    expect(
+      hasOwnSettings(
+        { slug: "billing-adapter-stripe", hasSettings: false },
+        panels,
+      ),
+    ).toBe(false);
+  });
+
+  it("is false with neither", () => {
+    expect(
+      hasOwnSettings({ slug: "reminders", hasSettings: false }, panels),
+    ).toBe(false);
   });
 });
