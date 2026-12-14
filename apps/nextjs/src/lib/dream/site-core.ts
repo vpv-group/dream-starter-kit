@@ -18,6 +18,12 @@ import { isIP } from "node:net";
  *        the site key once
  *   4. daily: POST {registry}/sites/heartbeat (site key) — kit version +
  *      new staff; a 401 (key rotated/revoked) re-registers.
+ *
+ * Per-deploy previews (VERCEL_ENV=preview) never register or check in: they
+ * usually share the production database, so a preview registering itself
+ * would replace the production site's key in the shared `dream-site` global.
+ * `*.vercel.app` hosts are not skipped in general — a new project's
+ * production URL is `<project>.vercel.app` until a custom domain is added.
  */
 
 export const DREAM_SITE_GLOBAL = "dream-site";
@@ -48,6 +54,8 @@ export interface SiteSyncDeps {
   domain: string | null;
   /** DREAM_TELEMETRY !== "off". */
   telemetry: boolean;
+  /** VERCEL_ENV ("production" | "preview" | "development"), if on Vercel. */
+  vercelEnv?: string | null;
   kitVersion: string;
   repo: string | null;
   people: () => Promise<SitePeople>;
@@ -60,11 +68,34 @@ export interface SiteSyncDeps {
 export type SiteSyncResult =
   | {
       status: "skipped";
-      reason: "opted_out" | "no_public_domain" | "throttled" | "no_owner";
+      reason: SiteSkipReason | "throttled" | "no_owner";
     }
   | { status: "registered"; keyPrefix: string }
   | { status: "reported" }
   | { status: "error"; message: string };
+
+/** Why a deployment never talks to the registry (before any state is read). */
+export type SiteSkipReason = "opted_out" | "preview" | "no_public_domain";
+
+/**
+ * Whether this deployment may register and check in at all: never with
+ * DREAM_TELEMETRY=off, never from a Vercel preview, never without a public
+ * domain. Null = go ahead.
+ */
+export function registrationSkipReason({
+  telemetry,
+  vercelEnv,
+  domain,
+}: {
+  telemetry: boolean;
+  vercelEnv?: string | null;
+  domain: string | null;
+}): SiteSkipReason | null {
+  if (!telemetry) return "opted_out";
+  if (vercelEnv === "preview") return "preview";
+  if (!domain) return "no_public_domain";
+  return null;
+}
 
 const RESERVED_SUFFIXES = [
   ".localhost",
@@ -153,7 +184,8 @@ export async function syncSite(
   deps: SiteSyncDeps,
   opts: { force?: boolean; minIntervalMs?: number } = {},
 ): Promise<SiteSyncResult> {
-  if (!deps.telemetry) return { status: "skipped", reason: "opted_out" };
+  const skip = registrationSkipReason(deps);
+  if (skip) return { status: "skipped", reason: skip };
   const domain = deps.domain;
   if (!domain) return { status: "skipped", reason: "no_public_domain" };
   const now = deps.now ?? Date.now;

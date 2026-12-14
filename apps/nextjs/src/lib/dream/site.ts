@@ -70,6 +70,7 @@ export async function syncDreamSite(
       registry: dreamRegistryUrl(),
       domain: publicDomain(getSiteUrl()),
       telemetry: siteTelemetryEnabled(),
+      vercelEnv: env.VERCEL_ENV ?? null,
       kitVersion: KIT_VERSION,
       repo: detectHost(env).repo,
       people: () => sitePeople(payload),

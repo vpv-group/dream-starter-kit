@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { DreamSiteState, SiteSyncDeps } from "./site-core";
-import { DAY_MS, publicDomain, syncSite } from "./site-core";
+import {
+  DAY_MS,
+  publicDomain,
+  registrationSkipReason,
+  syncSite,
+} from "./site-core";
 
 const REGISTRY = "https://registry.test/api/mod/modules/v1";
 const KEY = "dream_lk_SITEKEYSITEKEYSITEKEYSITEKEYSITEKEY1234";
@@ -106,7 +111,83 @@ describe("publicDomain", () => {
   });
 });
 
+describe("registrationSkipReason", () => {
+  const base = { telemetry: true, domain: "app.acme.com" };
+  it("goes ahead in production, development and off Vercel", () => {
+    for (const vercelEnv of ["production", "development", undefined, null]) {
+      expect(
+        registrationSkipReason({ ...base, vercelEnv }),
+        String(vercelEnv),
+      ).toBeNull();
+    }
+  });
+  it("never registers a Vercel preview, even on a public domain", () => {
+    expect(registrationSkipReason({ ...base, vercelEnv: "preview" })).toBe(
+      "preview",
+    );
+    expect(
+      registrationSkipReason({
+        ...base,
+        domain: "app-git-feature-acme.vercel.app",
+        vercelEnv: "preview",
+      }),
+    ).toBe("preview");
+  });
+  it("keeps a production *.vercel.app host (a new project's URL)", () => {
+    expect(
+      registrationSkipReason({
+        ...base,
+        domain: "my-app.vercel.app",
+        vercelEnv: "production",
+      }),
+    ).toBeNull();
+  });
+  it("opting out wins; no public domain still skips", () => {
+    expect(
+      registrationSkipReason({
+        ...base,
+        telemetry: false,
+        vercelEnv: "preview",
+      }),
+    ).toBe("opted_out");
+    expect(
+      registrationSkipReason({
+        ...base,
+        domain: null,
+        vercelEnv: "production",
+      }),
+    ).toBe("no_public_domain");
+  });
+});
+
 describe("syncSite", () => {
+  it("a Vercel preview sends nothing and touches no state", async () => {
+    const save = vi.fn(() => Promise.resolve());
+    const load = vi.fn(() => Promise.resolve({}));
+    // A preview sharing the production database sees the production key.
+    const { deps, calls } = makeDeps(
+      { vercelEnv: "preview", domain: "app-git-x-acme.vercel.app", save, load },
+      { licenseKey: KEY, domain: "app.acme.com" },
+    );
+    expect(await syncSite(deps, { force: true })).toEqual({
+      status: "skipped",
+      reason: "preview",
+    });
+    expect(calls).toHaveLength(0);
+    expect(load).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("production and development behave as before", async () => {
+    for (const vercelEnv of ["production", "development", null]) {
+      const { deps } = makeDeps({ vercelEnv });
+      expect(
+        (await syncSite(deps, { force: true })).status,
+        String(vercelEnv),
+      ).toBe("registered");
+    }
+  });
+
   it("registers: challenge → serve nonce → register → store the key", async () => {
     const { deps, calls, state } = makeDeps();
     const result = await syncSite(deps, { force: true });
