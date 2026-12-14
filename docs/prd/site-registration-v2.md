@@ -3,7 +3,7 @@
 |                |                                                                                                                                         |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Status         | Ready to build (Dec 14, 2026)                                                                                                           |
-| Decision owner | Vincent (kit core; one small PR per requirement)                                                                                        |
+| Decision owner | Kit maintainers (kit core; one small PR per requirement)                                                                                |
 | Area           | `apps/nextjs/src/lib/dream/site*.ts`, the `dream-site` global, `/sign-up` and `/cms-setup` disclosure, `packages/mod-kit` host services |
 | Related        | `docs/MODULES.md` → Site license; the registry side of these changes is built in the Dream registry (meetdream.com)                     |
 
@@ -363,12 +363,50 @@ the summary and tabs, How to connect panel, Connect GitHub against the stub
 registry, return to the card. Document the catalog and the manifest field
 in `docs/MODULES.md` and a new `docs/CONNECTIONS.md`.
 
+### KIT-7 The MCP server, ready for Dream AI Chat and other MCP clients
+
+**Why:** the goal is that a site's admins can use an AI chat (Dream AI Chat
+on the web, Slack or iMessage, or any MCP client) to get updates and make
+admin and content changes through the site's `/mcp`, after signing in on
+their own site and pressing Allow once. Today most sites can't: `/mcp` is
+off until `MCP_JWT_SECRET` is set, and a connected client always gets the
+person's full access.
+
+- **On by default.** When `MCP_JWT_SECRET` is unset, generate a secret on
+  first boot and keep it in Supabase Vault (the kit's "provision it, don't
+  add a manual step" rule); the env var still wins, and `MCP_ENABLED=off`
+  still turns `/mcp` off. Update `docs/MCP.md` and `.env.example`.
+- **Scopes.** The OAuth server accepts `mcp:read` and `mcp:write`
+  (`/oauth/authorize` `scope`, carried in the access token). A client that
+  asks for no scope gets both, as today, so existing clients keep working.
+  The consent screen says which the client asked for ("read only" or "read
+  and change").
+- **Tool annotations.** Every kit tool, and every module tool through the
+  module MCP extension, declares `readOnlyHint` / `destructiveHint` (MCP
+  tool annotations). `/mcp` refuses a write tool on an `mcp:read` token.
+  Module tools without annotations count as writes. Lint or a test fails a
+  new tool without them.
+- **Revocation.** `POST /oauth/revoke` (RFC 7009) for refresh tokens, so a
+  client can disconnect cleanly.
+- **`/admin/connections` card "MCP and AI chat"** (KIT-6 catalog entry
+  `mcp`): on/off, connected clients (name, who connected them, read only or
+  read and change, last used) with **Disconnect** (revokes that client's
+  refresh tokens for everyone, or one person's).
+- **Acceptance:** a fresh site with no `MCP_JWT_SECRET` serves
+  `/.well-known/oauth-protected-resource`; a client authorized with
+  `mcp:read` can list and read but gets an error on `create_content`;
+  Disconnect on `/admin/connections` makes the client's next refresh fail.
+- **Tests:** unit (secret provisioning precedence, scope parsing and
+  defaults, annotation enforcement, revoke), the existing in-memory MCP
+  client tests with a read-only token, Playwright: the OAuth dance with
+  `scope=mcp:read` and the consent copy.
+
 ## 4. Order
 
-One PR each, in this order: KIT-1, KIT-2, KIT-3, KIT-6, KIT-4, KIT-5. Each
+One PR each, in this order: KIT-1, KIT-2, KIT-3, KIT-6, KIT-4, KIT-7, KIT-5. Each
 PR runs `pnpm typecheck && pnpm lint && pnpm test`, plus `pnpm test:e2e` for
-KIT-3, KIT-4 and KIT-6. KIT-6 can ship before the registry adds Vercel and
-"connected by": those cards fill in when the registry sends them. Patch version bumps only; ask Vincent before a minor or major
+KIT-3, KIT-4, KIT-6 and KIT-7. KIT-6 can ship before the registry adds Vercel and
+"connected by": those cards fill in when the registry sends them. Patch version bumps only; ask the kit maintainers before a minor or major
 bump.
 
 ## 5. Out of scope
