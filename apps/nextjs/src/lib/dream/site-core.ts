@@ -1,4 +1,11 @@
 import { isIP } from "node:net";
+import { z } from "zod/v4";
+
+import type { SiteEnvironment } from "./site-kind";
+import { siteKindSchema } from "./site-kind";
+
+export type { SiteEnvironment } from "./site-kind";
+export { SITE_ENVIRONMENTS, siteKindSchema } from "./site-kind";
 
 /**
  * Free site license (docs/MODULES.md → Site license): this deployment
@@ -13,11 +20,14 @@ import { isIP } from "node:net";
  * Flow (the registry side is meet-dream docs/PAID-MODULES.md → Sites):
  *   1. POST {registry}/sites/challenge {domain}      → signed challenge
  *   2. store its nonce; /.well-known/dream-site.json serves it
- *   3. POST {registry}/sites/register {challenge, owner, staff, …}
+ *   3. POST {registry}/sites/register {challenge, ...SiteReport}
  *      → the registry fetches the nonce from this domain, then returns
  *        the site key once
- *   4. daily: POST {registry}/sites/heartbeat (site key) — kit version +
- *      new staff; a 401 (key rotated/revoked) re-registers.
+ *   4. daily: POST {registry}/sites/heartbeat (site key) {...SiteReport};
+ *      a 401 (key rotated/revoked) re-registers.
+ *
+ * Both calls send one body, `SiteReport` (below): nothing else about the
+ * site ever goes into them.
  *
  * Per-deploy previews (VERCEL_ENV=preview) never register or check in: they
  * usually share the production database, so a preview registering itself
@@ -40,11 +50,107 @@ export interface DreamSiteState {
   lastError?: string | null;
 }
 
+/** Most staff emails one report carries (the people query's limit). */
+export const MAX_REPORTED_STAFF = 200;
+
+export interface SiteStaffMember {
+  email: string;
+  /** Owner or Admin role (or a custom role based on one). */
+  admin: boolean;
+}
+
 export interface SitePeople {
   /** The founder: the earliest admin. */
   owner: string | null;
-  /** Other admins/editors. */
-  staff: string[];
+  /** Other admins/editors, each with whether they are an admin. */
+  staff: SiteStaffMember[];
+}
+
+/**
+ * Owner and staff from `cms.users` rows (admins and editors, oldest
+ * first): the owner is the earliest admin; everyone else is staff, with
+ * `admin` set for the legacy "admin" role (Owner and Admin roles).
+ */
+export function peopleFromUsers(
+  users: readonly { email?: string | null; roles?: readonly string[] | null }[],
+): SitePeople {
+  const owner = users.find((u) => u.roles?.includes("admin") && u.email);
+  return {
+    owner: owner?.email ?? null,
+    staff: users.flatMap((u) =>
+      u !== owner && u.email
+        ? [{ email: u.email, admin: u.roles?.includes("admin") ?? false }]
+        : [],
+    ),
+  };
+}
+
+/**
+ * The one body register and the daily check-in send (docs/MODULES.md →
+ * Site license). Strict: building a report with any other key fails, so
+ * nothing is added to what a site shares without changing this schema and
+ * its docs. The site license key travels only as the check-in's
+ * `X-Dream-License-Key` header, never in the body.
+ */
+export const siteReportSchema = z.strictObject({
+  /** This deployment's public host. */
+  domain: z.string().min(1),
+  /** `DREAM_SITE_KIND`, else derived from `VERCEL_ENV` (siteEnvironment). */
+  environment: siteKindSchema,
+  /** The kit version (root package.json / KIT_VERSION). */
+  kitVersion: z.string().min(1),
+  /** "owner/name" from the host's git metadata, when known. */
+  repo: z.string().min(1).optional(),
+  /** The earliest admin, on every report so an owner change is seen. */
+  owner: z.strictObject({ email: z.string().min(1) }),
+  /** Other admins and editors, with whether each is an admin. */
+  staff: z
+    .array(z.strictObject({ email: z.string().min(1), admin: z.boolean() }))
+    .max(MAX_REPORTED_STAFF),
+});
+export type SiteReport = z.infer<typeof siteReportSchema>;
+
+/**
+ * What this deployment reports itself as: `DREAM_SITE_KIND` when set;
+ * otherwise `production` for `VERCEL_ENV=production`, or for a deployment
+ * off Vercel (no `VERCEL_ENV`) on a public domain (self-hosted); anything
+ * else is `development`. Previews never report at all
+ * (registrationSkipReason), so they never reach this.
+ */
+export function siteEnvironment({
+  siteKind,
+  vercelEnv,
+  domain,
+}: {
+  siteKind?: SiteEnvironment | null;
+  vercelEnv?: string | null;
+  domain: string | null;
+}): SiteEnvironment {
+  if (siteKind) return siteKind;
+  if (vercelEnv === "production") return "production";
+  if (!vercelEnv && domain) return "production";
+  return "development";
+}
+
+/** Build the check-in body (throws if it would carry anything else). */
+export function buildSiteReport(input: {
+  domain: string;
+  environment: SiteEnvironment;
+  kitVersion: string;
+  repo: string | null;
+  owner: string;
+  staff: SiteStaffMember[];
+}): SiteReport {
+  return siteReportSchema.parse({
+    domain: input.domain,
+    environment: input.environment,
+    kitVersion: input.kitVersion,
+    ...(input.repo ? { repo: input.repo } : {}),
+    owner: { email: input.owner },
+    staff: input.staff
+      .slice(0, MAX_REPORTED_STAFF)
+      .map((s) => ({ email: s.email, admin: s.admin })),
+  });
 }
 
 export interface SiteSyncDeps {
@@ -56,6 +162,8 @@ export interface SiteSyncDeps {
   telemetry: boolean;
   /** VERCEL_ENV ("production" | "preview" | "development"), if on Vercel. */
   vercelEnv?: string | null;
+  /** DREAM_SITE_KIND: overrides the environment derived from VERCEL_ENV. */
+  siteKind?: SiteEnvironment | null;
   kitVersion: string;
   repo: string | null;
   people: () => Promise<SitePeople>;
@@ -206,20 +314,21 @@ export async function syncSite(
     await deps.save({ lastAttemptAt: new Date(now()).toISOString() });
 
     const base = deps.registry.replace(/\/$/, "");
-    const meta = {
+    const report = buildSiteReport({
+      domain,
+      environment: siteEnvironment({ ...deps, domain }),
       kitVersion: deps.kitVersion,
-      ...(deps.repo ? { repo: deps.repo } : {}),
-    };
+      repo: deps.repo,
+      owner: people.owner,
+      staff: people.staff,
+    });
 
     // Already registered for this domain → heartbeat with the site key.
     if (state.licenseKey && state.domain === domain) {
       try {
-        await call(
-          fetchImpl,
-          `${base}/sites/heartbeat`,
-          { ...meta, staff: people.staff },
-          { "X-Dream-License-Key": state.licenseKey },
-        );
+        await call(fetchImpl, `${base}/sites/heartbeat`, report, {
+          "X-Dream-License-Key": state.licenseKey,
+        });
         await deps.save({
           lastReportedAt: new Date(now()).toISOString(),
           lastError: null,
@@ -244,12 +353,7 @@ export async function syncSite(
     const out = await call<{ licenseKey: string; keyPrefix: string }>(
       fetchImpl,
       `${base}/sites/register`,
-      {
-        ...meta,
-        challenge,
-        owner: { email: people.owner },
-        staff: people.staff,
-      },
+      { ...report, challenge },
     );
     const at = new Date(now()).toISOString();
     await deps.save({
