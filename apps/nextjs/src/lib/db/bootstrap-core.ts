@@ -389,11 +389,13 @@ export const ENSURE_LEDGER_SQL = [
  * Heals accounts created BEFORE the first bootstrap ran (empty DB → no
  * `handle_new_user` trigger → no profiles row). Mirrors the trigger's insert
  * (supabase/migrations/20260609000001_initial.sql) for any auth.users row
- * missing a profile, then flags the earliest signup as staff — only when no
- * staff profile exists yet, so it can never demote or double-promote.
+ * missing a profile, then flags the earliest PERMANENT signup as staff — only
+ * when no permanent staff profile exists yet, so it can never demote or
+ * double-promote. Anonymous users (Supabase anonymous sign-ins, e.g. a visitor
+ * who saved a favorite) are never the founder, matching handle_new_user.
  */
 export const PROFILE_BACKFILL_SQL = `
-insert into public.profiles (id, display_name, avatar_url, is_staff)
+insert into public.profiles (id, display_name, avatar_url, is_anonymous, is_staff)
 select
   u.id,
   coalesce(
@@ -402,6 +404,7 @@ select
     split_part(coalesce(u.email, ''), '@', 1)
   ),
   u.raw_user_meta_data ->> 'avatar_url',
+  coalesce(u.is_anonymous, false),
   false
 from auth.users u
 left join public.profiles p on p.id = u.id
@@ -417,10 +420,14 @@ where id = (
     select u.id
     from auth.users u
     join public.profiles p on p.id = u.id
+    where not coalesce(u.is_anonymous, false)
+      and not p.is_anonymous
     order by u.created_at asc
     limit 1
   )
-  and not exists (select 1 from public.profiles where is_staff)
+  and not exists (
+    select 1 from public.profiles where is_staff and not is_anonymous
+  )
 `;
 
 /**

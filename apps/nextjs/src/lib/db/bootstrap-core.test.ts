@@ -6,10 +6,12 @@ import { describe, expect, it } from "vitest";
 import type { SqlMigration } from "./migrations";
 import {
   cmsProvisionStatements,
+  FOUNDER_FLAG_SQL,
   parseMigrationFilename,
   parseRoleCredentials,
   pendingMigrations,
   pgConnectionOptions,
+  PROFILE_BACKFILL_SQL,
   resolveAdminDbUrl,
   resolveRuntimeDbUrl,
   schedulerAppUrl,
@@ -569,5 +571,20 @@ describe("cmsProvisionStatements", () => {
         .toLowerCase();
       expect(joined).not.toMatch(/alter role .*password/);
     }
+  });
+});
+
+describe("founder heal SQL", () => {
+  it("never flags an anonymous user as the founder", () => {
+    expect(FOUNDER_FLAG_SQL).toContain("not coalesce(u.is_anonymous, false)");
+    expect(FOUNDER_FLAG_SQL).toContain("and not p.is_anonymous");
+    // An anonymous "staff" profile left by older code doesn't count as a
+    // founder already being there.
+    expect(FOUNDER_FLAG_SQL).toContain("where is_staff and not is_anonymous");
+  });
+
+  it("backfills anonymous users as anonymous", () => {
+    expect(PROFILE_BACKFILL_SQL).toContain("is_anonymous, is_staff");
+    expect(PROFILE_BACKFILL_SQL).toContain("coalesce(u.is_anonymous, false)");
   });
 });
