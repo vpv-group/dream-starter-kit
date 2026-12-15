@@ -6,7 +6,7 @@ import type { AttentionItem, AttentionProvider } from "@acme/mod-kit/admin";
 
 import type { Alert, SnoozeState } from "./attention";
 import { env } from "~/env";
-import { getConnectionCards } from "~/lib/admin/connections/run";
+import { latestConnectionCards } from "~/lib/admin/connections/run";
 import { connectionAlerts } from "~/lib/admin/connections/types";
 import { isCmsSeeded } from "~/lib/cms/seed-status";
 import { siteTelemetryEnabled } from "~/lib/dream/site";
@@ -258,17 +258,17 @@ async function seedAlerts(req: PayloadRequest): Promise<AttentionItem[]> {
 
 /**
  * Required connections that are missing or broken (admins), from
- * /admin/connections' own checks and cache. Its own time limit, under the
- * provider's, so a slow check never drops the kit's other alerts.
+ * /admin/connections' own checks. Never waits on them: it reads the last
+ * finished run and lets a stale one refresh in the background, so Home's
+ * alerts stay fast. Nothing runs before the CMS is seeded (the founder's
+ * first minutes in /cms-setup).
  */
 async function connectionsAlerts(
   req: PayloadRequest,
 ): Promise<AttentionItem[]> {
-  const cards = await withTimeout(
-    getConnectionCards(req),
-    "[admin-alerts] connections",
-    3_500,
-  );
+  if (!(await isCmsSeeded(req.payload))) return [];
+  const cards = latestConnectionCards(req);
+  if (!cards) return [];
   const environment = siteEnvironment({
     siteKind: env.DREAM_SITE_KIND ?? null,
     vercelEnv: env.VERCEL_ENV ?? null,

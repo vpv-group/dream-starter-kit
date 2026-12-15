@@ -228,9 +228,40 @@ function logError(req: PayloadRequest) {
     );
 }
 
+/** The last finished run in this server process (for Home's alerts). */
+let lastRun: { at: number; cards: ConnectionCard[] } | null = null;
+/** The run in progress, shared so concurrent callers never stack runs. */
+let inflight: Promise<ConnectionCard[]> | null = null;
+
 async function computeCards(req: PayloadRequest): Promise<ConnectionCard[]> {
   const { ctx, defs } = await buildContext(req);
-  return buildCards(defs, ctx, logError(req));
+  const cards = await buildCards(defs, ctx, logError(req));
+  lastRun = { at: Date.now(), cards };
+  return cards;
+}
+
+/**
+ * For the admin alerts, which load on every /admin page: never waits on the
+ * checks. Returns the last finished run (null before the first) and, when it
+ * is older than a minute, starts one refresh in the background. Only one run
+ * is ever in flight, so a burst of admin requests can't stack up checks and
+ * exhaust the database pool.
+ */
+export function latestConnectionCards(
+  req: PayloadRequest,
+): ConnectionCard[] | null {
+  const stale = !lastRun || Date.now() - lastRun.at > CACHE_SECONDS * 1000;
+  if (stale && !inflight) {
+    inflight = computeCards(req)
+      .catch((error: unknown) => {
+        logError(req)("alerts", error);
+        return [] as ConnectionCard[];
+      })
+      .finally(() => {
+        inflight = null;
+      });
+  }
+  return lastRun?.cards ?? null;
 }
 
 /**
@@ -271,6 +302,7 @@ export async function recheckConnection(
 /** Drop the cached cards (Check Again, after connecting something). */
 export function revalidateConnections(): void {
   try {
+    lastRun = null;
     revalidateTag(CONNECTIONS_TAG, { expire: 0 });
   } catch {
     // Outside a request (tests, scripts): nothing is cached there.
