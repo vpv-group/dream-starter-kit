@@ -86,7 +86,7 @@ import { ThemeAdminPreview as ThemeAdminPreview_5e023532a140968d15bc6b05e7893cb0
 import { ThemeContrastCheck as ThemeContrastCheck_5e023532a140968d15bc6b05e7893cb0 } from '~/payload/components/theme/ThemeAdminFields'
 import { RegenerateAllImages as RegenerateAllImages_5552ed3b6af65aa0c30dbc3814b71069 } from '~/payload/components/RegenerateAllImages'
 import { SendTestEmailButton as SendTestEmailButton_405626336ec9cd022663128e4f34b76a } from '~/payload/components/settings/SendTestEmail'
-import { DreamSiteStatus as DreamSiteStatus_8fdc7ad44850bf64e6cb11d7cb127820 } from '~/payload/components/DreamSiteRegister'
+import { DreamSiteStatusField as DreamSiteStatusField_456e6143d272f4e96e14e5f41f64b5d0 } from '~/payload/components/DreamSiteStatusField'
 import { DreamSiteRegister as DreamSiteRegister_8fdc7ad44850bf64e6cb11d7cb127820 } from '~/payload/components/DreamSiteRegister'
 import { ProfileAvatar as ProfileAvatar_e5703c2b9dce964047b2dfaf5c056677 } from '~/payload/components/account/ProfileAvatar'
 import { AdminNav as AdminNav_5ba77d1ae4e48f9dcf3743b1eca31611 } from '~/payload/components/AdminNav'
@@ -217,7 +217,7 @@ export const importMap = {
   "~/payload/components/theme/ThemeAdminFields#ThemeContrastCheck": ThemeContrastCheck_5e023532a140968d15bc6b05e7893cb0,
   "~/payload/components/RegenerateAllImages#RegenerateAllImages": RegenerateAllImages_5552ed3b6af65aa0c30dbc3814b71069,
   "~/payload/components/settings/SendTestEmail#SendTestEmailButton": SendTestEmailButton_405626336ec9cd022663128e4f34b76a,
-  "~/payload/components/DreamSiteRegister#DreamSiteStatus": DreamSiteStatus_8fdc7ad44850bf64e6cb11d7cb127820,
+  "~/payload/components/DreamSiteStatusField#DreamSiteStatusField": DreamSiteStatusField_456e6143d272f4e96e14e5f41f64b5d0,
   "~/payload/components/DreamSiteRegister#DreamSiteRegister": DreamSiteRegister_8fdc7ad44850bf64e6cb11d7cb127820,
   "~/payload/components/account/ProfileAvatar#ProfileAvatar": ProfileAvatar_e5703c2b9dce964047b2dfaf5c056677,
   "~/payload/components/AdminNav#AdminNav": AdminNav_5ba77d1ae4e48f9dcf3743b1eca31611,

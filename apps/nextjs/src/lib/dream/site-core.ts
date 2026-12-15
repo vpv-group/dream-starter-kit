@@ -48,6 +48,77 @@ export interface DreamSiteState {
   lastReportedAt?: string | null;
   lastAttemptAt?: string | null;
   lastError?: string | null;
+  /** What the registry says this site is (`production`, `staging`, …). */
+  siteKind?: string | null;
+  /** Where the license comes from (`owner_plan`, `assigned`, `free`, …). */
+  licenseSource?: string | null;
+  /** When the license ends, if it does (ISO). */
+  licenseUntil?: string | null;
+  /** For a staging site: the production site it belongs to. */
+  productionDomain?: string | null;
+}
+
+/** The registry's details about this site, as kept on `dream-site`. */
+export type SiteRegistryDetails = Pick<
+  DreamSiteState,
+  "siteKind" | "licenseSource" | "licenseUntil" | "productionDomain"
+>;
+
+/** A registry code: lower case, short, safe to keep and compare. */
+const CODE = /^[a-z][a-z0-9_-]{0,39}$/;
+const code = (v: unknown): string | null =>
+  typeof v === "string" && CODE.test(v) ? v : null;
+
+/**
+ * What register (201) and the check-in (200) reply about the site. Every
+ * field is optional and unknown fields are ignored, so an older registry
+ * (none of them) and a newer one (more of them) both work. A field with
+ * the wrong type is dropped, never an error.
+ */
+export const registryReplySchema = z
+  .object({
+    kind: z.unknown().optional(),
+    licenseSource: z.unknown().optional(),
+    licenseUntil: z.unknown().optional(),
+    productionSite: z.unknown().optional(),
+  })
+  .passthrough();
+
+/**
+ * The details to store from a registry reply, or null when the reply has
+ * none of them (an older registry: keep what's stored). When it has any,
+ * all four are set, so a detail the registry stops sending is cleared.
+ * `licenseSource: null` means the free license (stored as `free`); unknown
+ * kinds and sources are kept as codes and shown generically.
+ */
+export function registryDetailsFromReply(
+  reply: unknown,
+): SiteRegistryDetails | null {
+  const parsed = registryReplySchema.safeParse(reply);
+  if (!parsed.success) return null;
+  const r = parsed.data;
+  const has = (key: string) => Object.hasOwn(r, key);
+  if (!["kind", "licenseSource", "licenseUntil", "productionSite"].some(has)) {
+    return null;
+  }
+  const until =
+    typeof r.licenseUntil === "string" ? Date.parse(r.licenseUntil) : NaN;
+  const production =
+    typeof r.productionSite === "object" && r.productionSite !== null
+      ? (r.productionSite as { domain?: unknown }).domain
+      : undefined;
+  return {
+    siteKind: code(r.kind),
+    licenseSource:
+      has("licenseSource") && r.licenseSource === null
+        ? "free"
+        : code(r.licenseSource),
+    licenseUntil: Number.isFinite(until) ? new Date(until).toISOString() : null,
+    productionDomain:
+      typeof production === "string"
+        ? publicDomain(`https://${production}`)
+        : null,
+  };
 }
 
 /** Most staff emails one report carries (the people query's limit). */
@@ -326,12 +397,13 @@ export async function syncSite(
     // Already registered for this domain → heartbeat with the site key.
     if (state.licenseKey && state.domain === domain) {
       try {
-        await call(fetchImpl, `${base}/sites/heartbeat`, report, {
+        const reply = await call(fetchImpl, `${base}/sites/heartbeat`, report, {
           "X-Dream-License-Key": state.licenseKey,
         });
         await deps.save({
           lastReportedAt: new Date(now()).toISOString(),
           lastError: null,
+          ...registryDetailsFromReply(reply),
         });
         return { status: "reported" };
       } catch (err) {
@@ -364,6 +436,7 @@ export async function syncSite(
       registeredAt: at,
       lastReportedAt: at,
       lastError: null,
+      ...registryDetailsFromReply(out),
     });
     return { status: "registered", keyPrefix: out.keyPrefix };
   } catch (err) {

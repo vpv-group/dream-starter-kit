@@ -758,13 +758,34 @@ connectors (docs/CONNECTIONS.md).
 - **Alerts:** one per required connection missing or broken
   (`connection-<id>`), critical on production.
 
-| Asked for                                     | Built as                                                         | Why                                                                                                   |
-| --------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Connect returns to `#<id>`                    | Returns to `/admin/connections?github=connected`, then scrolls   | The connect route accepts a path only; the page maps the callback to its card                         |
-| Sign-in emails: custom SMTP on, or rate limit | Not Checked on a hosted project, with a link to Supabase's page  | Supabase's public settings don't say which sender it uses                                             |
-| File storage: HEAD on the bucket              | An unsigned HEAD on the endpoint (any answer = reachable)        | No S3 SDK in the app; a signed request would mean adding one                                          |
-| Vercel Connect                                | Shown only when Dream offers it; otherwise a line of text        | Dream doesn't offer Vercel connections yet                                                            |
-| Available connectors                          | Catalog entries marked as connectors; empty until the catalog does | The public catalog doesn't mark connectors yet                                                     |
+| Asked for                                     | Built as                                                           | Why                                                                           |
+| --------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Connect returns to `#<id>`                    | Returns to `/admin/connections?github=connected`, then scrolls     | The connect route accepts a path only; the page maps the callback to its card |
+| Sign-in emails: custom SMTP on, or rate limit | Not Checked on a hosted project, with a link to Supabase's page    | Supabase's public settings don't say which sender it uses                     |
+| File storage: HEAD on the bucket              | An unsigned HEAD on the endpoint (any answer = reachable)          | No S3 SDK in the app; a signed request would mean adding one                  |
+| Vercel Connect                                | Shown only when Dream offers it; otherwise a line of text          | Dream doesn't offer Vercel connections yet                                    |
+| Available connectors                          | Catalog entries marked as connectors; empty until the catalog does | The public catalog doesn't mark connectors yet                                |
+
+## Site License details (PLAN §11.22, kit 2.21.10)
+
+The Site License side panel shows what the registry says about the site,
+when it says it (docs/MODULES.md → Site license).
+
+- **Stored:** register and the check-in keep the reply's `kind`,
+  `licenseSource`, `licenseUntil` and `productionSite.domain` on the
+  `dream-site` global (four hidden fields, one Payload migration;
+  `registryDetailsFromReply` in `lib/dream/site-core.ts`).
+- **Panel:** the sidebar field is now `DreamSiteStatusField` (server: reads
+  the global's data and the connections summary) around the same client
+  card, `DreamSiteStatus` (Payload `Pill`, the kit's `kit-license` CSS). The
+  lines come from a pure view model, `lib/dream/site-panel.ts`.
+- **Connections line:** "4 of 6 connected" linking to `/admin/connections`,
+  from the last run Home's alerts keep, else one run bounded to 4 seconds.
+
+| Asked for                                     | Built as                                                   | Why                                                                                  |
+| --------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| A connections summary in the panel            | Shown only alongside registry details                      | With an older registry the panel must look exactly as before                         |
+| E2E with a stub registry returning the fields | The spec writes the stored details; parsing is unit tested | A localhost deployment never registers or checks in, so no registry reply reaches it |
 
 ## Deviation register
 

@@ -274,6 +274,9 @@
   .kit-license__label {
     font-weight: 600;
   }
+  .kit-license__kind {
+    display: flex;
+  }
   .kit-license__error {
     color: var(--theme-error-500);
     overflow-wrap: anywhere;

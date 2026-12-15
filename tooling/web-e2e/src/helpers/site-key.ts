@@ -27,3 +27,33 @@ export function setSiteKey(key: string | null): void {
     },
   );
 }
+
+/** What the registry said about the site, as register/check-in store it. */
+export interface SiteDetails {
+  siteKind?: string | null;
+  licenseSource?: string | null;
+  licenseUntil?: string | null;
+  productionDomain?: string | null;
+}
+
+/**
+ * Write the registry's details onto the local site's row (see setSiteKey:
+ * localhost never registers, so the spec stores what register and the
+ * check-in would). `null` clears them all.
+ */
+export function setSiteDetails(details: SiteDetails | null): void {
+  const lit = (v: string | null | undefined) =>
+    v ? `'${v.replace(/'/g, "''")}'` : "null";
+  const d = details ?? {};
+  const sql = `
+    update cms.dream_site set
+      site_kind = ${lit(d.siteKind)},
+      license_source = ${lit(d.licenseSource)},
+      license_until = ${lit(d.licenseUntil)},
+      production_domain = ${lit(d.productionDomain)};`;
+  execFileSync(
+    "psql",
+    [localAdminDbUrl(), "-v", "ON_ERROR_STOP=1", "-q", "-c", sql],
+    { stdio: "pipe" },
+  );
+}

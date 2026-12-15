@@ -11,7 +11,9 @@ import { isAdmin } from "../access";
  * reported daily. Admins see the key's prefix only: the full key is used by
  * the server (updates, paid modules) and never shown or sent to the browser
  * (rotate it from meetdream.com). Nobody edits it here.
- * The side panel shows the license's state; **Register** / **Report Now**
+ * The side panel shows the license's state and, when the registry sends
+ * them, the site's kind, where its license comes from and a connections
+ * summary (DreamSiteStatusField); **Register** / **Report Now**
  * in the document controls runs /api/cms/dream-site/register on demand.
  */
 export const DreamSite: GlobalConfig = {
@@ -42,7 +44,8 @@ export const DreamSite: GlobalConfig = {
       admin: {
         position: "sidebar",
         components: {
-          Field: "~/payload/components/DreamSiteRegister#DreamSiteStatus",
+          Field:
+            "~/payload/components/DreamSiteStatusField#DreamSiteStatusField",
         },
       },
     },
@@ -86,6 +89,27 @@ export const DreamSite: GlobalConfig = {
       name: "lastError",
       type: "text",
       admin: { readOnly: true, description: "Last registry error, if any." },
+    },
+    // What the registry replies about the site (register and check-in),
+    // shown in the side panel. All optional: an older registry sends none.
+    {
+      name: "siteKind",
+      type: "text",
+      admin: { hidden: true, description: "Production, staging, …" },
+    },
+    {
+      name: "licenseSource",
+      type: "text",
+      admin: { hidden: true, description: "Where the license comes from." },
+    },
+    { name: "licenseUntil", type: "date", admin: { hidden: true } },
+    {
+      name: "productionDomain",
+      type: "text",
+      admin: {
+        hidden: true,
+        description: "For a staging site: its production site.",
+      },
     },
     // Internal: the challenge nonce served at /.well-known/dream-site.json
     // while registering, and the throttle stamp.

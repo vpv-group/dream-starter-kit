@@ -7,6 +7,7 @@ import {
   peopleFromUsers,
   publicDomain,
   registrationSkipReason,
+  registryDetailsFromReply,
   siteEnvironment,
   siteKindSchema,
   siteReportSchema,
@@ -552,5 +553,134 @@ describe("SiteReport", () => {
       keyPrefix: "dream_lk_SITE",
     });
     expect(state().licenseKey).toBe(KEY);
+  });
+});
+
+describe("registry details (kind, license source)", () => {
+  it("an older reply has none: nothing to store", () => {
+    expect(registryDetailsFromReply({ ok: true })).toBeNull();
+    expect(registryDetailsFromReply({ licenseKey: KEY })).toBeNull();
+    expect(registryDetailsFromReply(null)).toBeNull();
+    expect(registryDetailsFromReply("nope")).toBeNull();
+  });
+
+  it("reads kind, source, until and the production site", () => {
+    expect(
+      registryDetailsFromReply({
+        kind: "staging",
+        licenseSource: "assigned",
+        licenseUntil: "2027-03-01",
+        productionSite: { domain: "www.acme.com", extra: 1 },
+        unknownField: true,
+      }),
+    ).toEqual({
+      siteKind: "staging",
+      licenseSource: "assigned",
+      licenseUntil: "2027-03-01T00:00:00.000Z",
+      productionDomain: "www.acme.com",
+    });
+  });
+
+  it("a null source is the free license; missing fields clear", () => {
+    expect(
+      registryDetailsFromReply({ kind: "production", licenseSource: null }),
+    ).toEqual({
+      siteKind: "production",
+      licenseSource: "free",
+      licenseUntil: null,
+      productionDomain: null,
+    });
+  });
+
+  it("keeps unknown codes, drops wrong types and unsafe values", () => {
+    expect(
+      registryDetailsFromReply({
+        kind: "preview-2",
+        licenseSource: { nested: true },
+        licenseUntil: "not a date",
+        productionSite: { domain: "localhost" },
+      }),
+    ).toEqual({
+      siteKind: "preview-2",
+      licenseSource: null,
+      licenseUntil: null,
+      productionDomain: null,
+    });
+    expect(
+      registryDetailsFromReply({ kind: "<script>", licenseSource: 42 }),
+    ).toMatchObject({ siteKind: null, licenseSource: null });
+  });
+
+  it("register stores what the registry returns", async () => {
+    const { deps, state } = makeDeps({
+      replies: {
+        "/sites/register": {
+          status: 201,
+          body: {
+            licenseKey: KEY,
+            keyPrefix: "dream_lk_SITE",
+            kind: "production",
+            licenseSource: "owner_plan",
+            licenseUntil: "2027-12-15T00:00:00Z",
+          },
+        },
+      },
+    } as never);
+    await syncSite(deps, { force: true });
+    expect(state()).toMatchObject({
+      licenseKey: KEY,
+      siteKind: "production",
+      licenseSource: "owner_plan",
+      licenseUntil: "2027-12-15T00:00:00.000Z",
+      productionDomain: null,
+    });
+  });
+
+  it("the check-in stores them too, and an older reply keeps them", async () => {
+    const stored = {
+      licenseKey: KEY,
+      domain: "app.acme.com",
+      siteKind: "staging",
+      licenseSource: "assigned",
+      productionDomain: "www.acme.com",
+    };
+    const old = makeDeps({}, stored);
+    await syncSite(old.deps);
+    expect(old.state()).toMatchObject({
+      siteKind: "staging",
+      licenseSource: "assigned",
+      productionDomain: "www.acme.com",
+    });
+
+    const fresh = makeDeps(
+      {
+        replies: {
+          "/sites/heartbeat": {
+            status: 200,
+            body: { ok: true, kind: "production", licenseSource: null },
+          },
+        },
+      } as never,
+      stored,
+    );
+    expect(await syncSite(fresh.deps)).toEqual({ status: "reported" });
+    expect(fresh.state()).toMatchObject({
+      siteKind: "production",
+      licenseSource: "free",
+      productionDomain: null,
+    });
+  });
+
+  it("a site that never got details has none stored", async () => {
+    const { deps, state } = makeDeps();
+    await syncSite(deps, { force: true });
+    for (const key of [
+      "siteKind",
+      "licenseSource",
+      "licenseUntil",
+      "productionDomain",
+    ]) {
+      expect(state()).not.toHaveProperty(key);
+    }
   });
 });

@@ -51,7 +51,7 @@ import * as migration_20261129_174610_mod_chat_knowledge_paywall from './2026112
 import * as migration_20261130_224820_workspace_on_signup from './20261130_224820_workspace_on_signup';
 import * as migration_20261204_214656_mod_chat_adapter_slack_daily_outbound_quota from './20261204_214656_mod_chat_adapter_slack_daily_outbound_quota';
 import * as migration_20261204_222731_roles_permissions from './20261204_222731_roles_permissions';
-
+import * as migration_20261215_145537_dream_site_registry_details from './20261215_145537_dream_site_registry_details';
 
 export const migrations = [
   {
@@ -318,5 +318,10 @@ export const migrations = [
     up: migration_20261204_222731_roles_permissions.up,
     down: migration_20261204_222731_roles_permissions.down,
     name: '20261204_222731_roles_permissions',
+  },
+  {
+    up: migration_20261215_145537_dream_site_registry_details.up,
+    down: migration_20261215_145537_dream_site_registry_details.down,
+    name: '20261215_145537_dream_site_registry_details',
   },
 ];
