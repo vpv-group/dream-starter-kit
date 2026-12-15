@@ -266,6 +266,7 @@ export interface Config {
   };
   locale: null;
   widgets: {
+    updates: UpdatesWidget;
     attention: AttentionWidget;
     members: MembersWidget;
     published: PublishedWidget;
@@ -6161,7 +6162,7 @@ export interface AuthenticationSetting {
    */
   workspaceUrlPrefix?: string | null;
   /**
-   * Days before an emailed invite expires.
+   * Days before an emailed invite expires: workspace invites and invites from Users.
    */
   inviteExpiryDays?: number | null;
   /**
@@ -6310,6 +6311,19 @@ export interface DreamSite {
    * Last registry error, if any.
    */
   lastError?: string | null;
+  /**
+   * Production, staging, …
+   */
+  siteKind?: string | null;
+  /**
+   * Where the license comes from.
+   */
+  licenseSource?: string | null;
+  licenseUntil?: string | null;
+  /**
+   * For a staging site: its production site.
+   */
+  productionDomain?: string | null;
   nonce?: string | null;
   lastAttemptAt?: string | null;
   updatedAt?: string | null;
@@ -7014,6 +7028,10 @@ export interface DreamSiteSelect<T extends boolean = true> {
   registeredAt?: T;
   lastReportedAt?: T;
   lastError?: T;
+  siteKind?: T;
+  licenseSource?: T;
+  licenseUntil?: T;
+  productionDomain?: T;
   nonce?: T;
   lastAttemptAt?: T;
   updatedAt?: T;
@@ -7238,6 +7256,16 @@ export interface PayloadJobsStatsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "updates_widget".
+ */
+export interface UpdatesWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "medium" | "large" | "x-large" | "full";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

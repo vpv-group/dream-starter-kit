@@ -63,6 +63,7 @@ export default defineConfig({
         /workspaces?[.-].*\.ts/,
         /stripe-connect\.spec\.ts/,
         /chat-paywall\.spec\.ts/,
+        /admin-site-license\.spec\.ts/,
       ],
       dependencies: ["setup"],
     },
@@ -83,6 +84,15 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
       testMatch: /stripe-connect\.spec\.ts/,
       dependencies: ["chromium"],
+    },
+    // The Site License panel writes the registry's details onto the site's
+    // row: after the specs that set and clear that row's license key (the
+    // main suite's Updates and Connections, and Connect with Stripe).
+    {
+      name: "site-license",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /admin-site-license\.spec\.ts/,
+      dependencies: ["chromium", "stripe-connect"],
     },
     // Workspace (B2B) specs need the site-wide account model set to Teams,
     // which would reroute every consumer sign-up running in parallel — so a

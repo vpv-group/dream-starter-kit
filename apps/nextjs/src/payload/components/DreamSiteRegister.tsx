@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Pill, toast, useAuth, useFormFields } from "@payloadcms/ui";
+
+import type { SitePanelView } from "~/lib/dream/site-panel";
 
 import "./settings/settings.css";
 
@@ -28,10 +31,14 @@ const when = (iso: string) =>
 
 /**
  * System → Site License, side panel (PLAN §11.22): Active / Not Registered,
- * the key's prefix, the last report and the last error.
+ * the key's prefix, the last report and the last error. `details` (built on
+ * the server by DreamSiteStatusField) adds what the registry said: the
+ * site's kind, its license source and a connections summary. Without it,
+ * or when it's empty, the card is unchanged.
  */
-export function DreamSiteStatus() {
+export function DreamSiteStatus({ details }: { details?: SitePanelView }) {
   const { prefix, domain, lastReportedAt, lastError } = useLicense();
+  const extra = prefix ? details : undefined;
   return (
     <div className="kit-license">
       <div className="kit-license__head">
@@ -51,6 +58,25 @@ export function DreamSiteStatus() {
               ? `Last report ${when(lastReportedAt)}`
               : "Not reported yet"}
           </p>
+          {extra?.kind ? (
+            <div className="kit-license__kind" data-testid="site-kind">
+              <Pill pillStyle={extra.kind.pillStyle} size="small">
+                {extra.kind.label}
+              </Pill>
+            </div>
+          ) : null}
+          {extra?.lines.map((line) => (
+            <p key={line} data-testid="site-detail">
+              {line}
+            </p>
+          ))}
+          {extra?.connections ? (
+            <p data-testid="site-connections">
+              <Link href={extra.connections.href}>
+                {extra.connections.text}
+              </Link>
+            </p>
+          ) : null}
         </>
       ) : (
         <p>Register to get kit updates and free modules.</p>

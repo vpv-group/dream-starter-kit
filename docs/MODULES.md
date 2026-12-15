@@ -1155,16 +1155,16 @@ Dashboard widgets above.) Turn each on in the
 manifest and export it from the server-only `./admin-server` entry
 (`@acme/mod-kit/admin` has the types):
 
-| Manifest `admin.*`            | `./admin-server` export          | Shows as                                                                                                                |
-| ----------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `navBadges: true`             | `navBadges: NavBadgeProvider`    | Count pills on sidebar links                                                                                            |
-| `attention: true`             | `attention: AttentionProvider`   | Alerts: Home, the Alerts button, `/admin/alerts`, and the bar above the page when `critical`                            |
-| `setupSteps: true`            | `setupSteps: SetupStepProvider`  | Steps in Finish Setting Up                                                                                              |
-| `home.stats: [{ id, label }]` | `homeStats: HomeStatsProvider`   | Number tiles (widget slug `<module>-<id>`), on Home and the module's page; `home: false` keeps one off the default Home |
-| `home.card: true`             | `homeCard: HomeCardProvider`     | The module's card (widget slug `module-<module>`)                                                                       |
-| `connection: true`            | `connection: ConnectionProvider` | A connector's status on Connections and All Settings                                                                    |
-| `connections: [{ id, … }]`    | `connections: ModuleConnectionChecks` (when `check: true`) | The module's own cards on Connections (docs/CONNECTIONS.md)                                                   |
-| `listStats: true`             | `listStats: ListStatsProvider`   | Up to four numbers above one of the module's lists, each a link that filters the list                                   |
+| Manifest `admin.*`            | `./admin-server` export                                    | Shows as                                                                                                                |
+| ----------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `navBadges: true`             | `navBadges: NavBadgeProvider`                              | Count pills on sidebar links                                                                                            |
+| `attention: true`             | `attention: AttentionProvider`                             | Alerts: Home, the Alerts button, `/admin/alerts`, and the bar above the page when `critical`                            |
+| `setupSteps: true`            | `setupSteps: SetupStepProvider`                            | Steps in Finish Setting Up                                                                                              |
+| `home.stats: [{ id, label }]` | `homeStats: HomeStatsProvider`                             | Number tiles (widget slug `<module>-<id>`), on Home and the module's page; `home: false` keeps one off the default Home |
+| `home.card: true`             | `homeCard: HomeCardProvider`                               | The module's card (widget slug `module-<module>`)                                                                       |
+| `connection: true`            | `connection: ConnectionProvider`                           | A connector's status on Connections and All Settings                                                                    |
+| `connections: [{ id, … }]`    | `connections: ModuleConnectionChecks` (when `check: true`) | The module's own cards on Connections (docs/CONNECTIONS.md)                                                             |
+| `listStats: true`             | `listStats: ListStatsProvider`                             | Up to four numbers above one of the module's lists, each a link that filters the list                                   |
 
 ```ts
 // modules/billing/src/admin-server/index.ts
@@ -1435,6 +1435,29 @@ panel (Active / Not Registered, key prefix, last report, last error) and a
 **Register** button while there is no key, then **Report Now** (admin-only;
 `POST /api/cms/dream-site/register`). It registers or reports right away and
 shows the registry's error if it fails.
+
+**What the panel shows from the registry.** Register and the check-in also
+read what the registry replies about the site (`registryDetailsFromReply`
+in `lib/dream/site-core.ts`; every field optional, unknown fields ignored)
+and keep it on the global (`siteKind`, `licenseSource`, `licenseUntil`,
+`productionDomain`). When the registry has sent any of it, the side panel
+adds:
+
+- the site's kind as a badge (Production, Staging or Development; a kind it
+  doesn't know shows no badge) and, for a staging site, "Staging site for
+  _domain_" when the registry names its production site;
+- where the license comes from: "License: your plan" (the owner's plan),
+  "License: assigned from another account", "License: Free", or
+  "License: included" for any other source, with "until _date_" when the
+  license ends;
+- a one-line connections summary ("4 of 6 connected", plus required missing
+  and errors) linking to `/admin/connections` (docs/CONNECTIONS.md). It uses
+  the last connections run Home's alerts keep, or runs the checks once
+  (waiting at most 4 seconds).
+
+A registry that sends none of these (an older one) leaves the panel as
+above. A reply that has some of them replaces all four, so a detail the
+registry stops sending is cleared.
 
 The app signs in to meetdream.com with the site key. `module-ops.yml` signs
 in with its GitHub Actions OIDC token instead, which meetdream.com maps to
