@@ -315,8 +315,9 @@ tools read as `ctx.grant` and use in `visible(grant)` to hide what the caller
 can't do. Every tool declares `readOnly` (and every write `destructive`;
 `idempotent` is optional): a tool that isn't `readOnly: true` is a write,
 which a read-only (`mcp:read`) connection can't call, and
-`apps/nextjs/src/mod/mcp-annotations.test.ts` fails a tool that leaves them
-out. Every remote call is audited and writes are rate-limited. `ctx.admin` (service role) is
+`apps/nextjs/src/mod/mcp-annotations.test.ts` fails a preinstalled module's
+tool that leaves them out (other modules' unannotated tools only get a
+warning there, and need `mcp:write`). Every remote call is audited and writes are rate-limited. `ctx.admin` (service role) is
 for system work only. Helpers for paging, errors and lookups are in
 `@acme/mod-kit/mcp`. See docs/MCP.md → Module tools and collections.
 Partner users (kit 2.16) only get a module's tools when its extension sets

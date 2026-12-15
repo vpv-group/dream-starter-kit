@@ -379,8 +379,12 @@ one that declares neither flag is advertised as destructive (the MCP
 defaults). The admin assistant asks the person to confirm every tool that
 isn't read-only. The kit's own tools are checked by a test
 (`packages/mcp/src/tools/access.test.ts`) and installed modules' tools by
-`apps/nextjs/src/mod/mcp-annotations.test.ts`: a tool without annotations
-fails `pnpm test`.
+`apps/nextjs/src/mod/mcp-annotations.test.ts`. A tool without annotations
+fails `pnpm test` when it belongs to the kit or a preinstalled module
+(`installedVia: "preinstalled"` in `modules.lock`). For any other installed
+module (from a registry, or the app's own) the test lists it in a warning
+instead, so an app's tests keep passing until that module is updated; its
+unannotated tools still work, but only with `mcp:write`.
 
 **Audit and limits.** Every remote call to a module tool writes one
 `audit_log_event` row (`mcp.tool_call`, `via: "mcp"`, module, ok, and IDs

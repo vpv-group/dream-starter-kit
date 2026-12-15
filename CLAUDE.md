@@ -743,8 +743,8 @@ set, else one the app provisions in Supabase Vault on first use (`kit_mcp_signin
   `fetch`** (ids are `collection:id`). To expose another collection, add it to
   `MCP_COLLECTIONS`. **Every tool declares MCP annotations** (`readOnlyHint`, and
   `destructiveHint` on writes; module tools via `readOnly`/`destructive`); a module tool
-  without them counts as a write, and a test fails any kit or module tool that leaves them
-  out (`tools/access.test.ts`, `apps/nextjs/src/mod/mcp-annotations.test.ts`). Read-only **`kit_updates`** answers "what's new in Dream?": Dream's
+  without them counts as a write, and a test fails any kit or preinstalled-module tool that
+  leaves them out (other modules' tools only get a warning) (`tools/access.test.ts`, `apps/nextjs/src/mod/mcp-annotations.test.ts`). Read-only **`kit_updates`** answers "what's new in Dream?": Dream's
   changelog feed plus the kit's GitHub releases for versions it lacks, with this site's kit
   and module versions (`lib/mod/changelog*.ts`, injected as `ctx.kitUpdates`; docs/MCP.md →
   Dream updates).
