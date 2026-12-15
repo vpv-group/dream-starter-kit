@@ -1,7 +1,6 @@
 import "server-only";
 
 import type { PayloadRequest } from "payload";
-import { revalidateTag, unstable_cache } from "next/cache";
 import { gateway } from "ai";
 
 import type { ModuleConnectionCheck } from "@acme/mod-kit/admin";
@@ -48,11 +47,10 @@ import {
 /**
  * Runs the /admin/connections catalog (catalog.ts) against the real site:
  * env, the Dream registry, Supabase, Payload and the installed modules.
- * Admins only (the view and routes check). Results are cached for a minute
- * per deployment in production (Next's tagged data cache, tag
- * `CONNECTIONS_TAG`); Check Again and every connect callback revalidate it.
+ * Admins only (the view and routes check). The page always runs the checks;
+ * only Home's alerts reuse the last run (`latestConnectionCards`), which is
+ * kept a minute.
  */
-export const CONNECTIONS_TAG = "admin-connections";
 const CACHE_SECONDS = 60;
 /** The AI Gateway's model list changes rarely: keep it for an hour. */
 const MODELS_CACHE_MS = 60 * 60_000;
@@ -265,23 +263,17 @@ export function latestConnectionCards(
 }
 
 /**
- * Every connection's card. Cached a minute per deployment in production
- * (dev reads fresh: `pnpm db:reset` would otherwise show the old database);
- * `fresh` skips the cache (after a connect callback).
+ * Every connection's card, checked now. The page is admin-only and visited
+ * rarely, and every check has its own time limit, so it never shows a state
+ * from before something was connected or disconnected.
  */
 export async function getConnectionCards(
   req: PayloadRequest,
-  opts: { fresh?: boolean } = {},
 ): Promise<ConnectionCard[]> {
-  if (opts.fresh || env.NODE_ENV !== "production") return computeCards(req);
-  return unstable_cache(
-    () => computeCards(req),
-    ["admin-connections", env.VERCEL_DEPLOYMENT_ID ?? "local"],
-    { tags: [CONNECTIONS_TAG], revalidate: CACHE_SECONDS },
-  )();
+  return computeCards(req);
 }
 
-/** Re-run one card's check (Check Again) and drop the cached page. */
+/** Re-run one card's check (Check Again) and drop the alerts' last run. */
 export async function recheckConnection(
   req: PayloadRequest,
   id: string,
@@ -299,12 +291,7 @@ export async function recheckConnection(
   return toCard(def, state, ctx);
 }
 
-/** Drop the cached cards (Check Again, after connecting something). */
+/** Drop the alerts' last run (Check Again, after connecting something). */
 export function revalidateConnections(): void {
-  try {
-    lastRun = null;
-    revalidateTag(CONNECTIONS_TAG, { expire: 0 });
-  } catch {
-    // Outside a request (tests, scripts): nothing is cached there.
-  }
+  lastRun = null;
 }

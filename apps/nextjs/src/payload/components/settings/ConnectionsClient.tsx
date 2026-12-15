@@ -76,6 +76,7 @@ export function ConnectionsClient({
   const [filter, setFilter] = useState<Filter>("all");
   const [attentionOnly, setAttentionOnly] = useState(false);
   const [callbackError, setCallbackError] = useState<string | null>(null);
+  const [callbackOk, setCallbackOk] = useState<string | null>(null);
 
   const summary = useMemo(() => summarize(cards), [cards]);
   const tabs = useMemo<Filter[]>(
@@ -99,20 +100,24 @@ export function ConnectionsClient({
     const params = new URLSearchParams(window.location.search);
     let target = decodeURIComponent(window.location.hash.slice(1));
     let error: string | null = null;
+    let ok: string | null = null;
     for (const cb of CALLBACKS) {
       const value = params.get(cb.param);
       if (value === null) continue;
       target = cb.id;
-      if (value === cb.ok) toast.success(`${cb.name} is connected.`);
+      // A banner, not a toast: on first render the toaster may not be
+      // listening yet, and a toast sent then is lost.
+      if (value === cb.ok) ok = `${cb.name} is connected.`;
       else {
         error =
           (cb.param === "github" ? GITHUB_CONNECT_ERRORS[value] : undefined) ??
           `${cb.name} didn't connect. Try again.`;
       }
     }
-    if (!target && !error) return;
+    if (!target && !error && !ok) return;
     const frame = requestAnimationFrame(() => {
       if (error) setCallbackError(error);
+      if (ok) setCallbackOk(ok);
       if (!target) return;
       // The card may sit under another tab.
       const card = initialCards.find((c) => c.id === target);
@@ -143,6 +148,7 @@ export function ConnectionsClient({
           <em>Needs Attention</em> to see what to fix.
         </Banner>
       ) : null}
+      {callbackOk ? <Banner type="success">{callbackOk}</Banner> : null}
       {callbackError ? (
         <Banner type="info">
           <strong>That didn&apos;t connect yet.</strong> {callbackError}

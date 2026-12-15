@@ -9,9 +9,6 @@ import { getSiteUrl } from "~/lib/site-url";
 import { ConnectionsClient } from "./ConnectionsClient";
 import { SettingsShell } from "./SettingsShell";
 
-/** Query params the connect flows return with (Updates, Supabase, Vercel). */
-const CALLBACK_PARAMS = ["github", "supabase", "vercel", "hosting"];
-
 /**
  * /admin/connections (docs/CONNECTIONS.md, PLAN §11.23): every connection
  * the site can have, from the catalog in `lib/admin/connections` — its
@@ -22,9 +19,7 @@ export async function ConnectionsView(view: AdminViewServerProps) {
   const { req } = view.initPageResult;
   if (!isAdminUser(req.user)) notFound();
 
-  const params = view.searchParams ?? {};
-  const fresh = CALLBACK_PARAMS.some((p) => params[p] !== undefined);
-  const cards = await getConnectionCards(req, { fresh });
+  const cards = await getConnectionCards(req);
   const environment = siteEnvironment({
     siteKind: env.DREAM_SITE_KIND ?? null,
     vercelEnv: env.VERCEL_ENV ?? null,

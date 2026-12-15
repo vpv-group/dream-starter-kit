@@ -17,10 +17,9 @@ show non-secret details only: a host, a project ref, a repository, a model.
   and its `docs`). Modules add theirs (see [Module connections](#module-connections)).
 - **Checks** run on the server, in parallel, with a 3-second limit each
   (`checkConnection`). A check that is slow or fails shows **Not Checked**
-  with **Check Again**; the page never waits on one service. Results are kept
-  a minute per deployment in production (Next's tagged data cache, tag
-  `admin-connections`); **Check Again**, **Check All Again** and every return
-  from a connect flow refresh them.
+  with **Check Again**; the page never waits on one service. The page runs
+  the checks on every visit, so it never shows a state from before something
+  was connected or disconnected.
 - **Statuses:** Connected, Not Connected, Error, Disabled, Not Installed,
   Not Checked.
 - **Required** is `true`, `false` or `"production"` (required only on the
