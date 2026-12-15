@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 import { DREAM_REGISTRY_DEFAULT_URL } from "@acme/config";
 
+import { siteKindSchema } from "./lib/dream/site-kind";
 import {
   modClientEnv,
   modClientRuntimeEnv,
@@ -129,6 +130,11 @@ export const env = createEnv({
     // meetdream.com for a free license key (kit updates, free modules), then
     // reports daily. Disclosed on /cms-setup. "off" opts out entirely.
     DREAM_TELEMETRY: z.enum(["on", "off"]).optional(),
+    // What this deployment tells the Dream registry it is: "production",
+    // "staging" or "development". Unset = derived from VERCEL_ENV
+    // (lib/dream/site-core.ts → siteEnvironment). Set "staging" on a
+    // long-lived staging deployment.
+    DREAM_SITE_KIND: siteKindSchema.optional(),
     // Remote MCP server (packages/mcp), on by default. MCP_JWT_SECRET optionally
     // overrides the signing secret the app otherwise provisions in Supabase
     // Vault (lib/mcp/config.ts); MCP_ENABLED=off is the kill switch. CRON_SECRET guards the scheduled notifications

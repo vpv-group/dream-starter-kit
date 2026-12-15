@@ -9,7 +9,13 @@ import { env } from "~/env";
 import { dreamRegistryUrl } from "~/lib/mod/dream-registry";
 import { detectHost } from "~/lib/platform/host";
 import { getSiteUrl } from "~/lib/site-url";
-import { DREAM_SITE_GLOBAL, publicDomain, syncSite } from "./site-core";
+import {
+  DREAM_SITE_GLOBAL,
+  MAX_REPORTED_STAFF,
+  peopleFromUsers,
+  publicDomain,
+  syncSite,
+} from "./site-core";
 
 /**
  * App wiring for the free site license (site-core.ts has the flow).
@@ -42,22 +48,21 @@ export async function siteLicenseKey(
   }
 }
 
-/** Owner = the earliest admin; staff = every other admin/editor. */
+/**
+ * Owner = the earliest admin; staff = every other admin/editor, flagged
+ * `admin` when their role is Owner or Admin (or a custom role based on
+ * one): the legacy `roles[]` maps both to "admin" (legacyRolesFor).
+ */
 async function sitePeople(payload: BasePayload): Promise<SitePeople> {
   const { docs } = await payload.find({
     collection: "users",
     where: { roles: { in: ["admin", "editor"] } },
     sort: "createdAt",
     depth: 0,
-    limit: 200,
+    limit: MAX_REPORTED_STAFF,
     overrideAccess: true,
   });
-  const users = docs as { email?: string | null; roles?: string[] | null }[];
-  const owner = users.find((u) => u.roles?.includes("admin") && u.email);
-  return {
-    owner: owner?.email ?? null,
-    staff: users.flatMap((u) => (u !== owner && u.email ? [u.email] : [])),
-  };
+  return peopleFromUsers(docs);
 }
 
 /** Register or report in (never throws). See site-core.ts → syncSite. */
@@ -71,6 +76,7 @@ export async function syncDreamSite(
       domain: publicDomain(getSiteUrl()),
       telemetry: siteTelemetryEnabled(),
       vercelEnv: env.VERCEL_ENV ?? null,
+      siteKind: env.DREAM_SITE_KIND ?? null,
       kitVersion: KIT_VERSION,
       repo: detectHost(env).repo,
       people: () => sitePeople(payload),

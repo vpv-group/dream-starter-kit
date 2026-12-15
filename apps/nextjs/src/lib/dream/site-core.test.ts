@@ -2,9 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { DreamSiteState, SiteSyncDeps } from "./site-core";
 import {
+  buildSiteReport,
   DAY_MS,
+  peopleFromUsers,
   publicDomain,
   registrationSkipReason,
+  siteEnvironment,
+  siteKindSchema,
+  siteReportSchema,
   syncSite,
 } from "./site-core";
 
@@ -78,7 +83,10 @@ function makeDeps(
     people: () =>
       Promise.resolve({
         owner: "founder@acme.com",
-        staff: ["editor@acme.com"],
+        staff: [
+          { email: "admin@acme.com", admin: true },
+          { email: "editor@acme.com", admin: false },
+        ],
       }),
     load: () => Promise.resolve(state),
     save: (patch) => {
@@ -199,11 +207,18 @@ describe("syncSite", () => {
       "/sites/challenge",
       "/sites/register",
     ]);
-    expect(calls[1]?.body).toMatchObject({
+    const { challenge, ...report } = calls[1]?.body ?? {};
+    expect(challenge).toMatchObject({ nonce: "n-123" });
+    expect(report).toEqual({
+      domain: "app.acme.com",
+      environment: "production",
       kitVersion: "2.1.0",
       repo: "acme/app",
       owner: { email: "founder@acme.com" },
-      staff: ["editor@acme.com"],
+      staff: [
+        { email: "admin@acme.com", admin: true },
+        { email: "editor@acme.com", admin: false },
+      ],
     });
     expect(state()).toMatchObject({
       licenseKey: KEY,
@@ -223,7 +238,19 @@ describe("syncSite", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]?.url).toBe(`${REGISTRY}/sites/heartbeat`);
     expect(calls[0]?.headers["X-Dream-License-Key"]).toBe(KEY);
-    expect(calls[0]?.body).toMatchObject({ staff: ["editor@acme.com"] });
+    // The same body as register (no challenge): the owner rides along on
+    // every check-in so an owner change reaches the registry.
+    expect(calls[0]?.body).toEqual({
+      domain: "app.acme.com",
+      environment: "production",
+      kitVersion: "2.1.0",
+      repo: "acme/app",
+      owner: { email: "founder@acme.com" },
+      staff: [
+        { email: "admin@acme.com", admin: true },
+        { email: "editor@acme.com", admin: false },
+      ],
+    });
     expect(state().lastReportedAt).toBe(new Date(NOW).toISOString());
   });
 
@@ -330,5 +357,200 @@ describe("syncSite", () => {
     const result = await syncSite(deps, { force: true });
     expect(result.status).toBe("error");
     expect(state().lastError).toContain("registry unreachable");
+  });
+});
+
+describe("siteEnvironment", () => {
+  const domain = "app.acme.com";
+  it("derives it from VERCEL_ENV", () => {
+    expect(siteEnvironment({ vercelEnv: "production", domain })).toBe(
+      "production",
+    );
+    expect(siteEnvironment({ vercelEnv: "development", domain })).toBe(
+      "development",
+    );
+    // Previews never report (registrationSkipReason); if asked, not production.
+    expect(siteEnvironment({ vercelEnv: "preview", domain })).toBe(
+      "development",
+    );
+  });
+  it("off Vercel: production on a public domain, development locally", () => {
+    expect(siteEnvironment({ vercelEnv: null, domain })).toBe("production");
+    expect(siteEnvironment({ domain })).toBe("production");
+    expect(siteEnvironment({ vercelEnv: null, domain: null })).toBe(
+      "development",
+    );
+  });
+  it("DREAM_SITE_KIND overrides it", () => {
+    for (const vercelEnv of ["production", "development", null]) {
+      expect(
+        siteEnvironment({ siteKind: "staging", vercelEnv, domain }),
+        String(vercelEnv),
+      ).toBe("staging");
+    }
+    expect(
+      siteEnvironment({
+        siteKind: "development",
+        vercelEnv: "production",
+        domain,
+      }),
+    ).toBe("development");
+    expect(
+      siteEnvironment({
+        siteKind: "production",
+        vercelEnv: "development",
+        domain,
+      }),
+    ).toBe("production");
+  });
+  it("the DREAM_SITE_KIND schema accepts only the three kinds", () => {
+    for (const ok of ["production", "staging", "development"]) {
+      expect(siteKindSchema.safeParse(ok).success, ok).toBe(true);
+    }
+    for (const bad of ["preview", "prod", "Staging", "", "on"]) {
+      expect(siteKindSchema.safeParse(bad).success, bad).toBe(false);
+    }
+  });
+  it("syncSite reports the override", async () => {
+    const { deps, calls } = makeDeps({
+      vercelEnv: "production",
+      siteKind: "staging",
+    });
+    await syncSite(deps, { force: true });
+    expect(calls[1]?.body.environment).toBe("staging");
+  });
+});
+
+describe("peopleFromUsers", () => {
+  it("owner = earliest admin; staff carry the admin flag", () => {
+    expect(
+      peopleFromUsers([
+        { email: "editor1@acme.com", roles: ["editor"] },
+        { email: "founder@acme.com", roles: ["admin"] },
+        { email: "admin2@acme.com", roles: ["admin"] },
+        { email: null, roles: ["admin"] },
+        { email: "editor2@acme.com", roles: ["editor"] },
+      ]),
+    ).toEqual({
+      owner: "founder@acme.com",
+      staff: [
+        { email: "editor1@acme.com", admin: false },
+        { email: "admin2@acme.com", admin: true },
+        { email: "editor2@acme.com", admin: false },
+      ],
+    });
+  });
+  it("no admin → no owner", () => {
+    expect(
+      peopleFromUsers([{ email: "e@acme.com", roles: ["editor"] }]).owner,
+    ).toBeNull();
+  });
+});
+
+describe("SiteReport", () => {
+  const input = {
+    domain: "app.acme.com",
+    environment: "production" as const,
+    kitVersion: "2.21.8",
+    repo: "acme/app",
+    owner: "founder@acme.com",
+    staff: [{ email: "editor@acme.com", admin: false }],
+  };
+
+  it("contains exactly the documented keys", () => {
+    const report = buildSiteReport(input);
+    expect(Object.keys(report).sort()).toEqual(
+      ["domain", "environment", "kitVersion", "owner", "repo", "staff"].sort(),
+    );
+    expect(Object.keys(report.owner)).toEqual(["email"]);
+    expect(Object.keys(report.staff[0] ?? {}).sort()).toEqual([
+      "admin",
+      "email",
+    ]);
+    expect(Object.keys(siteReportSchema.shape).sort()).toEqual(
+      Object.keys(report).sort(),
+    );
+  });
+
+  it("drops repo when unknown and caps staff", () => {
+    const report = buildSiteReport({
+      ...input,
+      repo: null,
+      staff: Array.from({ length: 250 }, (_, i) => ({
+        email: `s${i}@acme.com`,
+        admin: false,
+      })),
+    });
+    expect("repo" in report).toBe(false);
+    expect(report.staff).toHaveLength(200);
+  });
+
+  it("strips anything extra a caller hands it", () => {
+    const report = buildSiteReport({
+      ...input,
+      staff: [
+        {
+          email: "editor@acme.com",
+          admin: false,
+          password: "nope",
+        } as never,
+      ],
+    });
+    expect(report.staff).toEqual([{ email: "editor@acme.com", admin: false }]);
+    expect(() =>
+      siteReportSchema.parse({ ...buildSiteReport(input), modules: [] }),
+    ).toThrow();
+  });
+
+  it("no environment value ever appears in a register or check-in body", async () => {
+    const secrets = {
+      SUPABASE_SERVICE_ROLE_KEY: "sk-service-role-SECRET-1234567890",
+      PAYLOAD_SECRET: "payload-SECRET-abcdefghijklmnop",
+      STRIPE_SECRET_KEY: "sk_test_SECRET_qwertyuiopasdfgh",
+      MCP_JWT_SECRET: "mcp-SECRET-zxcvbnmlkjhgfdsa",
+    };
+    for (const [k, v] of Object.entries(secrets)) vi.stubEnv(k, v);
+    try {
+      // This test checks raw process.env on purpose: every value in it.
+      // eslint-disable-next-line no-restricted-properties
+      const values = Object.values(process.env).filter(
+        (v): v is string => typeof v === "string" && v.length >= 12,
+      );
+      for (const initial of [{}, { licenseKey: KEY, domain: "app.acme.com" }]) {
+        const { deps, calls } = makeDeps({}, initial);
+        await syncSite(deps, { force: true });
+        expect(calls.length).toBeGreaterThan(0);
+        for (const call of calls) {
+          const body = JSON.stringify(call.body);
+          for (const value of values) {
+            expect(body.includes(value), "an env value leaked").toBe(false);
+          }
+          // The license key is only ever a header.
+          expect(body).not.toContain(KEY);
+        }
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("an older registry's reply (no new fields, extra unknown ones) still works", async () => {
+    const { deps, state } = makeDeps({
+      replies: {
+        "/sites/register": {
+          status: 200,
+          body: {
+            licenseKey: KEY,
+            keyPrefix: "dream_lk_SITE",
+            somethingNew: { kind: "staging" },
+          },
+        },
+      },
+    } as never);
+    expect(await syncSite(deps, { force: true })).toEqual({
+      status: "registered",
+      keyPrefix: "dream_lk_SITE",
+    });
+    expect(state().licenseKey).toBe(KEY);
   });
 });

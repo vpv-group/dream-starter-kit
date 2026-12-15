@@ -1396,16 +1396,18 @@ updates and free modules work without anyone creating or pasting a key:
    - It asks the registry for a signed challenge and serves the nonce at
      `/.well-known/dream-site.json`. The registry fetches it to confirm that
      the request really comes from this domain.
-   - It sends the founder's email (the earliest admin), the other
-     admin/editor emails, the kit version and the GitHub repo slug.
+   - It sends the site's report (below): the domain, whether it is
+     production, staging or development, the kit version, the repository,
+     the founder's email (the earliest admin) and the other admin/editor
+     emails, each marked admin or not.
    - The registry returns the site key. It is stored in the admin-only
      **System → Site License** global, which shows only its prefix: the full
      key never leaves the server (rotate it from meetdream.com).
 2. **Daily.** The `dream-site-report` Payload job reports in (Supabase Cron
    runs the Jobs Queue; `/api/cms/dream-site/report` does the same on demand,
    guarded by the cron secret). Without the scheduler, a staff visit to
-   `/admin` does it at most once a day. Each report sends the kit version and any new
-   admin/editor emails. If the key was rotated, the site registers again.
+   `/admin` does it at most once a day. Each report sends the same body as
+   registration, owner included, so a new owner or admin is seen. If the key was rotated, the site registers again.
 3. **Upgrading.** The founder signs in at meetdream.com (their account was
    created with that email, unconfirmed and with no email sent). Under
    **/a/modules → Your sites** they choose **Use my plan on this site**. A
@@ -1429,12 +1431,7 @@ registration (`SiteLicenseNotice`). The notice says what the daily check-in
 shares (the domain, admins' and editors' emails, the kit version and the
 repository name), that Dream creates accounts for the site's admins and
 sends the owner one email to claim theirs, and how to opt out. It links to
-this section. Registration sends only:
-
-- the public domain;
-- admin and editor emails (up to 25);
-- the kit version;
-- the repository slug.
+this section.
 
 Local and private hosts (localhost, IPs, `.local`, `.test`, …) never
 register. Preview deployments never register: a deployment with
@@ -1443,6 +1440,66 @@ daily report, so a preview that shares the production database can't replace
 the production site's key. A production `<project>.vercel.app` URL still
 registers. Set **`DREAM_TELEMETRY=off`** to turn all of it off. Errors never
 break the app: they are recorded in the global's `lastError`.
+
+### What your site shares with Dream
+
+Registration and the daily check-in send one body, `SiteReport`
+(`lib/dream/site-core.ts`, a strict zod schema: a test fails if it gains a
+key or if any environment variable's value shows up in it). Registration adds
+the signed challenge; the check-in sends the site license key as the
+`X-Dream-License-Key` header, never in the body.
+
+| Field         | What it is                                                                                                       |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `domain`      | This deployment's public host.                                                                                   |
+| `environment` | `production`, `staging` or `development` (below).                                                                |
+| `kitVersion`  | The kit version (root `package.json`).                                                                           |
+| `repo`        | The repository as `owner/name`, from Vercel's git metadata, when known.                                          |
+| `owner`       | `{ email }`: the earliest admin. Sent on every check-in, so a new owner reaches Dream.                           |
+| `staff`       | `{ email, admin }[]`: the other admins and editors (at most 200). `admin` is true for the Owner and Admin roles. |
+
+Nothing else: no environment variable values, keys or secrets, no content,
+no member or customer data, no names other than these emails, no module or
+connection list.
+
+**Environment.** `DREAM_SITE_KIND` (`production` | `staging` |
+`development`, optional) says what the deployment is; set `staging` on a
+long-lived staging deployment. Unset, it is `production` when
+`VERCEL_ENV=production` or, off Vercel, on a public domain; `development`
+otherwise. Previews never report, whatever `DREAM_SITE_KIND` says.
+
+**Every call that reaches the Dream registry.** Each one sends the server's
+IP address (as any web request does) and, once the site is registered, its
+license key:
+
+- **Registration** (after the first seed, or **Register** in System → Site
+  License): asks for a challenge with the domain, then sends the
+  `SiteReport`. The registry then reads `/.well-known/dream-site.json` from
+  the domain.
+- **Daily check-in:** the `SiteReport`.
+- **Modules** (`/admin` → Modules, `pnpm mod add|update`): reads the module
+  catalog and this site's entitlements, and downloads the modules installed.
+- **Updates** (`/admin` → Updates): reads the available kit and module
+  updates, saves the owner's update settings (automatic merge, hold) and
+  asks for a short-lived GitHub token for the site's repository.
+- **Update workflow** (`module-ops.yml`, GitHub Actions): signs in with the
+  workflow's GitHub identity (which gets it a short-lived repository token
+  and the owner's update settings) and reports what happened to each update
+  pull request (merged, checks failed, conflicts, deploy result).
+- **Connect GitHub or Supabase:** starts the connection with a return URL
+  (and, for Supabase, the site's public Supabase URL).
+- **Projects ↔ GitHub sync:** which repositories to sync, and a token to
+  read them.
+- **Slack, through Dream's Slack app:** the Slack API calls themselves,
+  including message text, are relayed through the registry.
+- **Connect with Stripe:** the billing adapter's Stripe API calls
+  (customers, payments, subscriptions) are relayed through the registry,
+  and Stripe's webhooks come back through it.
+- **"What's new"** (the `kit_updates` MCP tool and the Updates page): reads
+  the public changelog; it sends nothing about the site.
+
+Sites that use their own Slack app or their own Stripe keys don't relay
+those calls through Dream.
 
 ## Paid modules (Dream registry)
 

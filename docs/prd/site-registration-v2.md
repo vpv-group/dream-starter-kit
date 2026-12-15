@@ -80,51 +80,48 @@ documented body. It grows from today's `{ kitVersion, repo, staff }` to:
 // Header on check-ins (unchanged): X-Dream-License-Key: <site license key>
 interface SiteReport {
   domain: string; // this deployment's public host; the registry checks it matches the key's site
-  environment: "production" | "staging" | "development"; // VERCEL_ENV, or DREAM_SITE_KIND
+  environment: "production" | "staging" | "development"; // DREAM_SITE_KIND, else from VERCEL_ENV
   kitVersion: string; // root package.json (today)
   repo?: string; // "owner/name" from Vercel's git env (today)
   owner: { email: string }; // earliest admin (today only at registration; now every check-in, so owner changes are seen)
   staff: { email: string; admin: boolean }[]; // other admins/editors (today: emails only, no admin flag)
-  modules: {
-    slug: string;
-    version: string;
-    source: "registry" | "local" | "vendored"; // from modules.lock
-    enabled: boolean; // turned on in /admin → Modules
-  }[];
-  connections: { id: string; status: ConnectionStatus }[]; // KIT-6 catalog ids and statuses only
 }
 ```
 
+**Decision (Dec 15, 2026):** the body carries only these fields. It sends
+the owner on every check-in and an `admin` flag per staff email; it does
+**not** send a list of installed modules or of connections (an earlier
+draft had `modules` and `connections` fields).
+
 - **Environment:** `production` when `VERCEL_ENV=production` (or unset on a
   public domain), `development` otherwise. New optional env var
-  `DREAM_SITE_KIND` (`production` | `staging`) overrides it, so a long-lived
-  staging deployment can say what it is. Add it to `.env.example` **and**
-  the zod schema (`apps/nextjs/src/env.ts`), server-only.
-- **Modules:** read from the generated `~/mod/lock.generated` (the same
-  source `lib/mod/outdated.ts` and `changelog.ts` use) plus each module's
-  enabled state. Every installed module is listed, including local ones,
-  so their slugs reach the registry; the disclosure says so.
+  `DREAM_SITE_KIND` (`production` | `staging` | `development`) overrides
+  it, so a long-lived staging deployment can say what it is. Previews never
+  register (KIT-1), whatever it says. Add it to `.env.example` **and** the
+  zod schema (`apps/nextjs/src/env.ts`), server-only.
+- **Admin flag:** `true` for staff whose role is Owner or Admin (or a
+  custom role based on one), `false` for other staff.
 - **Never sent:** environment variable values, keys or secrets (only the
   license key header, as today), content, member or customer data, names
-  other than emails, connection details (hosts, project refs, repository
-  names beyond `repo`), and anything for members.
+  other than emails, the installed modules, connections or their details,
+  and anything for members.
 - **One schema:** define `SiteReport` with zod in `site-core.ts`, build it
-  in one function, and test that it contains nothing else (a snapshot of the
+  in one function, and test that it contains nothing else (a check of the
   keys and a no-secrets assertion that fails if any env value appears in
   the body).
-- **Response:** if the registry answers with `kind`, store it on the
-  `dream-site` state; ignore unknown fields.
+- **Response:** ignore unknown fields. Storing a `kind` the registry
+  returns on the `dream-site` state moves to KIT-4 (it adds a field to the
+  global, which needs a Payload migration, and KIT-4 is where it shows).
 - **Compatibility:** an older registry ignores the new fields and still
   registers the site.
 - **Docs:** a "What your site shares with Dream" section in
   `docs/MODULES.md` → Site license listing every field above and every
-  other call below, kept in step with the schema (a test compares them).
-- **Acceptance:** register and check-in bodies match `SiteReport`; turning
-  a module off shows `enabled: false` on the next check-in; changing the
-  first admin sends the new owner; `DREAM_TELEMETRY=off` sends nothing.
+  other call below.
+- **Acceptance:** register and check-in bodies match `SiteReport`; changing
+  the first admin sends the new owner; `DREAM_TELEMETRY=off` sends nothing.
 - **Tests:** unit tests for building the body (environment and override,
-  modules from a fixture lock, staff admin flag), the no-secrets assertion,
-  and a contract test that an old-registry reply still works.
+  staff admin flag, owner on the check-in), the no-secrets assertion, and a
+  contract test that an old-registry reply still works.
 
 #### What a site already shares with the registry (kit 2.21.5)
 
@@ -154,12 +151,12 @@ disclosure and the docs should say this plainly.
 
 - **Where:** `site-license-notice.tsx` (both places it's used) and
   `docs/MODULES.md` → Site license.
-- **Copy (proposed):** "When your site goes live, it registers with Dream
-  for a free license key and update checks. Once a day it tells Dream its
-  domain, its admins' and editors' emails, its kit version, the modules
-  installed and which services are connected (never their keys). Dream
-  creates accounts for the site's admins and sends the owner one email to
-  claim theirs. Set `DREAM_TELEMETRY=off` to opt out." Link "What your site
+- **Copy:** "When your site goes live, it registers with Dream for a free
+  license key and update checks. Once a day it tells Dream its domain, its
+  admins' and editors' emails, its kit version and its repository name.
+  Dream creates accounts for the site's admins and sends the owner one
+  email to claim theirs. Set `DREAM_TELEMETRY=off` to opt out." (No modules
+  or connections: KIT-2's decision.) Link "What your site
   shares with Dream" to the docs section from KIT-2.
 - **Acceptance:** both pages show the new copy; the E2E checks that assert
   the notice (search `tooling/web-e2e` for its text) are updated.
@@ -331,12 +328,8 @@ the same PR (add the rule to `CLAUDE.md` → Conventions).
 
 #### Reporting to the registry
 
-- This fills KIT-2's `connections` field with every catalog entry: ids and
-  statuses only, never values, hosts or details. Until KIT-6 ships, KIT-2
-  sends `connections: []`. The registry uses it to show a site's connections to its owner
-  and to people the owner lets act for them.
-- `DREAM_TELEMETRY=off` stops it with the rest of the check-in; the KIT-3
-  disclosure mentions "which services are connected (not their keys)".
+- Not reported. Per KIT-2's decision, the check-in carries no connection
+  list: connection ids and statuses stay on the site.
 
 **Acceptance**
 
@@ -352,13 +345,12 @@ the same PR (add the rule to `CLAUDE.md` → Conventions).
 - A module that declares a connection shows its card; removing the module
   removes the card.
 - With the registry unreachable the page still renders within the timeouts.
-- No secret value appears in the page's HTML or in the check-in body (test
-  asserts it).
+- No secret value appears in the page's HTML (test asserts it).
 
 **Tests:** unit tests for every catalog entry's status check (set, unset,
 unreachable, mismatch) with fakes; the generated registry for
-module-declared connections (`pnpm mod sync` drift test); the check-in body
-shape and the no-secrets assertion; Playwright: open `/admin/connections`,
+module-declared connections (`pnpm mod sync` drift test); the no-secrets
+assertion on the page; Playwright: open `/admin/connections`,
 the summary and tabs, How to connect panel, Connect GitHub against the stub
 registry, return to the card. Document the catalog and the manifest field
 in `docs/MODULES.md` and a new `docs/CONNECTIONS.md`.
@@ -413,5 +405,6 @@ bump.
 
 - The registry side (counting production sites, assigning licenses, claim
   emails, people acting for accounts): built in the Dream registry.
-- Any change to what is sent beyond the environment hint (the people list
-  and site details stay as they are).
+- Any change to what is sent beyond KIT-2's `SiteReport` (environment, the
+  owner on every check-in, the staff admin flag): no module or connection
+  list is sent.
