@@ -60,7 +60,7 @@ const coreSteps: SetupStepProvider = async ({ req }) => {
       id: "github",
       title: "Connect GitHub",
       done: updates.connected,
-      href: "/updates",
+      href: "/connections#github",
       actionLabel: "Connect",
       order: 20,
     });

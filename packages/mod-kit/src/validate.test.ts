@@ -49,6 +49,49 @@ describe("validateManifest", () => {
     ).toBe(true);
   });
 
+  it("checks the connections a module declares", () => {
+    const ok = defineModule({
+      ...base,
+      slug: "texts",
+      admin: {
+        connections: [
+          { id: "api-key", name: "Texts", uses: "SMS", envVars: ["TEXTS_KEY"] },
+        ],
+      },
+    });
+    expect(ok.admin.connections[0]).toMatchObject({
+      category: "integrations",
+      required: false,
+      check: false,
+    });
+    expect(validateManifest(ok)).toEqual([]);
+
+    const bad = defineModule({
+      ...base,
+      slug: "texts",
+      admin: {
+        connections: [
+          { id: "a", name: "A", uses: "x", check: true },
+          { id: "a", name: "A", uses: "x" },
+        ],
+      },
+    });
+    const errors = validateManifest(bad);
+    expect(errors.some((e) => e.includes("ids must be unique"))).toBe(true);
+    expect(errors.some((e) => e.includes("nothing could report"))).toBe(true);
+    expect(() =>
+      defineModule({
+        ...base,
+        slug: "texts",
+        admin: {
+          connections: [
+            { id: "a", name: "A", uses: "x", envVars: ["lower_case"] },
+          ],
+        },
+      }),
+    ).toThrow();
+  });
+
   it("requires the access check to be one of the module's own SQL functions", () => {
     const ok = defineModule({
       ...base,

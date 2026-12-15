@@ -881,6 +881,14 @@ export function buildNextAdminServerRegistry(mods: LoadedModule[]): string {
       on: (e: LoadedModule) => e.manifest.admin.connection,
     },
     {
+      exportName: "connections",
+      registry: "modConnectionChecks",
+      type: "ModuleConnectionChecks",
+      doc: "status checks for the connections the module declares (manifest admin.connections, check: true)",
+      on: (e: LoadedModule) =>
+        e.manifest.admin.connections.some((c) => c.check),
+    },
+    {
       exportName: "listStats",
       registry: "modListStats",
       type: "ListStatsProvider",
@@ -922,14 +930,27 @@ export function buildNextAdminServerRegistry(mods: LoadedModule[]): string {
     return `/** slug → ${k.doc}. */
 export const ${k.registry}: Record<string, ${k.type}> = ${rows.length === 0 ? "{}" : `{\n${rows.join("\n")}\n}`};`;
   });
+  // The connections modules declare (data; their checks are above).
+  const declared = mods.flatMap((e) =>
+    e.manifest.admin.connections.map((c) => ({
+      module: e.manifest.slug,
+      ...c,
+    })),
+  );
+  const declaredRows = declared.map((c) => `  ${JSON.stringify(c)},`);
   return `${ESLINT_OFF}${HEADER}import "server-only";
 
-import type { ${kinds
-    .map((k) => k.type)
+import type { ${[...kinds.map((k) => k.type), "ModuleConnectionDecl"]
     .sort((x, y) => x.localeCompare(y))
     .join(", ")} } from "@acme/mod-kit/admin";
 ${imports.length > 0 ? `\n${imports.join("\n")}\n` : ""}
 ${registries.join("\n\n")}
+
+/**
+ * The connections modules declare (manifest admin.connections), listed on
+ * /admin/connections as \`<module>:<id>\`.
+ */
+export const modDeclaredConnections: (ModuleConnectionDecl & { module: string })[] = ${declaredRows.length === 0 ? "[]" : `[\n${declaredRows.join("\n")}\n]`};
 `;
 }
 

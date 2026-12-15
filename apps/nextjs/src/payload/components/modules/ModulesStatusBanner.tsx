@@ -20,7 +20,7 @@ export function ModulesStatusBanner() {
       <Banner type="info" className="kit-modules-banner">
         <strong>Connect GitHub to install modules.</strong> Modules install and
         update through pull requests on your repository.{" "}
-        <Link href="/admin/updates">Connect GitHub</Link>
+        <Link href="/admin/connections#github">Connect GitHub</Link>
       </Banner>
     );
   }

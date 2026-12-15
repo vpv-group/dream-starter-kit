@@ -901,6 +901,44 @@ describe("adapters, services and slots", () => {
     );
   });
 
+  it("lists the connections a module declares, and their checks", () => {
+    const texts = loaded({
+      slug: "texts",
+      name: "Texts",
+      version: "1.0.0",
+      kitCompat: ">=2.0.0 <3",
+      admin: {
+        connections: [
+          {
+            id: "api-key",
+            name: "Texts API",
+            uses: "SMS",
+            envVars: ["TEXTS_KEY"],
+          },
+          { id: "account", name: "Texts", uses: "SMS", check: true },
+        ],
+      },
+    });
+    const server = buildNextAdminServerRegistry([texts, chat]);
+    expect(server).toContain(
+      'import { connections as connections_texts } from "@acme/mod-texts/admin-server";',
+    );
+    expect(server).toContain(
+      "modConnectionChecks: Record<string, ModuleConnectionChecks> = {\n  texts: connections_texts,",
+    );
+    expect(server).toContain(
+      '{"module":"texts","id":"api-key","name":"Texts API","category":"integrations","required":false,"uses":"SMS","envVars":["TEXTS_KEY"],"check":false},',
+    );
+    // Removing the module removes its cards.
+    const without = buildNextAdminServerRegistry([chat]);
+    expect(without).toContain(
+      "modDeclaredConnections: (ModuleConnectionDecl & { module: string })[] = [];",
+    );
+    expect(without).toContain(
+      "modConnectionChecks: Record<string, ModuleConnectionChecks> = {};",
+    );
+  });
+
   it("lists what a module adds to Home and the alerts", () => {
     const billing = loaded({
       slug: "billing",

@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 
 import { ADMIN_SECTION_KEYS } from "./admin-sections";
+import { CONNECTION_CATEGORY_KEYS } from "./connections";
 
 /**
  * Module manifest — the typed contract between a module and the host
@@ -484,6 +485,41 @@ export const moduleManifestSchema = z.object({
        * reaches its service (Settings › Connections).
        */
       connection: z.boolean().default(false),
+      /**
+       * Outside services, accounts and API keys the module needs, listed on
+       * /admin/connections (id `<module>:<id>`) with their status and what
+       * fixes them. An entry with `check: true` gets its status from
+       * `./admin-server` → `connections[id]`; otherwise from its `envVars`
+       * (set or not; values are never read out). docs/CONNECTIONS.md.
+       */
+      connections: z
+        .array(
+          z.object({
+            id: z
+              .string()
+              .regex(/^[a-z][a-z0-9-]*$/, "kebab-case, e.g. api-key"),
+            /** The service as people know it: "OpenAI". */
+            name: z.string().min(1),
+            category: z.enum(CONNECTION_CATEGORY_KEYS).default("integrations"),
+            required: z
+              .union([z.boolean(), z.literal("production")])
+              .default(false),
+            /** What depends on it: "Text messages to members". */
+            uses: z.string().min(1),
+            envVars: z
+              .array(
+                z
+                  .string()
+                  .regex(/^[A-Z][A-Z0-9_]*$/, "an env var name, e.g. API_KEY"),
+              )
+              .default([]),
+            /** Admin-relative path that connects or fixes it. */
+            settingsPath: z.string().startsWith("/").optional(),
+            check: z.boolean().default(false),
+            docs: z.url().optional(),
+          }),
+        )
+        .default([]),
       /**
        * The module's widgets on the admin Home. The kit draws them (Payload
        * components only); the module supplies the numbers from

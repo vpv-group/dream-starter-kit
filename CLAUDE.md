@@ -14,6 +14,8 @@ partner scoping for modules);
 `docs/BILLING.md` is the billing core + payment providers reference (Stripe
 setup is `docs/STRIPE.md`);
 `docs/NATIVE.md` is how modules bring native packages and config plugins;
+`docs/CONNECTIONS.md` is `/admin/connections`: every outside service the
+site uses, its status check and how to connect it;
 `docs/DESIGN-SYSTEM.md` is how app and module screens are built — follow it
 for any signed-in UI, and write components from it rather than copying
 third-party template code;
@@ -837,6 +839,11 @@ for its tokens, fonts, logo files and how to swap in your own brand.
   (`feat(backend): ...`, `fix(auth): ...`).
 - **Keep it buildable.** typecheck + lint must pass at every checkpoint.
 - **Env changes** always touch both `.env.example` and the zod schema.
+- **Connections:** a new kit feature that needs an outside service (an API
+  key, an account, a provider) adds its entry to the `/admin/connections`
+  catalog (`apps/nextjs/src/lib/admin/connections/catalog.ts`, a test, and a
+  section in `docs/CONNECTIONS.md`) in the same PR. A module declares its
+  own in `admin.connections[]` (docs/CONNECTIONS.md → Module connections).
 - **Migrations are append-only and idempotent-friendly.** Never edit a shipped
   migration; add a new one. They are also **expand/contract**: keep each one
   compatible with the previous release's code (add first; drop, rename, retype

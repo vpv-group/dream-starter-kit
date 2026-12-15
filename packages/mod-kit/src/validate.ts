@@ -221,6 +221,17 @@ export function validateManifest(m: ModuleManifest): string[] {
   if (new Set(statIds).size !== statIds.length) {
     errors.push(`[${m.slug}] admin.home.stats ids must be unique`);
   }
+  const connectionIds = m.admin.connections.map((c) => c.id);
+  if (new Set(connectionIds).size !== connectionIds.length) {
+    errors.push(`[${m.slug}] admin.connections ids must be unique`);
+  }
+  for (const c of m.admin.connections) {
+    if (!c.check && c.envVars.length === 0 && !c.settingsPath) {
+      errors.push(
+        `[${m.slug}] admin.connections "${c.id}" needs envVars, a settingsPath or check: true (nothing could report its status)`,
+      );
+    }
+  }
   if (m.admin.assistant && !m.admin.components) {
     errors.push(
       `[${m.slug}] admin.assistant names parts from ./admin, so it needs admin.components`,

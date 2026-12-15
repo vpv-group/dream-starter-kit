@@ -4,6 +4,7 @@ import { formatAdminURL } from "payload/shared";
 
 import type { CardStatus } from "~/lib/admin/settings-status";
 import { getAlerts } from "~/lib/admin/attention-server";
+import { connectorCardId } from "~/lib/admin/connections/catalog";
 import {
   alertsLabel,
   CONNECTION_LABEL,
@@ -148,7 +149,7 @@ export async function AllSettingsView(view: AdminViewServerProps) {
               const state = connections.get(connector.slug);
               return (
                 <SettingsCard
-                  href={href("/connections")}
+                  href={href(`/connections#${connectorCardId(connector.slug)}`)}
                   key={connector.slug}
                   line={
                     connector.parents.length > 0

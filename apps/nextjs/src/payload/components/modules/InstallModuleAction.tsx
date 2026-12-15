@@ -122,7 +122,7 @@ function InstallModuleDrawerBody() {
         <Banner type="info">
           Connect GitHub to install modules from here: each install opens a pull
           request on your repository.{" "}
-          <Link href="/admin/updates">Connect GitHub</Link>
+          <Link href="/admin/connections#github">Connect GitHub</Link>
         </Banner>
       )}
 

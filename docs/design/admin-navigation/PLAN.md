@@ -1149,13 +1149,31 @@ Today: a `DreamSiteRegister` field at the top of the form. Proposed: a status
 `Card` in the side panel (Active / Not registered, key prefix, last report)
 and a **Register** / **Report Now** button in the document controls (toast).
 
-### 11.23 Connections (interim view)
+### 11.23 Connections
 
-`/admin/connections`: one `Card` per installed connector (Stripe, Slack,
-Sendblue, Intercom, GitHub…): status Pill (Connected / Not Connected / Error),
-"Connects to: <service>", Open Settings (→ the parent module's settings tab).
-The Connections module (#48) later replaces this view with secrets and sync
-runs.
+`/admin/connections` is the one place for every connection the site can
+have (docs/CONNECTIONS.md; catalog in `lib/admin/connections/`): the kit's
+own (Platform, AI, Email, Storage, Security, Sign-In, Payments, Mobile,
+Integrations), each installed connector, what modules declare
+(`admin.connections`) and, under Available, connectors not installed.
+
+- A summary line ("11 of 15 connected · 1 required missing · 2 errors") and a
+  red `Banner` on production when something required is missing.
+- Category tabs (All first) and a **Needs Attention** filter.
+- One `card kit-connection` per connection, anchored by its id (`#github`,
+  `#<module>:<id>`): name, status Pill (Connected / Not Connected / Error /
+  Disabled / Not Installed / Not Checked), a Required pill, "Used for: …",
+  a non-secret detail, who connected it ("for <owner>") when Dream says,
+  links, and one button: Connect (through Dream, back to this page), Open
+  Settings / Fix, Install, or How to Connect (variable names, where to set
+  them, "Redeploy after saving"). Check Again on every card; Send Test Email
+  on the email cards.
+- Checks run on the server in parallel, 3 seconds each, cached a minute.
+- Other pages link here: Updates' Connect GitHub, the Modules banners, the
+  setup step, All Settings' connector cards (`#<id>`), and Home alerts for
+  required connections.
+
+The Connections module (#48) may later add secrets and sync runs.
 
 ### 11.24 All Settings
 

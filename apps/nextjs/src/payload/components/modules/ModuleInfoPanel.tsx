@@ -124,7 +124,7 @@ export function ModuleInfoPanel() {
       {registry && !registry.githubConnected ? (
         <p className="kit-module-info__note">
           Updating and removing modules from here needs GitHub connected.{" "}
-          <Link href="/admin/updates">Connect GitHub</Link>
+          <Link href="/admin/connections#github">Connect GitHub</Link>
         </p>
       ) : null}
 

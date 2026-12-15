@@ -1114,8 +1114,13 @@ admin: {
 - **All Settings** (`/admin/settings`, first in the Settings section and in
   the gear menu) is one page of cards: the kit's settings, connections,
   modules and the system pages, each with its state.
-- **Connections** (`/admin/connections`) lists the installed **connectors**:
-  modules that plug into others (`kind: "connector"`, or `adapter`,
+- **Connections** (`/admin/connections`, kit ≥ 2.21.9) lists **every
+  connection the site can have** (docs/CONNECTIONS.md): the kit's own
+  (Supabase, the database, Vercel, GitHub, cron, the AI Gateway, email,
+  storage, Turnstile, sign-in providers, Stripe, Expo push, MCP), the
+  installed **connectors**, the connections modules declare
+  (`admin.connections`, below) and connectors not installed yet. Connectors
+  are modules that plug into others (`kind: "connector"`, or `adapter`,
   `adapters` or `cms.settingsTabFor`); a connector serving several modules
   shows once, "Used by" each.
   They have no sidebar link; they are named "<Service> Connector" and their
@@ -1123,7 +1128,14 @@ admin: {
   whether it's connected by exporting `connection: ConnectionProvider` from
   `./admin-server` (manifest `admin.connection: true`); Stripe does
   (`modules/billing-adapter-stripe/src/admin-server`). One that doesn't
-  report shows no status.
+  report shows Not Checked.
+- **A module's own connections** (an API key, an outside account): declare
+  them in `admin.connections[]` (`{ id, name, category, required, uses,
+envVars, settingsPath?, check?, docs? }`) and, for a status check, export
+  `connections: ModuleConnectionChecks` (checks by id) from `./admin-server`.
+  Each shows as a card `#<module>:<id>`; with only `envVars`, it's
+  Connected when every variable is set. Never return a secret in a
+  `detail`. docs/CONNECTIONS.md → Module connections.
 
 ### Alerts, setup steps and Home
 
@@ -1151,6 +1163,7 @@ manifest and export it from the server-only `./admin-server` entry
 | `home.stats: [{ id, label }]` | `homeStats: HomeStatsProvider`   | Number tiles (widget slug `<module>-<id>`), on Home and the module's page; `home: false` keeps one off the default Home |
 | `home.card: true`             | `homeCard: HomeCardProvider`     | The module's card (widget slug `module-<module>`)                                                                       |
 | `connection: true`            | `connection: ConnectionProvider` | A connector's status on Connections and All Settings                                                                    |
+| `connections: [{ id, … }]`    | `connections: ModuleConnectionChecks` (when `check: true`) | The module's own cards on Connections (docs/CONNECTIONS.md)                                                   |
 | `listStats: true`             | `listStats: ListStatsProvider`   | Up to four numbers above one of the module's lists, each a link that filters the list                                   |
 
 ```ts
@@ -1194,8 +1207,10 @@ Rules:
 - The kit's own alerts are open reports, comments waiting for approval,
   failed push notifications, failed background jobs, available updates,
   GitHub not connected, a theme whose colors the admin can't use, a public
-  site without a site license (and a success banner once it registers) and
-  a CMS with no starter content (`lib/admin/attention-server.ts`).
+  site without a site license (and a success banner once it registers), a
+  CMS with no starter content, and each **required** connection that is
+  missing or broken (critical on production; it links to its card on
+  `/admin/connections`) (`lib/admin/attention-server.ts`).
 
 ### The admin assistant
 
