@@ -28,7 +28,8 @@ export const dynamic = "force-dynamic";
  * opened it.
  */
 export async function GET(req: NextRequest) {
-  if (!isMcpEnabled()) return new NextResponse("Not found", { status: 404 });
+  if (!(await isMcpEnabled()))
+    return new NextResponse("Not found", { status: 404 });
 
   const params = req.nextUrl.searchParams;
   const state = await resolveAuthorize(params);
@@ -55,7 +56,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!isMcpEnabled()) return new NextResponse("Not found", { status: 404 });
+  if (!(await isMcpEnabled()))
+    return new NextResponse("Not found", { status: 404 });
 
   const form = await req.formData().catch(() => null);
   if (!form) return text("invalid_request: expected a form post", 400);
@@ -73,7 +75,7 @@ export async function POST(req: NextRequest) {
     case "sign-in":
       return text("access_denied: sign in and try again", 401);
     case "ready": {
-      const { jwtSecret } = getMcpOAuthConfig(req.nextUrl.origin);
+      const { jwtSecret } = await getMcpOAuthConfig(req.nextUrl.origin);
       if (
         !verifyConsentTicket(
           jwtSecret,

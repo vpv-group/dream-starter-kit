@@ -37,7 +37,17 @@ export {
 } from "./auth/consent";
 export type { ConsentBinding } from "./auth/consent";
 export {
+  grantedScope,
+  LEGACY_MCP_SCOPE,
+  MCP_READ_SCOPE,
+  MCP_SCOPES,
+  MCP_WRITE_SCOPE,
+  scopeAccess,
+} from "./auth/scopes";
+export type { McpAccess } from "./auth/scopes";
+export {
   handleClientRegistration,
+  handleRevocationRequest,
   handleTokenRequest,
   issueAuthorizationCode,
   OAuthError,
@@ -52,7 +62,7 @@ export { mintSupabaseUserToken, verifyAccessToken } from "./auth/tokens";
 export type { McpOAuthDatabase, McpStoreClient } from "./auth/store";
 
 // --- MCP server + tools -------------------------------------------------------
-export { buildMcpServer, handleMcpRequest } from "./server";
+export { buildMcpServer, handleMcpRequest, READ_ONLY_REFUSAL } from "./server";
 export { connectInMemory } from "./in-memory";
 export type {
   InMemoryMcpResult,

@@ -38,7 +38,7 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   // The remote MCP server (packages/mcp) authenticates by OAuth bearer token /
-  // dynamic client registration — NOT the Supabase session cookie — so these
+  // dynamic client registration / token revocation — NOT the Supabase session cookie — so these
   // endpoints bypass session refresh entirely (refreshing would rewrite
   // Set-Cookie on responses MCP clients don't carry cookies for). NOTE:
   // /oauth/authorize and /oauth/callback are deliberately excluded — they DO
@@ -50,7 +50,8 @@ export async function proxy(request: NextRequest) {
     // Site-license domain proof (lib/dream/site-core.ts) — public, no session.
     pathname === "/.well-known/dream-site.json" ||
     pathname === "/oauth/register" ||
-    pathname === "/oauth/token"
+    pathname === "/oauth/token" ||
+    pathname === "/oauth/revoke"
   ) {
     return NextResponse.next();
   }

@@ -12,6 +12,7 @@ describe("oauth metadata", () => {
     expect(meta.resource).toBe("https://app.example.com/mcp");
     expect(meta.authorization_servers).toEqual(["https://app.example.com"]);
     expect(meta.bearer_methods_supported).toContain("header");
+    expect(meta.scopes_supported).toEqual(["mcp:read", "mcp:write"]);
   });
 
   it("authorization-server metadata advertises the endpoints + S256", () => {
@@ -27,6 +28,10 @@ describe("oauth metadata", () => {
     expect(meta.code_challenge_methods_supported).toEqual(["S256"]);
     expect(meta.grant_types_supported).toContain("authorization_code");
     expect(meta.grant_types_supported).toContain("refresh_token");
+    expect(meta.revocation_endpoint).toBe(
+      "https://app.example.com/oauth/revoke",
+    );
+    expect(meta.scopes_supported).toEqual(["mcp:read", "mcp:write"]);
   });
 
   it("trims a trailing slash from the origin", () => {

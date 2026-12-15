@@ -16,7 +16,8 @@ export const dynamic = "force-dynamic";
 
 /** OAuth 2.1 token endpoint: authorization_code + refresh_token grants. */
 export async function POST(req: NextRequest) {
-  if (!isMcpEnabled()) return new NextResponse("Not found", { status: 404 });
+  if (!(await isMcpEnabled()))
+    return new NextResponse("Not found", { status: 404 });
 
   // Tokens are requested as application/x-www-form-urlencoded (OAuth standard);
   // accept JSON too for lenient clients.
@@ -39,7 +40,7 @@ export async function POST(req: NextRequest) {
   try {
     const tokens = await handleTokenRequest(
       getMcpStoreClient(),
-      getMcpOAuthConfig(getMcpOrigin(req)),
+      await getMcpOAuthConfig(getMcpOrigin(req)),
       form,
     );
     return corsJson(tokens, {

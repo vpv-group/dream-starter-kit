@@ -6,6 +6,13 @@ import {
 } from "./oauth-metadata";
 import { isSupportedChallengeMethod, verifyPkceS256 } from "./pkce";
 import {
+  grantedScope,
+  LEGACY_MCP_SCOPE,
+  narrowedScope,
+  scopeAccess,
+  scopeFor,
+} from "./scopes";
+import {
   claimRefreshToken,
   consumeAuthorizationCode,
   getClient,
@@ -21,6 +28,7 @@ import {
   generateOpaqueToken,
   hashToken,
   mintAccessToken,
+  verifyAccessToken,
 } from "./tokens";
 
 /**
@@ -195,7 +203,8 @@ export async function validateAuthorizeRequest(
     client,
     redirectUri,
     codeChallenge: challenge,
-    scope: params.get("scope") ?? MCP_SCOPE,
+    // mcp:read, or mcp:read + mcp:write (also when no scope is asked for).
+    scope: grantedScope(params.get("scope")),
     state: params.get("state"),
   };
 }
@@ -334,7 +343,7 @@ async function authorizationCodeGrant(
   return mintPair(store, config, {
     subject: row.supabase_user_id,
     clientId: row.client_id,
-    scope: row.scope ?? MCP_SCOPE,
+    scope: scopeFor(scopeAccess(row.scope ?? LEGACY_MCP_SCOPE)),
   });
 }
 
@@ -359,31 +368,108 @@ async function refreshTokenGrant(
 
   const expired = Date.parse(row.expires_at) <= Date.now();
   // Reuse detection: a token already rotated or revoked means the chain is
-  // compromised — revoke everything for this user+client and reject. The
-  // claim is one conditional update, so of two refreshes that arrive
-  // together exactly one wins; the other lands here as a reuse.
-  if (
-    row.rotated_to ||
-    row.revoked_at ||
-    (!expired && !(await claimRefreshToken(store, hash)))
-  ) {
+  // compromised — revoke everything for this user+client and reject.
+  const reused = async () => {
     await revokeRefreshTokensForUserClient(
       store,
       row.supabase_user_id,
       row.client_id,
     );
-    throw new OAuthError(
+    return new OAuthError(
       "invalid_grant",
       "Refresh token has already been used",
     );
-  }
+  };
+  if (row.rotated_to || row.revoked_at) throw await reused();
   if (expired) throw new OAuthError("invalid_grant", "Refresh token expired");
+
+  // The same or a narrower scope (RFC 6749 §6); a token minted before
+  // scopes existed carries `mcp`, which is read and change. Checked before
+  // the claim so a refused request leaves the token usable.
+  const scope = narrowedScope(row.scope, form.get("scope"));
+  if (!scope) {
+    throw new OAuthError(
+      "invalid_scope",
+      "The requested scope exceeds the original grant",
+    );
+  }
+
+  // The claim is one conditional update, so of two refreshes that arrive
+  // together exactly one wins; the other lands here as a reuse.
+  if (!(await claimRefreshToken(store, hash))) throw await reused();
 
   const pair = await mintPair(store, config, {
     subject: row.supabase_user_id,
     clientId: row.client_id,
-    scope: row.scope ?? MCP_SCOPE,
+    scope,
   });
   await markRefreshTokenRotated(store, hash, hashToken(pair.refresh_token));
   return pair;
+}
+
+// --- Revocation endpoint (RFC 7009) -------------------------------------------
+
+/**
+ * Revoke a token so a client can disconnect cleanly. The client names itself
+ * with `client_id` (public clients have no secret).
+ *
+ * - A refresh token revokes its whole family: every refresh token of that
+ *   person for that client, as reuse detection does.
+ * - An access token (a JWT) does the same for the person and client it was
+ *   issued to. The JWT itself stays valid until it expires (at most an
+ *   hour): access tokens are stateless.
+ * - An unknown, expired or already revoked token is a success (RFC 7009
+ *   §2.2: the client can't do anything about it).
+ * - A token issued to another client is refused (`unauthorized_client`).
+ */
+export async function handleRevocationRequest(
+  store: McpStoreClient,
+  config: McpOAuthConfig,
+  form: URLSearchParams,
+): Promise<void> {
+  const token = form.get("token");
+  const clientId = form.get("client_id");
+  if (!token) throw new OAuthError("invalid_request", "token is required");
+  if (!clientId) {
+    throw new OAuthError("invalid_client", "client_id is required", 401);
+  }
+  const hint = form.get("token_type_hint");
+  if (hint && hint !== "refresh_token" && hint !== "access_token") {
+    throw new OAuthError(
+      "unsupported_token_type",
+      "token_type_hint must be refresh_token or access_token",
+    );
+  }
+
+  const row = await getRefreshToken(store, hashToken(token));
+  if (row) {
+    if (row.client_id !== clientId) {
+      throw new OAuthError(
+        "unauthorized_client",
+        "The token was not issued to this client",
+      );
+    }
+    await revokeRefreshTokensForUserClient(
+      store,
+      row.supabase_user_id,
+      row.client_id,
+    );
+    return;
+  }
+
+  // Not ours, expired or malformed: nothing to revoke.
+  const claims = await verifyAccessToken({
+    secret: config.jwtSecret,
+    issuer: issuerIdentifier(config.origin),
+    audience: resourceIdentifier(config.origin),
+    token,
+  }).catch(() => null);
+  if (!claims) return;
+  if (claims.client_id !== clientId) {
+    throw new OAuthError(
+      "unauthorized_client",
+      "The token was not issued to this client",
+    );
+  }
+  await revokeRefreshTokensForUserClient(store, claims.sub, claims.client_id);
 }

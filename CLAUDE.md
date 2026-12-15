@@ -454,7 +454,7 @@ Rules that keep modules modular:
   module (AI Chat) provides the panel docked beside `/admin` and Home's
   composer (manifest `admin.assistant`, its `./admin` parts); the kit draws
   the dock. Its tools are the kit's MCP tools in-process, through the host
-  service `ctx.host.mcp` (staff only, audited, no `MCP_JWT_SECRET`); every
+  service `ctx.host.mcp` (staff only, audited, no signing secret needed); every
   write waits for the person's Confirm.
 - **Host ↔ module UI seams** (docs/MODULES.md): the host renders module UI
   through **slots** (`<ModSlot name>`), a module embeds core UI through **host
@@ -707,49 +707,56 @@ language. It's **core, not a module** — MCP clients discover auth at domain-ro
 `/api/mod/<slug>`) can't serve. All logic lives in the server-only package **`packages/mcp`
 (`@acme/mcp`)**; thin Next.js route handlers wire it in and **inject** Payload + the
 service-role client, so the package stays framework-agnostic and unit-testable (and never
-enters the Expo bundle). It's **gated by `MCP_JWT_SECRET`** (`isMcpConfigured`/`isMcpEnabled`,
+enters the Expo bundle). It's **on by default**: the signing secret is `MCP_JWT_SECRET` when
+set, else one the app provisions in Supabase Vault on first use (`kit_mcp_signing_secret()`,
+`lib/mcp/config.ts`); `MCP_ENABLED=off` is the kill switch (`isMcpEnabled`).
 
-- an `MCP_ENABLED` kill switch) — the whole surface 404s until set.
-
-* **Auth = OAuth 2.1 browser login** (MCP authorization spec). The app is its own OAuth 2.1
+- **Auth = OAuth 2.1 browser login** (MCP authorization spec). The app is its own OAuth 2.1
   authorization server: `/.well-known/oauth-protected-resource` + `/.well-known/oauth-authorization-server`
   discovery, dynamic client registration (`/oauth/register`), and PKCE (S256-only)
-  `/oauth/authorize` + `/oauth/token`. **`/oauth/authorize` reuses the existing Supabase
+  `/oauth/authorize` + `/oauth/token`, plus RFC 7009 **`POST /oauth/revoke`** (a refresh token
+  revokes its user+client family). **`/oauth/authorize` reuses the existing Supabase
   `/sign-in`** (redirects anonymous users there with itself as `redirectTo`) and gates on
   the `mcp.use` permission (staff roles, and Partner users — who only get modules'
   partner-aware tools, docs/MCP.md). There is no second login, but a permitted person must press
   **Allow** on the approval screen (`/oauth/consent`) before a code is issued: clients register
-  themselves, so a session alone never connects one (consent ticket, `auth/consent.ts`). Access tokens
-  are stateless **HS256 JWTs** (verified with `MCP_JWT_SECRET`, no DB hit); refresh tokens are
+  themselves, so a session alone never connects one (consent ticket, `auth/consent.ts`). **Scopes**
+  `mcp:read` / `mcp:write` (`auth/scopes.ts`; no scope = both, as before): the consent screen
+  says "Read only" or "Read and change", and an `mcp:read` token can only call tools annotated
+  `readOnlyHint: true` — `/mcp` refuses the rest. Access tokens
+  are stateless **HS256 JWTs** (verified with the signing secret, no DB hit); refresh tokens are
   opaque, hashed, and **rotate with reuse detection**. OAuth state lives in three **server-only,
   deny-all-RLS** `public.mcp_oauth_*` tables (see `docs/ERD.md`). `proxy.ts` bypasses session
   refresh for the bearer/DCR endpoints (`/mcp`, `/.well-known/oauth-`, `/oauth/register`,
-  `/oauth/token`); `/oauth/authorize` flows through normally so it can read the session.
-* **Transport:** the MCP SDK's **Web-standard Streamable HTTP transport, stateless**
+  `/oauth/token`, `/oauth/revoke`); `/oauth/authorize` flows through normally so it can read the session.
+- **Transport:** the MCP SDK's **Web-standard Streamable HTTP transport, stateless**
   (`@modelcontextprotocol/sdk` — no `mcp-handler`), so a Next.js `Request` maps straight to a
   `Response` with no session store. `/mcp` verifies the bearer token, resolves the staff
   `cms.users` row, and runs **every tool through the Payload Local API as that user with
   `overrideAccess: false`** — so role-based access control is enforced exactly as in `/admin`.
   A missing/invalid token returns `401` with the `WWW-Authenticate` header that kicks off the
   client's OAuth flow (mandatory — don't drop it).
-* **Tools:** `list_collections`, `search_content`, `read_content`, `create_content`,
+- **Tools:** `list_collections`, `search_content`, `read_content`, `create_content`,
   `update_content`, `delete_content` over an **allowlist** of editorial/community/marketing
   collections (`tools/registry.ts` — auth/PII collections excluded); `notify_create` /
   `notify_schedule` / `notify_list` / `notify_cancel`; and ChatGPT-compatible **`search` +
   `fetch`** (ids are `collection:id`). To expose another collection, add it to
-  `MCP_COLLECTIONS`. Read-only **`kit_updates`** answers "what's new in Dream?": Dream's
+  `MCP_COLLECTIONS`. **Every tool declares MCP annotations** (`readOnlyHint`, and
+  `destructiveHint` on writes; module tools via `readOnly`/`destructive`); a module tool
+  without them counts as a write, and a test fails any kit or preinstalled-module tool that
+  leaves them out (other modules' tools only get a warning) (`tools/access.test.ts`, `apps/nextjs/src/mod/mcp-annotations.test.ts`). Read-only **`kit_updates`** answers "what's new in Dream?": Dream's
   changelog feed plus the kit's GitHub releases for versions it lacks, with this site's kit
   and module versions (`lib/mod/changelog*.ts`, injected as `ctx.kitUpdates`; docs/MCP.md →
   Dream updates).
-* **Notification delivery:** `notify_schedule` writes a `scheduled` Payload `notification`; the
+- **Notification delivery:** `notify_schedule` writes a `scheduled` Payload `notification`; the
   `dispatch-notifications` **Payload task** sends it (Payload's Jobs Queue, run every minute by
   Supabase Cron via `kit-payload-jobs`; `/api/cms/notifications/dispatch` stays for manual runs).
   See `docs/CMS.md` → `notifications`.
-* **In-process:** the same tools run without HTTP or a token through
+- **In-process:** the same tools run without HTTP or a token through
   `connectInMemory` + `buildStaffMcpContext` (shared with `/mcp`), which the
   host service `ctx.host.mcp` hands to modules — the admin assistant uses it
   (docs/MCP.md → In-process use).
-* **Don't hardcode the origin** — absolute URLs (issuer/resource/metadata) come from
+- **Don't hardcode the origin** — absolute URLs (issuer/resource/metadata) come from
   the request's own host (`getMcpOrigin`; `getSiteUrl()` only as a fallback), so an app on a
   subdomain advertises the URL the client connected to. Tests: pure logic (pkce/tokens/oauth flow), an in-memory MCP client↔server
   tool test against a fake Payload, and the dispatch worker all run under `pnpm test` (no

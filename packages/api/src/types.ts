@@ -2080,6 +2080,7 @@ export type Database = {
         Returns: string;
       };
       kit_delete_role: { Args: { _key: string }; Returns: undefined };
+      kit_mcp_signing_secret: { Args: never; Returns: string };
       kit_merge_anon_data: {
         Args: { _from: string; _to: string };
         Returns: Json;

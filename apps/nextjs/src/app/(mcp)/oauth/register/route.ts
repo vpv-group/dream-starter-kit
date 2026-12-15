@@ -28,7 +28,8 @@ function rateLimited(ip: string): boolean {
 }
 
 export async function POST(req: NextRequest) {
-  if (!isMcpEnabled()) return new NextResponse("Not found", { status: 404 });
+  if (!(await isMcpEnabled()))
+    return new NextResponse("Not found", { status: 404 });
 
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";

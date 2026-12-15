@@ -46,7 +46,9 @@ export function registerExtraTools(
 /**
  * MCP annotations from a tool's flags. Write tools say whether they're
  * destructive (clients warn harder) and idempotent; read-only tools only say
- * that, since the other hints are meaningless for them.
+ * that, since the other hints are meaningless for them. A tool that declares
+ * nothing is a write that may be destructive (the MCP defaults), and a
+ * read-only token can't call it.
  */
 export function toolAnnotations(tool: {
   readOnly?: boolean;
@@ -60,7 +62,7 @@ export function toolAnnotations(tool: {
   if (tool.readOnly) return { readOnlyHint: true };
   return {
     readOnlyHint: false,
-    destructiveHint: tool.destructive ?? false,
+    destructiveHint: tool.destructive ?? tool.readOnly === undefined,
     idempotentHint: tool.idempotent ?? false,
   };
 }

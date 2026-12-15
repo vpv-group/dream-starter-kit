@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
-import { signConsentTicket } from "@acme/mcp";
+import { scopeAccess, signConsentTicket } from "@acme/mcp";
 import { Button } from "@acme/ui/button";
 
 import { AUTHORIZE_PARAMS, resolveAuthorize } from "~/lib/mcp/authorize";
@@ -26,7 +26,7 @@ export default async function McpConsentPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  if (!isMcpEnabled()) notFound();
+  if (!(await isMcpEnabled())) notFound();
 
   const raw = await searchParams;
   const params = new URLSearchParams();
@@ -56,11 +56,13 @@ export default async function McpConsentPage({
 
   const branding = await getBranding();
   const ticket = signConsentTicket(
-    getMcpOAuthConfig().jwtSecret,
+    (await getMcpOAuthConfig()).jwtSecret,
     state.binding,
   );
   const clientName = state.validated.client.client_name?.trim();
   const destination = new URL(state.validated.redirectUri);
+  // What the client asked for (its OAuth scope): mcp:read, or read and change.
+  const readOnly = scopeAccess(state.validated.scope) === "read";
 
   return (
     <div className="flex flex-col gap-6">
@@ -75,11 +77,21 @@ export default async function McpConsentPage({
           ) : (
             "An app wants"
           )}{" "}
-          to use {branding.appName} as you: read and change what your role
-          allows.
+          to use {branding.appName} as you.
         </p>
       </div>
       <dl className="bg-muted/50 flex flex-col gap-3 rounded-lg border p-4 text-sm">
+        <div className="flex flex-col gap-1">
+          <dt className="text-muted-foreground">Access</dt>
+          <dd className="font-medium" data-testid="mcp-consent-access">
+            {readOnly ? "Read only" : "Read and change"}
+          </dd>
+          <dd className="text-muted-foreground text-xs">
+            {readOnly
+              ? "It can look up what your role can see, but can't change anything."
+              : "It can read and change what your role allows."}
+          </dd>
+        </div>
         <div className="flex flex-col gap-1">
           <dt className="text-muted-foreground">You&apos;ll be sent to</dt>
           <dd className="font-medium break-all">{destination.host}</dd>

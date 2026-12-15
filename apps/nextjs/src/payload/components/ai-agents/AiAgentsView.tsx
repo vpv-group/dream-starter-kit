@@ -23,15 +23,15 @@ const STATUS = {
 /**
  * /admin/ai-agents — Channels → AI Agents (PLAN §11.25): whether the site's
  * MCP server is on, its address to paste into an MCP client, and the
- * clients staff have connected, each with Revoke. Admins only; the page and
- * its sidebar link exist only once `MCP_JWT_SECRET` is set
- * (docs/MCP.md).
+ * clients staff have connected (read only or read and change), each with
+ * Revoke. Admins only. The server is on by default (its signing secret is
+ * `MCP_JWT_SECRET` or one provisioned in Vault); `MCP_ENABLED=off` turns it
+ * off (docs/MCP.md).
  */
 export async function AiAgentsView(view: AdminViewServerProps) {
   const { req } = view.initPageResult;
   if (!isAdminUser(req.user)) notFound();
   const status = mcpStatus(env);
-  if (status === "not-configured") notFound();
 
   const url = new URL("/mcp", getSiteUrl()).href;
   // Modules whose tools act as the caller need the project's JWT secret;
@@ -78,7 +78,7 @@ export async function AiAgentsView(view: AdminViewServerProps) {
   return (
     <SettingsShell
       crumbs={[{ label: "AI Agents" }]}
-      description="Connect Claude, ChatGPT, Cursor or another MCP client to manage content and push notifications in plain language. Signing in with your staff account is the approval; each client can do what you can."
+      description="Connect Claude, ChatGPT, Cursor or another MCP client to manage content and push notifications in plain language. You approve each client when it connects, read only or read and change; it can never do more than your role allows."
       title="AI Agents"
       titleAside={
         <Pill pillStyle={STATUS[status].pill} size="small">
@@ -128,6 +128,7 @@ export async function AiAgentsView(view: AdminViewServerProps) {
                 <tr>
                   <th>Name</th>
                   <th>Connected By</th>
+                  <th>Access</th>
                   <th>Last Used</th>
                   <th>
                     <span className="kit-ai-agents__sr">Actions</span>
@@ -141,6 +142,9 @@ export async function AiAgentsView(view: AdminViewServerProps) {
                     <tr key={`${c.clientId}:${c.supabaseUserId}`}>
                       <td>{c.clientName}</td>
                       <td>{who}</td>
+                      <td>
+                        {c.access === "read" ? "Read only" : "Read and change"}
+                      </td>
                       <td title={new Date(c.lastUsedAt).toLocaleString()}>
                         {timeAgo(new Date(c.lastUsedAt), now)}
                       </td>

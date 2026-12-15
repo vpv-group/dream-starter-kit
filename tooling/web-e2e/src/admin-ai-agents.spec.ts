@@ -7,38 +7,27 @@ import { FOUNDER_STORAGE_STATE } from "./helpers/founder";
 import { expect, test } from "./helpers/test";
 
 /**
- * Channels → AI Agents (docs/design/admin-navigation/PLAN.md §11.25). With
- * no MCP signing secret the page and its sidebar link don't exist; with one,
- * it shows the server's address and the connected clients, and Revoke ends a
- * client's refresh tokens. Acts as the founder (an admin).
+ * Channels → AI Agents (docs/design/admin-navigation/PLAN.md §11.25). The
+ * MCP server is on by default (its signing secret is provisioned in Vault
+ * when MCP_JWT_SECRET is unset), so the page shows the server's address and
+ * the connected clients, and Revoke ends a client's refresh tokens. Acts as
+ * the founder (an admin).
  */
 test.use({ storageState: FOUNDER_STORAGE_STATE });
 
-/** The MCP server answers its discovery document only once it is set up. */
-async function mcpConfigured(
-  request: import("@playwright/test").APIRequestContext,
-) {
-  const res = await request.get("/.well-known/oauth-authorization-server");
-  return res.ok();
-}
-
-test("without MCP set up, AI Agents doesn't exist", async ({
+test("AI Agents is on by default and linked from the sidebar", async ({
   page,
-  request,
 }) => {
-  test.skip(await mcpConfigured(request), "MCP is set up on this server");
   test.setTimeout(120_000);
   const res = await page.goto("/admin/ai-agents", { timeout: 90_000 });
-  expect(res?.status()).toBe(404);
-  await page.goto("/admin", { waitUntil: "networkidle", timeout: 90_000 });
-  await expect(page.locator("#nav-ai-agents")).toHaveCount(0);
+  expect(res?.status()).toBe(200);
+  await expect(page.locator(".kit-ai-agents__copy code")).toContainText("/mcp");
+  await expect(page.locator("#nav-ai-agents")).toHaveCount(1);
 });
 
 test("AI Agents lists a connected client, and Revoke ends it", async ({
   page,
-  request,
 }) => {
-  test.skip(!(await mcpConfigured(request)), "MCP_JWT_SECRET is not set");
   test.setTimeout(120_000);
   const me = (await (await page.request.get("/cms-api/users/me")).json()) as {
     user: { supabaseUserId: string };

@@ -99,6 +99,7 @@ export async function resolveAuthorize(
       redirectUri: validated.redirectUri,
       codeChallenge: validated.codeChallenge,
       state: validated.state,
+      scope: validated.scope,
     },
     denyUrl: new OAuthRedirectError(
       validated.redirectUri,

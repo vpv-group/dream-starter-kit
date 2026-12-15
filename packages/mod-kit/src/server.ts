@@ -436,9 +436,15 @@ export interface ModMcpTool<
   title: string;
   description: string;
   inputSchema: S;
-  /** Marks the tool read-only for clients that show write warnings. */
+  /**
+   * MCP `readOnlyHint`. Declare it on every tool: anything not `true` is a
+   * write, which a read-only (`mcp:read`) connection can't call.
+   */
   readOnly?: boolean;
-  /** Deletes or overwrites data (MCP `destructiveHint`). */
+  /**
+   * Deletes or overwrites data (MCP `destructiveHint`). Declare it on every
+   * write; a tool that declares neither flag is advertised as destructive.
+   */
   destructive?: boolean;
   /** Calling it again with the same arguments changes nothing more. */
   idempotent?: boolean;

@@ -312,8 +312,12 @@ adds them while the module is enabled; tool names must start with
 so RLS applies exactly as in the module's UI; mark it `asCaller: true`), and
 the module can export `authorize(ctx)` to return a grant (role, scope) that
 tools read as `ctx.grant` and use in `visible(grant)` to hide what the caller
-can't do. Tools can also say `destructive` and `idempotent`; every remote
-call is audited and writes are rate-limited. `ctx.admin` (service role) is
+can't do. Every tool declares `readOnly` (and every write `destructive`;
+`idempotent` is optional): a tool that isn't `readOnly: true` is a write,
+which a read-only (`mcp:read`) connection can't call, and
+`apps/nextjs/src/mod/mcp-annotations.test.ts` fails a preinstalled module's
+tool that leaves them out (other modules' unannotated tools only get a
+warning there, and need `mcp:write`). Every remote call is audited and writes are rate-limited. `ctx.admin` (service role) is
 for system work only. Helpers for paging, errors and lookups are in
 `@acme/mod-kit/mcp`. See docs/MCP.md → Module tools and collections.
 Partner users (kit 2.16) only get a module's tools when its extension sets
@@ -347,7 +351,7 @@ auditAction })` returns a session (`tools` with their JSON Schemas and a
   `readOnly` flag, `call(name, args)`, `close()`), or `null` when the user
   isn't staff or `MCP_ENABLED=off`. It's the same server `/mcp` serves,
   with every enabled module's tools, and Payload access applies exactly as
-  in /admin. It needs no `MCP_JWT_SECRET`. Each call writes one audit row
+  in /admin. It needs no signing secret. Each call writes one audit row
   named `auditAction` (IDs only). AI Chat's admin assistant uses it.
 - `ctx.host.workspaces` (kit ≥ 2.11, authenticated routes only; check for
   it): the kit's workspace functions as the route's user, so the module gets

@@ -424,9 +424,10 @@ describe("host-supplied (module) tools and collections", () => {
       destructiveHint: true,
       idempotentHint: true,
     });
+    // Declares nothing: a write that may be destructive (MCP defaults).
     expect(tools.find((t) => t.name === "demo_write")?.annotations).toEqual({
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
       idempotentHint: false,
     });
   });

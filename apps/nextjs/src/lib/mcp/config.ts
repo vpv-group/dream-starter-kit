@@ -4,6 +4,7 @@ import type { McpOAuthConfig, McpStoreClient } from "@acme/mcp";
 
 import { env } from "~/env";
 import { requestOrigin } from "~/lib/mcp/origin";
+import { createSigningSecretResolver } from "~/lib/mcp/signing-secret";
 import { getSiteUrl } from "~/lib/site-url";
 import { createAdminClient } from "~/lib/supabase/admin";
 
@@ -14,9 +15,37 @@ import { createAdminClient } from "~/lib/supabase/admin";
  * server-only `mcp_oauth_*` tables.
  */
 
-/** MCP is OFF until a signing secret is set (and not explicitly disabled). */
-export function isMcpEnabled(): boolean {
-  return Boolean(env.MCP_JWT_SECRET) && env.MCP_ENABLED !== "off";
+/**
+ * The signing secret: `MCP_JWT_SECRET` when set, else the one the kit
+ * provisions in Supabase Vault on first use (lib/mcp/signing-secret.ts).
+ */
+const resolveSigningSecret = createSigningSecretResolver({
+  envSecret: env.MCP_JWT_SECRET,
+  loadProvisioned: async () => {
+    const { data, error } = await (
+      createAdminClient() as unknown as {
+        rpc: (
+          fn: "kit_mcp_signing_secret",
+        ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+      }
+    ).rpc("kit_mcp_signing_secret");
+    if (error) throw new Error(error.message);
+    return typeof data === "string" ? data : null;
+  },
+});
+
+/** `MCP_ENABLED=off` turns the whole MCP surface off (404). */
+export function isMcpSwitchedOff(): boolean {
+  return env.MCP_ENABLED === "off";
+}
+
+/**
+ * MCP is ON by default: on unless `MCP_ENABLED=off`, and as long as a
+ * signing secret can be had (the env's, or the Vault-provisioned one).
+ */
+export async function isMcpEnabled(): Promise<boolean> {
+  if (isMcpSwitchedOff()) return false;
+  return (await resolveSigningSecret()) !== null;
 }
 
 /**
@@ -30,13 +59,16 @@ export function getMcpOrigin(req: {
   return requestOrigin(req.headers, getSiteUrl(), req.url);
 }
 
-export function getMcpOAuthConfig(
+export async function getMcpOAuthConfig(
   origin: string = getSiteUrl(),
-): McpOAuthConfig {
-  if (!env.MCP_JWT_SECRET) {
-    throw new Error("MCP_JWT_SECRET is not set — the MCP server is disabled.");
+): Promise<McpOAuthConfig> {
+  const jwtSecret = await resolveSigningSecret();
+  if (!jwtSecret) {
+    throw new Error(
+      "The MCP signing secret is unavailable (MCP_JWT_SECRET unset and Vault unreachable) — the MCP server is off.",
+    );
   }
-  return { origin, jwtSecret: env.MCP_JWT_SECRET };
+  return { origin, jwtSecret };
 }
 
 /**

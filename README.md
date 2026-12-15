@@ -55,7 +55,8 @@ backend are wired in. Clone it, rename a few things, and extend it into a real p
 - **A remote MCP server** — connect Claude, ChatGPT, Cursor, or any MCP client to
   manage CMS content and push notifications in natural language. OAuth 2.1 browser
   login (reuses your Supabase sign-in, staff-only); every action runs with the admin's
-  Payload permissions. Off until `MCP_JWT_SECRET` is set — see
+  Payload permissions, read only or read and change as approved. On by default
+  (its signing secret is provisioned in Supabase Vault) — see
   [`docs/MCP.md`](./docs/MCP.md).
 - **Quality gates** — typecheck, lint, Vitest, an RLS isolation regression, Playwright
   e2e, and a copyleft license check — all run in CI.
@@ -244,7 +245,7 @@ Every variable is validated by a zod schema (`packages/config/env` + each app's
 | `SUPABASE_SERVICE_ROLE_KEY`                                                             | 🔒      | same (server-only; bypasses RLS)                                                                                                           |
 | `SUPABASE_DB_URL`                                                                       | 🔒      | local default in `.env.example` / hosted pooler URL                                                                                        |
 | `CRON_SECRET`                                                                           | 🔒      | optional — derived from the service-role key when unset; guards the scheduled endpoints (Supabase Cron → Payload jobs, module cron routes) |
-| `MCP_JWT_SECRET` / `MCP_ENABLED`                                                        | 🔒      | enables the remote MCP server (`openssl rand -base64 32`); `MCP_ENABLED="off"` is a kill switch — see [docs/MCP.md](./docs/MCP.md)         |
+| `MCP_JWT_SECRET` / `MCP_ENABLED`                                                        | 🔒      | optional — MCP is on by default (secret kept in Vault); `MCP_ENABLED="off"` turns it off — see [docs/MCP.md](./docs/MCP.md)                |
 | `NEXT_PUBLIC_APP_URL` / `EXPO_PUBLIC_API_URL`                                           | ✅      | your web origin (LAN IP in mobile dev). On Vercel the web origin is auto-detected — see `NEXT_PUBLIC_SITE_URL`                             |
 | `NEXT_PUBLIC_SITE_URL`                                                                  | ✅      | optional — pin the public web origin to a custom domain; else auto-detected on Vercel / falls back to `NEXT_PUBLIC_APP_URL`                |
 | `AI_GATEWAY_API_KEY`                                                                    | 🔒      | [Vercel AI Gateway](https://vercel.com/ai-gateway) (auto on Vercel)                                                                        |

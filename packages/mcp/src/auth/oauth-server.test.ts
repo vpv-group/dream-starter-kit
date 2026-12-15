@@ -9,13 +9,14 @@ import type {
 // Imported after the mock declaration; vitest hoists vi.mock above imports.
 import {
   handleClientRegistration,
+  handleRevocationRequest,
   handleTokenRequest,
   issueAuthorizationCode,
   OAuthError,
   validateAuthorizeRequest,
 } from "./oauth-server";
 import { s256 } from "./pkce";
-import { hashToken } from "./tokens";
+import { hashToken, verifyAccessToken } from "./tokens";
 
 /**
  * The OAuth flow logic is tested against an in-memory fake of the `./store`
@@ -120,7 +121,7 @@ beforeEach(() => {
   state.refresh.clear();
 });
 
-async function fullFlow(): Promise<{
+async function fullFlow(scope?: string): Promise<{
   clientId: string;
   verifier: string;
   code: string;
@@ -137,6 +138,7 @@ async function fullFlow(): Promise<{
     code_challenge: s256(verifier),
     code_challenge_method: "S256",
     state: "xyz",
+    ...(scope === undefined ? {} : { scope }),
   });
   const validated = await validateAuthorizeRequest(db, params);
   const redirect = await issueAuthorizationCode(db, validated, "user-1");
@@ -312,5 +314,200 @@ describe("token: refresh_token grant", () => {
     ]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
+  });
+});
+
+async function tokensFor(scope?: string) {
+  const { clientId, verifier, code } = await fullFlow(scope);
+  const tokens = await handleTokenRequest(
+    db,
+    config,
+    new URLSearchParams({
+      grant_type: "authorization_code",
+      code,
+      client_id: clientId,
+      redirect_uri: REDIRECT,
+      code_verifier: verifier,
+    }),
+  );
+  return { clientId, tokens };
+}
+
+const claimsOf = (token: string) =>
+  verifyAccessToken({
+    secret: config.jwtSecret,
+    issuer: "https://app.example.com",
+    audience: "https://app.example.com/mcp",
+    token,
+  });
+
+describe("scopes", () => {
+  it("grants read and change when the client asks for no scope", async () => {
+    const { tokens } = await tokensFor();
+    expect(tokens.scope).toBe("mcp:read mcp:write");
+    expect((await claimsOf(tokens.access_token)).scope).toBe(
+      "mcp:read mcp:write",
+    );
+  });
+
+  it("carries mcp:read into the access token", async () => {
+    const { tokens } = await tokensFor("mcp:read");
+    expect(tokens.scope).toBe("mcp:read");
+    expect((await claimsOf(tokens.access_token)).scope).toBe("mcp:read");
+  });
+
+  it("keeps a read-only grant read only across refreshes", async () => {
+    const { clientId, tokens } = await tokensFor("mcp:read");
+    const widen = new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: tokens.refresh_token,
+      client_id: clientId,
+      scope: "mcp:write",
+    });
+    await expect(handleTokenRequest(db, config, widen)).rejects.toMatchObject({
+      error: "invalid_scope",
+    });
+    // The refused request left the token usable.
+    const next = await handleTokenRequest(
+      db,
+      config,
+      new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: tokens.refresh_token,
+        client_id: clientId,
+      }),
+    );
+    expect(next.scope).toBe("mcp:read");
+  });
+
+  it("lets a refresh narrow read and change to read only", async () => {
+    const { clientId, tokens } = await tokensFor();
+    const next = await handleTokenRequest(
+      db,
+      config,
+      new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: tokens.refresh_token,
+        client_id: clientId,
+        scope: "mcp:read",
+      }),
+    );
+    expect(next.scope).toBe("mcp:read");
+  });
+
+  it("treats a token minted before scopes (`mcp`) as read and change", async () => {
+    const { clientId, tokens } = await tokensFor();
+    const row = state.refresh.get(hashToken(tokens.refresh_token));
+    if (row) row.scope = "mcp";
+    const next = await handleTokenRequest(
+      db,
+      config,
+      new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: tokens.refresh_token,
+        client_id: clientId,
+      }),
+    );
+    expect(next.scope).toBe("mcp:read mcp:write");
+  });
+});
+
+describe("revocation (RFC 7009)", () => {
+  it("revokes a refresh token and its family; the next refresh fails", async () => {
+    const { clientId, tokens } = await tokensFor();
+    // A second chain for the same person and client.
+    const other = await tokensFor();
+    const otherRow = state.refresh.get(hashToken(other.tokens.refresh_token));
+    if (otherRow) otherRow.client_id = clientId;
+
+    await handleRevocationRequest(
+      db,
+      config,
+      new URLSearchParams({
+        token: tokens.refresh_token,
+        token_type_hint: "refresh_token",
+        client_id: clientId,
+      }),
+    );
+    expect(
+      state.refresh.get(hashToken(tokens.refresh_token))?.revoked_at,
+    ).toBeTruthy();
+    expect(otherRow?.revoked_at).toBeTruthy();
+    await expect(
+      handleTokenRequest(
+        db,
+        config,
+        new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: tokens.refresh_token,
+          client_id: clientId,
+        }),
+      ),
+    ).rejects.toMatchObject({ error: "invalid_grant" });
+  });
+
+  it("answers an unknown token as a success", async () => {
+    const { clientId } = await tokensFor();
+    await expect(
+      handleRevocationRequest(
+        db,
+        config,
+        new URLSearchParams({ token: "not-a-token", client_id: clientId }),
+      ),
+    ).resolves.toBeUndefined();
+  });
+
+  it("is idempotent", async () => {
+    const { clientId, tokens } = await tokensFor();
+    const form = new URLSearchParams({
+      token: tokens.refresh_token,
+      client_id: clientId,
+    });
+    await handleRevocationRequest(db, config, form);
+    await expect(
+      handleRevocationRequest(db, config, form),
+    ).resolves.toBeUndefined();
+  });
+
+  it("refuses a token issued to another client", async () => {
+    const { tokens } = await tokensFor();
+    await expect(
+      handleRevocationRequest(
+        db,
+        config,
+        new URLSearchParams({
+          token: tokens.refresh_token,
+          client_id: "mcp_someone_else",
+        }),
+      ),
+    ).rejects.toMatchObject({ error: "unauthorized_client" });
+    expect(
+      state.refresh.get(hashToken(tokens.refresh_token))?.revoked_at,
+    ).toBeNull();
+  });
+
+  it("revokes the family for an access token", async () => {
+    const { clientId, tokens } = await tokensFor();
+    await handleRevocationRequest(
+      db,
+      config,
+      new URLSearchParams({
+        token: tokens.access_token,
+        token_type_hint: "access_token",
+        client_id: clientId,
+      }),
+    );
+    expect(
+      state.refresh.get(hashToken(tokens.refresh_token))?.revoked_at,
+    ).toBeTruthy();
+  });
+
+  it("requires the token and the client_id", async () => {
+    await expect(
+      handleRevocationRequest(db, config, new URLSearchParams()),
+    ).rejects.toMatchObject({ error: "invalid_request" });
+    await expect(
+      handleRevocationRequest(db, config, new URLSearchParams({ token: "x" })),
+    ).rejects.toMatchObject({ error: "invalid_client" });
   });
 });

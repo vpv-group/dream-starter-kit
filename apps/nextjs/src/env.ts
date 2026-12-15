@@ -129,9 +129,9 @@ export const env = createEnv({
     // meetdream.com for a free license key (kit updates, free modules), then
     // reports daily. Disclosed on /cms-setup. "off" opts out entirely.
     DREAM_TELEMETRY: z.enum(["on", "off"]).optional(),
-    // Remote MCP server (packages/mcp). MCP_JWT_SECRET signs OAuth access-token
-    // JWTs; the MCP surface is OFF until it's set (isMcpConfigured). MCP_ENABLED
-    // is an explicit kill switch. CRON_SECRET guards the scheduled notifications
+    // Remote MCP server (packages/mcp), on by default. MCP_JWT_SECRET optionally
+    // overrides the signing secret the app otherwise provisions in Supabase
+    // Vault (lib/mcp/config.ts); MCP_ENABLED=off is the kill switch. CRON_SECRET guards the scheduled notifications
     // endpoints (Payload jobs runner, module cron routes). Optional: derived
     // from SUPABASE_SERVICE_ROLE_KEY when unset (lib/cron-secret.ts).
     MCP_JWT_SECRET: z.string().min(1).optional(),

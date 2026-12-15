@@ -13,8 +13,9 @@ export const dynamic = "force-dynamic";
  * RFC 8414 — advertises the OAuth endpoints, PKCE (S256), and DCR. The issuer
  * is the origin itself (no path), so only the root document exists.
  */
-export function GET(req: NextRequest) {
-  if (!isMcpEnabled()) return new NextResponse("Not found", { status: 404 });
+export async function GET(req: NextRequest) {
+  if (!(await isMcpEnabled()))
+    return new NextResponse("Not found", { status: 404 });
   return corsJson(authorizationServerMetadata(getMcpOrigin(req)));
 }
 

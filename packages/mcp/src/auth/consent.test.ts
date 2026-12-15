@@ -13,6 +13,7 @@ const binding = {
   redirectUri: "https://client.example/cb",
   codeChallenge: "challenge",
   state: "xyz",
+  scope: "mcp:read",
 };
 
 describe("consent ticket", () => {
@@ -21,13 +22,14 @@ describe("consent ticket", () => {
     expect(verifyConsentTicket(SECRET, ticket, binding, 1001)).toBe(true);
   });
 
-  it("is bound to the user, client, redirect, challenge and state", () => {
+  it("is bound to the user, client, redirect, challenge, state and scope", () => {
     const ticket = signConsentTicket(SECRET, binding, 1000);
     for (const change of [
       { userId: "user-2" },
       { clientId: "client-2" },
       { redirectUri: "https://attacker.example/cb" },
       { codeChallenge: "other" },
+      { scope: "mcp:read mcp:write" },
       { state: null },
     ]) {
       expect(

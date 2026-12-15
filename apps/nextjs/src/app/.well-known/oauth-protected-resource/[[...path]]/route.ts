@@ -19,7 +19,8 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ path?: string[] }> },
 ) {
-  if (!isMcpEnabled()) return new NextResponse("Not found", { status: 404 });
+  if (!(await isMcpEnabled()))
+    return new NextResponse("Not found", { status: 404 });
   const { path = [] } = await params;
   if (path.length > 0 && path.join("/") !== "mcp") {
     return new NextResponse("Not found", { status: 404 });

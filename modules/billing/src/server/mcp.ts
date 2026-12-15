@@ -715,6 +715,8 @@ const getPlan = defineMcpTool({
 
 const createPlan = defineMcpTool({
   name: "billing_create_plan",
+  readOnly: false,
+  destructive: false,
   title: "Create a billing plan",
   description:
     "Create a plan (admins only). unitAmount is in cents (1900 = $19.00). " +
@@ -757,6 +759,8 @@ const createPlan = defineMcpTool({
 
 const updatePlan = defineMcpTool({
   name: "billing_update_plan",
+  readOnly: false,
+  destructive: true,
   title: "Update a billing plan",
   description:
     "Change a plan (admins only); pass only the fields to change. Changing " +
@@ -834,6 +838,7 @@ const updatePlan = defineMcpTool({
 
 const deletePlan = defineMcpTool({
   name: "billing_delete_plan",
+  readOnly: false,
   destructive: true,
   title: "Delete a billing plan",
   description:
@@ -947,6 +952,8 @@ const getCoupon = defineMcpTool({
 
 const createCoupon = defineMcpTool({
   name: "billing_create_coupon",
+  readOnly: false,
+  destructive: false,
   title: "Create a billing coupon",
   description:
     "Create a discount coupon (admins only), optionally with a " +
@@ -998,6 +1005,8 @@ const createCoupon = defineMcpTool({
 
 const updateCoupon = defineMcpTool({
   name: "billing_update_coupon",
+  readOnly: false,
+  destructive: true,
   title: "Update a billing coupon",
   description:
     "Change a coupon (admins only); pass only the fields to change. " +
@@ -1087,6 +1096,7 @@ const updateCoupon = defineMcpTool({
 
 const deleteCoupon = defineMcpTool({
   name: "billing_delete_coupon",
+  readOnly: false,
   destructive: true,
   title: "Delete a billing coupon",
   description:
@@ -1117,6 +1127,9 @@ const deleteCoupon = defineMcpTool({
 
 const resync = defineMcpTool({
   name: "billing_resync",
+  readOnly: false,
+  destructive: false,
+  idempotent: true,
   title: "Re-sync the catalog to payment providers",
   description:
     "Push plans/coupons to the payment providers again (admins only) — e.g. " +
