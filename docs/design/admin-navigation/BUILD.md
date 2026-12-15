@@ -735,6 +735,37 @@ items the log didn't name. Each is accounted for here.
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | §13.6 ESLint rule bans Tailwind class strings in the admin | The rule bans `@acme/ui` and `~/components/ui` imports in admin code (phase 5); class strings aren't linted |
 
+## Connections (PLAN §11.23, kit 2.21.9)
+
+`/admin/connections` now lists every connection, not only installed
+connectors (docs/CONNECTIONS.md).
+
+- **Catalog:** `lib/admin/connections/catalog.ts` (entries, checks, the 3 s
+  limit), `types.ts` (client-safe labels, summary, Home alerts), `run.ts`
+  (the real context, the one-minute tagged cache). Module declarations come
+  from the generated `modDeclaredConnections` / `modConnectionChecks`.
+- **Page:** `ConnectionsView` (server, admins) + `ConnectionsClient`
+  (Payload `Banner`, `Button`, `Pill`, `toast`; the kit's `kit-connection`
+  cards and plain CSS in `settings.css`). Category filters are plain buttons
+  with `aria-pressed`, styled from Payload's variables.
+- **Routes:** `POST /api/cms/connections/check` (one card, or drop the
+  cache) and `POST /api/cms/connections/test-email` (SMTP, to the admin).
+  Both admins only.
+- **Links moved here:** Updates' Connect GitHub, the Modules banners,
+  `ModuleInfoPanel`, the Updates alert and Home widget, the GitHub setup
+  step and alert (`#github`); All Settings' connector cards (`#<id>`);
+  `/cms-setup/services` and the Supabase setup alert.
+- **Alerts:** one per required connection missing or broken
+  (`connection-<id>`), critical on production.
+
+| Asked for                                     | Built as                                                         | Why                                                                                                   |
+| --------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Connect returns to `#<id>`                    | Returns to `/admin/connections?github=connected`, then scrolls   | The connect route accepts a path only; the page maps the callback to its card                         |
+| Sign-in emails: custom SMTP on, or rate limit | Not Checked on a hosted project, with a link to Supabase's page  | Supabase's public settings don't say which sender it uses                                             |
+| File storage: HEAD on the bucket              | An unsigned HEAD on the endpoint (any answer = reachable)        | No S3 SDK in the app; a signed request would mean adding one                                          |
+| Vercel Connect                                | Shown only when Dream offers it; otherwise a line of text        | Dream doesn't offer Vercel connections yet                                                            |
+| Available connectors                          | Catalog entries marked as connectors; empty until the catalog does | The public catalog doesn't mark connectors yet                                                     |
+
 ## Deviation register
 
 Where the build knowingly differs from the wireframes.

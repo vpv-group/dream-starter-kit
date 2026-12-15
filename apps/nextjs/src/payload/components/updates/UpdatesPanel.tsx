@@ -9,8 +9,10 @@ import {
   Pill,
   SetStepNav,
   toast,
+  useConfig,
   useModal,
 } from "@payloadcms/ui";
+import { formatAdminURL } from "payload/shared";
 
 import type { OpsPr } from "~/lib/mod/ops-core";
 import type {
@@ -18,6 +20,7 @@ import type {
   UpdatesProblem,
   UpdatesState,
 } from "~/lib/mod/updates-core";
+import { GITHUB_CONNECT_ERRORS } from "~/lib/admin/connections/types";
 import { bulkMergeable } from "~/lib/mod/ops-core";
 
 import "./updates.css";
@@ -37,15 +40,6 @@ interface UpdatesResponse {
   /** Is the AI_GATEWAY_API_KEY Actions secret there (update-progress.ts)? */
   aiKey: "present" | "missing" | "unknown";
 }
-
-const CONNECT_ERRORS: Record<string, string> = {
-  no_repository: "Pick one repository when you install the app on GitHub.",
-  too_many_repositories:
-    "Install the app on just this app's repository, not all of them.",
-  repo_mismatch:
-    "That repository isn't the one this site was deployed from. Pick the right one.",
-  invalid_state: "That link expired. Try connecting again.",
-};
 
 async function send(url: string, method: string, body?: unknown) {
   const res = await fetch(url, {
@@ -83,6 +77,7 @@ const UPDATE_ALL_MODAL = "kit-updates-update-all";
 
 export function UpdatesPanel() {
   const { openModal } = useModal();
+  const { config } = useConfig();
   const [data, setData] = useState<UpdatesResponse | null>(null);
   const [busy, setBusy] = useState(false);
   // ?github=<code> after GitHub sends the owner back (connect callback).
@@ -90,7 +85,7 @@ export function UpdatesPanel() {
     if (typeof window === "undefined") return null;
     const github = new URLSearchParams(window.location.search).get("github");
     if (!github || github === "connected") return null;
-    return CONNECT_ERRORS[github] ?? "GitHub didn't connect. Try again.";
+    return GITHUB_CONNECT_ERRORS[github] ?? "GitHub didn't connect. Try again.";
   });
 
   const load = useCallback(async () => {
@@ -253,19 +248,11 @@ export function UpdatesPanel() {
             <Button
               size="small"
               margin={false}
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  const res = await send(
-                    "/api/modules/updates/connect",
-                    "POST",
-                    { returnTo: "/admin/updates" },
-                  );
-                  if (typeof res.url === "string") {
-                    window.location.assign(res.url);
-                  }
-                })
-              }
+              el="link"
+              url={formatAdminURL({
+                adminRoute: config.routes.admin,
+                path: "/connections#github",
+              })}
             >
               Connect GitHub
             </Button>

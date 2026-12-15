@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Check } from "lucide-react";
 
 import type { Branding } from "~/lib/payload";
@@ -80,7 +81,7 @@ export function ServicesStep({
       branding={branding}
       position={position}
       title="Finish connecting your services"
-      description="A few settings live with your host and your database. Anything left here keeps working, but fix it before you invite people. You can come back from Admin › Updates."
+      description="A few settings live with your host and your database. Anything left here keeps working, but fix it before you invite people. You can come back to all of them in Admin › Connections."
       howLong="a few minutes"
       next="Next you land in your admin."
       actions={
@@ -131,6 +132,14 @@ export function ServicesStep({
         ))}
       </ItemGroup>
       {error ? <FieldError>{error}</FieldError> : null}
+      <p className="text-muted-foreground text-sm">
+        Every other service this site can use (email, AI, storage, sign-in
+        providers and more) is listed in{" "}
+        <Link className="text-foreground underline" href="/admin/connections">
+          Admin › Connections
+        </Link>
+        .
+      </p>
     </SetupStep>
   );
 }

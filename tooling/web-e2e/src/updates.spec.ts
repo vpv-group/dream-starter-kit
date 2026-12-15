@@ -128,11 +128,17 @@ test("not connected: Connect GitHub, and only catalog installs", async ({
       .getByRole("link", { name: "Connect", exact: true }),
   ).toBeVisible({ timeout: 60_000 });
 
+  // Updates links to the GitHub card on Connections, which connects it.
   await openUpdates(page);
-  await page.getByRole("button", { name: "Connect GitHub" }).click();
+  await page.getByRole("link", { name: "Connect GitHub" }).click();
+  await page.waitForURL(/\/admin\/connections#github$/, { timeout: 60_000 });
+  await page
+    .locator("#github")
+    .getByRole("button", { name: "Connect", exact: true })
+    .click();
   await page.waitForURL(`${STUB}/github-install?state=e2e`);
   expect((await sent("connect")).at(-1)?.body).toMatchObject({
-    returnTo: expect.stringMatching(/\/admin\/updates$/),
+    returnTo: expect.stringMatching(/\/admin\/connections$/),
   });
 
   // Connected: Install from the catalog dispatches catalog slugs only,

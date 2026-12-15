@@ -45,7 +45,7 @@ export function UpdatesWidgetClient() {
   };
 
   const aside = !data.githubConnected ? (
-    <Link href="/admin/updates" prefetch={false}>
+    <Link href="/admin/connections#github" prefetch={false}>
       Connect GitHub to update
     </Link>
   ) : ready.length > 0 ? (

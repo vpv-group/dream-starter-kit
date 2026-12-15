@@ -10,6 +10,14 @@ import type { PayloadRequest } from "payload";
 
 export type { AdminNavPlacement, AdminSection } from "./admin-sections";
 export type {
+  ConnectionCategoryKey,
+  ModuleConnectionCheck,
+  ModuleConnectionChecks,
+  ModuleConnectionDecl,
+  ModuleConnectionStatus,
+} from "./connections";
+export { CONNECTION_CATEGORY_KEYS } from "./connections";
+export type {
   AdminAssistantOpen,
   AdminAssistantProps,
   AdminAssistantRequest,

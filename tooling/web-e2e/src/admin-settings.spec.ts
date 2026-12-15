@@ -4,7 +4,7 @@ import { expect, test } from "./helpers/test";
 /**
  * The settings hub and module pages (docs/design/admin-navigation/PLAN.md
  * §20–§21): All Settings lists every place that configures the site;
- * Connections lists the installed connectors; a module has a page of its
+ * a connector's card leads to it on Connections; a module has a page of its
  * own whose tabs lead to its lists and its settings; and turning a module
  * off asks first. Acts as the founder (an admin).
  */
@@ -37,14 +37,12 @@ test("All Settings links the kit's settings, connections and modules", async ({
     await expect(card(title).first()).toBeVisible();
   }
 
-  // A connector isn't in the sidebar; it's listed under Connections.
+  // A connector isn't in the sidebar; its card is on Connections.
   await card("Stripe Connector").click();
-  await page.waitForURL(/\/admin\/connections$/);
-  const stripe = page.locator(".kit-connection", {
-    hasText: "Stripe Connector",
-  });
-  await expect(stripe).toContainText("Connects to: Stripe");
-  await expect(stripe).toContainText("Used by Billing.");
+  await page.waitForURL(/\/admin\/connections#stripe$/, { timeout: 90_000 });
+  const stripe = page.locator(".kit-connection#stripe");
+  await expect(stripe).toContainText("Stripe");
+  await expect(stripe).toContainText("Used for: Checkout");
 });
 
 test("a module's page leads to its lists and its settings", async ({

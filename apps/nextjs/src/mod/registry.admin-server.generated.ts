@@ -4,7 +4,7 @@
 // `pnpm test` via apps/nextjs/src/mod/registry-drift.test.ts.
 import "server-only";
 
-import type { AttentionProvider, ConnectionProvider, HomeCardProvider, HomeStatsProvider, ListStatsProvider, NavBadgeProvider, SetupStepProvider } from "@acme/mod-kit/admin";
+import type { AttentionProvider, ConnectionProvider, HomeCardProvider, HomeStatsProvider, ListStatsProvider, ModuleConnectionChecks, ModuleConnectionDecl, NavBadgeProvider, SetupStepProvider } from "@acme/mod-kit/admin";
 
 import { navBadges as navBadges_billing, attention as attention_billing, setupSteps as setupSteps_billing, listStats as listStats_billing, homeStats as homeStats_billing, homeCard as homeCard_billing } from "@acme/mod-billing/admin-server";
 import { connection as connection_billing_adapter_stripe } from "@acme/mod-billing-adapter-stripe/admin-server";
@@ -32,6 +32,9 @@ export const modConnections: Record<string, ConnectionProvider> = {
   "billing-adapter-stripe": connection_billing_adapter_stripe,
 };
 
+/** slug → status checks for the connections the module declares (manifest admin.connections, check: true). */
+export const modConnectionChecks: Record<string, ModuleConnectionChecks> = {};
+
 /** slug → numbers above the module's lists (manifest admin.listStats). */
 export const modListStats: Record<string, ListStatsProvider> = {
   billing: listStats_billing,
@@ -48,3 +51,9 @@ export const modHomeCards: Record<string, HomeCardProvider> = {
   billing: homeCard_billing,
   chat: homeCard_chat,
 };
+
+/**
+ * The connections modules declare (manifest admin.connections), listed on
+ * /admin/connections as `<module>:<id>`.
+ */
+export const modDeclaredConnections: (ModuleConnectionDecl & { module: string })[] = [];

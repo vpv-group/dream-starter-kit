@@ -185,7 +185,7 @@ export function UpdatesAlertClient() {
           el="link"
           margin={false}
           size="small"
-          url="/admin/updates"
+          url="/admin/connections#github"
         >
           Connect GitHub to update
         </Button>

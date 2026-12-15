@@ -34,25 +34,63 @@ export type UpdateSettings = z.infer<typeof updateSettingsSchema>;
 export const DEFAULT_UPDATE_SETTINGS: UpdateSettings =
   updateSettingsSchema.parse({});
 
+/**
+ * Who made a connection, when the registry says (optional: older
+ * registries don't): the person's display name, and the account owner's when
+ * someone connected it for them.
+ */
+const byWhom = {
+  connectedBy: z.string().nullable().optional().catch(null),
+  onBehalfOf: z.string().nullable().optional().catch(null),
+};
+
 const updatesSchema = z.object({
   connections: z.object({
     source: z
-      .object({ provider: z.string(), repo: z.string().nullable() })
+      .object({
+        provider: z.string(),
+        repo: z.string().nullable(),
+        ...byWhom,
+      })
       .nullable(),
     /** Meet Dream configured the database's auth for this site (Supabase). */
     backend: z
-      .object({ provider: z.string(), configuredAt: z.string().nullable() })
+      .object({
+        provider: z.string(),
+        configuredAt: z.string().nullable(),
+        ...byWhom,
+      })
       .nullable()
       .default(null),
+    /** The host this site deploys to, when connected through the registry. */
+    hosting: z
+      .object({
+        provider: z.string(),
+        project: z.string().nullable().optional().catch(null),
+        team: z.string().nullable().optional().catch(null),
+        ...byWhom,
+      })
+      .nullable()
+      .default(null)
+      .catch(null),
   }),
   /** Which "Connect …" flows Meet Dream can run right now. */
   connect: z
-    .object({ backend: z.boolean().default(false) })
-    .default({ backend: false }),
+    .object({
+      backend: z.boolean().default(false),
+      hosting: z.boolean().default(false).catch(false),
+    })
+    .default({ backend: false, hosting: false }),
   settings: updateSettingsSchema,
   hold: z.string().nullable().default(null),
   brokerConfigured: z.boolean().default(true),
 });
+
+/** Who made a connection (both absent when the registry doesn't say). */
+export interface ConnectedBy {
+  connectedBy: string | null;
+  onBehalfOf: string | null;
+}
 
 export interface UpdatesState {
   status: "ok";
@@ -67,6 +105,27 @@ export interface UpdatesState {
   backendConfigured: boolean;
   /** Meet Dream can run "Connect Supabase" (its OAuth app is set up). */
   canConfigureBackend: boolean;
+  /** Who connected GitHub / Supabase / the host (absent until the registry says). */
+  sourceBy?: ConnectedBy;
+  backendBy?: ConnectedBy;
+  /** The host connected through the registry, if any (Vercel). */
+  hosting?: {
+    provider: string;
+    project: string | null;
+    team: string | null;
+  } & ConnectedBy;
+  /** Meet Dream can run "Connect Vercel". */
+  canConnectHosting?: boolean;
+}
+
+function who(
+  v: { connectedBy?: string | null; onBehalfOf?: string | null } | null,
+): ConnectedBy | undefined {
+  if (!v?.connectedBy && !v?.onBehalfOf) return undefined;
+  return {
+    connectedBy: v.connectedBy ?? null,
+    onBehalfOf: v.onBehalfOf ?? null,
+  };
 }
 
 /** Why the registry couldn't answer, as a calm state for the UI. */
@@ -148,6 +207,22 @@ export async function fetchUpdates(
     brokerConfigured: parsed.data.brokerConfigured,
     backendConfigured: Boolean(parsed.data.connections.backend?.configuredAt),
     canConfigureBackend: parsed.data.connect.backend,
+    ...(who(source) ? { sourceBy: who(source) } : {}),
+    ...(who(parsed.data.connections.backend)
+      ? { backendBy: who(parsed.data.connections.backend) }
+      : {}),
+    ...(parsed.data.connections.hosting
+      ? {
+          hosting: {
+            provider: parsed.data.connections.hosting.provider,
+            project: parsed.data.connections.hosting.project ?? null,
+            team: parsed.data.connections.hosting.team ?? null,
+            connectedBy: parsed.data.connections.hosting.connectedBy ?? null,
+            onBehalfOf: parsed.data.connections.hosting.onBehalfOf ?? null,
+          },
+        }
+      : {}),
+    ...(parsed.data.connect.hosting ? { canConnectHosting: true } : {}),
   };
 }
 
@@ -188,12 +263,16 @@ export async function fetchSiteToken(
     : { status: "refused", message: "Unexpected answer from Meet Dream." };
 }
 
-/** What "Connect …" can start: GitHub (source) or Supabase (backend). */
-export type ConnectTarget = "github" | "supabase";
+/**
+ * What "Connect …" can start: GitHub (source), Supabase (backend) or Vercel
+ * (hosting; only offered when the registry says it can run it).
+ */
+export type ConnectTarget = "github" | "supabase" | "vercel";
 
 const CONNECT_PATHS: Record<ConnectTarget, string> = {
   github: "/connect/github/start",
   supabase: "/connect/backend/supabase/start",
+  vercel: "/connect/hosting/vercel/start",
 };
 
 export async function connectUrl(

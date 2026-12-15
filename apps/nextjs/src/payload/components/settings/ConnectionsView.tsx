@@ -1,32 +1,30 @@
 import type { AdminViewServerProps } from "payload";
 import { notFound } from "next/navigation";
-import { Button, Pill } from "@payloadcms/ui";
-import { formatAdminURL } from "payload/shared";
 
-import {
-  CONNECTION_LABEL,
-  CONNECTION_PILL_STYLE,
-  namesList,
-} from "~/lib/admin/modules";
-import { getConnections, getModulesInfo } from "~/lib/admin/modules-server";
+import { env } from "~/env";
+import { getConnectionCards } from "~/lib/admin/connections/run";
 import { isAdminUser } from "~/lib/admin/provider-utils";
+import { publicDomain, siteEnvironment } from "~/lib/dream/site-core";
+import { getSiteUrl } from "~/lib/site-url";
+import { ConnectionsClient } from "./ConnectionsClient";
 import { SettingsShell } from "./SettingsShell";
 
 /**
- * /admin/connections — the services your modules connect to: each installed
- * connector, whether it's connected (when it reports that), the module that
- * uses it, and a button to its settings. Connectors have no sidebar link;
- * this page and their parent module's settings are where they live. Admins
- * only.
+ * /admin/connections (docs/CONNECTIONS.md, PLAN §11.23): every connection
+ * the site can have, from the catalog in `lib/admin/connections` — its
+ * status, what uses it, who connected it and the one action that fixes it.
+ * Statuses never include a secret value. Admins only.
  */
 export async function ConnectionsView(view: AdminViewServerProps) {
   const { req } = view.initPageResult;
   if (!isAdminUser(req.user)) notFound();
-  const adminRoute = req.payload.config.routes.admin;
 
-  const modules = await getModulesInfo(req);
-  const connectors = modules.filter((m) => m.kind === "connector");
-  const connections = await getConnections(req, modules);
+  const cards = await getConnectionCards(req);
+  const environment = siteEnvironment({
+    siteKind: env.DREAM_SITE_KIND ?? null,
+    vercelEnv: env.VERCEL_ENV ?? null,
+    domain: publicDomain(getSiteUrl()),
+  });
 
   return (
     <SettingsShell
@@ -34,73 +32,29 @@ export async function ConnectionsView(view: AdminViewServerProps) {
         { label: "All Settings", path: "/settings" },
         { label: "Connections" },
       ]}
-      description="Services your modules connect to."
+      description="Every service this site connects to: whether it's connected, what uses it, and how to fix it."
       title="Connections"
       view={view}
     >
-      {connectors.length === 0 ? (
-        <p className="kit-settings__empty">
-          No connectors are installed. A module that connects to an outside
-          service brings its connector with it.
-        </p>
-      ) : (
-        <ul className="kit-connections">
-          {connectors.map((connector) => {
-            const state = connections.get(connector.slug);
-            const service =
-              state?.service ?? connector.name.replace(/ Connector$/, "");
-            return (
-              <li className="card kit-connection" key={connector.slug}>
-                <div className="kit-connection__main">
-                  <div className="kit-connection__title">
-                    <h2>{connector.name}</h2>
-                    {!connector.enabled ? (
-                      <Pill pillStyle="warning" size="small">
-                        Disabled
-                      </Pill>
-                    ) : state ? (
-                      <Pill
-                        pillStyle={CONNECTION_PILL_STYLE[state.status]}
-                        size="small"
-                      >
-                        {CONNECTION_LABEL[state.status]}
-                      </Pill>
-                    ) : null}
-                  </div>
-                  <p>Connects to: {service}</p>
-                  <p className="kit-connection__detail">
-                    {state?.detail ??
-                      (connector.parents.length > 0
-                        ? `Used by ${namesList(connector.parents.map((p) => p.name))}.`
-                        : "")}
-                  </p>
-                </div>
-                {connector.settingsPath ? (
-                  <Button
-                    buttonStyle={
-                      state && state.status !== "connected"
-                        ? "primary"
-                        : "secondary"
-                    }
-                    el="link"
-                    size="small"
-                    url={formatAdminURL({
-                      adminRoute,
-                      path: connector.settingsPath as `/${string}`,
-                    })}
-                  >
-                    {!state || state.status === "connected"
-                      ? "Open Settings"
-                      : state.status === "error"
-                        ? "Fix"
-                        : "Connect"}
-                  </Button>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <ConnectionsClient
+        adminRoute={req.payload.config.routes.admin}
+        cards={cards}
+        environment={environment}
+        onVercel={Boolean(env.VERCEL_ENV)}
+        vercelSettingsUrl={vercelSettingsUrl()}
+      />
     </SettingsShell>
   );
+}
+
+/**
+ * The project's Environment Variables page on Vercel, when the deployment
+ * says which project it is. The repository owner and name usually match the
+ * Vercel team and project; when they don't, the dashboard is one click away.
+ */
+function vercelSettingsUrl(): string | null {
+  const owner = env.VERCEL_GIT_REPO_OWNER;
+  const project = env.VERCEL_GIT_REPO_SLUG;
+  if (!owner || !project) return null;
+  return `https://vercel.com/${encodeURIComponent(owner)}/${encodeURIComponent(project)}/settings/environment-variables`;
 }

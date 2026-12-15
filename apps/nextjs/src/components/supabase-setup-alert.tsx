@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Database, ExternalLink } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
@@ -38,6 +39,13 @@ export function SupabaseSetupAlert() {
             Connect Supabase
             <ExternalLink />
           </a>
+          <p className="mt-2 text-sm">
+            Once you can sign in, every connection this site uses is listed in{" "}
+            <Link className="underline" href="/admin/connections#supabase">
+              Admin › Connections
+            </Link>
+            .
+          </p>
         </AlertDescription>
       </Alert>
     </div>

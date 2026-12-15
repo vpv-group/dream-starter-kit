@@ -15,8 +15,8 @@ const bodySchema = z.object({
     .string()
     .regex(/^\/(admin|cms-setup)(\/[\w\-/]*)?$/)
     .default("/admin/updates"),
-  /** github (Meet Dream AI App) or supabase (configure sign-in). */
-  target: z.enum(["github", "supabase"]).default("github"),
+  /** github (Meet Dream AI App), supabase (configure sign-in) or vercel. */
+  target: z.enum(["github", "supabase", "vercel"]).default("github"),
 });
 
 export async function POST(req: Request) {

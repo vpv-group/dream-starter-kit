@@ -5,9 +5,12 @@ import type { PayloadRequest, Where } from "payload";
 import type { AttentionItem, AttentionProvider } from "@acme/mod-kit/admin";
 
 import type { Alert, SnoozeState } from "./attention";
+import { env } from "~/env";
+import { latestConnectionCards } from "~/lib/admin/connections/run";
+import { connectionAlerts } from "~/lib/admin/connections/types";
 import { isCmsSeeded } from "~/lib/cms/seed-status";
 import { siteTelemetryEnabled } from "~/lib/dream/site";
-import { publicDomain } from "~/lib/dream/site-core";
+import { publicDomain, siteEnvironment } from "~/lib/dream/site-core";
 import { disabledModuleSlugs } from "~/lib/mod/enabled";
 import { loadOutdated } from "~/lib/mod/outdated";
 import { outdatedCount, outdatedSummary } from "~/lib/mod/outdated-core";
@@ -143,7 +146,7 @@ async function updateAlerts(): Promise<AttentionItem[]> {
       title: "Connect GitHub to get updates",
       description:
         "The starter kit and your modules then keep themselves up to date.",
-      href: "/updates",
+      href: "/connections#github",
       actionLabel: "Connect",
     });
   }
@@ -253,6 +256,27 @@ async function seedAlerts(req: PayloadRequest): Promise<AttentionItem[]> {
   ];
 }
 
+/**
+ * Required connections that are missing or broken (admins), from
+ * /admin/connections' own checks. Never waits on them: it reads the last
+ * finished run and lets a stale one refresh in the background, so Home's
+ * alerts stay fast. Nothing runs before the CMS is seeded (the founder's
+ * first minutes in /cms-setup).
+ */
+async function connectionsAlerts(
+  req: PayloadRequest,
+): Promise<AttentionItem[]> {
+  if (!(await isCmsSeeded(req.payload))) return [];
+  const cards = latestConnectionCards(req);
+  if (!cards) return [];
+  const environment = siteEnvironment({
+    siteKind: env.DREAM_SITE_KIND ?? null,
+    vercelEnv: env.VERCEL_ENV ?? null,
+    domain: publicDomain(getSiteUrl()),
+  });
+  return connectionAlerts(cards, environment);
+}
+
 const coreAttention: AttentionProvider = async ({ req }) => {
   const admin = isAdminUser(req.user);
   const settled = await Promise.allSettled([
@@ -261,6 +285,7 @@ const coreAttention: AttentionProvider = async ({ req }) => {
     admin ? themeAlerts() : Promise.resolve([]),
     admin ? licenseAlerts(req) : Promise.resolve([]),
     admin ? seedAlerts(req) : Promise.resolve([]),
+    admin ? connectionsAlerts(req) : Promise.resolve([]),
   ]);
   return settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
 };

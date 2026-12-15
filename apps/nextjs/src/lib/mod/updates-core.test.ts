@@ -52,6 +52,51 @@ describe("Meet Dream AI client", () => {
     expect(init?.headers).toEqual({ "X-Dream-License-Key": "dsk_site" });
   });
 
+  it("reads who connected what, and the host, when the registry says", async () => {
+    const res = await fetchUpdates(
+      opts(
+        fake(200, {
+          connections: {
+            source: {
+              provider: "github",
+              repo: "acme/app",
+              connectedBy: "Ana",
+              onBehalfOf: "Bo",
+            },
+            backend: null,
+            hosting: { provider: "vercel", project: "app", team: "acme" },
+          },
+          connect: { backend: true, hosting: true },
+          settings: {},
+        }),
+      ),
+    );
+    expect(res).toMatchObject({
+      sourceBy: { connectedBy: "Ana", onBehalfOf: "Bo" },
+      hosting: {
+        provider: "vercel",
+        project: "app",
+        team: "acme",
+        connectedBy: null,
+      },
+      canConnectHosting: true,
+    });
+    expect(res).not.toHaveProperty("backendBy");
+    // A malformed optional field is dropped, never fatal.
+    const odd = await fetchUpdates(
+      opts(
+        fake(200, {
+          connections: { source: null, hosting: "yes" },
+          connect: { backend: false, hosting: "maybe" },
+          settings: {},
+        }),
+      ),
+    );
+    expect(odd).toMatchObject({ status: "ok", connected: false });
+    expect(odd).not.toHaveProperty("hosting");
+    expect(odd).not.toHaveProperty("canConnectHosting");
+  });
+
   it("reports not connected and registry refusals calmly", async () => {
     const none = await fetchUpdates(
       opts(

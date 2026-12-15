@@ -8,7 +8,9 @@ import { createAdminClient } from "~/lib/supabase/admin";
 import { serviceChecks } from "./services-core";
 
 /** Supabase Cron's state (public.kit_scheduler_status, service role). */
-export async function getSchedulerState(): Promise<SchedulerState> {
+export async function getSchedulerState(): Promise<
+  SchedulerState & { lastOkAt?: string | null }
+> {
   try {
     const { data, error } = await createAdminClient().rpc(
       "kit_scheduler_status",
@@ -29,6 +31,7 @@ export async function getSchedulerState(): Promise<SchedulerState> {
       reachable:
         okAt === null && failAt === null ? null : (okAt ?? 0) >= (failAt ?? 0),
       lastFailure: s.last_failure ?? null,
+      lastOkAt: s.last_ok_at ?? null,
     };
   } catch {
     // No service key or the migration hasn't run: report "not set up".
