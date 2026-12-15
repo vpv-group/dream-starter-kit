@@ -84,6 +84,21 @@ test("founder sign-up seeds the CMS before /admin", async ({ page }) => {
 
   const email = `founder-${Date.now()}@test.local`;
 
+  // The founder's /sign-up discloses the free site license (docs/MODULES.md →
+  // Site license): what the daily check-in shares and the owner's claim email.
+  await page.goto("/sign-up");
+  const notice = page.getByTestId("site-license-notice");
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText("Once a day it tells Dream its domain");
+  await expect(notice).toContainText("its kit version and its repository name");
+  await expect(notice).toContainText(
+    "sends the owner one email to claim theirs",
+  );
+  await expect(notice).toContainText("DREAM_TELEMETRY=off");
+  await expect(
+    notice.getByRole("link", { name: /What your site shares with Dream/ }),
+  ).toHaveAttribute("href", /docs\/MODULES\.md#site-license$/);
+
   await signUpAndConfirm(page, { name: "Founder", email });
 
   // The founder (first user) must be routed into the seed flow — NOT /a.
