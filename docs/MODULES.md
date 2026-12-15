@@ -1425,8 +1425,11 @@ this site's key, so no key is copied anywhere.
 
 **Privacy and opt-out.** The founder is told on `/sign-up` (the first account's
 sign-up only) and again on `/cms-setup`, right before the seed that triggers
-registration (`SiteLicenseNotice`, which lists each item below). Registration
-sends only:
+registration (`SiteLicenseNotice`). The notice says what the daily check-in
+shares (the domain, admins' and editors' emails, the kit version and the
+repository name), that Dream creates accounts for the site's admins and
+sends the owner one email to claim theirs, and how to opt out. It links to
+this section. Registration sends only:
 
 - the public domain;
 - admin and editor emails (up to 25);
