@@ -23,11 +23,13 @@ import {
 
 import type { BillingAccount } from "./account-switcher";
 import type { Invoice } from "./invoice-list";
+import { grantProvidedBy, providedPlanTitle } from "../provided-grant";
 import {
   accountParam,
   AccountSwitcher,
   parseAccount,
 } from "./account-switcher";
+import { GrantsList } from "./grants-list";
 import { InvoiceList } from "./invoice-list";
 import { ManageBillingButton } from "./manage-billing-button";
 import { supportLabel, SupportView, useSupportAccount } from "./support-view";
@@ -71,7 +73,7 @@ function useEntitlement(orgId: string | null) {
       let q = supabase
         .from("mod_billing_entitlements")
         .select(
-          "status, price_id, provider, store, expires_at, cancel_at_period_end",
+          "status, price_id, provider, store, expires_at, cancel_at_period_end, subscription_id",
         )
         .order("expires_at", { ascending: false, nullsFirst: true })
         .limit(1);
@@ -85,9 +87,35 @@ function useEntitlement(orgId: string | null) {
   });
 }
 
-function useInvoices(orgId: string | null) {
+/**
+ * Who provides a granted plan, read from the grant's note
+ * (`Provided by <name>: …`) under RLS (members read their own and their
+ * workspaces' ledger rows). Null for anything that isn't a provided grant.
+ */
+function useProvidedBy(
+  sub: { provider: string | null; subscription_id: string | null } | null,
+) {
+  const supabase = useSupabase();
+  const id = sub?.provider === "manual" ? sub.subscription_id : null;
+  return useQuery({
+    queryKey: ["billing-provided-by", id],
+    enabled: !!id,
+    queryFn: async () => {
+      if (!id) return null;
+      const { data } = await supabase
+        .from("mod_billing_subscriptions")
+        .select("provider, note")
+        .eq("id", id)
+        .maybeSingle();
+      return data ? grantProvidedBy(data) : null;
+    },
+  });
+}
+
+function useInvoices(orgId: string | null, enabled: boolean) {
   return useQuery({
     queryKey: ["invoices", orgId],
+    enabled,
     queryFn: async (): Promise<Invoice[]> => {
       const res = await fetch(
         `/api/mod/billing/invoices${orgId ? `?org=${orgId}` : ""}`,
@@ -121,8 +149,12 @@ function useIsStaff() {
 function OwnBilling({ orgId }: { orgId: string | null }) {
   const entitlement = useEntitlement(orgId);
   const planName = usePlanName(entitlement.data?.price_id);
-  const invoices = useInvoices(orgId);
   const sub = entitlement.data;
+  const providedBy = useProvidedBy(sub ?? null);
+  // A provided grant: another party provides it, so it has no invoices and
+  // no change/cancel action here.
+  const provided = sub && providedBy.data ? providedBy.data : null;
+  const invoices = useInvoices(orgId, !provided && !providedBy.isLoading);
   const pricing = orgId ? `/pricing?workspace=${orgId}` : "/pricing";
 
   return (
@@ -135,11 +167,19 @@ function OwnBilling({ orgId }: { orgId: string | null }) {
           <CardTitle className="text-xl">
             {entitlement.isLoading
               ? "—"
-              : sub
-                ? (planName.data ?? "Pro")
-                : "Free"}
+              : provided
+                ? providedPlanTitle(planName.data, provided)
+                : sub
+                  ? (planName.data ?? "Pro")
+                  : "Free"}
           </CardTitle>
-          {sub?.status ? (
+          {provided ? (
+            sub?.expires_at ? (
+              <CardDescription>
+                Until {new Date(sub.expires_at).toLocaleDateString()}
+              </CardDescription>
+            ) : null
+          ) : sub?.status ? (
             <div className="flex flex-wrap gap-2">
               <Badge variant="secondary" className="w-fit">
                 {sub.cancel_at_period_end ? "canceling" : sub.status}
@@ -156,7 +196,7 @@ function OwnBilling({ orgId }: { orgId: string | null }) {
           ) : null}
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-          {sub && sub.store !== "promotional" ? (
+          {provided ? null : sub && sub.store !== "promotional" ? (
             <ManageBillingButton
               label="Change or cancel plan"
               {...(orgId ? { orgId } : {})}
@@ -172,17 +212,22 @@ function OwnBilling({ orgId }: { orgId: string | null }) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Invoices</CardTitle>
-          <CardDescription>
-            {orgId ? "The workspace's past payments." : "Your past payments."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <InvoiceList invoices={invoices.data} loading={invoices.isLoading} />
-        </CardContent>
-      </Card>
+      {provided ? null : (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Invoices</CardTitle>
+            <CardDescription>
+              {orgId ? "The workspace's past payments." : "Your past payments."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <InvoiceList
+              invoices={invoices.data}
+              loading={invoices.isLoading}
+            />
+          </CardContent>
+        </Card>
+      )}
     </>
   );
 }
@@ -279,7 +324,12 @@ export function BillingPage() {
           </p>
         )
       ) : (
-        <OwnBilling orgId={administered?.id ?? null} />
+        <>
+          <OwnBilling orgId={administered?.id ?? null} />
+          {isStaff && account.kind === "me" ? (
+            <GrantsList onOpen={select} />
+          ) : null}
+        </>
       )}
     </div>
   );

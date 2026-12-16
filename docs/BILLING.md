@@ -449,7 +449,44 @@ treat it like any purchase; the member sees it as **Complimentary until …**. I
 stops counting at its end date (the entitlements view checks it), and the daily
 `/cron/tags` sweep marks it canceled and updates tags.
 
-The staff routes (`/api/mod/billing/admin/search|account|grant|revoke`) check
+**Provided grants.** A grant another party provides (a partner app that
+includes this site's plan in its own, for example) carries a note that starts
+`Provided by <name>: ` followed by anything (a reference). The name is the text
+up to the first `: `, trimmed and capped at 80 characters; a note without that
+shape is an ordinary staff grant. Whoever writes the grant (staff in the support
+view, or a module through `grantPlan()`) sets the note, and billing reads the
+name back (`parseProvidedBy`, `src/provided-grant.ts`, exported from
+`@acme/mod-billing` and `@acme/mod-billing/server`), so it never imports the
+module that provides it.
+
+- The member's `/billing` titles it **"<Plan>: included with your <name>
+  plan"** with **"Until <date>"** (no date when it's open-ended), and shows no
+  invoices and no change/cancel action: the other party bills for it.
+- Staff on their own `/billing` get **Granted plans**: no-charge grants across
+  every account, newest first, with a **Provided by** filter built from the
+  names found (each with its count), an In effect / All statuses filter, and a
+  row action that opens the account's support view.
+
+`GET /api/mod/billing/admin/grants` (staff only, read-only, audited as
+`billing.grants_viewed`) backs it (`listGrants()` in
+`src/server/core/grants.ts`):
+
+| Param        | Meaning                                                                  |
+| ------------ | ------------------------------------------------------------------------ |
+| `providedBy` | Keep one provider's grants (case-insensitive)                            |
+| `status`     | `active` (default): in effect now · `all`: also expired and revoked ones |
+| `limit`      | Page size, 1–100 (default 50)                                            |
+| `cursor`     | The previous page's `nextCursor`                                         |
+
+It answers `{ grants, total, matched, providers, nextCursor }`: each grant has
+`id`, `subject` (`{ kind: "user", id, email }` or `{ kind: "org", id, name }`),
+`planName`, `status` (an ended grant not yet swept reads `expired`), `endsAt`,
+`createdAt`, `note` and `providedBy`; `total` counts grants matching `status`,
+`matched` those matching both filters, and `providers` is `{ name, count }` per
+provider, most first. It scans the newest 5,000 grants.
+
+The staff routes (`/api/mod/billing/admin/search|account|grants|grant|revoke`) check
 `is_staff` on every call, read through the service role (staff aren't members of
 the accounts they support) and write every view and change to the audit log
-(`billing.support_view`, `billing.grant_added|grant_changed|grant_revoked`).
+(`billing.support_view`, `billing.grants_viewed`,
+`billing.grant_added|grant_changed|grant_revoked`).

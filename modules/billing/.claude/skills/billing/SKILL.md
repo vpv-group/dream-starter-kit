@@ -35,6 +35,7 @@ Reference files (read the one you need):
 | `src/server/index.ts`             | Core services for adapters, `recordSubscription`, routes, host `services`                         |
 | `src/server/core/`                | Ledger, providers registry, tags, grants, entitlement, guest/anon account logic                   |
 | `src/server/staff.ts`             | Staff support routes (`/admin/*`)                                                                 |
+| `src/provided-grant.ts`           | Provided grants: `parseProvidedBy` (who provides a grant, from its note), the `/billing` title    |
 | `src/server/mcp.ts`               | `billing_*` MCP tools                                                                             |
 | `src/web/`                        | `/billing`, support view, widget, paywall (`paywall/`), checkout steps                            |
 | `src/web-server/`                 | RSC pages: `/pricing`, `/checkout`, `/checkout/return`                                            |
@@ -69,6 +70,13 @@ Reference files (read the one you need):
   with `provider = 'manual'` (`id` starts `manual:`). Paid subscriptions
   are changed in the provider's dashboard. Every staff view and change is
   audited.
+- **Who provides a grant is read from its note.** A note starting
+  `Provided by <name>: ` (`parseProvidedBy`, `src/provided-grant.ts`)
+  makes a grant a provided grant: `/billing` titles it "<Plan>: included
+  with your <name> plan" with "Until <date>" and no invoices or
+  change/cancel action, and staff's **Granted plans** list
+  (`GET /admin/grants`, `listGrants()`) filters and counts by provider.
+  Billing never imports whoever writes the grant.
 - **No double purchase.** A signed-in member who already holds premium
   can't start a second personal purchase (`/checkout` redirects; the APIs
   answer `409 already_subscribed`).

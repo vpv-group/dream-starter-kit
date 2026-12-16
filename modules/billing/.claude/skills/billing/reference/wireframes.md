@@ -167,6 +167,44 @@ here. Any session (including an anonymous one) redirects to
 - An `org:`/`user:` account you don't manage and you're not staff:
   "You don’t manage billing for this account."
 
+A provided grant (a staff grant whose note starts `Provided by <name>: `,
+`src/provided-grant.ts`) replaces the plan card's contents and drops the
+Invoices card:
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ ┌──────────────────────────────────────────────────────────────────────┐ │
+│ │ Current plan                                                         │ │
+│ │ {Plan name}: included with your {name} plan                          │ │
+│ │ Until {date}                         (no line when open-ended)       │ │
+│ │                                                                      │ │
+│ │ [ View plans ]                                                       │ │
+│ └──────────────────────────────────────────────────────────────────────┘ │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+Staff on their own (Personal) billing also get **Granted plans**
+(`src/web/grants-list.tsx`, `GET /admin/grants`) below it:
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Granted plans               [ All grants ({n}) ▾ ] [ In effect ▾ ]       │
+│ Staff only. No-charge plans, newest first.                               │
+│ {n} grants · {name}: {n} · {name}: {n}                                   │
+│ {dana@example.com | Workspace name}                                      │
+│ {Plan} · Until {date} | No end date  [expired] [Provided by {name}] Open │
+│ {…}                                    [Staff grant]               Open  │
+│                                               [ Previous ] [ Next ]      │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+- "Provided by" filter: "All grants ({total})", then
+  "Provided by {name} ({count})" per provider. Status: "In effect" /
+  "All statuses" (ended grants show a status badge: expired, canceled).
+- 25 a page; Previous/Next only when there's more than one page.
+- Empty: "No grants."; loading: "Loading grants…".
+- Open → that account's support view.
+
 The account switcher (`src/web/account-switcher.tsx`):
 
 ```

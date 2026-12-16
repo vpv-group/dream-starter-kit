@@ -7,7 +7,7 @@
 | Field           | Value                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------- |
 | Package         | `@acme/mod-billing`                                                                            |
-| Version         | 2.11.1                                                                                         |
+| Version         | 2.11.2                                                                                         |
 | kitCompat       | `>=2.13.0 <3`                                                                                  |
 | Requires        | none                                                                                           |
 | Adapter for     | not an adapter                                                                                 |
@@ -44,6 +44,7 @@ Manifest: routes on, publicRoutes on, mcp on, services on. Keys found in `src/se
 | ---------------------- | --------------------- |
 | `GET /admin/account`   | `src/server/staff.ts` |
 | `POST /admin/grant`    | `src/server/staff.ts` |
+| `GET /admin/grants`    | `src/server/staff.ts` |
 | `GET /admin/providers` | `src/server/staff.ts` |
 | `POST /admin/revoke`   | `src/server/staff.ts` |
 | `GET /admin/search`    | `src/server/staff.ts` |
