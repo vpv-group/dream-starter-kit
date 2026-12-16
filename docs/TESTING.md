@@ -25,7 +25,10 @@ access belongs in the database layer, not in a browser test.
 ## Reading a CI run
 
 1. **Which job failed.** `lint`, `format`, `typecheck`, `test` and `license`
-   fail fast and name the file. `integration` is the gate over the database and
+   fail fast and name the file. `pnpm lint` runs at most two ESLint processes
+   at once (`--concurrency=2`): each typed-lint process holds the workspace's
+   types in memory, and more of them in parallel can outgrow a 2-core, 7 GB
+   runner, swap and hit the job's time limit, with no error in the log. `integration` is the gate over the database and
    end-to-end jobs.
 2. **The run report.** The end-to-end job's summary page lists failed tests,
    retried tests, skipped tests with their reasons, the 10 slowest tests, the
