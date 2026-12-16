@@ -44,6 +44,11 @@ import {
 } from "./ops/resolve-generated";
 import { verifyRouteStubs } from "./ops/route-stubs";
 import { openSession, sessionOutputs } from "./ops/session";
+import {
+  dropTombstonedModules,
+  prepareRelease,
+  stripTombstonedDependencies,
+} from "./ops/tombstones";
 import { findRepoRoot } from "./paths";
 import { registryUrl } from "./registry";
 import { sync } from "./sync";
@@ -127,7 +132,15 @@ Commands:
                              A repo with no history shared with the kit: record
                              the kit release matching package.json as an
                              ancestor (merge -s ours, no file changes).
-  ops resolve-generated      During a conflicted kit merge: take the release's
+  ops kit-prepare --ref <ref>
+                             The commit to merge for a kit release: <ref>, or
+                             a commit on top of it that leaves out modules the
+                             app removed (modules.lock tombstones). Prints
+                             ref=<sha>.
+  ops resolve-generated      During a kit merge (run even when it's clean):
+                             delete what the release brought back under
+                             modules the app removed (modules.lock
+                             tombstones), take the release's
                              side of generated files (regenerated afterwards);
                              prints remaining=<files> for a person. If a
                              package.json is conflicted, pnpm won't start:
@@ -299,11 +312,25 @@ async function main(): Promise<void> {
         process.stdout.write(baselineOutput(plan));
         return;
       }
+      if (args[0] === "kit-prepare") {
+        // module-ops.yml's kit-update job: the commit to merge instead of the
+        // release tag, with modules the app removed left out (tombstones.ts).
+        const ref = flagValue("--ref");
+        if (!ref) throw new Error("usage: mod ops kit-prepare --ref <ref>");
+        const { commit, slugs } = prepareRelease(root, ref);
+        process.stdout.write(`ref=${commit}\ntombstoned=${slugs.join(" ")}\n`);
+        return;
+      }
       if (args[0] === "resolve-generated") {
+        // Modules the app removed (modules.lock tombstones) stay removed:
+        // whatever the release brought back under them goes, conflicted or
+        // not, before anything else is resolved or recorded.
+        const tombstoned = dropTombstonedModules(root);
         const { resolved, remaining } = resolveGeneratedConflicts(root);
         if (!flags.has("--keep-app-side")) {
+          const stripped = stripTombstonedDependencies(root, tombstoned.slugs);
           process.stdout.write(
-            `resolved=${resolved.join(" ")}\nremaining=${remaining.join(" ")}\n`,
+            `resolved=${[...resolved, ...stripped].join(" ")}\nremaining=${remaining.join(" ")}\ntombstoned=${tombstoned.slugs.join(" ")}\n`,
           );
           return;
         }
@@ -311,8 +338,9 @@ async function main(): Promise<void> {
         // key by key; any other conflict keeps the app's side and records
         // the release's change in .dream-update/conflicts/.
         const { merged, kept } = keepAppSide(root, remaining);
+        const stripped = stripTombstonedDependencies(root, tombstoned.slugs);
         process.stdout.write(
-          `resolved=${[...resolved, ...merged].join(" ")}\nremaining=\nkept=${kept.join(" ")}\n`,
+          `resolved=${[...new Set([...resolved, ...merged, ...stripped])].join(" ")}\nremaining=\nkept=${kept.join(" ")}\ntombstoned=${tombstoned.slugs.join(" ")}\n`,
         );
         return;
       }

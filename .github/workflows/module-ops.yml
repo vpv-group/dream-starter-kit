@@ -531,12 +531,25 @@ jobs:
           # app's side (docs/UPDATING.md → Files you intentionally diverge
           # on). The driver is per clone, so it's switched on here too.
           git config merge.ours.driver true
-          if git merge --no-edit "${ARGS[@]}" -m "$MSG" "$REF"; then
-            echo "result=clean" >> "$GITHUB_OUTPUT"
-            exit 0
+          # Modules the app removed (modules.lock tombstones) stay removed:
+          # merge the release plus one commit that leaves them as they were
+          # at the merge base, so their changes neither come back nor get
+          # paired, by rename detection, with the app's own copy of one.
+          # The tag stays an ancestor. Run before the merge, while pnpm can
+          # still start.
+          MERGE_REF=$(pnpm --silent mod ops kit-prepare --ref "$REF" | sed -n 's/^ref=//p')
+          [ -n "$MERGE_REF" ] || { echo "::error title=Couldn't prepare the merge::mod ops kit-prepare printed no ref."; exit 1; }
+          # --no-commit --no-ff: the resolver below runs on clean merges too.
+          if ! git merge --no-commit --no-ff "${ARGS[@]}" "$MERGE_REF"; then
+            if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+              echo "::error title=Merge failed::git merge stopped before merging $TAG."
+              exit 1
+            fi
           fi
-          # Generated files: take the release's side, regenerate below. Only
-          # hand-written files are left for a person.
+          # Anything still under a removed module is deleted (never recorded
+          # as a conflict), and the apps' @acme/mod-<slug> entries with it.
+          # Generated files: take the release's side, regenerate
+          # below. Only hand-written files are left for a person.
           # Not through `pnpm mod`: `pnpm -F` parses every workspace
           # package.json, and a conflicted one (markers) makes pnpm exit
           # before the resolver runs. Run the CLI with tsx directly, errors
