@@ -100,6 +100,10 @@ email → password / check-your-email sub-flow:
   an optional "I agree" checkbox shown before sign-up.
 - **Post-login / post-signup redirect** — override the default `/welcome`
   role-based routing.
+- **Prefilled email** — link to `/sign-up?email=<address>` to fill in the
+  email step with an editable suggestion (trimmed, a plausible address of at
+  most 254 characters, otherwise ignored; `lib/workspaces/invite-params.ts`).
+  With `invite=1` the address is locked instead (workspace invites).
 
 ## Security tab
 
