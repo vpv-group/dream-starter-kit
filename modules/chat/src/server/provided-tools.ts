@@ -14,13 +14,22 @@ import { clip } from "./assistant-tools";
  * only its own tools.
  *
  * Only the signed-in web and app chat (`POST /stream`) offers them, never a
- * channel chat. Provided tools run without a Confirm step, so a provider
- * must only hand chat tools that read; never one that changes anything.
+ * channel chat. A tool says what it does with `kind`:
+ *
+ * - `read` (the default) runs as soon as the model calls it;
+ * - `write` and `destructive` wait for the person's Approve in the web chat
+ *   (the AI SDK's tool approval) and are offered only there: the app chat
+ *   has no approval step yet, so it gets read tools only. An unknown kind
+ *   counts as `destructive`.
  */
+
+export type ProvidedChatToolKind = "read" | "write" | "destructive";
 
 export interface ProvidedChatTool {
   name: string;
   description: string;
+  /** What calling it does; `write`/`destructive` need the person's Approve. */
+  kind?: ProvidedChatToolKind;
   /** JSON Schema of the tool's input (an object). */
   inputSchema: Record<string, unknown>;
   execute(
@@ -55,6 +64,14 @@ export interface ProvidedTools {
 
 const TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
 
+/** A tool's kind, with anything unknown treated as the riskiest. */
+export function toolKind(
+  t: Pick<ProvidedChatTool, "kind">,
+): ProvidedChatToolKind {
+  if (t.kind === undefined || t.kind === "read") return "read";
+  return t.kind === "write" ? "write" : "destructive";
+}
+
 /**
  * The provided tools for this person as AI SDK tools, plus their prompt
  * text. Anonymous callers get none; a provider that fails is skipped
@@ -78,10 +95,14 @@ export async function providedTools(
       let added = 0;
       for (const t of provided.tools) {
         if (!TOOL_NAME.test(t.name) || taken.has(t.name)) continue;
+        const kind = toolKind(t);
+        // Only the web chat can show an Approve step.
+        if (kind !== "read" && input.channel !== "web") continue;
         taken.add(t.name);
         added++;
         tools[t.name] = tool({
           description: t.description,
+          needsApproval: kind !== "read",
           inputSchema: jsonSchema<Record<string, unknown>>(
             t.inputSchema as JSONSchema7,
           ),

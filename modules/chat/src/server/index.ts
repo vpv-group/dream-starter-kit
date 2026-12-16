@@ -461,8 +461,9 @@ export const routes: ModRouteTable = {
       retrievalBlock: knowledge.block,
     });
 
-    // Read-only tools other installed modules give chat (their services'
-    // `chatTools`); none when no module offers any.
+    // Tools other installed modules give chat (their services'
+    // `chatTools`); writes wait for the person's Approve. None when no
+    // module offers any.
     const provided = await providedTools(
       {
         userId: ctx.user.id,
