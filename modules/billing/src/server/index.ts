@@ -81,10 +81,24 @@ export {
 export {
   expireGrants,
   grantPlan,
+  GRANT_PAGE_MAX,
   GRANT_PROVIDER,
+  listGrants,
   revokeGrant,
   workspaceOwnerId,
 } from "./core/grants";
+export type {
+  GrantList,
+  GrantListItem,
+  GrantStatusFilter,
+  GrantSubject,
+  ListGrantsOptions,
+} from "./core/grants";
+export {
+  grantProvidedBy,
+  parseProvidedBy,
+  PROVIDED_BY_PREFIX,
+} from "../provided-grant";
 export type { BillingTagSettings, DesiredTag, TagInput } from "./core/tags";
 export { entitlementFor } from "./core/entitlement";
 export type { ViewerEntitlement } from "./core/entitlement";

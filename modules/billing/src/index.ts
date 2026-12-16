@@ -26,3 +26,11 @@ export {
   resolvePremiumPlan,
 } from "./paywall-copy";
 export type { PaywallCopy, PlanLite, UpsellCopy } from "./paywall-copy";
+// Provided grants: "Provided by <name>: …" notes on no-charge grants.
+export {
+  grantProvidedBy,
+  parseProvidedBy,
+  PROVIDED_BY_MAX_LENGTH,
+  PROVIDED_BY_PREFIX,
+  providedPlanTitle,
+} from "./provided-grant";

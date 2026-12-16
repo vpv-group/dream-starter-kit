@@ -8,7 +8,12 @@ import type { ModRouteContext, ModRouteTable } from "@acme/mod-kit/server";
 import type { AdminClient, BillingSubject } from "./core/types";
 import { projectLedgerRowToCms } from "../payload/project";
 import { createAdminClient } from "./admin-client";
-import { grantPlan, revokeGrant } from "./core/grants";
+import {
+  GRANT_PAGE_MAX,
+  grantPlan,
+  listGrants,
+  revokeGrant,
+} from "./core/grants";
 import { getBillingProviders, invoicesFor } from "./core/providers";
 import { billingTagSettings } from "./core/settings";
 import { syncSubjectTags } from "./core/tags";
@@ -53,16 +58,20 @@ async function audit(
   admin: AdminClient,
   ctx: ModRouteContext,
   action: string,
-  subject: BillingSubject,
+  subject: BillingSubject | null,
   meta: Record<string, unknown> = {},
 ): Promise<void> {
   const { error } = await admin.rpc("audit_log_event", {
     _action: action,
     _actor_id: ctx.user.id,
     _actor_type: "user",
-    _entity_type: subject.orgId !== undefined ? "organization" : "user",
-    _entity_id: subject.orgId ?? subject.userId,
-    ...(subject.orgId !== undefined ? { _org_id: subject.orgId } : {}),
+    ...(subject
+      ? {
+          _entity_type: subject.orgId !== undefined ? "organization" : "user",
+          _entity_id: subject.orgId ?? subject.userId,
+          ...(subject.orgId !== undefined ? { _org_id: subject.orgId } : {}),
+        }
+      : {}),
     _meta: meta as Json,
   });
   if (error) console.warn(`[billing] audit ${action} failed`, error.message);
@@ -84,6 +93,14 @@ function subjectFromQuery(url: URL): BillingSubject | null {
 
 /** PostgREST ilike pattern: escape the wildcards a search term may contain. */
 const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+const grantsQuerySchema = z.object({
+  providedBy: z.string().trim().max(200).optional(),
+  status: z.enum(["active", "all"]).default("active"),
+  limit: z.coerce.number().int().min(1).max(GRANT_PAGE_MAX).default(50),
+  /** The previous page's `nextOffset`. */
+  cursor: z.coerce.number().int().min(0).default(0),
+});
 
 const grantSchema = z.object({
   subject: subjectSchema,
@@ -325,6 +342,45 @@ export const staffRoutes: ModRouteTable = {
       invoices: await invoicesFor(subject),
       customers,
     });
+  }),
+
+  /**
+   * No-charge grants across every account, newest first (read-only), with
+   * counts per provider read from each grant's note (`Provided by <name>:`).
+   * `?providedBy=<name>` keeps one provider's grants, `?status=active|all`
+   * (default active), `?limit=` (≤ 100) and `?cursor=` (the previous page's
+   * `nextCursor`) page through them.
+   */
+  "GET /admin/grants": staffOnly(async (req, ctx, admin) => {
+    const url = new URL(req.url);
+    const parsed = grantsQuerySchema.safeParse(
+      Object.fromEntries(
+        [...url.searchParams].filter(([, v]) => v.trim() !== ""),
+      ),
+    );
+    if (!parsed.success) return json(400, { error: "Invalid grants query" });
+    const { providedBy, status, limit, cursor } = parsed.data;
+    try {
+      const list = await listGrants(admin, {
+        providedBy: providedBy ?? null,
+        status,
+        limit,
+        offset: cursor,
+      });
+      await audit(admin, ctx, "billing.grants_viewed", null, {
+        providedBy: providedBy ?? null,
+        status,
+      });
+      const { nextOffset, ...rest } = list;
+      return Response.json({
+        ...rest,
+        nextCursor: nextOffset === null ? null : String(nextOffset),
+      });
+    } catch (err) {
+      return json(500, {
+        error: err instanceof Error ? err.message : "Could not list grants",
+      });
+    }
   }),
 
   /** Grant (or extend) a no-charge plan. */
