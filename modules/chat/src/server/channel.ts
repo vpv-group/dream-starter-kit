@@ -127,6 +127,12 @@ export async function handleChannelMessage(
     .select()
     .single();
 
+  // The account this contact belongs to: only a verified link (the person
+  // sent a code from this channel) counts. An unverified link changes
+  // nothing: its chats stay with the contact, and it is answered as a
+  // signed-out visitor.
+  const linkedUserId = contact?.verified_at ? (contact.user_id ?? null) : null;
+
   const keyword = complianceKeyword(channel, text);
   if (keyword === "stop") {
     await sb
@@ -190,7 +196,7 @@ export async function handleChannelMessage(
     const insert = await sb
       .from("mod_chat_threads")
       .insert({
-        user_id: contact?.user_id ?? null,
+        user_id: linkedUserId,
         channel,
         channel_thread_key: threadKey,
         contact_key: contactKey,
@@ -202,12 +208,12 @@ export async function handleChannelMessage(
       return { replyText: null };
     }
     thread = insert.data;
-  } else if (contact?.user_id && thread.user_id !== contact.user_id) {
-    // Contact got linked since the thread was created — adopt the owner so it
-    // surfaces in that user's web/mobile history.
+  } else if (linkedUserId && thread.user_id !== linkedUserId) {
+    // Contact got verified since the thread was created — adopt the owner so
+    // it surfaces in that user's web/mobile history.
     await sb
       .from("mod_chat_threads")
-      .update({ user_id: contact.user_id })
+      .update({ user_id: linkedUserId })
       .eq("id", thread.id);
   }
   const threadId = thread.id;
@@ -222,7 +228,7 @@ export async function handleChannelMessage(
       contactKey,
       code,
       threadId,
-      ownerId: contact?.user_id ?? null,
+      ownerId: linkedUserId,
       verified: Boolean(contact?.verified_at),
       isGroup: params.isGroup !== false,
     });
@@ -239,7 +245,7 @@ export async function handleChannelMessage(
   const gate = await channelPaywallReply(
     sb,
     chatSettings.paywall,
-    { channel, contactKey, userId: contact?.user_id ?? null },
+    { channel, contactKey, userId: linkedUserId },
     origin,
   );
   if (gate.replyText) return { replyText: gate.replyText, reason: "paywall" };
@@ -280,7 +286,7 @@ export async function handleChannelMessage(
     query: text,
     viewer: gate.viewer ?? {
       isPremium: false,
-      isLoggedIn: Boolean(contact?.user_id),
+      isLoggedIn: Boolean(linkedUserId),
     },
     origin,
   });
@@ -298,7 +304,7 @@ export async function handleChannelMessage(
   // 7. Tools other modules give chat: only for a verified contact (linked
   // with a code they sent from this channel) in a 1:1 thread. Writes are
   // held for a reply code; destructive tools stay in the web chat.
-  const ownerId = contact?.user_id ?? null;
+  const ownerId = linkedUserId;
   const confirmLines: { sent: string; stored: string }[] = [];
   const provided: ProvidedTools =
     ownerId && contact?.verified_at && params.isGroup === false
@@ -494,15 +500,18 @@ async function saveCodeTurn(
 }
 
 /**
- * Link a channel contact to an app user so their channel threads merge into
- * that user's web/mobile history, and backfill existing threads.
+ * Link a channel contact to an app user.
  *
- * - Without `verifiedBy` (the authed POST /channels/link route) the link is
- *   unverified: the contact gets no tools. A contact already verified for
- *   someone else is not moved (`linked: false`), and a contact that changes
- *   owner loses its verification.
  * - With `verifiedBy` (the person sent a link code from this contact) the
- *   contact is linked and verified.
+ *   contact is linked and verified, and its existing threads move into that
+ *   user's web/mobile history.
+ * - Without it the link is recorded but unverified, and changes nothing a
+ *   person can see: no threads move, no tools, the contact is still answered
+ *   as signed out. A contact already verified for someone else is not moved
+ *   (`linked: false`), and a contact that changes owner loses its
+ *   verification. Nothing in the kit links this way any more (the old
+ *   `POST /channels/link` route is retired); it stays for callers of the
+ *   `linkChannelContact` service.
  */
 export async function linkChannelContact(
   channel: string,
@@ -532,11 +541,14 @@ export async function linkChannelContact(
       { channel, contact_key: contactKey, user_id: userId, ...verification },
       { onConflict: "channel,contact_key" },
     );
-  await sb
-    .from("mod_chat_threads")
-    .update({ user_id: userId })
-    .eq("channel", channel)
-    .eq("contact_key", contactKey);
+  // Only a verified link brings the contact's past chats into the account.
+  if (opts.verifiedBy) {
+    await sb
+      .from("mod_chat_threads")
+      .update({ user_id: userId })
+      .eq("channel", channel)
+      .eq("contact_key", contactKey);
+  }
   return { linked: true };
 }
 

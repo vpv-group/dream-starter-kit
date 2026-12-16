@@ -128,6 +128,28 @@ beforeEach(() => {
   installProvider();
 });
 
+const threadOwner = () =>
+  (db.rows("mod_chat_threads") as { user_id: string | null }[])[0]?.user_id;
+
+describe("channel links", () => {
+  it("an unverified link moves no chats into the account", async () => {
+    await msg("hello");
+    await linkChannelContact("sms-sendblue", CONTACT, USER);
+    expect(threadOwner()).toBeNull();
+
+    // Nor does the next message adopt the thread for that account.
+    await msg("hello again");
+    expect(threadOwner()).toBeNull();
+  });
+
+  it("verifying with a code brings the contact's chats into the account", async () => {
+    await msg("hello");
+    expect(threadOwner()).toBeNull();
+    await verifiedContact();
+    expect(threadOwner()).toBe(USER);
+  });
+});
+
 describe("channel tools", () => {
   it("gives an unlinked or unverified contact no tools", async () => {
     await msg("hello");

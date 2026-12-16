@@ -60,13 +60,16 @@ Notes:
 
 - `mod_chat_threads.user_id` is null for a channel thread whose contact is not
   linked to an account yet. RLS (`user_id = auth.uid()`) hides those rows from
-  every member. Linking (`linkChannelContact`) sets `user_id` on the contact
-  and its threads.
+  every member. A verified link (`linkChannelContact` with `verifiedBy`)
+  sets `user_id` on the contact and its threads; only then do the threads
+  show in that member's history.
 - A contact is **verified** (`verified_at`, `verified_by = 'code'`) once the
   person sent, from that channel identity, a link code the web showed them
   (`mod_chat_channel_codes`, migration 010). Only a verified contact in a
-  1:1 thread gets provided tools. A plain `POST /channels/link` links
-  without verifying, and can't move a contact verified for someone else.
+  1:1 thread gets provided tools. An unverified link counts for nothing:
+  threads stay unowned and the contact is answered as signed out. The old
+  `POST /channels/link` answers 410 (1.8.4); migration 011 put back the
+  threads unverified links had moved.
 - `mod_chat_channel_codes` (link codes) and `mod_chat_pending_tool_calls`
   (write tool calls held for a reply code) keep a salted sha256 of each
   6-digit code (`code_salt`, `code_hash`), expire after 10 minutes and are

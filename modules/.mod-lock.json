@@ -90,6 +90,11 @@
       "sha256": "dd87427db224dca184ad9b4c362db7474f2ed2958deb2706f802a14062135a6e",
       "target": "20261216184421_mod_chat_010_channel_tools.sql"
     },
+    "chat/011_unverified_links_keep_history.sql": {
+      "version": "20261216220938",
+      "sha256": "8b8669f4dadedc6d1d4097fb4e40da08b7e34131d25f39a6958e0e72f548ed3d",
+      "target": "20261216220938_mod_chat_011_unverified_links_keep_history.sql"
+    },
     "dashboard/001_layouts.sql": {
       "version": "20261203184505",
       "sha256": "c5963403e5e6a89f052e1a07d97fce85a7e3308798afa2284a3ea66f0f381e59",

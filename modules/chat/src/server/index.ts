@@ -991,30 +991,16 @@ export const routes: ModRouteTable = {
     return Response.json(await paywallActivity(30));
   }),
 
-  // Link a channel identity (e.g. a Slack user id or phone number) to the
-  // signed-in user, so that channel's threads merge into their chat history.
-  "POST /channels/link": async (req, ctx) => {
-    const parsed = z
-      .object({ channel: z.string().min(1), contactKey: z.string().min(1) })
-      .safeParse(await req.json().catch(() => null));
-    if (parsed.success === false) {
-      return json(400, { error: "Invalid request" });
-    }
-    const { linkChannelContact } = await import("./channel");
-    const { linked } = await linkChannelContact(
-      parsed.data.channel,
-      parsed.data.contactKey,
-      ctx.user.id,
-    );
-    if (!linked) {
-      return json(409, {
-        error: "That contact is verified for another account",
-      });
-    }
-    // Unverified: the contact's chats join this history, but it gets no
-    // tools until the person sends a code from it (POST /channels/link/code).
-    return Response.json({ ok: true, verified: false });
-  },
+  // Retired: this linked any phone number or Slack id to the caller without
+  // proof, and moved that contact's past chats into their account. Linking
+  // now needs a code sent from the contact (POST /channels/link/code).
+  "POST /channels/link": () =>
+    Promise.resolve(
+      json(410, {
+        error:
+          "Linking a chat needs a code sent from it: use POST /api/mod/chat/channels/link/code",
+      }),
+    ),
 
   // Verify a channel identity: a 6-digit code the person sends FROM that
   // phone number or Slack user within 10 minutes. Sending it links the
