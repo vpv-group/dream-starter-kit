@@ -10,7 +10,7 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "chat",
   name: "AI Chat",
-  version: "1.8.2",
+  version: "1.8.3",
   kitCompat: ">=2.13.0 <3",
   description: "AI assistant with persisted chat threads.",
   nav: {
@@ -91,6 +91,8 @@ export default defineModule({
       "mod_chat_outbound_counters",
       "mod_chat_content_chunks",
       "mod_chat_paywall_events",
+      "mod_chat_channel_codes",
+      "mod_chat_pending_tool_calls",
     ],
   },
   cms: {

@@ -7,7 +7,7 @@
 | Field           | Value                                                                          |
 | --------------- | ------------------------------------------------------------------------------ |
 | Package         | `@acme/mod-chat`                                                               |
-| Version         | 1.8.2                                                                          |
+| Version         | 1.8.3                                                                          |
 | kitCompat       | `>=2.13.0 <3`                                                                  |
 | Requires        | none                                                                           |
 | Adapter for     | not an adapter                                                                 |
@@ -47,6 +47,7 @@ Manifest: routes on, publicRoutes on, mcp off, services on. Keys found in `src/s
 | `POST /admin/knowledge/reindex` | `src/server/index.ts` |
 | `POST /assistant`               | `src/server/index.ts` |
 | `POST /channels/link`           | `src/server/index.ts` |
+| `POST /channels/link/code`      | `src/server/index.ts` |
 | `GET /config`                   | `src/server/index.ts` |
 | `GET /cron/index`               | `src/server/index.ts` |
 | `DELETE /document`              | `src/server/index.ts` |
@@ -68,9 +69,15 @@ Manifest: routes on, publicRoutes on, mcp off, services on. Keys found in `src/s
 
 ## Tables (from the module's migrations)
 
+### `mod_chat_channel_codes`
+
+- Columns: `id uuid`, `channel text`, `contact_key text`, `user_id uuid`, `code_salt text`, `code_hash text`, `expires_at timestamptz`, `used_at timestamptz`, `created_at timestamptz`
+- References: `user_id → profiles`
+- Policies: "mod_chat_channel_codes: no anon" (all, to authenticated, restrictive)
+
 ### `mod_chat_channel_contacts`
 
-- Columns: `channel text`, `contact_key text`, `user_id uuid`, `display_name text`, `opted_out boolean`, `created_at timestamptz`
+- Columns: `channel text`, `contact_key text`, `user_id uuid`, `display_name text`, `opted_out boolean`, `created_at timestamptz`, `verified_at timestamptz`, `verified_by text`
 - References: `user_id → profiles`
 - Policies: none (server only)
 
@@ -101,6 +108,12 @@ Manifest: routes on, publicRoutes on, mcp off, services on. Keys found in `src/s
 - Columns: `id uuid`, `user_id uuid`, `kind text`, `detail text`, `created_at timestamptz`
 - References: `user_id → profiles`
 - Policies: "mod_chat_paywall_events: insert own" (insert, to authenticated); "mod_chat_paywall_events: read own" (select, to authenticated); "mod_chat_paywall_events: no anon" (all, to authenticated, restrictive)
+
+### `mod_chat_pending_tool_calls`
+
+- Columns: `id uuid`, `thread_id uuid`, `channel text`, `contact_key text`, `user_id uuid`, `provider text`, `tool_name text`, `input jsonb`, `summary text`, `code_salt text`, `code_hash text`, `expires_at timestamptz`, `used_at timestamptz`, `created_at timestamptz`
+- References: `thread_id → mod_chat_threads`, `user_id → profiles`
+- Policies: "mod_chat_pending_tool_calls: no anon" (all, to authenticated, restrictive)
 
 ### `mod_chat_processed_inbound`
 

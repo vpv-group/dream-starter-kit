@@ -39,7 +39,10 @@ count against the quota. `mod_chat_processed_inbound` is not used (no
 A member sees their text threads in `/a/chat` once their phone number is
 linked to their account (`POST /api/mod/chat/channels/link` with
 `channel: "sms-sendblue"`, `contactKey: "+1…"`). Nothing in this module
-calls it.
+calls it. To verify the number (needed for the tools other modules give AI
+Chat), the person asks `POST /api/mod/chat/channels/link/code` for a code
+and texts it to the site's number. Group iMessages are passed as
+`isGroup: true` (chat-adapter-sendblue 1.0.2) and never get tools.
 
 ## Who can see what
 

@@ -1043,6 +1043,119 @@ describe("RLS: the chat knowledge index is server-only (deny-all)", () => {
   );
 });
 
+describe("RLS: chat channel codes and held tool calls are server-only (deny-all)", () => {
+  it.skipIf(!has.chat)(
+    "clients can't read, write or verify; the server can",
+    async () => {
+      const contactKey = `+1555${String(stamp).slice(-7)}`;
+      const expires = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+      const { error: e1 } = await admin.from("mod_chat_channel_codes").insert({
+        channel: "sms-sendblue",
+        contact_key: contactKey,
+        user_id: aId,
+        code_salt: "s",
+        code_hash: "h",
+        expires_at: expires,
+      });
+      expect(e1).toBeNull();
+      const { error: e2 } = await admin
+        .from("mod_chat_pending_tool_calls")
+        .insert({
+          thread_id: threadAId,
+          channel: "sms-sendblue",
+          contact_key: contactKey,
+          user_id: aId,
+          provider: "x",
+          tool_name: "x_write",
+          code_salt: "s",
+          code_hash: "h",
+          expires_at: expires,
+        });
+      expect(e2).toBeNull();
+      const { error: e3 } = await admin
+        .from("mod_chat_channel_contacts")
+        .insert({
+          channel: "sms-sendblue",
+          contact_key: contactKey,
+          user_id: aId,
+        });
+      expect(e3).toBeNull();
+
+      const anon = createClient<Database>(SUPABASE_URL, ANON_KEY, noPersist);
+      for (const client of [anon, clientA, clientB]) {
+        const codes = await client.from("mod_chat_channel_codes").select("*");
+        expect(codes.data ?? []).toHaveLength(0);
+        const held = await client
+          .from("mod_chat_pending_tool_calls")
+          .select("*");
+        expect(held.data ?? []).toHaveLength(0);
+        const contacts = await client
+          .from("mod_chat_channel_contacts")
+          .select("*")
+          .eq("contact_key", contactKey);
+        expect(contacts.data ?? []).toHaveLength(0);
+      }
+
+      // The owner can't mark a code used, insert one, or verify a contact.
+      const ins = await clientA.from("mod_chat_channel_codes").insert({
+        channel: "sms-sendblue",
+        contact_key: contactKey,
+        user_id: aId,
+        code_salt: "s",
+        code_hash: "h",
+        expires_at: expires,
+      });
+      expect(ins.error).not.toBeNull();
+      const heldIns = await clientA.from("mod_chat_pending_tool_calls").insert({
+        channel: "sms-sendblue",
+        contact_key: contactKey,
+        user_id: aId,
+        provider: "x",
+        tool_name: "x_write",
+        code_salt: "s",
+        code_hash: "h",
+        expires_at: expires,
+      });
+      expect(heldIns.error).not.toBeNull();
+      await clientA
+        .from("mod_chat_channel_contacts")
+        .update({ verified_at: new Date().toISOString(), verified_by: "code" })
+        .eq("contact_key", contactKey);
+      await clientA
+        .from("mod_chat_channel_codes")
+        .update({ used_at: new Date().toISOString() })
+        .eq("contact_key", contactKey);
+
+      const { data: contact } = await admin
+        .from("mod_chat_channel_contacts")
+        .select("verified_at")
+        .eq("channel", "sms-sendblue")
+        .eq("contact_key", contactKey)
+        .single();
+      expect(contact?.verified_at).toBeNull();
+      const { data: code } = await admin
+        .from("mod_chat_channel_codes")
+        .select("used_at")
+        .eq("contact_key", contactKey)
+        .single();
+      expect(code?.used_at).toBeNull();
+
+      await admin
+        .from("mod_chat_pending_tool_calls")
+        .delete()
+        .eq("contact_key", contactKey);
+      await admin
+        .from("mod_chat_channel_codes")
+        .delete()
+        .eq("contact_key", contactKey);
+      await admin
+        .from("mod_chat_channel_contacts")
+        .delete()
+        .eq("contact_key", contactKey);
+    },
+  );
+});
+
 describe("RLS: chat paywall events are insert/read-own", () => {
   it.skipIf(!has.chat)(
     "a member records and reads only their own events",

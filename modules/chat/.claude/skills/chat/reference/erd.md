@@ -40,7 +40,12 @@ foreign key enforces. Columns are listed in facts.generated.md.
                                           │ suggested_text          │
                                           └─────────────────────────┘
 
-Server-only (RLS on, no policies, no foreign keys):
+Server-only (RLS on, no permissive policies): `mod_chat_channel_codes`
+(channel, contact_key, user_id → profiles, code_salt, code_hash,
+expires_at, used_at) and `mod_chat_pending_tool_calls` (thread_id →
+threads, channel, contact_key, user_id → profiles, provider, tool_name,
+input, summary, code_salt, code_hash, expires_at, used_at), plus these,
+which have no foreign keys:
 ┌───────────────────────┐ ┌──────────────────────┐ ┌────────────────────────┐
 │ mod_chat_processed_   │ │ mod_chat_outbound_   │ │ mod_chat_content_      │
 │ inbound               │ │ counters             │ │ chunks                 │
@@ -57,6 +62,16 @@ Notes:
   linked to an account yet. RLS (`user_id = auth.uid()`) hides those rows from
   every member. Linking (`linkChannelContact`) sets `user_id` on the contact
   and its threads.
+- A contact is **verified** (`verified_at`, `verified_by = 'code'`) once the
+  person sent, from that channel identity, a link code the web showed them
+  (`mod_chat_channel_codes`, migration 010). Only a verified contact in a
+  1:1 thread gets provided tools. A plain `POST /channels/link` links
+  without verifying, and can't move a contact verified for someone else.
+- `mod_chat_channel_codes` (link codes) and `mod_chat_pending_tool_calls`
+  (write tool calls held for a reply code) keep a salted sha256 of each
+  6-digit code (`code_salt`, `code_hash`), expire after 10 minutes and are
+  used once (`used_at`). Both reference `profiles` (cascade); held calls
+  also reference their thread (cascade). Purged a week after they expire.
 - `(channel, channel_thread_key)` is unique where the key is set: one thread
   per Slack thread or SMS conversation.
 - `contact_key` on a thread matches `mod_chat_channel_contacts.contact_key`
@@ -72,19 +87,21 @@ Notes:
 
 ## Who can see what
 
-| Table                        | Read                | Write               | Policy / function                                                                 |
-| ---------------------------- | ------------------- | ------------------- | --------------------------------------------------------------------------------- |
-| `mod_chat_threads`           | owner               | owner               | `"mod_chat_threads: own"` + `"… no anon"` (restrictive, host migration)           |
-| `mod_chat_messages`          | owner of the thread | owner of the thread | `"mod_chat_messages: via own thread"` + `"… no anon"` (host)                      |
-| `mod_chat_votes`             | owner of the thread | owner of the thread | `"mod_chat_votes: via own thread"` + `"… no anon"` (host)                         |
-| `mod_chat_documents`         | owner               | owner               | `"mod_chat_documents: own"` + `"… no anon"` (host)                                |
-| `mod_chat_suggestions`       | owner               | owner               | `"mod_chat_suggestions: own"` + `"… no anon"` (host)                              |
-| `mod_chat_paywall_events`    | owner               | owner (insert only) | `"insert own"`, `"read own"`, `"no anon"` (008); staff totals via service role    |
-| `mod_chat_channel_contacts`  | server              | server              | no policies; `handleChannelMessage`, `linkChannelContact`, Home stat              |
-| `mod_chat_processed_inbound` | server              | server              | no policies; dedupe in `handleChannelMessage` (only when given a `messageHandle`) |
-| `mod_chat_outbound_counters` | server              | server              | no policies; daily quota claimed by `mod_chat_claim_outbound`                     |
-| `mod_chat_content_chunks`    | server              | server              | no policies; indexer and `retrieveKnowledge` with the service role                |
-| `mod-chat-skills` (Payload)  | staff               | staff               | Payload `isStaff`; the router reads enabled skills through the Local API          |
+| Table                         | Read                | Write               | Policy / function                                                                 |
+| ----------------------------- | ------------------- | ------------------- | --------------------------------------------------------------------------------- |
+| `mod_chat_threads`            | owner               | owner               | `"mod_chat_threads: own"` + `"… no anon"` (restrictive, host migration)           |
+| `mod_chat_messages`           | owner of the thread | owner of the thread | `"mod_chat_messages: via own thread"` + `"… no anon"` (host)                      |
+| `mod_chat_votes`              | owner of the thread | owner of the thread | `"mod_chat_votes: via own thread"` + `"… no anon"` (host)                         |
+| `mod_chat_documents`          | owner               | owner               | `"mod_chat_documents: own"` + `"… no anon"` (host)                                |
+| `mod_chat_suggestions`        | owner               | owner               | `"mod_chat_suggestions: own"` + `"… no anon"` (host)                              |
+| `mod_chat_paywall_events`     | owner               | owner (insert only) | `"insert own"`, `"read own"`, `"no anon"` (008); staff totals via service role    |
+| `mod_chat_channel_contacts`   | server              | server              | no policies; `handleChannelMessage`, `linkChannelContact`, Home stat              |
+| `mod_chat_processed_inbound`  | server              | server              | no policies; dedupe in `handleChannelMessage` (only when given a `messageHandle`) |
+| `mod_chat_outbound_counters`  | server              | server              | no policies; daily quota claimed by `mod_chat_claim_outbound`                     |
+| `mod_chat_content_chunks`     | server              | server              | no policies; indexer and `retrieveKnowledge` with the service role                |
+| `mod_chat_channel_codes`      | server              | server              | restrictive `"no anon"` only (010), so deny-all; `POST /channels/link/code`       |
+| `mod_chat_pending_tool_calls` | server              | server              | restrictive `"no anon"` only (010), so deny-all; held writes in channel chats     |
+| `mod-chat-skills` (Payload)   | staff               | staff               | Payload `isStaff`; the router reads enabled skills through the Local API          |
 
 The host's no-anon policies come from
 `supabase/migrations/20260624000000_anon_identity.sql` (threads, messages) and

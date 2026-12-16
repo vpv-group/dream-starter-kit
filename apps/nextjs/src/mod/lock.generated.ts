@@ -43,7 +43,7 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "chat": {
-      "version": "1.8.2",
+      "version": "1.8.3",
       "kitCompat": ">=2.13.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
@@ -62,7 +62,7 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "chat-adapter-sendblue": {
-      "version": "1.0.1",
+      "version": "1.0.2",
       "kitCompat": ">=2.0.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
@@ -72,7 +72,7 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "chat-adapter-slack": {
-      "version": "1.1.0",
+      "version": "1.1.1",
       "kitCompat": ">=2.0.0 <3",
       "source": "local",
       "installedVia": "preinstalled",

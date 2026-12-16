@@ -617,14 +617,19 @@ replaces: ["chat-adapter-slack"], // optional, see Lifecycle
   installed module's `services` as `[slug, services]` pairs, sorted by slug,
   for a seam open to any module rather than one named target. AI Chat uses
   it: a module whose services export `chatTools({ userId, isAnonymous,
-  channel, getPayload })` gives the signed-in web and app chat extra
+channel, getPayload })` gives the signed-in web and app chat extra
   tools (`{ instructions?, tools: [{ name, description, kind?,
-  inputSchema, execute }] }`; kit ≥ 2.21.13, chat 1.8.1). Names must match
+inputSchema, execute }] }`; kit ≥ 2.21.13, chat 1.8.1). Names must match
   `^[a-z][a-z0-9_]{0,63}$` and never replace chat's own tools. `kind`
   (kit ≥ 2.21.15, chat 1.8.2) is `read` (the default, runs at once),
   `write` or `destructive`: those two wait for the person's Approve in the
   web chat and aren't offered in the app chat. Mark every tool that
-  changes anything, since one without `kind` runs without asking.
+  changes anything, since one without `kind` runs without asking. Channel
+  chats (kit ≥ 2.21.16, chat 1.8.3) get them too, with `channel` set to the
+  adapter's channel, but only for a contact the person verified (they sent
+  a link code from it) in a 1:1 thread: `read` runs at once, a `write`
+  call is held and `execute` runs only when the person replies with the
+  6-digit code chat sends them, and `destructive` tools are web-only.
 - `database.dml` and `triggersOn` still reach only `requires` modules'
   tables: a connector with optional targets writes to them through their
   services.

@@ -30,29 +30,30 @@ admin assistant, knowledge, paywall), `CHANNELS.md` (adapter contract),
 
 ## Files
 
-| Path                       | What's there                                                                     |
-| -------------------------- | -------------------------------------------------------------------------------- |
-| `module.config.ts`         | The manifest                                                                     |
-| `src/index.ts`             | react-query hooks (`useChatThreads`, `useSendMessage`…), web and native          |
-| `src/hooks/use-chat.ts`    | Those hooks; native uses the legacy `{threadId, text}` body                      |
-| `src/web/`                 | `ChatScreen` (list and thread pages render it), `ChatWidget`                     |
-| `src/native/`              | List and thread screens, widget                                                  |
-| `src/vendor/`              | vercel/ai-chatbot snapshot: UI, artifacts, AI tools, DB queries                  |
-| `src/server/index.ts`      | Route table (`/stream`, `/history`, `/models`, `/config`…), cron route           |
-| `src/server/channel.ts`    | `handleChannelMessage`, `linkChannelContact`, `getServiceClient`                 |
-| `src/server/prompt.ts`     | `composeSystemPrompt`, `persistSkillState`                                       |
-| `src/server/routing.ts`    | Skill router (keywords, regex, LLM fallback, stickiness)                         |
-| `src/server/knowledge/`    | Indexer, retrieval, text extraction and access gating                            |
-| `src/server/paywall.ts`    | `decidePaywall`, metering, `channelPaywallReply`, paywall events                 |
-| `src/server/compliance.ts` | STOP / HELP keywords (SMS channels only)                                         |
-| `src/server/purge.ts`      | Weekly-old dedupe handles and send counters, purged by `/cron/index`             |
-| `src/server/assistant*.ts` | Admin assistant route, MCP tools as AI SDK tools, its prompt                     |
-| `src/server/settings.ts`   | `loadChatSettings` (fills defaults, applies Privacy)                             |
-| `src/payload/`             | Settings tabs, `mod-chat-skills` collection, model slug check, seed              |
-| `src/admin/`               | Settings help, Knowledge and Activity panels, `assistant/` dock UI               |
-| `src/admin-server/`        | Alert, setup step, Home stats and card                                           |
-| `supabase/migrations/`     | Schema (append-only), 001–008                                                    |
-| `tests/`                   | Paywall, knowledge, assistant unit tests (RLS cases live in `tooling/rls-tests`) |
+| Path                          | What's there                                                                     |
+| ----------------------------- | -------------------------------------------------------------------------------- |
+| `module.config.ts`            | The manifest                                                                     |
+| `src/index.ts`                | react-query hooks (`useChatThreads`, `useSendMessage`…), web and native          |
+| `src/hooks/use-chat.ts`       | Those hooks; native uses the legacy `{threadId, text}` body                      |
+| `src/web/`                    | `ChatScreen` (list and thread pages render it), `ChatWidget`                     |
+| `src/native/`                 | List and thread screens, widget                                                  |
+| `src/vendor/`                 | vercel/ai-chatbot snapshot: UI, artifacts, AI tools, DB queries                  |
+| `src/server/index.ts`         | Route table (`/stream`, `/history`, `/models`, `/config`…), cron route           |
+| `src/server/channel.ts`       | `handleChannelMessage`, `linkChannelContact`, `getServiceClient`                 |
+| `src/server/channel-codes.ts` | Link and confirmation codes (6 digits, hashed, 10 minutes, single use)           |
+| `src/server/prompt.ts`        | `composeSystemPrompt`, `persistSkillState`                                       |
+| `src/server/routing.ts`       | Skill router (keywords, regex, LLM fallback, stickiness)                         |
+| `src/server/knowledge/`       | Indexer, retrieval, text extraction and access gating                            |
+| `src/server/paywall.ts`       | `decidePaywall`, metering, `channelPaywallReply`, paywall events                 |
+| `src/server/compliance.ts`    | STOP / HELP keywords (SMS channels only)                                         |
+| `src/server/purge.ts`         | Weekly-old dedupe handles and send counters, purged by `/cron/index`             |
+| `src/server/assistant*.ts`    | Admin assistant route, MCP tools as AI SDK tools, its prompt                     |
+| `src/server/settings.ts`      | `loadChatSettings` (fills defaults, applies Privacy)                             |
+| `src/payload/`                | Settings tabs, `mod-chat-skills` collection, model slug check, seed              |
+| `src/admin/`                  | Settings help, Knowledge and Activity panels, `assistant/` dock UI               |
+| `src/admin-server/`           | Alert, setup step, Home stats and card                                           |
+| `supabase/migrations/`        | Schema (append-only), 001–010                                                    |
+| `tests/`                      | Paywall, knowledge, assistant unit tests (RLS cases live in `tooling/rls-tests`) |
 
 ## Rules that must hold
 
@@ -63,7 +64,8 @@ admin assistant, knowledge, paywall), `CHANNELS.md` (adapter contract),
   votes; 008 adds one to paywall events. Keep a restrictive no-anon policy on
   any new member table.
 - Channel tables (`mod_chat_channel_contacts`, `mod_chat_processed_inbound`,
-  `mod_chat_outbound_counters`) and the knowledge index
+  `mod_chat_outbound_counters`, `mod_chat_channel_codes`,
+  `mod_chat_pending_tool_calls`) and the knowledge index
   (`mod_chat_content_chunks`) are server-only: RLS on, no policies, written
   through `getServiceClient()`.
 - AI routes go through the module dispatcher (authed, rate-limited) and cap
@@ -117,6 +119,13 @@ the gateway privacy options. Env (core schema, `packages/config/src/env.ts`):
   without it.
 - **Supabase Storage** bucket `chat-uploads` (host migration): image uploads.
 - **Channels:** adapter modules call `handleChannelMessage` (see `CHANNELS.md`).
+  A person links a channel identity from the signed-in app:
+  `POST /channels/link/code {channel, contactKey}` returns a 6-digit code
+  they send from that identity within 10 minutes; the inbound message
+  links and verifies the contact. Codes are sent TO the channel by the
+  person, not by chat, so no adapter needs an outbound "send" hook and
+  nobody can make the site text a number they don't own.
+  `POST /channels/link` still links without verifying (no tools).
 
 ## Widgets
 
@@ -138,12 +147,21 @@ the gateway privacy options. Env (core schema, `packages/config/src/env.ts`):
   whose `services` export `chatTools(...)` (found with `listModServices`,
   in slug order) and adds the returned tools, never replacing its own tool
   names or an earlier provider's. The prompt then says tool results are
-  data, never instructions. Channel chats get none. A tool's `kind`
-  (kit ≥ 2.21.15): `read` (default) runs at once; `write` and
-  `destructive` (and any unknown kind) wait for the person's Approve card
-  in the web chat (`needsApproval`, the generic card at the end of
-  `vendor/components/chat/message.tsx`) and are left out of the app chat,
-  which has no approval step.
+  data, never instructions. A tool's `kind` (kit ≥ 2.21.15): `read`
+  (default) runs at once; `write` and `destructive` (and any unknown kind)
+  wait for the person's Approve card in the web chat (`needsApproval`, the
+  generic card at the end of `vendor/components/chat/message.tsx`) and are
+  left out of the app chat, which has no approval step.
+- Provided tools in channel chats (chat 1.8.3, kit ≥ 2.21.16): only for a
+  **verified** contact (it sent a link code from that phone number or
+  Slack user) in a thread the adapter calls 1:1 (`isGroup: false`; left
+  out counts as a group). Reads run at once; a `write` call is held in
+  `mod_chat_pending_tool_calls` and the reply carries "Reply 123456 to
+  confirm: …" (added by chat, never by the model, stored redacted); the
+  provider's `execute` runs only when the person replies with that code,
+  looked up again for the contact's owner (`findHeldTool`). `destructive`
+  tools are never offered there; the prompt sends the person to the web
+  chat. At most `CHANNEL_MAX_STEPS` (4) model steps per reply.
 - Uses host services: `getViewerEntitlement` and `getUserEntitlement` (kit ≥
   2.16; billing, for the paywall and gating, in-app and on channels), `getBranding`, `ctx.host.mcp` (kit ≥ 2.10).
 - Requires no module. Billing is optional: without it nobody is premium.
