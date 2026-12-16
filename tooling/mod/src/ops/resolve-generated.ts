@@ -250,11 +250,18 @@ export function mergePackageJson(
   return `${JSON.stringify(merged, null, 2)}\n`;
 }
 
-const isPackageJson = (file: string) => /(^|\/)package\.json$/.test(file);
+/**
+ * JSON files merged key by key instead of kept: every package.json, and
+ * modules.lock (`pnpm mod sync` rewrites its `modules` from what's under
+ * modules/ afterwards; a module the app removed stays out of it, and its
+ * tombstone stays).
+ */
+const isMergedJson = (file: string) =>
+  /(^|\/)package\.json$/.test(file) || file === MOD_PATHS.rootLock;
 
 /**
  * During a conflicted merge, after `resolveGeneratedConflicts`: merge
- * package.json files structurally, keep the app's side of every other file
+ * package.json files and modules.lock structurally, keep the app's side of every other file
  * still in conflict (an app deletion stays deleted), and record the
  * release's change under CONFLICTS_DIR. Leaves nothing unmerged, so the
  * workflow can regenerate and CI runs on a tree without markers.
@@ -280,7 +287,7 @@ export function keepAppSide(
     const base = stage(file, 1);
     const ours = stage(file, 2);
     const theirs = stage(file, 3);
-    if (isPackageJson(file) && ours !== null && theirs !== null) {
+    if (isMergedJson(file) && ours !== null && theirs !== null) {
       try {
         writeFileSync(
           path.join(repoRoot, file),

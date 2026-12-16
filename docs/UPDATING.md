@@ -58,6 +58,17 @@ no license key or stored secret. The `kit-update` job:
      `dream-update-conflicts` label and waits for that one finishing step.
    - Files you pinned with `merge=ours` in `.gitattributes` keep your side
      without counting as conflicts: the job switches the driver on.
+   - **Modules you removed stay removed** (`pnpm mod remove`, listed under
+     `tombstones` in `modules.lock`). The job merges the release plus one
+     commit that puts those modules back as they were at the merge base
+     (`mod ops kit-prepare`), so the release's changes to them never come
+     back, aren't saved under `.dream-update/conflicts/`, and aren't
+     carried by rename detection into a module of yours that started as a
+     copy of one. The release tag stays an ancestor. Anything still left
+     under a removed module after the merge is deleted, and so is its
+     `@acme/mod-<slug>` entry in `apps/*/package.json`. `modules.lock` is
+     merged key by key like a `package.json`. This needs the job from kit
+     2.21.18 or later, so the first update to it can still need a hand.
 4. Opens one PR labeled `dream-update` that shows the version jump. Later
    runs refresh that same PR instead of opening another.
 
