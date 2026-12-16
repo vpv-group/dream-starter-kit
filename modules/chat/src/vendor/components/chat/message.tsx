@@ -44,17 +44,19 @@ function WaitingText() {
 function ToolApprovalActions({
   addToolApprovalResponse,
   approvalId,
+  denyReason = "User denied weather lookup",
 }: {
   addToolApprovalResponse: UseChatHelpers<ChatMessage>["addToolApprovalResponse"];
   approvalId: string;
+  denyReason?: string;
 }) {
   const handleDeny = useCallback(() => {
     addToolApprovalResponse({
       approved: false,
       id: approvalId,
-      reason: "User denied weather lookup",
+      reason: denyReason,
     });
-  }, [addToolApprovalResponse, approvalId]);
+  }, [addToolApprovalResponse, approvalId, denyReason]);
 
   const handleAllow = useCallback(() => {
     addToolApprovalResponse({
@@ -337,6 +339,52 @@ const PurePreviewMessage = ({
             )}
           </ToolContent>
         </Tool>
+      );
+    }
+
+    // A tool another module gave chat (provided tools): only one that waits
+    // for the person's Approve, or was answered, shows a card; read tools
+    // stay quiet as before.
+    if (type.startsWith("tool-")) {
+      const p = part as unknown as {
+        toolCallId: string;
+        state: string;
+        input?: unknown;
+        approval?: { id: string; approved?: boolean };
+      };
+      if (!p.approval) return null;
+      const name = type.slice("tool-".length);
+      const denied =
+        p.state === "output-denied" || p.approval.approved === false;
+      const state = (denied ? "output-denied" : p.state) as Parameters<
+        typeof ToolHeader
+      >[0]["state"];
+      return (
+        <div
+          className="w-[min(100%,450px)]"
+          data-testid="provided-tool-approval"
+          key={p.toolCallId}
+        >
+          <Tool className="w-full" defaultOpen={true}>
+            <ToolHeader state={state} toolName={name} type="dynamic-tool" />
+            <ToolContent>
+              {denied ? (
+                <div className="text-muted-foreground px-4 py-3 text-sm">
+                  You declined this change.
+                </div>
+              ) : (
+                <ToolInput input={p.input} />
+              )}
+              {p.state === "approval-requested" && (
+                <ToolApprovalActions
+                  addToolApprovalResponse={addToolApprovalResponse}
+                  approvalId={p.approval.id}
+                  denyReason="The person declined this change"
+                />
+              )}
+            </ToolContent>
+          </Tool>
+        </div>
       );
     }
 

@@ -618,10 +618,13 @@ replaces: ["chat-adapter-slack"], // optional, see Lifecycle
   for a seam open to any module rather than one named target. AI Chat uses
   it: a module whose services export `chatTools({ userId, isAnonymous,
   channel, getPayload })` gives the signed-in web and app chat extra
-  read-only tools (`{ instructions?, tools: [{ name, description,
+  tools (`{ instructions?, tools: [{ name, description, kind?,
   inputSchema, execute }] }`; kit ≥ 2.21.13, chat 1.8.1). Names must match
-  `^[a-z][a-z0-9_]{0,63}$` and never replace chat's own tools. They run
-  without a Confirm step, so only offer tools that read.
+  `^[a-z][a-z0-9_]{0,63}$` and never replace chat's own tools. `kind`
+  (kit ≥ 2.21.15, chat 1.8.2) is `read` (the default, runs at once),
+  `write` or `destructive`: those two wait for the person's Approve in the
+  web chat and aren't offered in the app chat. Mark every tool that
+  changes anything, since one without `kind` runs without asking.
 - `database.dml` and `triggersOn` still reach only `requires` modules'
   tables: a connector with optional targets writes to them through their
   services.

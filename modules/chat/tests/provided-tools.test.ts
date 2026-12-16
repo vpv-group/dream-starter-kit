@@ -8,6 +8,7 @@ import type {
 import {
   PROVIDED_TOOLS_RULE,
   providedTools,
+  toolKind,
 } from "../src/server/provided-tools";
 
 /* Read-only tools other installed modules give AI Chat. */
@@ -119,5 +120,58 @@ describe("providedTools", () => {
       ],
     ]);
     expect(Object.keys(out.tools)).toEqual(["a_one", "g_two"]);
+  });
+
+  describe("tool kinds", () => {
+    const kinds = async (channel: "web" | "native") => {
+      const t = (name: string, kind?: string) => ({
+        name,
+        kind: kind as never,
+        description: name,
+        inputSchema: { type: "object" },
+        execute: async () => ({ result: name }),
+      });
+      return providedTools(
+        input({ channel }),
+        [],
+        provider(async () => ({
+          tools: [
+            t("r_default"),
+            t("r_read", "read"),
+            t("w_write", "write"),
+            t("d_destructive", "destructive"),
+            t("u_unknown", "delete_everything"),
+          ],
+        })),
+      );
+    };
+
+    it("asks for the person's Approve before any write on the web", async () => {
+      const out = await kinds("web");
+      const approval = Object.fromEntries(
+        Object.entries(out.tools).map(([name, t]) => [
+          name,
+          (t as { needsApproval?: unknown }).needsApproval,
+        ]),
+      );
+      expect(approval).toEqual({
+        r_default: false,
+        r_read: false,
+        w_write: true,
+        d_destructive: true,
+        u_unknown: true,
+      });
+    });
+
+    it("offers only read tools where there is no Approve step", async () => {
+      const out = await kinds("native");
+      expect(Object.keys(out.tools)).toEqual(["r_default", "r_read"]);
+    });
+
+    it("treats an unknown kind as destructive", () => {
+      expect(toolKind({})).toBe("read");
+      expect(toolKind({ kind: "write" })).toBe("write");
+      expect(toolKind({ kind: "oops" as never })).toBe("destructive");
+    });
   });
 });
