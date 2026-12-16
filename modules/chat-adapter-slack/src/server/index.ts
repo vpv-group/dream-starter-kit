@@ -44,7 +44,11 @@ function createBot() {
   });
 
   const respond = async (
-    thread: { id: string; post: (text: string) => Promise<unknown> },
+    thread: {
+      id: string;
+      isDM?: boolean;
+      post: (text: string) => Promise<unknown>;
+    },
     message: {
       id?: string;
       text: string;
@@ -61,7 +65,8 @@ function createBot() {
         contactKey: message.author.userId,
         text: message.text,
         displayName: message.author.fullName,
-        isGroup: true,
+        // Only a 1:1 DM is private (AI Chat offers tools only there).
+        isGroup: thread.isDM !== true,
         quotaKey: "slack",
         dailyQuota: live.dailyQuota,
       },

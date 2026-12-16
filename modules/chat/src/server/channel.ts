@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import config from "@payload-config";
 import { createClient } from "@supabase/supabase-js";
-import { generateText } from "ai";
+import { generateText, isStepCount } from "ai";
 import { getPayload } from "payload";
 
 import type { Database, Json } from "@acme/api";
@@ -11,12 +11,23 @@ import type { ChatChannel } from "@acme/config";
 import { AI_MAX_OUTPUT_TOKENS } from "@acme/config";
 
 import type { ChatSettings } from "../payload/settings";
+import type { ProvidedTools } from "./provided-tools";
 import type { ThreadSkillState } from "./routing";
 import { getLanguageModel } from "../vendor/lib/ai/providers";
+import { clip } from "./assistant-tools";
+import {
+  asCode,
+  createPendingToolCall,
+  REDACTED_CODE,
+  redeemLinkCode,
+  redeemPendingToolCall,
+  summarizeCall,
+} from "./channel-codes";
 import { complianceKeyword } from "./compliance";
 import { retrieveKnowledge } from "./knowledge";
 import { channelPaywallReply } from "./paywall";
 import { composeSystemPrompt } from "./prompt";
+import { findHeldTool, providedTools } from "./provided-tools";
 import { gatewayPrivacyOptions, loadChatSettings } from "./settings";
 
 /**
@@ -57,6 +68,11 @@ export interface HandleChannelMessageParams {
   /** Sender id used for the daily outbound quota (e.g. the from-number). */
   quotaKey?: string;
   displayName?: string;
+  /**
+   * Whether other people can read this thread. Provided tools are offered
+   * only when an adapter says `false` (a 1:1 conversation); left out, the
+   * thread counts as a group.
+   */
   isGroup?: boolean;
   /** Per-day outbound cap; 0 disables the check. */
   dailyQuota?: number;
@@ -71,8 +87,16 @@ export interface HandleChannelMessageResult {
     | "stop"
     | "help"
     | "start"
-    | "paywall";
+    | "paywall"
+    | "linked"
+    | "confirmed";
 }
+
+/** Most model steps (tool calls and their results) in one channel reply. */
+export const CHANNEL_MAX_STEPS = 4;
+
+/** Longest tool result sent back over a channel after a confirmation. */
+const CHANNEL_RESULT_LIMIT = 1500;
 
 export async function handleChannelMessage(
   params: HandleChannelMessageParams,
@@ -188,6 +212,23 @@ export async function handleChannelMessage(
   }
   const threadId = thread.id;
 
+  // 5. A message that is only a 6-digit code: a link code (proves this
+  // contact is the person's), or the confirmation of a held tool call.
+  // Neither reaches the model; a code that matches nothing is just chat.
+  const code = asCode(text);
+  if (code) {
+    const handled = await handleCode(sb, {
+      channel,
+      contactKey,
+      code,
+      threadId,
+      ownerId: contact?.user_id ?? null,
+      verified: Boolean(contact?.verified_at),
+      isGroup: params.isGroup !== false,
+    });
+    if (handled) return handled;
+  }
+
   const payload = await getPayload({ config });
   const chatSettings = await loadChatSettings(payload);
   const origin = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, "");
@@ -203,7 +244,7 @@ export async function handleChannelMessage(
   );
   if (gate.replyText) return { replyText: gate.replyText, reason: "paywall" };
 
-  // 5. History from the unified messages table.
+  // 6. History from the unified messages table.
   const { data: historyRows } = await sb
     .from("mod_chat_messages")
     .select("role, content")
@@ -214,12 +255,15 @@ export async function handleChannelMessage(
     .slice(-chatSettings.maxHistoryMessages)
     .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
 
-  // Persist the inbound user turn.
+  // Persist the inbound user turn. A bare 6-digit message that matched no
+  // code is still never written down: it may be a code sent in the wrong
+  // place (a group thread).
+  const storedInbound = code ? REDACTED_CODE : text;
   await sb.from("mod_chat_messages").insert({
     thread_id: threadId,
     role: "user",
-    content: text,
-    parts: [{ type: "text", text }] as unknown as Json,
+    content: storedInbound,
+    parts: [{ type: "text", text: storedInbound }] as unknown as Json,
   });
 
   const priorSkill: ThreadSkillState = {
@@ -251,23 +295,78 @@ export async function handleChannelMessage(
     retrievalBlock: knowledge.block,
   });
 
-  // 6. Generate (channels are buffered, not streamed).
+  // 7. Tools other modules give chat: only for a verified contact (linked
+  // with a code they sent from this channel) in a 1:1 thread. Writes are
+  // held for a reply code; destructive tools stay in the web chat.
+  const ownerId = contact?.user_id ?? null;
+  const confirmLines: { sent: string; stored: string }[] = [];
+  const provided: ProvidedTools =
+    ownerId && contact?.verified_at && params.isGroup === false
+      ? await providedTools(
+          {
+            userId: ownerId,
+            isAnonymous: false,
+            channel,
+            getPayload: () => Promise.resolve(payload),
+          },
+          [],
+          undefined,
+          {
+            webChatUrl: origin ? `${origin}/a/chat` : undefined,
+            holdWrite: async (call) => {
+              const summary = summarizeCall(call.tool, call.input);
+              const held = await createPendingToolCall(sb, {
+                threadId,
+                channel,
+                contactKey,
+                userId: ownerId,
+                provider: call.provider,
+                toolName: call.tool,
+                input: call.input,
+                summary,
+              });
+              confirmLines.push({
+                sent: `Reply ${held.code} to confirm: ${summary}`,
+                stored: `Reply ${REDACTED_CODE} to confirm: ${summary}`,
+              });
+              return {
+                result:
+                  "Not done yet: the person has been sent a 6-digit code and the change happens only when they reply with it (within 10 minutes). Tell them it's waiting for their code; don't write a code yourself.",
+              };
+            },
+          },
+        )
+      : { tools: {}, instructions: "" };
+  const hasTools = Object.keys(provided.tools).length > 0;
+
+  // 8. Generate (channels are buffered, not streamed).
   const result = await generateText({
     model: getLanguageModel(chatSettings.defaultModel),
-    instructions: composed.instructions,
+    instructions: provided.instructions
+      ? `${composed.instructions}\n\n${provided.instructions}`
+      : composed.instructions,
     providerOptions: gatewayPrivacyOptions(chatSettings),
     messages: [...history, { role: "user" as const, content: text }],
     maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
+    ...(hasTools
+      ? { tools: provided.tools, stopWhen: isStepCount(CHANNEL_MAX_STEPS) }
+      : {}),
   });
-  const replyText = result.text;
+  // The codes are added here, never by the model, and stored redacted.
+  const replyText = [result.text, ...confirmLines.map((l) => l.sent)]
+    .filter(Boolean)
+    .join("\n\n");
+  const storedText = [result.text, ...confirmLines.map((l) => l.stored)]
+    .filter(Boolean)
+    .join("\n\n");
 
-  // 7. Persist the assistant turn + skill stickiness.
+  // 9. Persist the assistant turn + skill stickiness.
   await sb.from("mod_chat_messages").insert({
     thread_id: threadId,
     role: "assistant",
-    content: replyText,
-    parts: [{ type: "text", text: replyText }] as unknown as Json,
-    token_usage: result.usage as unknown as Json,
+    content: storedText,
+    parts: [{ type: "text", text: storedText }] as unknown as Json,
+    token_usage: result.totalUsage as unknown as Json,
   });
 
   const nextSkill = computeStickiness(
@@ -287,21 +386,150 @@ export async function handleChannelMessage(
   return { replyText };
 }
 
+type ServiceDb = SupabaseClient<Database>;
+
+/**
+ * A message that is only a 6-digit code. A link code made for this contact
+ * links and verifies it; from a verified contact in a 1:1 thread, a
+ * confirmation code runs the tool call it holds (looked up again from its
+ * provider, for the contact's owner). Returns null when the code matches
+ * nothing, so the message is answered as ordinary chat. The code itself is
+ * never stored in the thread.
+ */
+async function handleCode(
+  sb: ServiceDb,
+  args: {
+    channel: ChatChannel;
+    contactKey: string;
+    code: string;
+    threadId: string;
+    ownerId: string | null;
+    verified: boolean;
+    isGroup: boolean;
+  },
+): Promise<HandleChannelMessageResult | null> {
+  const linked = await redeemLinkCode(sb, args);
+  if (linked) {
+    await linkChannelContact(args.channel, args.contactKey, linked.userId, {
+      verifiedBy: "code",
+    });
+    const replyText =
+      "This chat is now linked to your account. Your conversations here show up in your chat history.";
+    await saveCodeTurn(sb, args.threadId, replyText);
+    return { replyText, reason: "linked" };
+  }
+
+  if (!args.ownerId || !args.verified || args.isGroup) return null;
+  const call = await redeemPendingToolCall(sb, {
+    channel: args.channel,
+    contactKey: args.contactKey,
+    userId: args.ownerId,
+    code: args.code,
+  });
+  if (!call) return null;
+
+  const replyText = await runConfirmedTool(call, {
+    userId: args.ownerId,
+    channel: args.channel,
+  });
+  await saveCodeTurn(sb, args.threadId, replyText);
+  return { replyText, reason: "confirmed" };
+}
+
+/** Run a confirmed held call and say how it went, clipped for a channel. */
+export async function runConfirmedTool(
+  call: { provider: string; toolName: string; input: Record<string, unknown> },
+  who: { userId: string; channel: ChatChannel },
+  find: typeof findHeldTool = findHeldTool,
+): Promise<string> {
+  try {
+    const t = await find(
+      {
+        userId: who.userId,
+        isAnonymous: false,
+        channel: who.channel,
+        getPayload: () => getPayload({ config }),
+      },
+      call.provider,
+      call.toolName,
+    );
+    if (!t)
+      return "That action isn't available anymore, so nothing was changed.";
+    const out = await t.execute(call.input);
+    return "error" in out
+      ? `That didn't work: ${clip(out.error, CHANNEL_RESULT_LIMIT)}`
+      : `Done. ${clip(out.result, CHANNEL_RESULT_LIMIT)}`;
+  } catch (err) {
+    console.error(
+      `[chat] confirmed tool ${call.provider}/${call.toolName} failed:`,
+      err instanceof Error ? err.message : String(err),
+    );
+    return "That didn't work, so nothing was changed. Try again later.";
+  }
+}
+
+async function saveCodeTurn(
+  sb: ServiceDb,
+  threadId: string,
+  replyText: string,
+): Promise<void> {
+  await sb.from("mod_chat_messages").insert([
+    {
+      thread_id: threadId,
+      role: "user",
+      content: REDACTED_CODE,
+      parts: [{ type: "text", text: REDACTED_CODE }],
+    },
+    {
+      thread_id: threadId,
+      role: "assistant",
+      content: replyText,
+      parts: [{ type: "text", text: replyText }],
+    },
+  ]);
+  await sb
+    .from("mod_chat_threads")
+    .update({ updated_at: new Date().toISOString() })
+    .eq("id", threadId);
+}
+
 /**
  * Link a channel contact to an app user so their channel threads merge into
- * that user's web/mobile history. Called by the authed POST /channels/link
- * route; sets the contact owner and backfills existing threads.
+ * that user's web/mobile history, and backfill existing threads.
+ *
+ * - Without `verifiedBy` (the authed POST /channels/link route) the link is
+ *   unverified: the contact gets no tools. A contact already verified for
+ *   someone else is not moved (`linked: false`), and a contact that changes
+ *   owner loses its verification.
+ * - With `verifiedBy` (the person sent a link code from this contact) the
+ *   contact is linked and verified.
  */
 export async function linkChannelContact(
   channel: string,
   contactKey: string,
   userId: string,
-): Promise<void> {
+  opts: { verifiedBy?: string } = {},
+): Promise<{ linked: boolean }> {
   const sb = getServiceClient();
+  const { data: existing } = await sb
+    .from("mod_chat_channel_contacts")
+    .select("user_id, verified_at")
+    .eq("channel", channel)
+    .eq("contact_key", contactKey)
+    .maybeSingle();
+  const otherOwner = Boolean(existing?.user_id && existing.user_id !== userId);
+  if (!opts.verifiedBy && existing?.verified_at && otherOwner) {
+    return { linked: false };
+  }
+  const verification = opts.verifiedBy
+    ? { verified_at: new Date().toISOString(), verified_by: opts.verifiedBy }
+    : otherOwner
+      ? { verified_at: null, verified_by: null }
+      : {};
   await sb
     .from("mod_chat_channel_contacts")
     .upsert(
-      { channel, contact_key: contactKey, user_id: userId },
+      { channel, contact_key: contactKey, user_id: userId, ...verification },
       { onConflict: "channel,contact_key" },
     );
   await sb
@@ -309,6 +537,7 @@ export async function linkChannelContact(
     .update({ user_id: userId })
     .eq("channel", channel)
     .eq("contact_key", contactKey);
+  return { linked: true };
 }
 
 function computeStickiness(

@@ -164,10 +164,16 @@ describe("purgeChannelBookkeeping", () => {
       db,
       new Date("2026-12-10T12:00:00Z"),
     );
-    expect(report).toEqual({ processedInbound: true, outboundCounters: true });
+    expect(report).toEqual({
+      processedInbound: true,
+      outboundCounters: true,
+      codes: true,
+    });
     expect(deletes).toEqual([
       ["mod_chat_processed_inbound", "received_at", "2026-12-03T12:00:00.000Z"],
       ["mod_chat_outbound_counters", "day", "2026-12-03"],
+      ["mod_chat_channel_codes", "expires_at", "2026-12-03T12:00:00.000Z"],
+      ["mod_chat_pending_tool_calls", "expires_at", "2026-12-03T12:00:00.000Z"],
     ]);
   });
 });

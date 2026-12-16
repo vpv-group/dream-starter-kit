@@ -49,7 +49,11 @@ function createBot() {
   });
 
   const respond = async (
-    thread: { id: string; post: (text: string) => Promise<unknown> },
+    thread: {
+      id: string;
+      isDM?: boolean;
+      post: (text: string) => Promise<unknown>;
+    },
     message: {
       id?: string;
       text: string;
@@ -88,6 +92,8 @@ function createBot() {
         contactKey: message.author.userId,
         text,
         displayName: message.author.fullName,
+        // A group iMessage is not private (AI Chat offers tools only 1:1).
+        isGroup: thread.isDM !== true,
         quotaKey: process.env.SENDBLUE_FROM_NUMBER,
         dailyQuota: live.dailyQuota,
       },

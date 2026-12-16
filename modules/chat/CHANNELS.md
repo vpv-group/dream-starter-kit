@@ -24,8 +24,35 @@ webhooks have no user session.
 3. In `src/server/index.ts`, expose `publicRoutes["POST /webhook"]`: verify the
    signature, normalize inbound to `{ text, threadKey, contactKey }`, then call
    `handleChannelMessage({ channel: "<slug>", … })` and send `replyText` back.
-4. Use a `CHAT_CHANNELS` slug from `@acme/config` for `channel` — that slug then
+4. Pass `isGroup: false` only for a 1:1 conversation (with the Chat SDK,
+   `isGroup: thread.isDM !== true`). Left out, the thread counts as a group,
+   and group threads never get the tools other modules give AI Chat.
+5. Use a `CHAT_CHANNELS` slug from `@acme/config` for `channel` — that slug then
    automatically picks up channel-scoped Universal sub-prompts and skill
    routing. Add new slugs to `CHAT_CHANNELS` as you add channels.
-5. Add optional env vars (zod schema + `.env.example` + `turbo.json`) and a
+6. Add optional env vars (zod schema + `.env.example` + `turbo.json`) and a
    settings toggle, then `pnpm mod sync` + `pnpm mod payload-migrate <slug>`.
+
+## Linked contacts, codes and tools
+
+A channel contact (a phone number, a Slack user) is linked to an app
+account in one of two ways:
+
+- **Verified:** the signed-in person asks for a code
+  (`POST /api/mod/chat/channels/link/code` with `{ channel, contactKey }`)
+  and sends that 6-digit code as a message from the contact within 10
+  minutes. `handleChannelMessage` sees it, links the contact and sets
+  `verified_at`; the code never reaches the model or the stored thread.
+  The person sends the code to the bot rather than the bot sending one to
+  the contact, so adapters need no outbound "send" hook and the site can't
+  be used to message a number nobody proved they own.
+- **Unverified:** `POST /api/mod/chat/channels/link` links the contact's
+  threads to the history without proof. It refuses a contact verified for
+  another account, and clears verification when the owner changes.
+
+Only a verified contact in a 1:1 thread gets the tools other modules give
+AI Chat (`chatTools`, docs/MODULES.md). Reads run at once. A `write` call
+is held, and the reply ends with "Reply 123456 to confirm: …"; replying
+with that code (10 minutes, once) runs it and answers with the result,
+without the model. `destructive` tools are never offered over a channel:
+the model points the person to the web chat.

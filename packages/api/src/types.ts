@@ -891,6 +891,50 @@ export type Database = {
         };
         Relationships: [];
       };
+      mod_chat_channel_codes: {
+        Row: {
+          channel: string;
+          code_hash: string;
+          code_salt: string;
+          contact_key: string;
+          created_at: string;
+          expires_at: string;
+          id: string;
+          used_at: string | null;
+          user_id: string;
+        };
+        Insert: {
+          channel: string;
+          code_hash: string;
+          code_salt: string;
+          contact_key: string;
+          created_at?: string;
+          expires_at: string;
+          id?: string;
+          used_at?: string | null;
+          user_id: string;
+        };
+        Update: {
+          channel?: string;
+          code_hash?: string;
+          code_salt?: string;
+          contact_key?: string;
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          used_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_chat_channel_codes_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       mod_chat_channel_contacts: {
         Row: {
           channel: string;
@@ -899,6 +943,8 @@ export type Database = {
           display_name: string | null;
           opted_out: boolean;
           user_id: string | null;
+          verified_at: string | null;
+          verified_by: string | null;
         };
         Insert: {
           channel: string;
@@ -907,6 +953,8 @@ export type Database = {
           display_name?: string | null;
           opted_out?: boolean;
           user_id?: string | null;
+          verified_at?: string | null;
+          verified_by?: string | null;
         };
         Update: {
           channel?: string;
@@ -915,6 +963,8 @@ export type Database = {
           display_name?: string | null;
           opted_out?: boolean;
           user_id?: string | null;
+          verified_at?: string | null;
+          verified_by?: string | null;
         };
         Relationships: [
           {
@@ -1087,6 +1137,72 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "mod_chat_paywall_events_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mod_chat_pending_tool_calls: {
+        Row: {
+          channel: string;
+          code_hash: string;
+          code_salt: string;
+          contact_key: string;
+          created_at: string;
+          expires_at: string;
+          id: string;
+          input: Json;
+          provider: string;
+          summary: string;
+          thread_id: string | null;
+          tool_name: string;
+          used_at: string | null;
+          user_id: string;
+        };
+        Insert: {
+          channel: string;
+          code_hash: string;
+          code_salt: string;
+          contact_key: string;
+          created_at?: string;
+          expires_at: string;
+          id?: string;
+          input?: Json;
+          provider: string;
+          summary?: string;
+          thread_id?: string | null;
+          tool_name: string;
+          used_at?: string | null;
+          user_id: string;
+        };
+        Update: {
+          channel?: string;
+          code_hash?: string;
+          code_salt?: string;
+          contact_key?: string;
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          input?: Json;
+          provider?: string;
+          summary?: string;
+          thread_id?: string | null;
+          tool_name?: string;
+          used_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mod_chat_pending_tool_calls_thread_id_fkey";
+            columns: ["thread_id"];
+            isOneToOne: false;
+            referencedRelation: "mod_chat_threads";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mod_chat_pending_tool_calls_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";

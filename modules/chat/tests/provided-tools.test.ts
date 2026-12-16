@@ -6,9 +6,12 @@ import type {
   ChatToolProviderInput,
 } from "../src/server/provided-tools";
 import {
+  CHANNEL_WRITE_RULE,
+  findHeldTool,
   PROVIDED_TOOLS_RULE,
   providedTools,
   toolKind,
+  webOnlyRule,
 } from "../src/server/provided-tools";
 
 /* Read-only tools other installed modules give AI Chat. */
@@ -172,6 +175,150 @@ describe("providedTools", () => {
       expect(toolKind({})).toBe("read");
       expect(toolKind({ kind: "write" })).toBe("write");
       expect(toolKind({ kind: "oops" as never })).toBe("destructive");
+    });
+  });
+
+  describe("channel chats", () => {
+    const run = (t: unknown, args: unknown) =>
+      (t as { execute: (a: unknown, o: unknown) => Promise<unknown> }).execute(
+        args,
+        { toolCallId: "1", messages: [] },
+      );
+
+    const setup = () => {
+      const exec = {
+        read: vi.fn(async () => ({ result: "listed" })),
+        write: vi.fn(async () => ({ result: "renamed" })),
+        destructive: vi.fn(async () => ({ result: "deleted" })),
+      };
+      const providers = provider(async () => ({
+        tools: [
+          {
+            name: "site_list",
+            description: "List",
+            inputSchema: { type: "object" },
+            execute: exec.read,
+          },
+          {
+            name: "site_rename",
+            kind: "write" as const,
+            description: "Rename",
+            inputSchema: { type: "object" },
+            execute: exec.write,
+          },
+          {
+            name: "site_delete",
+            kind: "destructive" as const,
+            description: "Delete",
+            inputSchema: { type: "object" },
+            execute: exec.destructive,
+          },
+        ],
+      }));
+      return { exec, providers };
+    };
+
+    it("runs reads, holds writes for a code and never offers destructive tools", async () => {
+      const { exec, providers } = setup();
+      const holdWrite = vi.fn(async () => ({ result: "waiting for code" }));
+      const out = await providedTools(
+        input({ channel: "slack" }),
+        [],
+        providers,
+        {
+          holdWrite,
+          webChatUrl: "https://app.test/a/chat",
+        },
+      );
+      expect(Object.keys(out.tools)).toEqual(["site_list", "site_rename"]);
+      expect(
+        Object.values(out.tools).map(
+          (t) => (t as { needsApproval?: unknown }).needsApproval,
+        ),
+      ).toEqual([false, false]);
+
+      expect(await run(out.tools.site_list, {})).toEqual({ result: "listed" });
+      expect(exec.read).toHaveBeenCalledTimes(1);
+
+      expect(await run(out.tools.site_rename, { name: "New" })).toEqual({
+        result: "waiting for code",
+      });
+      expect(exec.write).not.toHaveBeenCalled();
+      expect(holdWrite).toHaveBeenCalledWith({
+        provider: "sites",
+        tool: "site_rename",
+        input: { name: "New" },
+      });
+      expect(exec.destructive).not.toHaveBeenCalled();
+
+      expect(out.instructions).toContain(CHANNEL_WRITE_RULE);
+      expect(out.instructions).toContain(
+        webOnlyRule("https://app.test/a/chat"),
+      );
+    });
+
+    it("offers only reads when the chat can't hold a write", async () => {
+      const { providers } = setup();
+      const out = await providedTools(
+        input({ channel: "sms-sendblue" }),
+        [],
+        providers,
+      );
+      expect(Object.keys(out.tools)).toEqual(["site_list"]);
+      expect(out.instructions).not.toContain(CHANNEL_WRITE_RULE);
+    });
+
+    it("keeps the web and app chats as they were", async () => {
+      const { providers } = setup();
+      const holdWrite = vi.fn();
+      const web = await providedTools(
+        input({ channel: "web" }),
+        [],
+        providers,
+        {
+          holdWrite,
+        },
+      );
+      expect(Object.keys(web.tools)).toEqual([
+        "site_list",
+        "site_rename",
+        "site_delete",
+      ]);
+      const native = await providedTools(
+        input({ channel: "native" }),
+        [],
+        providers,
+        {
+          holdWrite,
+        },
+      );
+      expect(Object.keys(native.tools)).toEqual(["site_list"]);
+      expect(holdWrite).not.toHaveBeenCalled();
+    });
+
+    it("finds a held tool again only if it is still a write tool", async () => {
+      const { providers } = setup();
+      const who = input({ channel: "slack" });
+      expect(
+        (await findHeldTool(who, "sites", "site_rename", providers))?.name,
+      ).toBe("site_rename");
+      expect(
+        await findHeldTool(who, "sites", "site_delete", providers),
+      ).toBeNull();
+      expect(
+        await findHeldTool(who, "sites", "site_list", providers),
+      ).toBeNull();
+      expect(
+        await findHeldTool(who, "other", "site_rename", providers),
+      ).toBeNull();
+      expect(
+        await findHeldTool(
+          { ...who, isAnonymous: true },
+          "sites",
+          "site_rename",
+          providers,
+        ),
+      ).toBeNull();
     });
   });
 });

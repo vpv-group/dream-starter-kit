@@ -1001,12 +1001,50 @@ export const routes: ModRouteTable = {
       return json(400, { error: "Invalid request" });
     }
     const { linkChannelContact } = await import("./channel");
-    await linkChannelContact(
+    const { linked } = await linkChannelContact(
       parsed.data.channel,
       parsed.data.contactKey,
       ctx.user.id,
     );
-    return Response.json({ ok: true });
+    if (!linked) {
+      return json(409, {
+        error: "That contact is verified for another account",
+      });
+    }
+    // Unverified: the contact's chats join this history, but it gets no
+    // tools until the person sends a code from it (POST /channels/link/code).
+    return Response.json({ ok: true, verified: false });
+  },
+
+  // Verify a channel identity: a 6-digit code the person sends FROM that
+  // phone number or Slack user within 10 minutes. Sending it links the
+  // contact to this account and marks it verified (handleChannelMessage).
+  "POST /channels/link/code": async (req, ctx) => {
+    if (ctx.user.is_anonymous === true) {
+      return json(403, { error: "Sign in to link a chat" });
+    }
+    const parsed = z
+      .object({
+        channel: z
+          .enum(CHAT_CHANNELS)
+          .refine((c) => c !== "web" && c !== "native"),
+        contactKey: z.string().trim().min(1).max(200),
+      })
+      .safeParse(await req.json().catch(() => null));
+    if (parsed.success === false) {
+      return json(400, { error: "Invalid request" });
+    }
+    const { createLinkCode } = await import("./channel-codes");
+    const { code, expiresAt } = await createLinkCode(getServiceClient(), {
+      channel: parsed.data.channel,
+      contactKey: parsed.data.contactKey,
+      userId: ctx.user.id,
+    });
+    return Response.json({
+      code,
+      expiresAt,
+      instructions: `Send ${code} as a message from that account within 10 minutes.`,
+    });
   },
 
   // Voice input: multipart audio → text via the configured transcription model.
