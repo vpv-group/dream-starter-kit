@@ -32,11 +32,11 @@ Slack also uses `mod_chat_outbound_counters` (the daily reply quota, keyed
 `messageHandle`, so a redelivered event is dropped).
 
 A Slack thread shows in a member's `/a/chat` history once their Slack user
-id is linked to their account (`POST /api/mod/chat/channels/link` with
-`channel: "slack"`, `contactKey: "U…"`). Nothing in this module calls it.
-To verify the link (needed for the tools other modules give AI Chat), the
-person asks `POST /api/mod/chat/channels/link/code` for a code and sends it
-to the bot from that Slack user. Only 1:1 DMs are passed as
+id is linked to their account and verified: the person asks
+`POST /api/mod/chat/channels/link/code` (`channel: "slack"`,
+`contactKey: "U…"`) for a code and sends it to the bot from that Slack
+user. Nothing in this module calls it. A verified link also gets the tools
+other modules give AI Chat. Only 1:1 DMs are passed as
 `isGroup: false` (chat-adapter-slack 1.1.1), so only DMs get tools.
 
 ## Who can see what

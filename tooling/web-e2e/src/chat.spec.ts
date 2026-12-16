@@ -99,3 +99,17 @@ test("a thread can be deleted from the history", async ({ page }) => {
   await expect(page.getByText("Test Conversation")).toHaveCount(0);
   await expect(page).toHaveURL(/\/a\/chat$/);
 });
+
+test("the old link route no longer links a chat without a code", async ({
+  page,
+}) => {
+  // It used to link any phone number to the caller, with no proof, and move
+  // that number's past chats into their account.
+  const res = await page.request.post("/api/mod/chat/channels/link", {
+    data: { channel: "sms-sendblue", contactKey: "+15550009999" },
+  });
+  expect(res.status()).toBe(410);
+  expect(((await res.json()) as { error: string }).error).toContain(
+    "/channels/link/code",
+  );
+});

@@ -36,7 +36,7 @@ webhooks have no user session.
 ## Linked contacts, codes and tools
 
 A channel contact (a phone number, a Slack user) is linked to an app
-account in one of two ways:
+account one way:
 
 - **Verified:** the signed-in person asks for a code
   (`POST /api/mod/chat/channels/link/code` with `{ channel, contactKey }`)
@@ -46,9 +46,11 @@ account in one of two ways:
   The person sends the code to the bot rather than the bot sending one to
   the contact, so adapters need no outbound "send" hook and the site can't
   be used to message a number nobody proved they own.
-- **Unverified:** `POST /api/mod/chat/channels/link` links the contact's
-  threads to the history without proof. It refuses a contact verified for
-  another account, and clears verification when the owner changes.
+- **Not any more: unverified.** Before 1.8.4, the old link route
+  (`POST /api/mod/chat/channels/link`) linked any contact to the caller
+  without proof and moved its past threads into the caller's history. It
+  now answers 410. Migration 011 gave the threads such links had moved
+  back to their contacts; the person verifies to see them again.
 
 Only a verified contact in a 1:1 thread gets the tools other modules give
 AI Chat (`chatTools`, docs/MODULES.md). Reads run at once. A `write` call

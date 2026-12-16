@@ -39,11 +39,11 @@ threads). Add the event to the Slack app's `bot_events` too.
 
 ### Link Slack users to accounts
 
-`POST /api/mod/chat/channels/link` with `{ channel: "slack", contactKey:
-"<Slack user id>" }` links the caller without proof; such a link gets no
-tools. To verify, call `POST /api/mod/chat/channels/link/code` with the
-same body and have the person DM the returned 6-digit code to the bot
-within 10 minutes (chat ≥ 1.8.3). There is no UI for either yet.
+Call `POST /api/mod/chat/channels/link/code` with `{ channel: "slack",
+contactKey: "<Slack user id>" }` and have the person DM the returned
+6-digit code to the bot within 10 minutes (chat ≥ 1.8.3). That links and
+verifies the Slack user. The old `POST /api/mod/chat/channels/link`, which
+linked without proof, answers 410 since chat 1.8.4. There is no UI yet.
 
 ### Use Postgres state instead of memory
 

@@ -7,7 +7,7 @@
 | Field           | Value                          |
 | --------------- | ------------------------------ |
 | Package         | `@acme/mod-chat-adapter-slack` |
-| Version         | 1.1.1                          |
+| Version         | 1.1.2                          |
 | kitCompat       | `>=2.0.0 <3`                   |
 | Requires        | `chat`                         |
 | Adapter for     | not an adapter                 |

@@ -125,7 +125,9 @@ the gateway privacy options. Env (core schema, `packages/config/src/env.ts`):
   links and verifies the contact. Codes are sent TO the channel by the
   person, not by chat, so no adapter needs an outbound "send" hook and
   nobody can make the site text a number they don't own.
-  `POST /channels/link` still links without verifying (no tools).
+  Until the contact is verified nothing changes: its threads stay out of
+  every history and it is answered as signed out. The old
+  `POST /channels/link` (linking without proof) answers 410 since 1.8.4.
 
 ## Widgets
 
