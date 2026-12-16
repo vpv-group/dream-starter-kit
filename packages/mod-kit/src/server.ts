@@ -675,6 +675,21 @@ export function getModServices<T = ModServices>(slug: string): T | null {
   return (table?.[slug] as T | undefined) ?? null;
 }
 
+/**
+ * Every installed module that has `services`, as `[slug, services]` pairs
+ * sorted by slug. For a seam where any module may offer something (e.g.
+ * AI Chat asks each one for `chatTools`) instead of one named target.
+ */
+export function listModServices<T = ModServices>(): [string, T][] {
+  const table = (
+    globalThis as { [SERVICES_KEY]?: Record<string, ModServices | undefined> }
+  )[SERVICES_KEY];
+  return Object.entries(table ?? {})
+    .filter((e): e is [string, ModServices] => e[1] != null)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([slug, services]) => [slug, services as T]);
+}
+
 /** Test helper: set (or with `null`, clear) one module's services. */
 export function setModServicesForTest(
   slug: string,

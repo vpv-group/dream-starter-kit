@@ -613,6 +613,15 @@ replaces: ["chat-adapter-slack"], // optional, see Lifecycle
   when the module isn't installed. Type `T` yourself (a structural copy of the
   target's services), e.g. chat's `handleChannelMessage`. The generated server
   registry registers every module's `services` (`registerModServices`).
+- **Offering something to any module:** `listModServices<T>()` returns every
+  installed module's `services` as `[slug, services]` pairs, sorted by slug,
+  for a seam open to any module rather than one named target. AI Chat uses
+  it: a module whose services export `chatTools({ userId, isAnonymous,
+  channel, getPayload })` gives the signed-in web and app chat extra
+  read-only tools (`{ instructions?, tools: [{ name, description,
+  inputSchema, execute }] }`; kit ≥ 2.21.13, chat 1.8.1). Names must match
+  `^[a-z][a-z0-9_]{0,63}$` and never replace chat's own tools. They run
+  without a Confirm step, so only offer tools that read.
 - `database.dml` and `triggersOn` still reach only `requires` modules'
   tables: a connector with optional targets writes to them through their
   services.

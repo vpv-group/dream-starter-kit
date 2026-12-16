@@ -75,6 +75,7 @@ import {
   viewerEntitlement,
 } from "./paywall";
 import { composeSystemPrompt, persistSkillState } from "./prompt";
+import { providedTools } from "./provided-tools";
 import { purgeChannelBookkeeping } from "./purge";
 import { loadChatSettings } from "./settings";
 import { transcribeAudio } from "./transcribe";
@@ -104,6 +105,15 @@ export const services = {
   linkChannelContact: channelServices.linkChannelContact,
   generateChatText: channelServices.generateChatText,
 };
+
+/** Chat's own tool names; provided tools never replace them. */
+const CHAT_OWN_TOOLS = [
+  "getWeather",
+  "createDocument",
+  "editDocument",
+  "updateDocument",
+  "requestSuggestions",
+];
 
 const parseChannel = (channel: string | undefined): ChatChannel =>
   channel && (CHAT_CHANNELS as readonly string[]).includes(channel)
@@ -451,6 +461,21 @@ export const routes: ModRouteTable = {
       retrievalBlock: knowledge.block,
     });
 
+    // Read-only tools other installed modules give chat (their services'
+    // `chatTools`); none when no module offers any.
+    const provided = await providedTools(
+      {
+        userId: ctx.user.id,
+        isAnonymous: ctx.user.is_anonymous === true,
+        channel: parseChannel(channel),
+        getPayload: ctx.getPayload,
+      },
+      CHAT_OWN_TOOLS,
+    );
+    const instructions = provided.instructions
+      ? `${composed.instructions}\n\n${provided.instructions}`
+      : composed.instructions;
+
     const stream = createUIMessageStream({
       originalMessages: isToolApprovalFlow ? uiMessages : undefined,
       execute: ({ writer: dataStream }) => {
@@ -506,7 +531,7 @@ export const routes: ModRouteTable = {
 
         const result = streamText({
           model: getLanguageModel(chatModel),
-          instructions: composed.instructions,
+          instructions,
           messages: modelMessages,
           stopWhen: isStepCount(5),
           maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
@@ -534,6 +559,7 @@ export const routes: ModRouteTable = {
               dataStream,
               modelId: chatModel,
             }),
+            ...provided.tools,
           },
         });
 
