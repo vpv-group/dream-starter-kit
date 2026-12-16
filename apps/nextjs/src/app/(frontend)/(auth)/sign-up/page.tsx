@@ -48,6 +48,7 @@ export default async function SignUpPage({
         appName={appName}
         lockedEmail={invite.lockedEmail}
         joinWorkspaceName={invite.workspaceName}
+        prefillEmail={invite.prefillEmail}
       />
       {founder ? (
         <div className="mt-6">

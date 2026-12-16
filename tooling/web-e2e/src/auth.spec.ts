@@ -92,3 +92,15 @@ test("a signed-in user is bounced away from auth pages", async ({ page }) => {
   await page.goto("/sign-in");
   await expect(page).toHaveURL(/\/a(?:[/?#]|$)/);
 });
+
+test("/sign-up?email= prefills the email step as an editable value", async ({
+  page,
+}) => {
+  await page.goto("/sign-up?email=someone%40example.com");
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  const input = page.getByRole("textbox", { name: "Email" });
+  await expect(input).toHaveValue("someone@example.com");
+  await expect(input).toBeEditable();
+  await input.fill("other@example.com");
+  await expect(input).toHaveValue("other@example.com");
+});

@@ -79,6 +79,7 @@ export function AuthFlow({
   redirectTo: redirectToProp,
   lockedEmail,
   joinWorkspaceName,
+  prefillEmail,
 }: {
   mode: Mode;
   settings: AuthSettings;
@@ -91,6 +92,11 @@ export function AuthFlow({
   lockedEmail?: string;
   /** Workspace invites: "Join {name}" heading + invite copy. */
   joinWorkspaceName?: string;
+  /**
+   * A suggested address (`/sign-up?email=` without an invite), prefilled in
+   * the email step and still editable. Ignored when `lockedEmail` is set.
+   */
+  prefillEmail?: string;
   /**
    * When provided, the paths that establish a session entirely client-side
    * (password sign-in, sign-up returning a session, email-code verify) call
@@ -147,7 +153,7 @@ export function AuthFlow({
 
   const [step, setStep] = useState<Step>("chooser");
   const [purpose, setPurpose] = useState<"email" | "sso">("email");
-  const [email, setEmail] = useState(lockedEmail ?? "");
+  const [email, setEmail] = useState(lockedEmail ?? prefillEmail ?? "");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");

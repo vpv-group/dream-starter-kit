@@ -7,12 +7,15 @@ export function SignupForm({
   appName,
   lockedEmail,
   joinWorkspaceName,
+  prefillEmail,
 }: {
   settings: AuthSettings;
   appName: string;
   /** Workspace invite (JoinSignIn): see AuthFlow. */
   lockedEmail?: string;
   joinWorkspaceName?: string;
+  /** `/sign-up?email=` without an invite: an editable suggestion. */
+  prefillEmail?: string;
 }) {
   return (
     <AuthFlow
@@ -21,6 +24,7 @@ export function SignupForm({
       appName={appName}
       lockedEmail={lockedEmail}
       joinWorkspaceName={joinWorkspaceName}
+      prefillEmail={prefillEmail}
     />
   );
 }
