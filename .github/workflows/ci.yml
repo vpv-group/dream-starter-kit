@@ -56,9 +56,28 @@ jobs:
         run: pnpm lint && pnpm lint:ws
 
       # Workflow files: YAML, expressions, action inputs, and the shell in
-      # `run:` blocks (shellcheck). Pinned image; bump deliberately.
+      # `run:` blocks (shellcheck, preinstalled on ubuntu-latest). The binary
+      # comes from actionlint's own GitHub release, checked against a pinned
+      # sha256, so CI doesn't depend on Docker Hub. To bump, change
+      # ACTIONLINT_VERSION and ACTIONLINT_SHA256 together (the release's
+      # actionlint_<version>_checksums.txt, linux_amd64 line).
       - name: Lint workflows (actionlint)
-        run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.7 -color
+        env:
+          ACTIONLINT_VERSION: "1.7.7"
+          ACTIONLINT_SHA256: "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757"
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl --retry 3 --fail -sSL -o "$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  $archive" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          if command -v shellcheck >/dev/null; then
+            echo "shellcheck $(shellcheck --version | sed -n 's/^version: //p') checks run: blocks"
+          else
+            echo "::warning title=actionlint::shellcheck is not installed, so run: blocks are not checked"
+          fi
+          "$RUNNER_TEMP/actionlint" -color
 
   format:
     runs-on: ubuntu-latest
