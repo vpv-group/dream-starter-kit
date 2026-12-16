@@ -68,7 +68,7 @@ no license key or stored secret. The `kit-update` job:
      under a removed module after the merge is deleted, and so is its
      `@acme/mod-<slug>` entry in `apps/*/package.json`. `modules.lock` is
      merged key by key like a `package.json`. This needs the job from kit
-     2.21.17 or later, so the first update to it can still need a hand.
+     2.21.18 or later, so the first update to it can still need a hand.
 4. Opens one PR labeled `dream-update` that shows the version jump. Later
    runs refresh that same PR instead of opening another.
 
