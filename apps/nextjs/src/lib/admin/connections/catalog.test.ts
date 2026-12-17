@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_AI_MODEL } from "@acme/config";
+import { DEFAULT_AI_MODEL, DEFAULT_IMAGE_MODEL } from "@acme/config";
 
 import type { ConnectionContext, ConnectionDef } from "./catalog";
 import type { ConnectionCard } from "./types";
@@ -338,6 +338,359 @@ describe("the kit's connection catalog", () => {
       status: "connected",
       action: { type: "settings", path: "/modules/billing/stripe" },
     });
+  });
+});
+
+describe("the kit's entries, status by status", () => {
+  it("still cards everything when the registry is unreachable", async () => {
+    const answers = [
+      () =>
+        Promise.resolve({
+          status: "unreachable",
+          message: "The registry didn't answer.",
+        } as never),
+      () => Promise.reject(new Error("fetch failed")),
+    ];
+    for (const registry of answers) {
+      const onError = vi.fn();
+      const ctx = makeCtx(
+        { SUPABASE_SERVICE_ROLE_KEY: SECRETS.SUPABASE_SERVICE_ROLE_KEY },
+        { environment: "production", registry },
+      );
+      const cards = await buildCards(KIT_CONNECTIONS, ctx, onError);
+      expect(cards.map((c) => c.id)).toEqual(KIT_CONNECTIONS.map((d) => d.id));
+      const byId = Object.fromEntries(cards.map((c) => [c.id, c]));
+      // What only the registry knows is Not Checked, never an error or a
+      // missing required connection.
+      const github = cards.filter((c) => c.id === "github");
+      expect(github).toMatchObject([{ status: "unknown" }]);
+      expect(connectionAlerts(github, "production")).toEqual([]);
+      // Everything checked locally still has its real status.
+      expect(byId.supabase).toMatchObject({
+        status: "connected",
+        detail: "Local Supabase.",
+      });
+      expect(byId.vercel?.status).toBe("not-connected");
+      expect(byId.jobs?.status).toBe("connected");
+    }
+  });
+
+  it("database: no URL, a failed setup, and the variable it came from", async () => {
+    const database = kit("database");
+    expect(await checkConnection(database, makeCtx())).toEqual({
+      status: "not-connected",
+      detail: "No database URL is set.",
+    });
+
+    const failed = await checkConnection(
+      database,
+      makeCtx(
+        { PAYLOAD_DATABASE_URL: SECRETS.PAYLOAD_DATABASE_URL },
+        {
+          database: () => ({
+            status: "error",
+            error: { message: "permission denied for schema cms" },
+          }),
+        },
+      ),
+    );
+    expect(failed.status).toBe("error");
+    expect(failed.detail).toContain("permission denied for schema cms");
+    expect(failed.detail).not.toContain("db_password_value_9");
+    expect(
+      (
+        await checkConnection(
+          database,
+          makeCtx(
+            { POSTGRES_URL: SECRETS.PAYLOAD_DATABASE_URL },
+            { database: () => ({ status: "error" }) },
+          ),
+        )
+      ).detail,
+    ).toContain("see the server log");
+
+    const derived = await checkConnection(
+      database,
+      makeCtx({ SUPABASE_DB_URL: SECRETS.PAYLOAD_DATABASE_URL }),
+    );
+    expect(derived).toEqual({
+      status: "connected",
+      detail: "Derived from SUPABASE_DB_URL (db.example.test:6543).",
+    });
+  });
+
+  it("background jobs: not set up, unreachable, and running", async () => {
+    const jobs = kit("jobs");
+    const withScheduler = (
+      s: Awaited<ReturnType<ConnectionContext["scheduler"]>>,
+    ) => makeCtx({}, { scheduler: () => Promise.resolve(s) });
+
+    expect(
+      (
+        await checkConnection(
+          jobs,
+          withScheduler({ configured: false, reachable: null }),
+        )
+      ).status,
+    ).toBe("not-connected");
+
+    const down = await checkConnection(
+      jobs,
+      withScheduler({
+        configured: true,
+        reachable: false,
+        lastFailure: "HTTP 401",
+      }),
+    );
+    expect(down).toEqual({
+      status: "error",
+      detail: "Supabase Cron couldn't reach the app (HTTP 401).",
+    });
+    // Required everywhere: a broken scheduler raises an alert.
+    expect(
+      connectionAlerts([toCard(jobs, down, makeCtx())], "production"),
+    ).toMatchObject([{ id: "connection-jobs", severity: "critical" }]);
+
+    const running = await checkConnection(
+      jobs,
+      makeCtx(
+        { CRON_SECRET: SECRETS.CRON_SECRET },
+        {
+          scheduler: () =>
+            Promise.resolve({
+              configured: true,
+              reachable: true,
+              lastOkAt: "2026-12-01T08:30:00Z",
+            }),
+        },
+      ),
+    );
+    expect(running).toEqual({
+      status: "connected",
+      detail: "Last ran 2026-12-01 · CRON_SECRET set.",
+    });
+    expect(
+      (
+        await checkConnection(
+          jobs,
+          withScheduler({ configured: true, reachable: null }),
+        )
+      ).detail,
+    ).toBe("Scheduled · cron secret derived from the service key.");
+  });
+
+  it("storage: S3 unreachable, S3 answering, Supabase by default, nothing", async () => {
+    const storage = kit("storage");
+    const s3 = {
+      S3_ACCESS_KEY_ID: SECRETS.S3_ACCESS_KEY_ID,
+      S3_SECRET_ACCESS_KEY: SECRETS.S3_SECRET_ACCESS_KEY,
+      S3_ENDPOINT: "https://s3.example.test",
+      S3_BUCKET: "media",
+    };
+
+    const unreachable = await checkConnection(
+      storage,
+      makeCtx(s3, {
+        fetch: vi.fn(() => Promise.reject(new Error("ECONNREFUSED"))),
+      }),
+    );
+    expect(unreachable).toEqual({
+      status: "error",
+      detail: "The S3 endpoint s3.example.test didn't answer.",
+    });
+
+    // Any answer counts, even a 403 for the unsigned request.
+    const fetch = vi.fn(() =>
+      Promise.resolve(new Response(null, { status: 403 })),
+    );
+    expect(await checkConnection(storage, makeCtx(s3, { fetch }))).toEqual({
+      status: "connected",
+      detail: "Bucket media at s3.example.test.",
+    });
+    expect(fetch).toHaveBeenCalledWith(
+      "https://s3.example.test",
+      expect.objectContaining({ method: "HEAD" }),
+    );
+
+    // No endpoint is AWS itself: nothing to probe.
+    const aws = vi.fn();
+    const { S3_ENDPOINT: _endpoint, S3_BUCKET: _bucket, ...awsKeys } = s3;
+    expect(
+      await checkConnection(storage, makeCtx(awsKeys, { fetch: aws })),
+    ).toEqual({ status: "connected", detail: "Bucket cms-media (AWS S3)." });
+    expect(aws).not.toHaveBeenCalled();
+
+    expect(
+      await checkConnection(
+        storage,
+        makeCtx({
+          SUPABASE_SERVICE_ROLE_KEY: SECRETS.SUPABASE_SERVICE_ROLE_KEY,
+        }),
+      ),
+    ).toEqual({ status: "connected", detail: "Supabase Storage (default)." });
+    expect((await checkConnection(storage, makeCtx())).status).toBe(
+      "not-connected",
+    );
+  });
+
+  it("the license card: off, registered, failed and waiting", async () => {
+    const license = kit("dream-license");
+    const dreamSite = vi.fn(() => Promise.resolve({}));
+    expect(
+      await checkConnection(
+        license,
+        makeCtx({ DREAM_TELEMETRY: "off" }, { dreamSite }),
+      ),
+    ).toEqual({
+      status: "disabled",
+      detail: "DREAM_TELEMETRY=off: this site doesn't register.",
+    });
+    expect(dreamSite).not.toHaveBeenCalled();
+
+    const registered = {
+      licenseKeyPrefix: "dream_lk_SITE",
+      registeredAt: "2026-11-01T00:00:00Z",
+      lastReportedAt: "2026-12-01T06:00:00Z",
+      // An old error doesn't matter once the site holds a key.
+      lastError: "registry unreachable",
+    };
+    const kinds = [
+      ["production", "Production"],
+      ["staging", "Staging"],
+      ["development", "Development"],
+    ] as const;
+    for (const [environment, label] of kinds) {
+      expect(
+        await checkConnection(
+          license,
+          makeCtx(
+            {},
+            { environment, dreamSite: () => Promise.resolve(registered) },
+          ),
+        ),
+      ).toEqual({
+        status: "connected",
+        detail: `${label} · registered · last check-in 2026-12-01.`,
+      });
+    }
+
+    const failed = await checkConnection(
+      license,
+      makeCtx(
+        {},
+        {
+          dreamSite: () =>
+            Promise.resolve({ lastError: "domain_mismatch: wrong domain" }),
+        },
+      ),
+    );
+    expect(failed).toEqual({
+      status: "error",
+      detail: "domain_mismatch: wrong domain",
+    });
+    // Optional: a failed registration shows on the page, not as an alert here
+    // (the license has its own alert).
+    expect(toCard(license, failed, makeCtx()).required).toBe(false);
+
+    expect((await checkConnection(license, makeCtx())).status).toBe(
+      "not-connected",
+    );
+  });
+
+  it("MCP: off, on with no clients, and the clients by name", async () => {
+    const mcp = kit("mcp");
+    const withMcp = (enabled: boolean, clients: string[]) =>
+      makeCtx({}, { mcp: () => Promise.resolve({ enabled, clients }) });
+
+    expect(await checkConnection(mcp, withMcp(false, []))).toEqual({
+      status: "disabled",
+      detail: "MCP_ENABLED=off.",
+    });
+    expect(await checkConnection(mcp, withMcp(true, []))).toEqual({
+      status: "connected",
+      detail: "On; no clients connected yet.",
+    });
+    expect(
+      (await checkConnection(mcp, withMcp(true, ["Desk App"]))).detail,
+    ).toBe("1 client: Desk App.");
+    expect(
+      (await checkConnection(mcp, withMcp(true, ["A", "B", "C", "D"]))).detail,
+    ).toBe("4 clients: A, B, C, ….");
+  });
+
+  it("Expo push: no project id, devices counted, count unknown", async () => {
+    const push = kit("expo-push");
+    const card = toCard(
+      push,
+      await checkConnection(push, makeCtx()),
+      makeCtx(),
+    );
+    expect(card).toMatchObject({
+      status: "not-connected",
+      action: {
+        type: "env",
+        vars: ["EXPO_PUBLIC_EAS_PROJECT_ID"],
+        where: "env",
+      },
+    });
+
+    const set = { EXPO_PUBLIC_EAS_PROJECT_ID: "eas-project" };
+    const withTokens = (pushTokens: ConnectionContext["pushTokens"]) =>
+      checkConnection(push, makeCtx(set, { pushTokens }));
+    expect((await withTokens(() => Promise.resolve(1))).detail).toBe(
+      "EAS project set · 1 device registered.",
+    );
+    expect((await withTokens(() => Promise.resolve(12))).detail).toBe(
+      "EAS project set · 12 devices registered.",
+    );
+    expect(await withTokens(() => Promise.resolve(null))).toEqual({
+      status: "connected",
+      detail: "EAS project set.",
+    });
+    // A failed count never turns a set-up connection into an error.
+    expect(
+      await withTokens(() => Promise.reject(new Error("no table"))),
+    ).toEqual({ status: "connected", detail: "EAS project set." });
+  });
+
+  it("image generation: needs the gateway, then its model", async () => {
+    const image = kit("image-generation");
+    expect(await checkConnection(image, makeCtx())).toEqual({
+      status: "not-connected",
+      detail: "Needs the Vercel AI Gateway.",
+    });
+
+    const key = { AI_GATEWAY_API_KEY: SECRETS.AI_GATEWAY_API_KEY };
+    const withModels = (
+      vars: Record<string, string>,
+      aiModels: ConnectionContext["aiModels"],
+    ) => checkConnection(image, makeCtx(vars, { aiModels }));
+
+    expect(
+      await withModels(key, () => Promise.resolve([DEFAULT_IMAGE_MODEL])),
+    ).toEqual({
+      status: "connected",
+      detail: `Model: ${DEFAULT_IMAGE_MODEL}.`,
+    });
+    // The gateway answers but doesn't list the model: not an error.
+    expect(
+      (await withModels(key, () => Promise.resolve([DEFAULT_AI_MODEL]))).status,
+    ).toBe("unknown");
+    expect(
+      (await withModels(key, () => Promise.reject(new Error("401")))).status,
+    ).toBe("error");
+
+    // IMAGE_GENERATION_MODEL replaces the default; on Vercel the gateway
+    // needs no key.
+    expect(
+      await withModels(
+        {
+          VERCEL_OIDC_TOKEN: "oidc",
+          IMAGE_GENERATION_MODEL: "example/image-1",
+        },
+        () => Promise.resolve(["example/image-1"]),
+      ),
+    ).toEqual({ status: "connected", detail: "Model: example/image-1." });
   });
 });
 

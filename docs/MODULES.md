@@ -1488,19 +1488,29 @@ this site's key, so no key is copied anywhere.
 
 **Privacy and opt-out.** The founder is told on `/sign-up` (the first account's
 sign-up only) and again on `/cms-setup`, right before the seed that triggers
-registration (`SiteLicenseNotice`). The notice says what the daily check-in
-shares (the domain, admins' and editors' emails, the kit version and the
-repository name), that Dream creates accounts for the site's admins and
-sends the owner one email to claim theirs, and how to opt out. It links to
-this section.
+registration (`SiteLicenseNotice`; `/cms-setup` shows it only on a public
+domain, since nothing is sent from a local one). The notice says what the
+daily check-in shares (the domain, whether the site is production, staging
+or development, admins' and editors' emails and which of them are admins,
+the kit version and the repository name), that Dream creates accounts for
+the site's admins and sends the owner one email to claim theirs, and how to
+opt out. It links to [What your site shares with
+Dream](#what-your-site-shares-with-dream) below. A test
+(`lib/dream/site-license-notice.test.ts`) fails when the report gains a
+field the notice doesn't name.
 
 Local and private hosts (localhost, IPs, `.local`, `.test`, …) never
 register. Preview deployments never register: a deployment with
 `VERCEL_ENV=preview` (set by Vercel) sends neither the registration nor the
 daily report, so a preview that shares the production database can't replace
 the production site's key. A production `<project>.vercel.app` URL still
-registers. Set **`DREAM_TELEMETRY=off`** to turn all of it off. Errors never
-break the app: they are recorded in the global's `lastError`.
+registers. Set **`DREAM_TELEMETRY=off`** to turn registration and the daily
+check-in off: a site that never registered has no key, so it makes none of
+the calls below that need one. It does not undo a registration: a site that
+already holds a key keeps using it for updates, modules and connections. The
+public module catalog and changelog are read either way; those requests say
+nothing about the site. Errors never break the app: they are recorded in the
+global's `lastError`.
 
 ### What your site shares with Dream
 
@@ -1529,6 +1539,14 @@ long-lived staging deployment. Unset, it is `production` when
 `VERCEL_ENV=production` or, off Vercel, on a public domain; `development`
 otherwise. Previews never report, whatever `DREAM_SITE_KIND` says.
 
+**A staging site on Vercel must be its own Vercel project** (or be hosted
+somewhere else). In the production site's project, a custom environment or
+a branch domain still runs with `VERCEL_ENV=preview` (Vercel puts a custom
+environment's name only in `VERCEL_TARGET_ENV`), so it counts as a preview
+and never registers. In its own project the staging site is that project's
+production deployment (`VERCEL_ENV=production`); set
+`DREAM_SITE_KIND=staging` there.
+
 **Every call that reaches the Dream registry.** Each one sends the server's
 IP address (as any web request does) and, once the site is registered, its
 license key:
@@ -1547,8 +1565,10 @@ license key:
   workflow's GitHub identity (which gets it a short-lived repository token
   and the owner's update settings) and reports what happened to each update
   pull request (merged, checks failed, conflicts, deploy result).
-- **Connect GitHub or Supabase:** starts the connection with a return URL
-  (and, for Supabase, the site's public Supabase URL).
+- **Connect GitHub, Supabase or Vercel** (`connectUrl` in
+  `lib/mod/updates-core.ts`): starts the connection with a return URL (and,
+  for Supabase, the site's public Supabase URL). Connect Vercel is offered
+  only when the registry says it can run it.
 - **Projects ↔ GitHub sync:** which repositories to sync, and a token to
   read them.
 - **Slack, through Dream's Slack app:** the Slack API calls themselves,
