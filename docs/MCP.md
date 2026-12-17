@@ -27,7 +27,7 @@ documented in `.env.example`):
 
 | Variable              | Required         | Notes                                                                                                                                                                                                      |
 | --------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MCP_JWT_SECRET`      | optional         | Overrides the signing secret (see below). Generate: `openssl rand -base64 32`. Changing it signs every connected client out.                                                                               |
+| `MCP_JWT_SECRET`      | optional         | Overrides the signing secret (see below). Generate: `openssl rand -base64 32`. Changing it ends every access token; connected clients refresh and carry on (see Signing secret).                           |
 | `MCP_ENABLED`         | optional         | Kill switch — `"off"` turns the whole surface off (404).                                                                                                                                                   |
 | `SUPABASE_JWT_SECRET` | for module tools | The project's JWT secret (legacy HS256, Supabase → Project Settings → JWT Keys; the Vercel integration injects it). Module tools that act as the caller (CRM, Projects, …) are only offered when it's set. |
 
@@ -47,7 +47,21 @@ Access tokens and consent tickets are signed with an HMAC secret:
    surface answers 404 and the next request tries again.
 
 To rotate the provisioned secret, update `kit_mcp_jwt_secret` in Vault and
-redeploy: every connected client has to sign in again.
+redeploy (for `MCP_JWT_SECRET`, change the env var and redeploy).
+
+**What a rotation does, and doesn't.** Every access token and pending approval
+signed with the old secret stops working at once. It does **not** sign clients
+out: a refresh token is an opaque row in `mcp_refresh_tokens` with no tie to the
+secret, so each connected client gets a new access token at its next refresh
+and carries on. To sign clients out as well (after a suspected leak, say),
+also end their refresh tokens: **Revoke** each client in /admin → Channels → AI
+Agents, or end all of them at once in the Supabase SQL editor:
+
+```sql
+update public.mcp_refresh_tokens set revoked_at = now() where revoked_at is null;
+```
+
+Each client then has to be connected again from the client.
 
 > The notification **dispatch worker** is independent of MCP and uses `CRON_SECRET`
 > (it sends scheduled notifications whether or not MCP is enabled).
