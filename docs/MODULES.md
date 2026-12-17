@@ -1470,8 +1470,8 @@ adds:
   an end date;
 - a one-line connections summary ("4 of 6 connected", plus required missing
   and errors) linking to `/admin/connections` (docs/CONNECTIONS.md). It uses
-  the last connections run Home's alerts keep, or runs the checks once
-  (waiting at most 4 seconds).
+  the last connections run Home's alerts keep (up to five minutes old), or
+  runs the checks once (waiting at most 4 seconds).
 
 A registry that sends none of these (an older one) leaves the panel as
 above. A reply that has some of them replaces all four, so a detail the

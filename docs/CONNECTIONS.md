@@ -26,9 +26,14 @@ show non-secret details only: a host, a project ref, a repository, a model.
   production site; `DREAM_SITE_KIND`, else `VERCEL_ENV`). On production a red
   banner says when something required is missing, and the admin Home gets one
   alert per required connection that is missing or broken, linking to its
-  card (`connectionAlerts`). Home never waits on the checks: it shows the
-  last finished run (refreshed in the background once it is a minute old,
-  one run at a time) and nothing before the CMS is seeded.
+  card (`connectionAlerts`). The alerts reuse the last finished run
+  (`latestConnectionCards`, `lib/admin/connections/run-cache.ts`): one from
+  the last minute as it is; one up to five minutes old while a refresh runs
+  behind the response (Next's `after()`, so a serverless host lets it
+  finish); and with nothing that recent, such as a new server instance, they
+  wait for the run for at most 2.5 seconds. A run older than five minutes is
+  never shown. Only one run is ever in progress: the Connections page and
+  the alerts on it share it. Nothing runs before the CMS is seeded.
 - **Actions:**
   - **Connect**: through Dream (GitHub, Supabase sign-in setup, and Vercel
     once Dream offers it). You come back to this page, on the card.
