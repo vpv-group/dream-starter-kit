@@ -31,6 +31,14 @@ describe("mcpStatus", () => {
     expect(mcpStatus({ MCP_ENABLED: "on" })).toBe("enabled");
     expect(mcpStatus({ MCP_ENABLED: "off" })).toBe("disabled");
   });
+
+  it("is unavailable, not enabled, when the signing secret can't be read", () => {
+    expect(mcpStatus({}, false)).toBe("unavailable");
+    expect(mcpStatus({ MCP_ENABLED: "on" }, false)).toBe("unavailable");
+    expect(mcpStatus({}, true)).toBe("enabled");
+    // Switched off wins: that is why it is off.
+    expect(mcpStatus({ MCP_ENABLED: "off" }, false)).toBe("disabled");
+  });
 });
 
 describe("aiAgentsNavLinks", () => {

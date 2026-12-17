@@ -17,15 +17,22 @@ import { scopeAccess } from "@acme/mcp/scopes";
  * everyone", for every person who connected it); the access token it already
  * holds (stateless, one hour) runs out by itself.
  */
-export type McpStatus = "enabled" | "disabled";
+export type McpStatus = "enabled" | "disabled" | "unavailable";
 
 /**
  * The MCP server is on by default: its signing secret comes from
  * `MCP_JWT_SECRET` or is provisioned in Supabase Vault (lib/mcp/config.ts).
- * Only `MCP_ENABLED=off` turns it off.
+ * `MCP_ENABLED=off` turns it off. It is "unavailable" when it is switched on
+ * but the signing secret can't be read (`secretAvailable` false, from
+ * `isMcpEnabled()`): `/mcp` answers 404 in that state, so the page must not
+ * say Enabled.
  */
-export function mcpStatus(env: { MCP_ENABLED?: string | null }): McpStatus {
-  return env.MCP_ENABLED === "off" ? "disabled" : "enabled";
+export function mcpStatus(
+  env: { MCP_ENABLED?: string | null },
+  secretAvailable = true,
+): McpStatus {
+  if (env.MCP_ENABLED === "off") return "disabled";
+  return secretAvailable ? "enabled" : "unavailable";
 }
 
 export interface TokenRow {

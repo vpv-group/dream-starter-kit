@@ -100,7 +100,8 @@ in `ctx.principal` (`{ kind: "staff", … }` or `{ kind: "partner", role,
 permissions, partnerOrgId }`).
 
 **In /admin:** **Channels → AI Agents** (`/admin/ai-agents`, admins) shows whether the
-server is on (Enabled, or Disabled by `MCP_ENABLED=off`), the `/mcp` address with a copy
+server is on (Enabled, Disabled by `MCP_ENABLED=off`, or Unavailable when the signing
+secret can't be read and `/mcp` answers 404), the `/mcp` address with a copy
 button, and every connected client: its name, who signed it in, its access (Read only or
 Read and change) and when it last refreshed its access (Last Used). **Revoke** (after a confirmation) ends that client's refresh tokens
 for that person (`/api/cms/mcp/revoke`, `lib/admin/ai-agents.ts`); the access token it

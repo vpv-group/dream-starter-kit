@@ -12,7 +12,7 @@ import {
 } from "~/lib/admin/ai-agents";
 import { isAdminUser } from "~/lib/admin/provider-utils";
 import { timeAgo } from "~/lib/admin/relative-time";
-import { getMcpStoreClient } from "~/lib/mcp/config";
+import { getMcpStoreClient, isMcpEnabled } from "~/lib/mcp/config";
 import { getSiteUrl } from "~/lib/site-url";
 import { modMcp } from "~/mod/registry.server.generated";
 import { SettingsShell } from "../settings/SettingsShell";
@@ -23,6 +23,7 @@ import "./ai-agents.css";
 const STATUS = {
   enabled: { label: "Enabled", pill: "success" },
   disabled: { label: "Disabled", pill: "warning" },
+  unavailable: { label: "Unavailable", pill: "error" },
 } as const;
 
 /**
@@ -32,12 +33,14 @@ const STATUS = {
  * Revoke (for that person, or for everyone who connected the client). Admins
  * only. The server is on by default (its signing secret is
  * `MCP_JWT_SECRET` or one provisioned in Vault); `MCP_ENABLED=off` turns it
- * off (docs/MCP.md).
+ * off, and it shows Unavailable when that secret can't be read
+ * (docs/MCP.md).
  */
 export async function AiAgentsView(view: AdminViewServerProps) {
   const { req } = view.initPageResult;
   if (!isAdminUser(req.user)) notFound();
-  const status = mcpStatus(env);
+  // Switched on but without a readable signing secret, /mcp answers 404.
+  const status = mcpStatus(env, await isMcpEnabled().catch(() => false));
 
   const url = new URL("/mcp", getSiteUrl()).href;
   // Modules whose tools act as the caller need the project's JWT secret;
@@ -106,6 +109,14 @@ export async function AiAgentsView(view: AdminViewServerProps) {
           <p className="kit-ai-agents__note">
             The server is turned off (<code>MCP_ENABLED=off</code>), so clients
             can't connect until it is turned back on.
+          </p>
+        ) : null}
+        {status === "unavailable" ? (
+          <p className="kit-ai-agents__note">
+            The server can&apos;t start because its signing secret couldn&apos;t
+            be read, so clients can&apos;t connect. It tries again on the next
+            request; if this stays, check that the database is reachable and its
+            migrations have run.
           </p>
         ) : null}
         {needsJwt.length > 0 ? (
