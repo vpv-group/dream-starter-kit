@@ -436,8 +436,12 @@ export const KIT_CONNECTIONS: ConnectionDef[] = [
           ...who,
         };
       }
+      // Hosted somewhere else: there is nothing to connect here, so it is
+      // never required (a required card the admin can't clear would raise
+      // a permanent alert on a self-hosted production site).
       return {
         status: "not-connected",
+        required: false,
         detail: "This site isn't running on Vercel.",
         ...(registry?.canConnectHosting
           ? { action: { type: "connect", target: "vercel" } as const }

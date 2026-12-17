@@ -1,0 +1,146 @@
+{
+  "$comment": "The site registry contract between a kit site and meetdream.com (docs/MODULES.md → Site license; docs/PAID-MODULES.md → Sites). Both sides test against this file: the kit's site report (apps/nextjs/src/lib/dream/site-core.ts, updates-core.ts) and meet-dream's registry (modules/modules/tests/site-checkin.test.ts). Change it only together with both sides. Paths are relative to the registry base (DREAM_REGISTRY_URL); every call after registration carries X-Dream-License-Key. Fields marked optional in a request may be missing (older kits); a reply may add fields, and readers ignore what they don't know.",
+  "version": 1,
+  "register": {
+    "method": "POST",
+    "path": "/sites/register",
+    "request": {
+      "domain": "app.example.com",
+      "environment": "production",
+      "kitVersion": "2.21.8",
+      "repo": "example/app",
+      "owner": { "email": "owner@example.com" },
+      "staff": [
+        { "email": "owner@example.com", "admin": true },
+        { "email": "editor@example.com", "admin": false }
+      ],
+      "challenge": {
+        "domain": "app.example.com",
+        "nonce": "0123456789abcdef0123",
+        "expiresAt": 1797336000000,
+        "signature": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    "olderRequest": {
+      "kitVersion": "2.20.0",
+      "owner": { "email": "owner@example.com" },
+      "staff": ["editor@example.com"],
+      "challenge": {
+        "domain": "app.example.com",
+        "nonce": "0123456789abcdef0123",
+        "expiresAt": 1797336000000,
+        "signature": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "siteId": "00000000-0000-4000-8000-000000000001",
+        "domain": "app.example.com",
+        "licenseKey": "dmk_site_example",
+        "keyPrefix": "dmk_site_exa",
+        "plan": "free",
+        "kind": "production",
+        "licenseSource": null,
+        "productionSite": null
+      }
+    }
+  },
+  "heartbeat": {
+    "method": "POST",
+    "path": "/sites/heartbeat",
+    "request": {
+      "domain": "staging.example.com",
+      "environment": "staging",
+      "kitVersion": "2.21.8",
+      "owner": { "email": "owner@example.com" },
+      "staff": [
+        { "email": "owner@example.com", "admin": true },
+        { "email": "editor@example.com", "admin": false }
+      ]
+    },
+    "olderRequest": {
+      "kitVersion": "2.20.0",
+      "staff": ["editor@example.com"]
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "added": 0,
+        "dropped": 0,
+        "ownerChanged": false,
+        "kind": "staging",
+        "licenseSource": "owner",
+        "productionSite": { "domain": "app.example.com" }
+      }
+    },
+    "errors": {
+      "unknownKey": { "status": 401, "code": "invalid_key" },
+      "domainMismatch": { "status": 409, "code": "domain_mismatch" }
+    }
+  },
+  "updates": {
+    "method": "GET",
+    "path": "/sites/updates",
+    "response": {
+      "status": 200,
+      "body": {
+        "connections": {
+          "source": {
+            "provider": "github",
+            "repo": "example/app",
+            "connectedBy": "Dana",
+            "onBehalfOf": "Alex",
+            "connectedAt": "2026-12-15T12:00:00.000Z"
+          },
+          "backend": {
+            "provider": "supabase",
+            "configuredAt": "2026-12-15T12:00:00.000Z",
+            "connectedBy": null,
+            "onBehalfOf": null,
+            "connectedAt": "2026-12-15T12:00:00.000Z"
+          },
+          "hosting": {
+            "provider": "vercel",
+            "project": "example-app",
+            "team": "Example Team",
+            "connectedBy": "Alex",
+            "onBehalfOf": null,
+            "connectedAt": "2026-12-15T12:00:00.000Z"
+          },
+          "notifications": null
+        },
+        "connect": { "backend": true, "hosting": true },
+        "settings": {
+          "autoUpdate": true,
+          "autoMerge": true,
+          "autoFinish": null
+        },
+        "hold": null,
+        "brokerConfigured": true
+      }
+    }
+  },
+  "connectHosting": {
+    "method": "POST",
+    "path": "/connect/hosting/vercel/start",
+    "request": {
+      "returnTo": "https://app.example.com/admin/connections"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "url": "https://vercel.com/integrations/example/new?state=abc"
+      }
+    },
+    "notConfigured": { "status": 503, "code": "hosting_not_configured" },
+    "callbackResults": [
+      "connected",
+      "denied",
+      "not_allowed",
+      "project_not_found",
+      "failed"
+    ]
+  }
+}

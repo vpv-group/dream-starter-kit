@@ -441,6 +441,46 @@ describe("peopleFromUsers", () => {
       ],
     });
   });
+  it("the Owner role wins over the earliest admin (an owner transfer)", () => {
+    // The founder handed the Owner role to a newer account and stayed on
+    // as an admin: both have the legacy "admin" role.
+    expect(
+      peopleFromUsers([
+        { email: "founder@acme.com", role: "admin", roles: ["admin"] },
+        { email: "editor@acme.com", role: "editor", roles: ["editor"] },
+        { email: "new-owner@acme.com", role: "owner", roles: ["admin"] },
+      ]),
+    ).toEqual({
+      owner: "new-owner@acme.com",
+      staff: [
+        { email: "founder@acme.com", admin: true },
+        { email: "editor@acme.com", admin: false },
+      ],
+    });
+  });
+  it("with several owners it is the earliest; the rest are admins", () => {
+    expect(
+      peopleFromUsers([
+        { email: "admin@acme.com", role: "admin", roles: ["admin"] },
+        { email: "owner1@acme.com", role: "owner", roles: ["admin"] },
+        { email: "owner2@acme.com", role: "owner", roles: ["admin"] },
+      ]),
+    ).toEqual({
+      owner: "owner1@acme.com",
+      staff: [
+        { email: "admin@acme.com", admin: true },
+        { email: "owner2@acme.com", admin: true },
+      ],
+    });
+  });
+  it("an owner without an email falls back to the earliest admin", () => {
+    expect(
+      peopleFromUsers([
+        { email: "admin@acme.com", role: "admin", roles: ["admin"] },
+        { email: null, role: "owner", roles: ["admin"] },
+      ]).owner,
+    ).toBe("admin@acme.com");
+  });
   it("no admin → no owner", () => {
     expect(
       peopleFromUsers([{ email: "e@acme.com", roles: ["editor"] }]).owner,
@@ -620,7 +660,7 @@ describe("registry details (kind, license source)", () => {
             licenseKey: KEY,
             keyPrefix: "dream_lk_SITE",
             kind: "production",
-            licenseSource: "owner_plan",
+            licenseSource: "owner",
             licenseUntil: "2027-12-15T00:00:00Z",
           },
         },
@@ -630,7 +670,7 @@ describe("registry details (kind, license source)", () => {
     expect(state()).toMatchObject({
       licenseKey: KEY,
       siteKind: "production",
-      licenseSource: "owner_plan",
+      licenseSource: "owner",
       licenseUntil: "2027-12-15T00:00:00.000Z",
       productionDomain: null,
     });
@@ -682,5 +722,91 @@ describe("registry details (kind, license source)", () => {
     ]) {
       expect(state()).not.toHaveProperty(key);
     }
+  });
+});
+
+/**
+ * The shared contract with the registry (packages/mod-kit/contracts): the
+ * report this site sends and the replies it reads must match the file the
+ * registry tests against too.
+ */
+describe("site registry contract (packages/mod-kit/contracts)", async () => {
+  interface Exchange {
+    path: string;
+    request: Record<string, unknown>;
+    response: { status: number; body: Record<string, unknown> };
+  }
+  const { default: contract } =
+    (await import("../../../../../packages/mod-kit/contracts/site-registry.json")) as unknown as {
+      default: { register: Exchange; heartbeat: Exchange };
+    };
+
+  it("the documented requests are valid site reports", () => {
+    const { challenge, ...report } = contract.register.request;
+    expect(challenge).toBeTruthy();
+    expect(siteReportSchema.safeParse(report).success).toBe(true);
+    expect(siteReportSchema.safeParse(contract.heartbeat.request).success).toBe(
+      true,
+    );
+  });
+
+  it("reads the registration reply: production on the free license", () => {
+    expect(registryDetailsFromReply(contract.register.response.body)).toEqual({
+      siteKind: "production",
+      licenseSource: "free",
+      licenseUntil: null,
+      productionDomain: null,
+    });
+  });
+
+  it("reads the check-in reply: staging on the owner's plan", () => {
+    expect(registryDetailsFromReply(contract.heartbeat.response.body)).toEqual({
+      siteKind: "staging",
+      licenseSource: "owner",
+      licenseUntil: null,
+      productionDomain: "app.example.com",
+    });
+  });
+
+  it("sync posts to the documented paths and stores the replies", async () => {
+    const { deps, state, calls } = makeDeps({
+      replies: {
+        [contract.register.path]: {
+          status: contract.register.response.status,
+          body: contract.register.response.body,
+        },
+      },
+    } as never);
+    await syncSite(deps, { force: true });
+    expect(calls.map((c) => c.url.slice(REGISTRY.length))).toEqual([
+      "/sites/challenge",
+      contract.register.path,
+    ]);
+    expect(state()).toMatchObject({
+      licenseKey: contract.register.response.body.licenseKey,
+      siteKind: "production",
+      licenseSource: "free",
+    });
+
+    const checkIn = makeDeps(
+      {
+        replies: {
+          [contract.heartbeat.path]: {
+            status: contract.heartbeat.response.status,
+            body: contract.heartbeat.response.body,
+          },
+        },
+      } as never,
+      { licenseKey: KEY, domain: "app.acme.com" },
+    );
+    expect(await syncSite(checkIn.deps)).toEqual({ status: "reported" });
+    expect(checkIn.calls.map((c) => c.url.slice(REGISTRY.length))).toEqual([
+      contract.heartbeat.path,
+    ]);
+    expect(checkIn.state()).toMatchObject({
+      siteKind: "staging",
+      licenseSource: "owner",
+      productionDomain: "app.example.com",
+    });
   });
 });
