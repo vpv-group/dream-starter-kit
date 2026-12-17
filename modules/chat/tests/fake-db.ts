@@ -2,6 +2,8 @@
  * A small in-memory stand-in for the service-role Supabase client: just the
  * query-builder calls the channel code uses (insert/upsert/update/select/
  * delete with eq/is/gt/lt filters, order, limit, single/maybeSingle, rpc).
+ * `mod_chat_claim_outbound` counts like the SQL function: one slot per call
+ * while the (sender, day) row is under the limit.
  */
 type Row = Record<string, unknown>;
 type Filter = (r: Row) => boolean;
@@ -139,7 +141,22 @@ export function fakeDb() {
     },
     client: {
       from: (t: string) => query(t),
-      rpc: () => Promise.resolve({ data: true, error: null }),
+      rpc: (name?: string, args?: Row) => {
+        if (name !== "mod_chat_claim_outbound" || !args) {
+          return Promise.resolve({ data: true, error: null });
+        }
+        const all = rows("mod_chat_outbound_counters");
+        const row = all.find(
+          (r) => r.sender === args._sender && r.day === args._day,
+        );
+        if (!row) {
+          all.push({ sender: args._sender, day: args._day, count: 1 });
+          return Promise.resolve({ data: true, error: null });
+        }
+        const fits = Number(row.count) < Number(args._limit);
+        if (fits) row.count = Number(row.count) + 1;
+        return Promise.resolve({ data: fits, error: null });
+      },
     },
   };
 }

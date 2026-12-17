@@ -630,6 +630,10 @@ inputSchema, execute }] }`; kit ≥ 2.21.13, chat 1.8.1). Names must match
   a link code from it) in a 1:1 thread: `read` runs at once, a `write`
   call is held and `execute` runs only when the person replies with the
   6-digit code chat sends them, and `destructive` tools are web-only.
+  The list is every installed module, switched on or not, so a seam like
+  this asks the host service `isModuleEnabled(slug)` and skips a module
+  staff switched off in /admin → Modules (chat 1.8.5 does: no tools from
+  it, and a call it had waiting for a reply code is not run).
 - `database.dml` and `triggersOn` still reach only `requires` modules'
   tables: a connector with optional targets writes to them through their
   services.
@@ -742,7 +746,10 @@ route's `ctx.supabase`) has a paid plan, from billing when it's installed,
 failing closed — so a module can gate on plans without requiring billing
 (the chat paywall does). Kit ≥ 2.16 adds `getUserEntitlement(userId)`, the
 same answer for a named account when there is no session (a linked chat
-contact messaging from Slack or SMS). The host registers them in
+contact messaging from Slack or SMS). Kit ≥ 2.21.21 adds
+`isModuleEnabled(slug)`: whether a module is installed and switched on in
+/admin → Modules, for code that calls into any module's services. The host
+registers them in
 `apps/nextjs/src/lib/mod/host-services.ts`. Billing's `/checkout` uses them.
 An rsc route can also set `metadata: "<export>"` so its stub re-exports a
 `Metadata` from `./web-server` (title, robots), or, from kit 2.16,

@@ -22,6 +22,11 @@ import type { Database, Json } from "@acme/api";
  * Only a salted sha256 of a code is stored; a code lasts 10 minutes and
  * works once (the "used" update is conditional, so two replies can't both
  * win). Rows are server-only (service role).
+ *
+ * A 6-digit message that matches no code is answered with a fixed line and
+ * never reaches the model. Wrong codes are counted per contact per day
+ * (`recordWrongCode`); the fifth, and every one after it, cancels the codes
+ * that contact still has waiting.
  */
 
 type Db = SupabaseClient<Database>;
@@ -51,9 +56,19 @@ export function codeMatches(code: string, salt: string, hash: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** The inbound text, if it is (only) a 6-digit code. */
+/**
+ * One or more mentions at the start of a message ("@assistant", Slack's
+ * "<@U123>"), with the space or punctuation after them: how a code reads
+ * when it is sent to the bot in a shared thread.
+ */
+const LEADING_MENTIONS = /^(?:(?:<@[^>\s]+>|@[\w.-]+)[\s,:]*)+/;
+
+/**
+ * The inbound text, if it is (only) a 6-digit code. A mention in front of
+ * it doesn't count ("@assistant 482913").
+ */
 export function asCode(text: string): string | null {
-  const t = text.trim();
+  const t = text.trim().replace(LEADING_MENTIONS, "").trim();
   return CODE_TEXT.test(t) ? t : null;
 }
 
@@ -223,6 +238,67 @@ export async function redeemPendingToolCall(
     input,
     summary: match.summary,
   };
+}
+
+// --- Wrong codes ----------------------------------------------------------
+
+/**
+ * How many wrong codes a contact may send in a day (UTC) before the codes
+ * it has waiting are canceled: the fifth wrong one cancels them, and so
+ * does every wrong one after it that day.
+ */
+export const WRONG_CODE_LIMIT = 5;
+
+/** Said when a 6-digit message matches no code. Never written by the model. */
+export const WRONG_CODE_REPLY = "That code didn't match or has expired.";
+
+/** Said when a wrong code also canceled the codes that were waiting. */
+export const TOO_MANY_WRONG_CODES_REPLY =
+  "Too many wrong codes. Any code that was waiting has been canceled, so ask for a new one.";
+
+/**
+ * Count a wrong code from (channel, contactKey) and, at the limit, cancel
+ * every link and confirmation code that contact still has waiting, so a
+ * code can't be found by guessing. Returns whether codes were canceled.
+ *
+ * The count is one row per contact per day in the daily send counters,
+ * taken with the same atomic claim as the outbound quota (no table of its
+ * own; purged with the counters). If the count can't be taken the codes are
+ * canceled anyway.
+ */
+export async function recordWrongCode(
+  db: Db,
+  args: { channel: string; contactKey: string },
+  now = new Date(),
+): Promise<{ canceled: boolean }> {
+  const { data: underLimit } = await db.rpc("mod_chat_claim_outbound", {
+    _sender: `wrong-code:${args.channel}:${args.contactKey}`,
+    _day: now.toISOString().slice(0, 10),
+    _limit: WRONG_CODE_LIMIT - 1,
+  });
+  if (underLimit === true) return { canceled: false };
+  await cancelOutstandingCodes(db, args, now);
+  return { canceled: true };
+}
+
+/** Stop every unused code of (channel, contactKey) from working. */
+export async function cancelOutstandingCodes(
+  db: Db,
+  args: { channel: string; contactKey: string },
+  now = new Date(),
+): Promise<void> {
+  const nowIso = now.toISOString();
+  for (const table of [
+    "mod_chat_channel_codes",
+    "mod_chat_pending_tool_calls",
+  ] as const) {
+    await db
+      .from(table)
+      .update({ used_at: nowIso })
+      .eq("channel", args.channel)
+      .eq("contact_key", args.contactKey)
+      .is("used_at", null);
+  }
 }
 
 /** Mark a row used, only if it still isn't and hasn't expired. */
