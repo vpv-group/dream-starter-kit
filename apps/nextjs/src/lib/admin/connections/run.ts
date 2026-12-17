@@ -57,6 +57,11 @@ import { createRunCache } from "./run-cache";
 const FRESH_MS = 60_000;
 /** Older than that it is refreshed; older than this it is never shown. */
 const MAX_AGE_MS = 5 * 60_000;
+/**
+ * The page joins a run that began this recently (the alerts on the same
+ * page), never an older one, which may predate what was just connected.
+ */
+const JOIN_MS = 1_000;
 /** A run that took this long was paused part-way: its result isn't kept. */
 const MAX_RUN_MS = 30_000;
 /**
@@ -240,12 +245,13 @@ function logError(req: PayloadRequest) {
 
 /**
  * The last finished run in this server process, and the one in progress:
- * shared, so the page and the alerts on it never run the catalog twice and
+ * shared, so the page and the alerts on it don't run the catalog twice and
  * a burst of admin requests can't stack up checks on the database pool.
  */
 const runs = createRunCache<ConnectionCard[]>({
   freshMs: FRESH_MS,
   maxAgeMs: MAX_AGE_MS,
+  joinMs: JOIN_MS,
   maxRunMs: MAX_RUN_MS,
 });
 
@@ -287,10 +293,10 @@ export function latestConnectionCards(
 }
 
 /**
- * Every connection's card, from a new run (or the one already in progress,
- * so the alerts on the same page don't start a second). The page is
- * admin-only and visited rarely, and every check has its own time limit, so
- * it never shows a state from before something was connected or
+ * Every connection's card, from a new run (or one that began within the
+ * last second, so the alerts on the same page don't start another). The
+ * page is admin-only and visited rarely, and every check has its own time
+ * limit, so it never shows a state from before something was connected or
  * disconnected. The run is kept for the alerts.
  */
 export function getConnectionCards(

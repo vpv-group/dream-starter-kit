@@ -21,6 +21,7 @@ function makeCache<T = string>() {
   return createRunCache<T>({
     freshMs: MINUTE,
     maxAgeMs: 5 * MINUTE,
+    joinMs: 1_000,
     maxRunMs: 30_000,
   });
 }
@@ -198,6 +199,32 @@ describe("run (the Connections page)", () => {
       "shared",
     ]);
     expect(compute).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't join a run that began before the page was asked for", async () => {
+    const cache = makeCache();
+    // The alerts on an earlier page started a refresh that is still running.
+    const before = deferred<string>();
+    const keepAlive = vi.fn();
+    const alerts = cache.latest(() => before.promise, {
+      waitMs: 100,
+      keepAlive,
+    });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(await alerts).toBeNull();
+
+    // Something is connected, and two seconds later the page loads.
+    await vi.advanceTimersByTimeAsync(2_000);
+    const compute = vi.fn(() => Promise.resolve("after connecting"));
+    expect(await cache.run(compute)).toBe("after connecting");
+    expect(compute).toHaveBeenCalledTimes(1);
+
+    // The older run finishing later doesn't replace the newer result.
+    before.resolve("before connecting");
+    await keepAlive.mock.calls[0]?.[0];
+    const never = vi.fn(() => Promise.resolve("never"));
+    expect(await cache.latest(never, { waitMs: 10 })).toBe("after connecting");
+    expect(never).not.toHaveBeenCalled();
   });
 
   it("passes a failure on to the page and clears the run", async () => {

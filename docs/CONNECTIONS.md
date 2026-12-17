@@ -32,8 +32,11 @@ show non-secret details only: a host, a project ref, a repository, a model.
   behind the response (Next's `after()`, so a serverless host lets it
   finish); and with nothing that recent, such as a new server instance, they
   wait for the run for at most 2.5 seconds. A run older than five minutes is
-  never shown. Only one run is ever in progress: the Connections page and
-  the alerts on it share it. Nothing runs before the CMS is seeded.
+  never shown. The alerts never start a second run while one is in
+  progress, and the Connections page shares its run with the alerts on it
+  (it joins a run that began within the last second, never an older one,
+  which may predate what was just connected). Nothing runs before the CMS is
+  seeded.
 - **Actions:**
   - **Connect**: through Dream (GitHub, Supabase sign-in setup, and Vercel
     once Dream offers it). You come back to this page, on the card.

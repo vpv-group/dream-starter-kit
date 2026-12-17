@@ -3,8 +3,10 @@
  * Pure (no env, no Next, injected clock), so it is unit tested directly
  * (run-cache.test.ts); `run.ts` uses it for the connections checks.
  *
- * - `run` always works on a new result: it joins the run in progress, or
- *   starts one. Every finished run is kept for `latest`.
+ * - `run` always works on a new result: it starts a run, or joins one that
+ *   began in the last `joinMs` (the same page asking twice). It never joins
+ *   an older one, which may have begun before something changed. Every
+ *   finished run is kept for `latest`.
  * - `latest` is for readers that must stay fast (the admin alerts, on every
  *   /admin page): a recent run as it is; an older one while a refresh
  *   runs; and with nothing recent enough to show, the refresh itself, but
@@ -16,6 +18,8 @@ export interface RunCacheOptions {
   freshMs: number;
   /** A finished run older than this is never served. */
   maxAgeMs: number;
+  /** `run` joins a run in progress only if it began this recently. */
+  joinMs: number;
   /**
    * A run that took longer than this was paused part-way (a frozen
    * serverless instance): its result is returned to whoever waited, but
@@ -46,8 +50,8 @@ export interface RunCache<T> {
 
 export function createRunCache<T>(options: RunCacheOptions): RunCache<T> {
   const now = options.now ?? Date.now;
-  let last: { at: number; value: T } | null = null;
-  let inflight: Promise<T> | null = null;
+  let last: { at: number; startedAt: number; value: T } | null = null;
+  let inflight: { run: Promise<T>; startedAt: number } | null = null;
   /** Bumped by `invalidate`: a run from before it is never kept. */
   let generation = 0;
 
@@ -55,15 +59,18 @@ export function createRunCache<T>(options: RunCacheOptions): RunCache<T> {
     const startedAt = now();
     const mine = generation;
     const done = () => {
-      if (inflight === run) inflight = null;
+      if (inflight?.run === run) inflight = null;
     };
     const run: Promise<T> = Promise.resolve()
       .then(compute)
       .then(
         (value) => {
           const at = now();
-          if (mine === generation && at - startedAt <= options.maxRunMs) {
-            last = { at, value };
+          const paused = at - startedAt > options.maxRunMs;
+          // Two runs can overlap: the one that began later wins.
+          const newest = !last || startedAt >= last.startedAt;
+          if (mine === generation && !paused && newest) {
+            last = { at, startedAt, value };
           }
           done();
           return value;
@@ -73,13 +80,15 @@ export function createRunCache<T>(options: RunCacheOptions): RunCache<T> {
           throw error;
         },
       );
-    inflight = run;
+    inflight = { run, startedAt };
     return run;
   }
 
   return {
     run(compute) {
-      return inflight ?? start(compute);
+      return inflight && now() - inflight.startedAt <= options.joinMs
+        ? inflight.run
+        : start(compute);
     },
 
     async latest(compute, opts) {
@@ -87,7 +96,7 @@ export function createRunCache<T>(options: RunCacheOptions): RunCache<T> {
       if (last && age <= options.freshMs) return last.value;
 
       const started = inflight === null;
-      const refresh = (inflight ?? start(compute)).then(
+      const refresh = (inflight?.run ?? start(compute)).then(
         (value): T | null => value,
         (error: unknown) => {
           opts.onError?.(error);
