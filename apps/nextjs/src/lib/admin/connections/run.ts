@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { PayloadRequest } from "payload";
+import { after } from "next/server";
 import { gateway } from "ai";
 
 import type { ModuleConnectionCheck } from "@acme/mod-kit/admin";
@@ -43,15 +44,31 @@ import {
   KIT_CONNECTIONS,
   toCard,
 } from "./catalog";
+import { createRunCache } from "./run-cache";
 
 /**
  * Runs the /admin/connections catalog (catalog.ts) against the real site:
  * env, the Dream registry, Supabase, Payload and the installed modules.
- * Admins only (the view and routes check). The page always runs the checks;
- * only Home's alerts reuse the last run (`latestConnectionCards`), which is
- * kept a minute.
+ * Admins only (the view and routes check). The page always works on a new
+ * run; Home's alerts and the Site License panel reuse the last finished one
+ * (`latestConnectionCards`, run-cache.ts).
  */
-const CACHE_SECONDS = 60;
+/** The alerts show a finished run as it is for a minute. */
+const FRESH_MS = 60_000;
+/** Older than that it is refreshed; older than this it is never shown. */
+const MAX_AGE_MS = 5 * 60_000;
+/**
+ * The page joins a run that began this recently (the alerts on the same
+ * page), never an older one, which may predate what was just connected.
+ */
+const JOIN_MS = 1_000;
+/** A run that took this long was paused part-way: its result isn't kept. */
+const MAX_RUN_MS = 30_000;
+/**
+ * How long the alerts wait for a run when none is recent enough to show.
+ * Under the 4 seconds the alerts give each provider (attention-server.ts).
+ */
+const ALERTS_WAIT_MS = 2_500;
 /** The AI Gateway's model list changes rarely: keep it for an hour. */
 const MODELS_CACHE_MS = 60 * 60_000;
 
@@ -226,51 +243,66 @@ function logError(req: PayloadRequest) {
     );
 }
 
-/** The last finished run in this server process (for Home's alerts). */
-let lastRun: { at: number; cards: ConnectionCard[] } | null = null;
-/** The run in progress, shared so concurrent callers never stack runs. */
-let inflight: Promise<ConnectionCard[]> | null = null;
+/**
+ * The last finished run in this server process, and the one in progress:
+ * shared, so the page and the alerts on it don't run the catalog twice and
+ * a burst of admin requests can't stack up checks on the database pool.
+ */
+const runs = createRunCache<ConnectionCard[]>({
+  freshMs: FRESH_MS,
+  maxAgeMs: MAX_AGE_MS,
+  joinMs: JOIN_MS,
+  maxRunMs: MAX_RUN_MS,
+});
 
 async function computeCards(req: PayloadRequest): Promise<ConnectionCard[]> {
   const { ctx, defs } = await buildContext(req);
-  const cards = await buildCards(defs, ctx, logError(req));
-  lastRun = { at: Date.now(), cards };
-  return cards;
+  return buildCards(defs, ctx, logError(req));
 }
 
 /**
- * For the admin alerts, which load on every /admin page: never waits on the
- * checks. Returns the last finished run (null before the first) and, when it
- * is older than a minute, starts one refresh in the background. Only one run
- * is ever in flight, so a burst of admin requests can't stack up checks and
- * exhaust the database pool.
+ * Lets a run finish after the response is sent. Without it a serverless
+ * host may stop the run half-way, and every check would time out the moment
+ * the instance wakes. Outside a request there is nothing to hold open.
+ */
+function keepAlive(run: Promise<unknown>): void {
+  try {
+    after(run);
+  } catch {
+    // Not in a request (a script, a job): the process keeps running anyway.
+  }
+}
+
+/**
+ * For the admin alerts, which load on every /admin page, and the Site
+ * License panel. A run from the last minute is returned as it is; one up
+ * to five minutes old is returned while a refresh runs behind it; with
+ * nothing that recent (a new server instance) it waits for the run, but
+ * only `waitMs`, and returns null if that isn't enough. The run then
+ * finishes after the response and is there for the next page.
  */
 export function latestConnectionCards(
   req: PayloadRequest,
-): ConnectionCard[] | null {
-  const stale = !lastRun || Date.now() - lastRun.at > CACHE_SECONDS * 1000;
-  if (stale && !inflight) {
-    inflight = computeCards(req)
-      .catch((error: unknown) => {
-        logError(req)("alerts", error);
-        return [] as ConnectionCard[];
-      })
-      .finally(() => {
-        inflight = null;
-      });
-  }
-  return lastRun?.cards ?? null;
+  waitMs: number = ALERTS_WAIT_MS,
+): Promise<ConnectionCard[] | null> {
+  return runs.latest(() => computeCards(req), {
+    waitMs,
+    keepAlive,
+    onError: (error) => logError(req)("alerts", error),
+  });
 }
 
 /**
- * Every connection's card, checked now. The page is admin-only and visited
- * rarely, and every check has its own time limit, so it never shows a state
- * from before something was connected or disconnected.
+ * Every connection's card, from a new run (or one that began within the
+ * last second, so the alerts on the same page don't start another). The
+ * page is admin-only and visited rarely, and every check has its own time
+ * limit, so it never shows a state from before something was connected or
+ * disconnected. The run is kept for the alerts.
  */
-export async function getConnectionCards(
+export function getConnectionCards(
   req: PayloadRequest,
 ): Promise<ConnectionCard[]> {
-  return computeCards(req);
+  return runs.run(() => computeCards(req));
 }
 
 /** Re-run one card's check (Check Again) and drop the alerts' last run. */
@@ -293,5 +325,5 @@ export async function recheckConnection(
 
 /** Drop the alerts' last run (Check Again, after connecting something). */
 export function revalidateConnections(): void {
-  lastRun = null;
+  runs.invalidate();
 }

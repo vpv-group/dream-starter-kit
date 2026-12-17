@@ -90,6 +90,10 @@ test("founder sign-up seeds the CMS before /admin", async ({ page }) => {
   const notice = page.getByTestId("site-license-notice");
   await expect(notice).toBeVisible();
   await expect(notice).toContainText("Once a day it tells Dream its domain");
+  await expect(notice).toContainText(
+    "whether it is a production, staging or development site",
+  );
+  await expect(notice).toContainText("and which of them are admins");
   await expect(notice).toContainText("its kit version and its repository name");
   await expect(notice).toContainText(
     "sends the owner one email to claim theirs",
@@ -97,7 +101,10 @@ test("founder sign-up seeds the CMS before /admin", async ({ page }) => {
   await expect(notice).toContainText("DREAM_TELEMETRY=off");
   await expect(
     notice.getByRole("link", { name: /What your site shares with Dream/ }),
-  ).toHaveAttribute("href", /docs\/MODULES\.md#site-license$/);
+  ).toHaveAttribute(
+    "href",
+    /docs\/MODULES\.md#what-your-site-shares-with-dream$/,
+  );
 
   await signUpAndConfirm(page, { name: "Founder", email });
 
