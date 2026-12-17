@@ -59,4 +59,8 @@ registerHostServices({
       return { isPremium: false, isLoggedIn: true };
     }
   },
+  isModuleEnabled: async (slug) => {
+    const { isModuleEnabled } = await import("~/lib/mod/enabled");
+    return isModuleEnabled(slug);
+  },
 });
