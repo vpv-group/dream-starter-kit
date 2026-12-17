@@ -9,6 +9,8 @@ import { fakeDb } from "./fake-db";
 
 const db = fakeDb();
 let providers: [string, ChatToolProvider][] = [];
+/** Modules switched off in /admin → Modules. */
+const switchedOff = new Set<string>();
 const generate = vi.fn();
 
 vi.mock("server-only", () => ({}));
@@ -17,7 +19,9 @@ vi.mock("payload", () => ({ getPayload: async () => ({}) }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => db.client }));
 vi.mock("@acme/mod-kit/server", () => ({
   listModServices: () => providers,
-  getHostServices: () => null,
+  getHostServices: () => ({
+    isModuleEnabled: async (slug: string) => !switchedOff.has(slug),
+  }),
 }));
 vi.mock("ai", async (importOriginal) => ({
   ...(await importOriginal<typeof Ai>()),
@@ -125,6 +129,7 @@ beforeEach(() => {
   writeExec.mockClear();
   readExec.mockClear();
   deleteExec.mockClear();
+  switchedOff.clear();
   installProvider();
 });
 
@@ -268,5 +273,40 @@ describe("channel tools", () => {
       await linkChannelContact("sms-sendblue", CONTACT, "someone-else"),
     ).toEqual({ linked: false });
     expect((await msg(code)).reason).toBe("confirmed");
+  });
+
+  it("gives no tools from a provider that is switched off", async () => {
+    await verifiedContact();
+    switchedOff.add("sites");
+    await msg("rename my site");
+    expect(offered()).toEqual([]);
+  });
+
+  it("doesn't run a held write once its provider is switched off", async () => {
+    await verifiedContact();
+    generate.mockImplementationOnce(
+      async (opts: {
+        tools: Record<
+          string,
+          { execute: (a: unknown, o: unknown) => Promise<unknown> }
+        >;
+      }) => {
+        await opts.tools.site_rename?.execute(
+          { name: "New" },
+          { toolCallId: "1", messages: [] },
+        );
+        return { text: "Confirm?", totalUsage: {} };
+      },
+    );
+    const proposed = await msg("rename");
+    const code = /Reply (\d{6})/.exec(proposed.replyText ?? "")?.[1] ?? "";
+
+    switchedOff.add("sites");
+    const done = await msg(code);
+    expect(done.reason).toBe("confirmed");
+    expect(done.replyText).toBe(
+      "That action isn't available anymore, so nothing was changed.",
+    );
+    expect(writeExec).not.toHaveBeenCalled();
   });
 });
