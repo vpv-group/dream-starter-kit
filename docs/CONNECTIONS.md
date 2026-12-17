@@ -73,8 +73,10 @@ host; an Error when the runtime database setup failed
 
 **Hosting: Vercel**: Connected when the app runs on Vercel (`VERCEL_ENV`),
 with the environment and production address, or when Dream reports the
-Vercel project it deployed. Required on production. "Connected when you
-deploy through Dream."
+Vercel project it deployed. Required on production when the site runs on
+Vercel. A site hosted somewhere else shows it Not Connected ("This site
+isn't running on Vercel.") and never required, so it raises no banner and no
+alert. "Connected when you deploy through Dream."
 
 #### github
 

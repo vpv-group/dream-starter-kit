@@ -274,6 +274,46 @@ describe("the kit's connection catalog", () => {
     ).toBe(true);
   });
 
+  it("requires Vercel on production only where the site runs on Vercel", async () => {
+    const vercel = kit("vercel");
+    // A production site on its own host: nothing to connect, no alert.
+    const selfHosted = makeCtx({}, { environment: "production" });
+    const offVercel = toCard(
+      vercel,
+      await checkConnection(vercel, selfHosted),
+      selfHosted,
+    );
+    expect(offVercel).toMatchObject({
+      status: "not-connected",
+      required: false,
+      detail: "This site isn't running on Vercel.",
+    });
+    expect(needsAttention(offVercel)).toBe(false);
+    expect(connectionAlerts([offVercel], "production")).toEqual([]);
+    expect(summarize([offVercel]).requiredMissing).toBe(0);
+
+    // The same when the registry doesn't answer at all.
+    const offline = makeCtx(
+      {},
+      {
+        environment: "production",
+        registry: () => Promise.reject(new Error("offline")),
+      },
+    );
+    expect(
+      toCard(vercel, await checkConnection(vercel, offline), offline),
+    ).toMatchObject({ status: "not-connected", required: false });
+
+    // On Vercel it stays a required production connection, and connected.
+    const hosted = makeCtx(
+      { VERCEL_ENV: "production" },
+      { environment: "production" },
+    );
+    expect(
+      toCard(vercel, await checkConnection(vercel, hosted), hosted),
+    ).toMatchObject({ status: "connected", required: true });
+  });
+
   it("offers Stripe as an install until its connector is there", async () => {
     const missing = await checkConnection(kit("stripe"), makeCtx());
     expect(missing.status).toBe("not-installed");
