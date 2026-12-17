@@ -8,6 +8,8 @@
   },
   "include": [
     "src",
+    "tests",
+    "vitest.config.ts",
     "module.config.ts",
     "payload-augment.d.ts",
     "payload-config.d.ts"

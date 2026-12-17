@@ -18,6 +18,7 @@ import { getAdapterSettings } from "@acme/mod-kit/payload";
 
 import type { SendblueAdapterSettings } from "../payload/settings";
 import { settings } from "../payload/settings";
+import { isGroupThread } from "./thread";
 
 /**
  * Sendblue (iMessage/SMS) channel adapter, built on the Chat SDK
@@ -42,18 +43,15 @@ const live: {
 } = { dailyQuota: 0, getPayload: null };
 
 function createBot() {
+  const adapter = createSendblueAdapter();
   const instance = new Chat({
     userName: "assistant",
-    adapters: { sendblue: createSendblueAdapter() },
+    adapters: { sendblue: adapter },
     state: createMemoryState(),
   });
 
   const respond = async (
-    thread: {
-      id: string;
-      isDM?: boolean;
-      post: (text: string) => Promise<unknown>;
-    },
+    thread: { id: string; post: (text: string) => Promise<unknown> },
     message: {
       id?: string;
       text: string;
@@ -93,7 +91,7 @@ function createBot() {
         text,
         displayName: message.author.fullName,
         // A group iMessage is not private (AI Chat offers tools only 1:1).
-        isGroup: thread.isDM !== true,
+        isGroup: isGroupThread(adapter, thread.id),
         quotaKey: process.env.SENDBLUE_FROM_NUMBER,
         dailyQuota: live.dailyQuota,
       },

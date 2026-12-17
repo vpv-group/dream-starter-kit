@@ -62,7 +62,7 @@ export const modulesLock = {
       "edgeFunctions": []
     },
     "chat-adapter-sendblue": {
-      "version": "1.0.3",
+      "version": "1.0.4",
       "kitCompat": ">=2.0.0 <3",
       "source": "local",
       "installedVia": "preinstalled",
