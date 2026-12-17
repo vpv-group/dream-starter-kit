@@ -26,9 +26,17 @@ show non-secret details only: a host, a project ref, a repository, a model.
   production site; `DREAM_SITE_KIND`, else `VERCEL_ENV`). On production a red
   banner says when something required is missing, and the admin Home gets one
   alert per required connection that is missing or broken, linking to its
-  card (`connectionAlerts`). Home never waits on the checks: it shows the
-  last finished run (refreshed in the background once it is a minute old,
-  one run at a time) and nothing before the CMS is seeded.
+  card (`connectionAlerts`). The alerts reuse the last finished run
+  (`latestConnectionCards`, `lib/admin/connections/run-cache.ts`): one from
+  the last minute as it is; one up to five minutes old while a refresh runs
+  behind the response (Next's `after()`, so a serverless host lets it
+  finish); and with nothing that recent, such as a new server instance, they
+  wait for the run for at most 2.5 seconds. A run older than five minutes is
+  never shown. The alerts never start a second run while one is in
+  progress, and the Connections page shares its run with the alerts on it
+  (it joins a run that began within the last second, never an older one,
+  which may predate what was just connected). Nothing runs before the CMS is
+  seeded.
 - **Actions:**
   - **Connect**: through Dream (GitHub, Supabase sign-in setup, and Vercel
     once Dream offers it). You come back to this page, on the card.
@@ -73,8 +81,10 @@ host; an Error when the runtime database setup failed
 
 **Hosting: Vercel**: Connected when the app runs on Vercel (`VERCEL_ENV`),
 with the environment and production address, or when Dream reports the
-Vercel project it deployed. Required on production. "Connected when you
-deploy through Dream."
+Vercel project it deployed. Required on production when the site runs on
+Vercel. A site hosted somewhere else shows it Not Connected ("This site
+isn't running on Vercel.") and never required, so it raises no banner and no
+alert. "Connected when you deploy through Dream."
 
 #### github
 

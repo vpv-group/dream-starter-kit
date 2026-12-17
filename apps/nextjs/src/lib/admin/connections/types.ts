@@ -98,7 +98,10 @@ export interface ConnectionState {
   onBehalfOf?: string | null;
   /** Replaces the entry's action (e.g. Connect only when the registry can). */
   action?: ConnectionAction;
-  /** Replaces the entry's `required` (e.g. Turnstile, with anonymous sign-in on). */
+  /**
+   * Replaces the entry's `required` (e.g. Turnstile, with anonymous sign-in
+   * on; Vercel, never required on a site hosted elsewhere).
+   */
   required?: boolean;
 }
 

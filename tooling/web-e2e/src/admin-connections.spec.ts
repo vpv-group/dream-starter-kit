@@ -92,6 +92,32 @@ test("lists every connection with its status, by category", async ({
   }
 });
 
+test("still lists every connection when the registry doesn't answer", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await scene({ down: true });
+  try {
+    await page.goto("/admin/connections", { timeout: 90_000 });
+    await expect(
+      page.getByRole("heading", { name: "Connections", level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByTestId("connections-summary")).toContainText(
+      /\d+ of \d+ connected/,
+    );
+    // What only the registry knows is Not Checked, not an error.
+    const github = page.locator("#github");
+    await expect(github).toContainText("Not Checked");
+    await expect(github).toContainText("Dream didn't answer.");
+    // What the site checks itself still has its real status.
+    for (const id of ["supabase", "database", "smtp"]) {
+      await expect(page.locator(`#${id}`)).toContainText("Connected");
+    }
+  } finally {
+    await scene({ connected: false });
+  }
+});
+
 test("Connect GitHub goes through Meet Dream and returns to its card", async ({
   page,
 }) => {

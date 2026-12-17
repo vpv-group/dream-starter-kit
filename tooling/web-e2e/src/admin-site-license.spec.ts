@@ -55,7 +55,7 @@ test("production on the owner's plan, with the connections summary", async ({
   });
   setSiteDetails({
     siteKind: "production",
-    licenseSource: "owner_plan",
+    licenseSource: "owner",
     licenseUntil: "2027-03-01T00:00:00Z",
   });
   const card = await openLicense(page);

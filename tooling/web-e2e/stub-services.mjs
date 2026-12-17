@@ -6,7 +6,8 @@
 //   /registry/*   the Dream registry routes the kit uses (incl. the Stripe
 //                 connector — stub-stripe.mjs, for stripe-connect.spec.ts)
 //   /github/*     the GitHub REST routes the kit uses
-//   POST /__scenario {connected, hold, pausedReason, prs}   set the scene
+//   POST /__scenario {connected, hold, pausedReason, prs, down}   set the
+//                 scene (`down`: the registry drops /sites/updates unanswered)
 //   GET  /__log      what the app sent (settings saves, dispatches)
 //
 // Plain ESM JavaScript so it runs with `node` directly, no build step.
@@ -27,6 +28,7 @@ const DEFAULT_SETTINGS = {
 
 let scenario = {
   connected: true,
+  down: false,
   hold: null,
   settings: { ...DEFAULT_SETTINGS },
   prs: [],
@@ -107,6 +109,8 @@ function registry(req, res, path, body, raw, search) {
     return send(res, 200, { entitlements: ["crm"] });
   }
   if (path === "/sites/updates" && req.method === "GET") {
+    // An unreachable registry: the connection drops with no answer.
+    if (scenario.down) return void res.destroy();
     return send(res, 200, {
       connections: {
         source: scenario.connected
@@ -176,6 +180,7 @@ createServer(async (req, res) => {
   if (url.pathname === "/__scenario" && req.method === "POST") {
     scenario = {
       connected: body?.connected ?? true,
+      down: body?.down ?? false,
       hold: body?.hold ?? null,
       settings: { ...DEFAULT_SETTINGS, ...(body?.settings ?? {}) },
       prs: body?.prs ?? [],

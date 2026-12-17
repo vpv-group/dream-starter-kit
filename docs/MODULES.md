@@ -1443,8 +1443,8 @@ updates and free modules work without anyone creating or pasting a key:
      the request really comes from this domain.
    - It sends the site's report (below): the domain, whether it is
      production, staging or development, the kit version, the repository,
-     the founder's email (the earliest admin) and the other admin/editor
-     emails, each marked admin or not.
+     the owner's email (the person with the Owner role, else the earliest
+     admin) and the other admin/editor emails, each marked admin or not.
    - The registry returns the site key. It is stored in the admin-only
      **System → Site License** global, which shows only its prefix: the full
      key never leaves the server (rotate it from meetdream.com).
@@ -1476,18 +1476,24 @@ adds:
 - the site's kind as a badge (Production, Staging or Development; a kind it
   doesn't know shows no badge) and, for a staging site, "Staging site for
   _domain_" when the registry names its production site;
-- where the license comes from: "License: your plan" (the owner's plan),
-  "License: assigned from another account", "License: Free", or
-  "License: included" for any other source, with "until _date_" when the
-  license ends;
+- where the license comes from: "License: your plan" (the owner's plan; the
+  registry's source `owner`), "License: assigned from another account"
+  (`assigned`), "License: Free" (no source), or "License: a provided plan"
+  for any other source. "until _date_" follows only when the reply carries
+  an end date;
 - a one-line connections summary ("4 of 6 connected", plus required missing
   and errors) linking to `/admin/connections` (docs/CONNECTIONS.md). It uses
-  the last connections run Home's alerts keep, or runs the checks once
-  (waiting at most 4 seconds).
+  the last connections run Home's alerts keep (up to five minutes old), or
+  runs the checks once (waiting at most 4 seconds).
 
 A registry that sends none of these (an older one) leaves the panel as
 above. A reply that has some of them replaces all four, so a detail the
 registry stops sending is cleared.
+
+The request and reply shapes are a shared contract,
+`packages/mod-kit/contracts/site-registry.json`: the kit tests its report,
+the reply reader and the panel against it (`site-core.test.ts`,
+`site-panel.test.ts`), and the registry tests against the same file.
 
 The app signs in to meetdream.com with the site key. `module-ops.yml` signs
 in with its GitHub Actions OIDC token instead, which meetdream.com maps to
@@ -1495,19 +1501,29 @@ this site's key, so no key is copied anywhere.
 
 **Privacy and opt-out.** The founder is told on `/sign-up` (the first account's
 sign-up only) and again on `/cms-setup`, right before the seed that triggers
-registration (`SiteLicenseNotice`). The notice says what the daily check-in
-shares (the domain, admins' and editors' emails, the kit version and the
-repository name), that Dream creates accounts for the site's admins and
-sends the owner one email to claim theirs, and how to opt out. It links to
-this section.
+registration (`SiteLicenseNotice`; `/cms-setup` shows it only on a public
+domain, since nothing is sent from a local one). The notice says what the
+daily check-in shares (the domain, whether the site is production, staging
+or development, admins' and editors' emails and which of them are admins,
+the kit version and the repository name), that Dream creates accounts for
+the site's admins and sends the owner one email to claim theirs, and how to
+opt out. It links to [What your site shares with
+Dream](#what-your-site-shares-with-dream) below. A test
+(`lib/dream/site-license-notice.test.ts`) fails when the report gains a
+field the notice doesn't name.
 
 Local and private hosts (localhost, IPs, `.local`, `.test`, …) never
 register. Preview deployments never register: a deployment with
 `VERCEL_ENV=preview` (set by Vercel) sends neither the registration nor the
 daily report, so a preview that shares the production database can't replace
 the production site's key. A production `<project>.vercel.app` URL still
-registers. Set **`DREAM_TELEMETRY=off`** to turn all of it off. Errors never
-break the app: they are recorded in the global's `lastError`.
+registers. Set **`DREAM_TELEMETRY=off`** to turn registration and the daily
+check-in off: a site that never registered has no key, so it makes none of
+the calls below that need one. It does not undo a registration: a site that
+already holds a key keeps using it for updates, modules and connections. The
+public module catalog and changelog are read either way; those requests say
+nothing about the site. Errors never break the app: they are recorded in the
+global's `lastError`.
 
 ### What your site shares with Dream
 
@@ -1517,14 +1533,14 @@ key or if any environment variable's value shows up in it). Registration adds
 the signed challenge; the check-in sends the site license key as the
 `X-Dream-License-Key` header, never in the body.
 
-| Field         | What it is                                                                                                       |
-| ------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `domain`      | This deployment's public host.                                                                                   |
-| `environment` | `production`, `staging` or `development` (below).                                                                |
-| `kitVersion`  | The kit version (root `package.json`).                                                                           |
-| `repo`        | The repository as `owner/name`, from Vercel's git metadata, when known.                                          |
-| `owner`       | `{ email }`: the earliest admin. Sent on every check-in, so a new owner reaches Dream.                           |
-| `staff`       | `{ email, admin }[]`: the other admins and editors (at most 200). `admin` is true for the Owner and Admin roles. |
+| Field         | What it is                                                                                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `domain`      | This deployment's public host.                                                                                                                         |
+| `environment` | `production`, `staging` or `development` (below).                                                                                                      |
+| `kitVersion`  | The kit version (root `package.json`).                                                                                                                 |
+| `repo`        | The repository as `owner/name`, from Vercel's git metadata, when known.                                                                                |
+| `owner`       | `{ email }`: the person with the Owner role (the earliest, if several; else the earliest admin). Sent on every check-in, so a new owner reaches Dream. |
+| `staff`       | `{ email, admin }[]`: the other admins and editors (at most 200). `admin` is true for the Owner and Admin roles.                                       |
 
 Nothing else: no environment variable values, keys or secrets, no content,
 no member or customer data, no names other than these emails, no module or
@@ -1535,6 +1551,14 @@ connection list.
 long-lived staging deployment. Unset, it is `production` when
 `VERCEL_ENV=production` or, off Vercel, on a public domain; `development`
 otherwise. Previews never report, whatever `DREAM_SITE_KIND` says.
+
+**A staging site on Vercel must be its own Vercel project** (or be hosted
+somewhere else). In the production site's project, a custom environment or
+a branch domain still runs with `VERCEL_ENV=preview` (Vercel puts a custom
+environment's name only in `VERCEL_TARGET_ENV`), so it counts as a preview
+and never registers. In its own project the staging site is that project's
+production deployment (`VERCEL_ENV=production`); set
+`DREAM_SITE_KIND=staging` there.
 
 **Every call that reaches the Dream registry.** Each one sends the server's
 IP address (as any web request does) and, once the site is registered, its
@@ -1554,8 +1578,10 @@ license key:
   workflow's GitHub identity (which gets it a short-lived repository token
   and the owner's update settings) and reports what happened to each update
   pull request (merged, checks failed, conflicts, deploy result).
-- **Connect GitHub or Supabase:** starts the connection with a return URL
-  (and, for Supabase, the site's public Supabase URL).
+- **Connect GitHub, Supabase or Vercel** (`connectUrl` in
+  `lib/mod/updates-core.ts`): starts the connection with a return URL (and,
+  for Supabase, the site's public Supabase URL). Connect Vercel is offered
+  only when the registry says it can run it.
 - **Projects ↔ GitHub sync:** which repositories to sync, and a token to
   read them.
 - **Slack, through Dream's Slack app:** the Slack API calls themselves,

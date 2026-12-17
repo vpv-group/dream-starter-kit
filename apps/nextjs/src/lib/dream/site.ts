@@ -49,9 +49,10 @@ export async function siteLicenseKey(
 }
 
 /**
- * Owner = the earliest admin; staff = every other admin/editor, flagged
- * `admin` when their role is Owner or Admin (or a custom role based on
- * one): the legacy `roles[]` maps both to "admin" (legacyRolesFor).
+ * Owner = the person with the Owner role (`role`), else the earliest
+ * admin; staff = every other admin/editor, flagged `admin` when their role
+ * is Owner or Admin (or a custom role based on one): the legacy `roles[]`
+ * maps both to "admin" (legacyRolesFor).
  */
 async function sitePeople(payload: BasePayload): Promise<SitePeople> {
   const { docs } = await payload.find({

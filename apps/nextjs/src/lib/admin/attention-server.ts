@@ -258,16 +258,17 @@ async function seedAlerts(req: PayloadRequest): Promise<AttentionItem[]> {
 
 /**
  * Required connections that are missing or broken (admins), from
- * /admin/connections' own checks. Never waits on them: it reads the last
- * finished run and lets a stale one refresh in the background, so Home's
- * alerts stay fast. Nothing runs before the CMS is seeded (the founder's
- * first minutes in /cms-setup).
+ * /admin/connections' own checks. It reads the last finished run and lets
+ * one older than a minute refresh behind the response, so the alerts stay
+ * fast; only with no recent run (a new server instance) does it wait for
+ * one, briefly (latestConnectionCards). Nothing runs before the CMS is
+ * seeded (the founder's first minutes in /cms-setup).
  */
 async function connectionsAlerts(
   req: PayloadRequest,
 ): Promise<AttentionItem[]> {
   if (!(await isCmsSeeded(req.payload))) return [];
-  const cards = latestConnectionCards(req);
+  const cards = await latestConnectionCards(req);
   if (!cards) return [];
   const environment = siteEnvironment({
     siteKind: env.DREAM_SITE_KIND ?? null,
