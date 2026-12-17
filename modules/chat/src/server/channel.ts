@@ -18,10 +18,13 @@ import { clip } from "./assistant-tools";
 import {
   asCode,
   createPendingToolCall,
+  recordWrongCode,
   REDACTED_CODE,
   redeemLinkCode,
   redeemPendingToolCall,
   summarizeCall,
+  TOO_MANY_WRONG_CODES_REPLY,
+  WRONG_CODE_REPLY,
 } from "./channel-codes";
 import { complianceKeyword } from "./compliance";
 import { retrieveKnowledge } from "./knowledge";
@@ -89,7 +92,8 @@ export interface HandleChannelMessageResult {
     | "start"
     | "paywall"
     | "linked"
-    | "confirmed";
+    | "confirmed"
+    | "wrong-code";
 }
 
 /** Most model steps (tool calls and their results) in one channel reply. */
@@ -220,10 +224,11 @@ export async function handleChannelMessage(
 
   // 5. A message that is only a 6-digit code: a link code (proves this
   // contact is the person's), or the confirmation of a held tool call.
-  // Neither reaches the model; a code that matches nothing is just chat.
+  // It never reaches the model, whether it matches or not: an expired or
+  // mistyped code, or one sent in the wrong place, gets a fixed reply.
   const code = asCode(text);
   if (code) {
-    const handled = await handleCode(sb, {
+    return handleCode(sb, {
       channel,
       contactKey,
       code,
@@ -232,7 +237,6 @@ export async function handleChannelMessage(
       verified: Boolean(contact?.verified_at),
       isGroup: params.isGroup !== false,
     });
-    if (handled) return handled;
   }
 
   const payload = await getPayload({ config });
@@ -261,15 +265,12 @@ export async function handleChannelMessage(
     .slice(-chatSettings.maxHistoryMessages)
     .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
 
-  // Persist the inbound user turn. A bare 6-digit message that matched no
-  // code is still never written down: it may be a code sent in the wrong
-  // place (a group thread).
-  const storedInbound = code ? REDACTED_CODE : text;
+  // Persist the inbound user turn (a bare 6-digit code never gets here).
   await sb.from("mod_chat_messages").insert({
     thread_id: threadId,
     role: "user",
-    content: storedInbound,
-    parts: [{ type: "text", text: storedInbound }] as unknown as Json,
+    content: text,
+    parts: [{ type: "text", text }] as unknown as Json,
   });
 
   const priorSkill: ThreadSkillState = {
@@ -398,9 +399,10 @@ type ServiceDb = SupabaseClient<Database>;
  * A message that is only a 6-digit code. A link code made for this contact
  * links and verifies it; from a verified contact in a 1:1 thread, a
  * confirmation code runs the tool call it holds (looked up again from its
- * provider, for the contact's owner). Returns null when the code matches
- * nothing, so the message is answered as ordinary chat. The code itself is
- * never stored in the thread.
+ * provider, for the contact's owner). A code that matches nothing gets a
+ * fixed reply and is counted: too many wrong ones cancel the codes the
+ * contact still has waiting (`recordWrongCode`). The code itself is never
+ * stored in the thread, and a wrong one leaves nothing in it at all.
  */
 async function handleCode(
   sb: ServiceDb,
@@ -413,7 +415,7 @@ async function handleCode(
     verified: boolean;
     isGroup: boolean;
   },
-): Promise<HandleChannelMessageResult | null> {
+): Promise<HandleChannelMessageResult> {
   const linked = await redeemLinkCode(sb, args);
   if (linked) {
     await linkChannelContact(args.channel, args.contactKey, linked.userId, {
@@ -425,17 +427,25 @@ async function handleCode(
     return { replyText, reason: "linked" };
   }
 
-  if (!args.ownerId || !args.verified || args.isGroup) return null;
-  const call = await redeemPendingToolCall(sb, {
-    channel: args.channel,
-    contactKey: args.contactKey,
-    userId: args.ownerId,
-    code: args.code,
-  });
-  if (!call) return null;
+  const ownerId = args.verified && !args.isGroup ? args.ownerId : null;
+  const call = ownerId
+    ? await redeemPendingToolCall(sb, {
+        channel: args.channel,
+        contactKey: args.contactKey,
+        userId: ownerId,
+        code: args.code,
+      })
+    : null;
+  if (!ownerId || !call) {
+    const { canceled } = await recordWrongCode(sb, args);
+    return {
+      replyText: canceled ? TOO_MANY_WRONG_CODES_REPLY : WRONG_CODE_REPLY,
+      reason: "wrong-code",
+    };
+  }
 
   const replyText = await runConfirmedTool(call, {
-    userId: args.ownerId,
+    userId: ownerId,
     channel: args.channel,
   });
   await saveCodeTurn(sb, args.threadId, replyText);

@@ -52,7 +52,12 @@ vi.mock("../src/server/prompt", () => ({
 
 const { handleChannelMessage, linkChannelContact } =
   await import("../src/server/channel");
-const { createLinkCode } = await import("../src/server/channel-codes");
+const {
+  createLinkCode,
+  TOO_MANY_WRONG_CODES_REPLY,
+  WRONG_CODE_LIMIT,
+  WRONG_CODE_REPLY,
+} = await import("../src/server/channel-codes");
 
 const USER = "00000000-0000-4000-8000-00000000000a";
 const CONTACT = "+15550001";
@@ -133,6 +138,30 @@ beforeEach(() => {
   installProvider();
 });
 
+/** `n` different 6-digit codes, none of them `real`. */
+const wrongCodes = (real: string, n: number) =>
+  Array.from({ length: n + 1 }, (_, i) => String(100000 + i))
+    .filter((c) => c !== real)
+    .slice(0, n);
+
+/** Have the model call the held write tool on the next reply. */
+function modelCallsRename() {
+  generate.mockImplementationOnce(
+    async (opts: {
+      tools: Record<
+        string,
+        { execute: (a: unknown, o: unknown) => Promise<unknown> }
+      >;
+    }) => {
+      await opts.tools.site_rename?.execute(
+        { name: "New" },
+        { toolCallId: "1", messages: [] },
+      );
+      return { text: "Confirm?", totalUsage: {} };
+    },
+  );
+}
+
 const threadOwner = () =>
   (db.rows("mod_chat_threads") as { user_id: string | null }[])[0]?.user_id;
 
@@ -179,9 +208,12 @@ describe("channel tools", () => {
     expect(contact?.verified_at).toBeTruthy();
     expect(JSON.stringify(db.rows("mod_chat_messages"))).not.toContain(code);
 
-    // The same code again is ordinary chat.
-    expect((await msg(code)).reason).toBeUndefined();
-    expect(generate).toHaveBeenCalledTimes(1);
+    // The same code again matches nothing, and still isn't chat.
+    expect(await msg(code)).toEqual({
+      replyText: WRONG_CODE_REPLY,
+      reason: "wrong-code",
+    });
+    expect(generate).not.toHaveBeenCalled();
   });
 
   it("gives a verified 1:1 contact reads and held writes, never deletes", async () => {
@@ -231,10 +263,11 @@ describe("channel tools", () => {
       JSON.stringify(db.rows("mod_chat_pending_tool_calls")),
     ).not.toContain(`"${code}"`);
 
-    // A wrong code is just chat.
+    // A wrong code runs nothing and isn't answered by the model.
     const wrong = code === "000000" ? "000001" : "000000";
-    expect((await msg(wrong)).reason).toBeUndefined();
+    expect((await msg(wrong)).reason).toBe("wrong-code");
     expect(writeExec).not.toHaveBeenCalled();
+    expect(generate).toHaveBeenCalledTimes(1);
 
     const done = await msg(code ?? "");
     expect(done.reason).toBe("confirmed");
@@ -242,7 +275,7 @@ describe("channel tools", () => {
     expect(writeExec).toHaveBeenCalledWith({ name: "New" });
 
     // Single use.
-    expect((await msg(code ?? "")).reason).toBeUndefined();
+    expect((await msg(code ?? "")).reason).toBe("wrong-code");
     expect(writeExec).toHaveBeenCalledTimes(1);
   });
 
@@ -265,7 +298,7 @@ describe("channel tools", () => {
     const proposed = await msg("rename");
     const code = /Reply (\d{6})/.exec(proposed.replyText ?? "")?.[1] ?? "";
 
-    expect((await msg(code, { isGroup: true })).reason).toBeUndefined();
+    expect((await msg(code, { isGroup: true })).reason).toBe("wrong-code");
     expect(JSON.stringify(db.rows("mod_chat_messages"))).not.toContain(code);
 
     // Relinking to someone else (unverified) is refused while verified.
@@ -308,5 +341,84 @@ describe("channel tools", () => {
       "That action isn't available anymore, so nothing was changed.",
     );
     expect(writeExec).not.toHaveBeenCalled();
+  });
+});
+
+describe("codes that match nothing", () => {
+  it("get a fixed reply and never reach the model or the thread", async () => {
+    const wrong = { replyText: WRONG_CODE_REPLY, reason: "wrong-code" };
+    expect(await msg("482913")).toEqual(wrong);
+    expect(await msg("@assistant 482913")).toEqual(wrong);
+    expect(await msg("482913", { isGroup: true })).toEqual(wrong);
+    expect(await msg("<@U0123ABC> 482913", { isGroup: true })).toEqual(wrong);
+    expect(generate).not.toHaveBeenCalled();
+    expect(db.rows("mod_chat_messages")).toEqual([]);
+
+    // The next ordinary message is answered without the code in its history.
+    await msg("hello");
+    const call = generate.mock.lastCall?.[0] as { messages: unknown[] };
+    expect(JSON.stringify(call.messages)).not.toContain("482913");
+    expect(JSON.stringify(db.rows("mod_chat_messages"))).not.toContain(
+      "482913",
+    );
+  });
+
+  it("a link code with a mention in front still links", async () => {
+    const { code } = await createLinkCode(db.client as never, {
+      channel: "sms-sendblue",
+      contactKey: CONTACT,
+      userId: USER,
+    });
+    const r = await msg(`@assistant ${code}`, { isGroup: true });
+    expect(r.reason).toBe("linked");
+    expect(JSON.stringify(db.rows("mod_chat_messages"))).not.toContain(code);
+  });
+
+  it("a few wrong codes leave the waiting code working", async () => {
+    const { code } = await createLinkCode(db.client as never, {
+      channel: "sms-sendblue",
+      contactKey: CONTACT,
+      userId: USER,
+    });
+    for (const wrong of wrongCodes(code, WRONG_CODE_LIMIT - 1)) {
+      expect((await msg(wrong)).replyText).toBe(WRONG_CODE_REPLY);
+    }
+    expect((await msg(code)).reason).toBe("linked");
+  });
+
+  it("too many wrong codes cancel the link code that was waiting", async () => {
+    const { code } = await createLinkCode(db.client as never, {
+      channel: "sms-sendblue",
+      contactKey: CONTACT,
+      userId: USER,
+    });
+    const wrong = wrongCodes(code, WRONG_CODE_LIMIT);
+    for (const w of wrong.slice(0, -1)) {
+      expect((await msg(w)).replyText).toBe(WRONG_CODE_REPLY);
+    }
+    expect(await msg(wrong.at(-1) ?? "")).toEqual({
+      replyText: TOO_MANY_WRONG_CODES_REPLY,
+      reason: "wrong-code",
+    });
+
+    expect((await msg(code)).reason).toBe("wrong-code");
+    expect(db.rows("mod_chat_channel_contacts")[0]?.verified_at).toBeNull();
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  it("too many wrong codes cancel the held write that was waiting", async () => {
+    await verifiedContact();
+    modelCallsRename();
+    const proposed = await msg("rename");
+    const code = /Reply (\d{6})/.exec(proposed.replyText ?? "")?.[1] ?? "";
+    expect(code).not.toBe("");
+
+    const wrong = wrongCodes(code, WRONG_CODE_LIMIT);
+    for (const w of wrong) await msg(w);
+
+    const done = await msg(code);
+    expect(done.reason).toBe("wrong-code");
+    expect(writeExec).not.toHaveBeenCalled();
+    expect(generate).toHaveBeenCalledTimes(1);
   });
 });
