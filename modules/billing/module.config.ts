@@ -20,7 +20,7 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "billing",
   name: "Billing",
-  version: "2.11.2",
+  version: "2.11.3",
   kitCompat: ">=2.13.0 <3",
   description:
     "Plans, purchases and entitlements, with pluggable payment providers.",

@@ -15,7 +15,7 @@ export const modulesLock = {
   },
   "modules": {
     "billing": {
-      "version": "2.11.2",
+      "version": "2.11.3",
       "kitCompat": ">=2.13.0 <3",
       "source": "local",
       "installedVia": "preinstalled",

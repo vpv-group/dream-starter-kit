@@ -77,6 +77,12 @@ Reference files (read the one you need):
   change/cancel action, and staff's **Granted plans** list
   (`GET /admin/grants`, `listGrants()`) filters and counts by provider.
   Billing never imports whoever writes the grant.
+- **A paid plan stays manageable next to a grant.** `/billing` reads every
+  active row of the account, not only the first. "Change or cancel plan"
+  shows whenever one row is paid for (`paidPlanRow`: not `manual`, not
+  `promotional`), and the Invoices card whenever there is a paid row or any
+  past invoice (`billingSections`, `src/provided-grant.ts`), whichever row
+  the plan card shows.
 - **No double purchase.** A signed-in member who already holds premium
   can't start a second personal purchase (`/checkout` redirects; the APIs
   answer `409 already_subscribed`).
