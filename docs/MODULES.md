@@ -1430,8 +1430,8 @@ updates and free modules work without anyone creating or pasting a key:
      the request really comes from this domain.
    - It sends the site's report (below): the domain, whether it is
      production, staging or development, the kit version, the repository,
-     the founder's email (the earliest admin) and the other admin/editor
-     emails, each marked admin or not.
+     the owner's email (the person with the Owner role, else the earliest
+     admin) and the other admin/editor emails, each marked admin or not.
    - The registry returns the site key. It is stored in the admin-only
      **System → Site License** global, which shows only its prefix: the full
      key never leaves the server (rotate it from meetdream.com).
@@ -1510,14 +1510,14 @@ key or if any environment variable's value shows up in it). Registration adds
 the signed challenge; the check-in sends the site license key as the
 `X-Dream-License-Key` header, never in the body.
 
-| Field         | What it is                                                                                                       |
-| ------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `domain`      | This deployment's public host.                                                                                   |
-| `environment` | `production`, `staging` or `development` (below).                                                                |
-| `kitVersion`  | The kit version (root `package.json`).                                                                           |
-| `repo`        | The repository as `owner/name`, from Vercel's git metadata, when known.                                          |
-| `owner`       | `{ email }`: the earliest admin. Sent on every check-in, so a new owner reaches Dream.                           |
-| `staff`       | `{ email, admin }[]`: the other admins and editors (at most 200). `admin` is true for the Owner and Admin roles. |
+| Field         | What it is                                                                                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `domain`      | This deployment's public host.                                                                                                                         |
+| `environment` | `production`, `staging` or `development` (below).                                                                                                      |
+| `kitVersion`  | The kit version (root `package.json`).                                                                                                                 |
+| `repo`        | The repository as `owner/name`, from Vercel's git metadata, when known.                                                                                |
+| `owner`       | `{ email }`: the person with the Owner role (the earliest, if several; else the earliest admin). Sent on every check-in, so a new owner reaches Dream. |
+| `staff`       | `{ email, admin }[]`: the other admins and editors (at most 200). `admin` is true for the Owner and Admin roles.                                       |
 
 Nothing else: no environment variable values, keys or secrets, no content,
 no member or customer data, no names other than these emails, no module or

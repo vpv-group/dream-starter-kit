@@ -441,6 +441,46 @@ describe("peopleFromUsers", () => {
       ],
     });
   });
+  it("the Owner role wins over the earliest admin (an owner transfer)", () => {
+    // The founder handed the Owner role to a newer account and stayed on
+    // as an admin: both have the legacy "admin" role.
+    expect(
+      peopleFromUsers([
+        { email: "founder@acme.com", role: "admin", roles: ["admin"] },
+        { email: "editor@acme.com", role: "editor", roles: ["editor"] },
+        { email: "new-owner@acme.com", role: "owner", roles: ["admin"] },
+      ]),
+    ).toEqual({
+      owner: "new-owner@acme.com",
+      staff: [
+        { email: "founder@acme.com", admin: true },
+        { email: "editor@acme.com", admin: false },
+      ],
+    });
+  });
+  it("with several owners it is the earliest; the rest are admins", () => {
+    expect(
+      peopleFromUsers([
+        { email: "admin@acme.com", role: "admin", roles: ["admin"] },
+        { email: "owner1@acme.com", role: "owner", roles: ["admin"] },
+        { email: "owner2@acme.com", role: "owner", roles: ["admin"] },
+      ]),
+    ).toEqual({
+      owner: "owner1@acme.com",
+      staff: [
+        { email: "admin@acme.com", admin: true },
+        { email: "owner2@acme.com", admin: true },
+      ],
+    });
+  });
+  it("an owner without an email falls back to the earliest admin", () => {
+    expect(
+      peopleFromUsers([
+        { email: "admin@acme.com", role: "admin", roles: ["admin"] },
+        { email: null, role: "owner", roles: ["admin"] },
+      ]).owner,
+    ).toBe("admin@acme.com");
+  });
   it("no admin → no owner", () => {
     expect(
       peopleFromUsers([{ email: "e@acme.com", roles: ["editor"] }]).owner,

@@ -131,7 +131,7 @@ export interface SiteStaffMember {
 }
 
 export interface SitePeople {
-  /** The founder: the earliest admin. */
+  /** The person with the Owner role; else the earliest admin. */
   owner: string | null;
   /** Other admins/editors, each with whether they are an admin. */
   staff: SiteStaffMember[];
@@ -139,13 +139,23 @@ export interface SitePeople {
 
 /**
  * Owner and staff from `cms.users` rows (admins and editors, oldest
- * first): the owner is the earliest admin; everyone else is staff, with
- * `admin` set for the legacy "admin" role (Owner and Admin roles).
+ * first). The owner is the earliest user whose `role` is `owner`, so a
+ * founder who hands the Owner role on and stays as an admin stops being
+ * reported as the owner. Without one (rows from before roles, or the
+ * Owner missing from the rows) it is the earliest admin. Everyone else is
+ * staff, with `admin` set for the legacy "admin" role (Owner and Admin
+ * roles).
  */
 export function peopleFromUsers(
-  users: readonly { email?: string | null; roles?: readonly string[] | null }[],
+  users: readonly {
+    email?: string | null;
+    role?: string | null;
+    roles?: readonly string[] | null;
+  }[],
 ): SitePeople {
-  const owner = users.find((u) => u.roles?.includes("admin") && u.email);
+  const owner =
+    users.find((u) => u.role === "owner" && u.email) ??
+    users.find((u) => u.roles?.includes("admin") && u.email);
   return {
     owner: owner?.email ?? null,
     staff: users.flatMap((u) =>
@@ -172,7 +182,7 @@ export const siteReportSchema = z.strictObject({
   kitVersion: z.string().min(1),
   /** "owner/name" from the host's git metadata, when known. */
   repo: z.string().min(1).optional(),
-  /** The earliest admin, on every report so an owner change is seen. */
+  /** The Owner (else the earliest admin), on every report so a change is seen. */
   owner: z.strictObject({ email: z.string().min(1) }),
   /** Other admins and editors, with whether each is an admin. */
   staff: z
