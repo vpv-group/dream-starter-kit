@@ -135,9 +135,11 @@ scope is carried in the access token's `scope` claim and in the token response.
   result ("This connection is read only…") without running — `/mcp` enforces
   it, whatever the client does with the annotations.
 - `mcp:write` (or both) → **read and change**. `mcp:write` includes reading.
-- **No scope** (or only scopes the server doesn't issue) → both, so clients
-  written before scopes keep working. Tokens minted before scopes carry `mcp`,
-  which also means both.
+- **No scope** → both, so clients written before scopes keep working. Tokens
+  minted before scopes carry `mcp`, which also means both.
+- **Only scopes the server doesn't issue** (`openid`, or a typo such as
+  `mcp:reads`) → **read only**: the client asked for something, and nothing it
+  asked for allows changes. Unknown scopes next to a known one are ignored.
 - A refresh may ask for the same or a narrower scope (RFC 6749 §6); asking for
   more is `invalid_scope`.
 

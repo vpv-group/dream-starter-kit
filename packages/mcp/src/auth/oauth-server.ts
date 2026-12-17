@@ -203,7 +203,8 @@ export async function validateAuthorizeRequest(
     client,
     redirectUri,
     codeChallenge: challenge,
-    // mcp:read, or mcp:read + mcp:write (also when no scope is asked for).
+    // mcp:read, or mcp:read + mcp:write (also when no scope is asked for;
+    // only unknown scopes get mcp:read).
     scope: grantedScope(params.get("scope")),
     state: params.get("state"),
   };

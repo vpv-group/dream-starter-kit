@@ -350,6 +350,12 @@ describe("scopes", () => {
     );
   });
 
+  it("grants read only when the client asks only for unknown scopes", async () => {
+    const { tokens } = await tokensFor("openid mcp:reads");
+    expect(tokens.scope).toBe("mcp:read");
+    expect((await claimsOf(tokens.access_token)).scope).toBe("mcp:read");
+  });
+
   it("carries mcp:read into the access token", async () => {
     const { tokens } = await tokensFor("mcp:read");
     expect(tokens.scope).toBe("mcp:read");
