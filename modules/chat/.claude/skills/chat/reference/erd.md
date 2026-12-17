@@ -75,6 +75,10 @@ Notes:
   6-digit code (`code_salt`, `code_hash`), expire after 10 minutes and are
   used once (`used_at`). Both reference `profiles` (cascade); held calls
   also reference their thread (cascade). Purged a week after they expire.
+  Too many wrong codes from a contact in a day set `used_at` on all its
+  waiting rows in both tables (`recordWrongCode`); the count is a
+  `mod_chat_outbound_counters` row with sender
+  `wrong-code:<channel>:<contact>`.
 - `(channel, channel_thread_key)` is unique where the key is set: one thread
   per Slack thread or SMS conversation.
 - `contact_key` on a thread matches `mod_chat_channel_contacts.contact_key`
@@ -100,7 +104,7 @@ Notes:
 | `mod_chat_paywall_events`     | owner               | owner (insert only) | `"insert own"`, `"read own"`, `"no anon"` (008); staff totals via service role    |
 | `mod_chat_channel_contacts`   | server              | server              | no policies; `handleChannelMessage`, `linkChannelContact`, Home stat              |
 | `mod_chat_processed_inbound`  | server              | server              | no policies; dedupe in `handleChannelMessage` (only when given a `messageHandle`) |
-| `mod_chat_outbound_counters`  | server              | server              | no policies; daily quota claimed by `mod_chat_claim_outbound`                     |
+| `mod_chat_outbound_counters`  | server              | server              | no policies; daily quota and wrong-code count (`mod_chat_claim_outbound`)         |
 | `mod_chat_content_chunks`     | server              | server              | no policies; indexer and `retrieveKnowledge` with the service role                |
 | `mod_chat_channel_codes`      | server              | server              | restrictive `"no anon"` only (010), so deny-all; `POST /channels/link/code`       |
 | `mod_chat_pending_tool_calls` | server              | server              | restrictive `"no anon"` only (010), so deny-all; held writes in channel chats     |

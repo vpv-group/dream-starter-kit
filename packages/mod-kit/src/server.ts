@@ -679,6 +679,9 @@ export function getModServices<T = ModServices>(slug: string): T | null {
  * Every installed module that has `services`, as `[slug, services]` pairs
  * sorted by slug. For a seam where any module may offer something (e.g.
  * AI Chat asks each one for `chatTools`) instead of one named target.
+ * Installed, not enabled: a module staff switched off in /admin → Modules is
+ * still listed, so the caller skips those with the host service
+ * `getHostServices()?.isModuleEnabled(slug)`.
  */
 export function listModServices<T = ModServices>(): [string, T][] {
   const table = (
@@ -974,6 +977,13 @@ export interface HostServices {
    * `@acme/mod-kit/permissions` on the result).
    */
   getViewer?(supabase?: SupabaseClient<Database>): Promise<Viewer | null>;
+  /**
+   * Whether a module is installed and switched on in /admin → Modules (the
+   * check the host runs before a module's own routes and MCP tools). For a
+   * seam that calls into ANY module (`listModServices`): skip the ones staff
+   * switched off. Kit ≥ 2.21.21; optional so a module checks for it.
+   */
+  isModuleEnabled?(slug: string): Promise<boolean>;
 }
 
 const HOST_SERVICES_KEY = Symbol.for("acme.mod-kit.host-services");

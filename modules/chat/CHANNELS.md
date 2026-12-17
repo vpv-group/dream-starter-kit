@@ -58,3 +58,14 @@ is held, and the reply ends with "Reply 123456 to confirm: …"; replying
 with that code (10 minutes, once) runs it and answers with the result,
 without the model. `destructive` tools are never offered over a channel:
 the model points the person to the web chat.
+
+A message that is only a 6-digit code (a mention of the bot in front of it
+is ignored) never reaches the model, whether it matches or not. One that
+matches nothing (mistyped, expired, already used, or a confirmation sent
+in a group thread) is answered "That code didn't match or has expired."
+and leaves nothing in the thread. Wrong codes are counted per contact per
+day (UTC), in `mod_chat_outbound_counters` under
+`wrong-code:<channel>:<contact>`: the fifth, and every wrong one after it
+that day, also cancels the link and confirmation codes that contact still
+has waiting, so a code can't be found by guessing. The person then asks
+for a new one.

@@ -3,7 +3,7 @@ import type { BasePayload } from "payload";
 import { jsonSchema, tool } from "ai";
 
 import type { ChatChannel } from "@acme/config";
-import { listModServices } from "@acme/mod-kit/server";
+import { getHostServices, listModServices } from "@acme/mod-kit/server";
 
 import { clip } from "./assistant-tools";
 
@@ -27,6 +27,9 @@ import { clip } from "./assistant-tools";
  *   else; a channel chat is told to send the person to the web chat.
  *
  * An unknown kind counts as `destructive`.
+ *
+ * A provider staff switched off in /admin → Modules gives no tools, and a
+ * call it had waiting for a reply code is not run (`moduleEnabled`).
  */
 
 export type ProvidedChatToolKind = "read" | "write" | "destructive";
@@ -90,7 +93,22 @@ export interface ProvidedToolsOptions {
   ) => Promise<{ result: string } | { error: string }>;
   /** Where a channel chat sends the person for `destructive` tools. */
   webChatUrl?: string;
+  /** Whether a provider module is switched on; the host's answer by default. */
+  isEnabled?: ModuleEnabledCheck;
 }
+
+/** Whether the module with this slug is switched on in /admin → Modules. */
+export type ModuleEnabledCheck = (slug: string) => Promise<boolean>;
+
+/**
+ * The host's answer (host service `isModuleEnabled`): the same check that
+ * takes a switched-off module's routes and MCP tools away. A kit without
+ * that service can't tell, so every installed provider counts as on there.
+ */
+export const moduleEnabled: ModuleEnabledCheck = async (slug) => {
+  const host = getHostServices();
+  return host?.isModuleEnabled ? host.isModuleEnabled(slug) : true;
+};
 
 /** Where a tool of this kind may be offered, and how. */
 export function toolGate(
@@ -116,9 +134,10 @@ export function toolKind(
 
 /**
  * The provided tools for this person as AI SDK tools, plus their prompt
- * text. Anonymous callers get none; a provider that fails is skipped
- * (logged) so chat keeps working; names that clash with chat's own tools
- * (`reserved`) or an earlier provider's are dropped.
+ * text. Anonymous callers get none; a provider that is switched off is
+ * left out; one that fails is skipped (logged) so chat keeps working; names
+ * that clash with chat's own tools (`reserved`) or an earlier provider's
+ * are dropped.
  */
 export async function providedTools(
   input: ChatToolProviderInput,
@@ -129,6 +148,7 @@ export async function providedTools(
 ): Promise<ProvidedTools> {
   if (input.isAnonymous) return { tools: {}, instructions: "" };
   const isChannel = input.channel !== "web" && input.channel !== "native";
+  const isEnabled = options.isEnabled ?? moduleEnabled;
   const taken = new Set(reserved);
   const tools: ToolSet = {};
   const notes: string[] = [];
@@ -137,6 +157,7 @@ export async function providedTools(
   for (const [slug, provider] of providers()) {
     if (typeof provider.chatTools !== "function") continue;
     try {
+      if (!(await isEnabled(slug))) continue;
       const provided = await provider.chatTools(input);
       let added = 0;
       for (const t of provided.tools) {
@@ -199,7 +220,7 @@ export function webOnlyRule(webChatUrl?: string): string {
  * The provider's tool behind a confirmed channel call, looked up again for
  * the person who confirmed it (never the stored definition). Only a `write`
  * tool can be confirmed this way; anything else, or a provider or tool that
- * is gone, is null.
+ * is gone or switched off, is null.
  */
 export async function findHeldTool(
   input: ChatToolProviderInput,
@@ -207,11 +228,13 @@ export async function findHeldTool(
   name: string,
   providers: () => [string, ChatToolProvider][] = () =>
     listModServices<ChatToolProvider>(),
+  isEnabled: ModuleEnabledCheck = moduleEnabled,
 ): Promise<ProvidedChatTool | null> {
   if (input.isAnonymous) return null;
   const entry = providers().find(([slug]) => slug === provider);
   if (!entry || typeof entry[1].chatTools !== "function") return null;
   try {
+    if (!(await isEnabled(provider))) return null;
     const provided = await entry[1].chatTools(input);
     const t = provided.tools.find((x) => x.name === name);
     return t && toolKind(t) === "write" ? t : null;
