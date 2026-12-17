@@ -1,25 +1,20 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { z } from "zod/v4";
 
 import { can, CORE_PERMISSIONS } from "@acme/mod-kit/permissions";
 
-import { revokeConnection } from "~/lib/admin/ai-agents";
+import { parseRevokeTarget, revokeConnection } from "~/lib/admin/ai-agents";
 import { getPayloadClient } from "~/lib/cms/payload-client";
 import { getMcpStoreClient } from "~/lib/mcp/config";
 
 /**
  * Channels → AI Agents → **Revoke** (lib/admin/ai-agents.ts): ends one MCP
- * client's refresh tokens for one person. Admins only. The service-role
- * client is needed because the OAuth tables deny every RLS role (server
- * only, golden rule #2).
+ * client's refresh tokens for one person (`{ clientId, supabaseUserId }`) or
+ * for everyone who connected it (`{ clientId, everyone: true }`). Admins
+ * only. The service-role client is needed because the OAuth tables deny
+ * every RLS role (server only, golden rule #2).
  */
 export const dynamic = "force-dynamic";
-
-const bodySchema = z.object({
-  clientId: z.string().min(1).max(200),
-  supabaseUserId: z.uuid(),
-});
 
 export async function POST(request: Request) {
   const payload = await getPayloadClient();
@@ -27,11 +22,11 @@ export async function POST(request: Request) {
   if (!user || !can(user, CORE_PERMISSIONS.settings, "all")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) {
+  const target = parseRevokeTarget(await request.json().catch(() => null));
+  if (!target) {
     return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   }
-  const { clientId, supabaseUserId } = parsed.data;
+  const { clientId, supabaseUserId } = target;
   try {
     const revoked = await revokeConnection(
       getMcpStoreClient(),
@@ -39,7 +34,7 @@ export async function POST(request: Request) {
       supabaseUserId,
     );
     payload.logger.info(
-      `[mcp] admin ${String(user.id)} revoked client ${clientId} for ${supabaseUserId} (${revoked} token(s))`,
+      `[mcp] admin ${String(user.id)} revoked client ${clientId} for ${supabaseUserId ?? "everyone"} (${revoked} token(s))`,
     );
     return NextResponse.json({ ok: true, revoked });
   } catch (e) {

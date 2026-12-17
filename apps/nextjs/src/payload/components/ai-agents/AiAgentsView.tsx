@@ -4,7 +4,12 @@ import { CopyToClipboard, Pill } from "@payloadcms/ui";
 
 import type { Connection } from "~/lib/admin/ai-agents";
 import { env } from "~/env";
-import { listConnections, mcpStatus, nameOr } from "~/lib/admin/ai-agents";
+import {
+  listConnections,
+  mcpStatus,
+  nameOr,
+  peoplePerClient,
+} from "~/lib/admin/ai-agents";
 import { isAdminUser } from "~/lib/admin/provider-utils";
 import { timeAgo } from "~/lib/admin/relative-time";
 import { getMcpStoreClient } from "~/lib/mcp/config";
@@ -24,7 +29,8 @@ const STATUS = {
  * /admin/ai-agents — Channels → AI Agents (PLAN §11.25): whether the site's
  * MCP server is on, its address to paste into an MCP client, and the
  * clients staff have connected (read only or read and change), each with
- * Revoke. Admins only. The server is on by default (its signing secret is
+ * Revoke (for that person, or for everyone who connected the client). Admins
+ * only. The server is on by default (its signing secret is
  * `MCP_JWT_SECRET` or one provisioned in Vault); `MCP_ENABLED=off` turns it
  * off (docs/MCP.md).
  */
@@ -74,6 +80,8 @@ export async function AiAgentsView(view: AdminViewServerProps) {
     }
   }
   const now = new Date();
+  // A client more than one person connected can be revoked for everyone.
+  const perClient = peoplePerClient(connections);
 
   return (
     <SettingsShell
@@ -152,6 +160,7 @@ export async function AiAgentsView(view: AdminViewServerProps) {
                         <RevokeConnection
                           clientId={c.clientId}
                           clientName={c.clientName}
+                          others={(perClient.get(c.clientId) ?? 1) - 1}
                           supabaseUserId={c.supabaseUserId}
                           who={who}
                         />

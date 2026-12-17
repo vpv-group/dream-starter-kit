@@ -1184,7 +1184,9 @@ The Connections module (#48) may later add secrets and sync runs.
 Status Pill (Enabled / Disabled by `MCP_ENABLED`), the MCP
 URL with `CopyToClipboard`, a table of connected clients (Name · Connected By
 · Access (Read only / Read and change) · Last Used · Revoke). Revoke →
-confirmation modal. Always shown: the MCP server is on by default (its
+confirmation modal; when other people connected the same client it has a
+checkbox, "Also revoke it for the N other people who connected it", and the
+confirm button reads Revoke for Everyone. Always shown: the MCP server is on by default (its
 signing secret is provisioned in Vault when `MCP_JWT_SECRET` is unset).
 
 ### 11.26 Account (Payload account view)

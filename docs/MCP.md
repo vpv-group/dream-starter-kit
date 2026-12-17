@@ -90,7 +90,9 @@ server is on (Enabled, or Disabled by `MCP_ENABLED=off`), the `/mcp` address wit
 button, and every connected client: its name, who signed it in, its access (Read only or
 Read and change) and when it last refreshed its access (Last Used). **Revoke** (after a confirmation) ends that client's refresh tokens
 for that person (`/api/cms/mcp/revoke`, `lib/admin/ai-agents.ts`); the access token it
-already holds is stateless and runs out within an hour.
+already holds is stateless and runs out within an hour. When more than one person
+connected the same client, the confirmation has a checkbox to revoke it **for everyone**
+who connected it (**Revoke for Everyone**).
 
 ---
 
