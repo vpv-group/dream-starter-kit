@@ -1,5 +1,8 @@
 /* eslint-disable @typescript-eslint/require-await -- fake providers */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { HostServices } from "@acme/mod-kit/server";
+import { registerHostServices } from "@acme/mod-kit/server";
 
 import type {
   ChatToolProvider,
@@ -8,6 +11,7 @@ import type {
 import {
   CHANNEL_WRITE_RULE,
   findHeldTool,
+  moduleEnabled,
   PROVIDED_TOOLS_RULE,
   providedTools,
   toolKind,
@@ -56,6 +60,44 @@ describe("providedTools", () => {
     expect(await run({}, { toolCallId: "1", messages: [] })).toEqual({
       result: '{"sites":[]}',
     });
+  });
+
+  it("leaves out a provider that is switched off", async () => {
+    const tools = (name: string) => async () => ({
+      instructions: `${name} notes`,
+      tools: [
+        {
+          name,
+          description: name,
+          inputSchema: { type: "object" },
+          execute: async () => ({ result: "ok" }),
+        },
+      ],
+    });
+    const off = vi.fn(tools("off_list"));
+    const out = await providedTools(
+      input(),
+      [],
+      () => [
+        ["off", { chatTools: off }],
+        ["on", { chatTools: tools("on_list") }],
+      ],
+      { isEnabled: async (slug) => slug !== "off" },
+    );
+    expect(Object.keys(out.tools)).toEqual(["on_list"]);
+    expect(out.instructions).not.toContain("off_list notes");
+    expect(off).not.toHaveBeenCalled();
+  });
+
+  it("skips a provider when the switched-on check fails", async () => {
+    const chatTools = vi.fn();
+    const out = await providedTools(input(), [], provider(chatTools), {
+      isEnabled: async () => {
+        throw new Error("cms down");
+      },
+    });
+    expect(out).toEqual({ tools: {}, instructions: "" });
+    expect(chatTools).not.toHaveBeenCalled();
   });
 
   it("offers nothing to anonymous sessions", async () => {
@@ -320,5 +362,45 @@ describe("providedTools", () => {
         ),
       ).toBeNull();
     });
+
+    it("finds no held tool from a provider that is switched off", async () => {
+      const { providers } = setup();
+      const who = input({ channel: "slack" });
+      expect(
+        await findHeldTool(
+          who,
+          "sites",
+          "site_rename",
+          providers,
+          async () => false,
+        ),
+      ).toBeNull();
+      expect(
+        await findHeldTool(who, "sites", "site_rename", providers, async () => {
+          throw new Error("cms down");
+        }),
+      ).toBeNull();
+    });
+  });
+});
+
+describe("moduleEnabled", () => {
+  const host = (services: Partial<HostServices> | null) =>
+    registerHostServices(services as HostServices);
+  afterEach(() => host(null));
+
+  it("asks the host whether the module is switched on", async () => {
+    const isModuleEnabled = vi.fn(async (slug: string) => slug !== "sites");
+    host({ isModuleEnabled });
+    expect(await moduleEnabled("sites")).toBe(false);
+    expect(await moduleEnabled("other")).toBe(true);
+    expect(isModuleEnabled).toHaveBeenCalledWith("sites");
+  });
+
+  it("counts every provider as on when the host can't tell", async () => {
+    host(null);
+    expect(await moduleEnabled("sites")).toBe(true);
+    host({});
+    expect(await moduleEnabled("sites")).toBe(true);
   });
 });
