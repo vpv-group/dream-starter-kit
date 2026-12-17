@@ -1463,10 +1463,11 @@ adds:
 - the site's kind as a badge (Production, Staging or Development; a kind it
   doesn't know shows no badge) and, for a staging site, "Staging site for
   _domain_" when the registry names its production site;
-- where the license comes from: "License: your plan" (the owner's plan),
-  "License: assigned from another account", "License: Free", or
-  "License: included" for any other source, with "until _date_" when the
-  license ends;
+- where the license comes from: "License: your plan" (the owner's plan; the
+  registry's source `owner`), "License: assigned from another account"
+  (`assigned`), "License: Free" (no source), or "License: a provided plan"
+  for any other source. "until _date_" follows only when the reply carries
+  an end date;
 - a one-line connections summary ("4 of 6 connected", plus required missing
   and errors) linking to `/admin/connections` (docs/CONNECTIONS.md). It uses
   the last connections run Home's alerts keep, or runs the checks once
@@ -1475,6 +1476,11 @@ adds:
 A registry that sends none of these (an older one) leaves the panel as
 above. A reply that has some of them replaces all four, so a detail the
 registry stops sending is cleared.
+
+The request and reply shapes are a shared contract,
+`packages/mod-kit/contracts/site-registry.json`: the kit tests its report,
+the reply reader and the panel against it (`site-core.test.ts`,
+`site-panel.test.ts`), and the registry tests against the same file.
 
 The app signs in to meetdream.com with the site key. `module-ops.yml` signs
 in with its GitHub Actions OIDC token instead, which meetdream.com maps to

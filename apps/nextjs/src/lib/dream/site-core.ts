@@ -50,7 +50,7 @@ export interface DreamSiteState {
   lastError?: string | null;
   /** What the registry says this site is (`production`, `staging`, …). */
   siteKind?: string | null;
-  /** Where the license comes from (`owner_plan`, `assigned`, `free`, …). */
+  /** Where the license comes from (`owner`, `assigned`, `free`, …). */
   licenseSource?: string | null;
   /** When the license ends, if it does (ISO). */
   licenseUntil?: string | null;

@@ -30,12 +30,21 @@ const KINDS: Record<string, { label: string; pillStyle: KindPillStyle }> = {
   development: { label: "Development", pillStyle: "light" },
 };
 
-/** Known license sources; any other is shown without naming it. */
+/**
+ * Known license sources, as the registry's reply names them
+ * (packages/mod-kit/contracts/site-registry.json): `owner` is the owner's
+ * own plan (`owner_plan` is an older spelling, kept as an alias), `assigned`
+ * is another account's plan put on this site, and `free` is what a reply
+ * with no source is stored as (registryDetailsFromReply).
+ */
 const SOURCES: Record<string, string> = {
+  owner: "your plan",
   owner_plan: "your plan",
   assigned: "assigned from another account",
   free: "Free",
 };
+/** Any other source: a plan someone else provides for this site. */
+const OTHER_SOURCE = "a provided plan";
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", {
@@ -91,7 +100,7 @@ export function sitePanelView(
       ? ` until ${day(details.licenseUntil)}`
       : "";
   if (source) {
-    lines.push(`License: ${SOURCES[source] ?? "included"}${until}`);
+    lines.push(`License: ${SOURCES[source] ?? OTHER_SOURCE}${until}`);
   } else if (until) {
     lines.push(`License${until}`);
   }

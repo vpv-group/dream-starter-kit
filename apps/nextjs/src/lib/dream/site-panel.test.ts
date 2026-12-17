@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ConnectionsSummary } from "~/lib/admin/connections/types";
+import { registryDetailsFromReply } from "./site-core";
 import {
   hasRegistryDetails,
   registryDetailsOf,
@@ -37,7 +38,7 @@ describe("sitePanelView", () => {
         {
           ...EMPTY,
           siteKind: "production",
-          licenseSource: "owner_plan",
+          licenseSource: "owner",
           licenseUntil: "2027-03-01T00:00:00.000Z",
         },
         SUMMARY,
@@ -48,6 +49,18 @@ describe("sitePanelView", () => {
       lines: ["License: your plan until Mar 1, 2027"],
       connections: { text: "4 of 6 connected", href: HREF },
     });
+  });
+
+  it("the owner's plan under its older name, and with no end date", () => {
+    for (const licenseSource of ["owner", "owner_plan"]) {
+      expect(
+        sitePanelView(
+          { ...EMPTY, siteKind: "production", licenseSource },
+          null,
+          HREF,
+        ).lines,
+      ).toEqual(["License: your plan"]);
+    }
   });
 
   it("staging names its production site; an assigned license", () => {
@@ -93,7 +106,14 @@ describe("sitePanelView", () => {
       HREF,
     );
     expect(other.kind).toBeNull();
-    expect(other.lines).toEqual(["License: included until Mar 1, 2027"]);
+    expect(other.lines).toEqual(["License: a provided plan until Mar 1, 2027"]);
+    expect(
+      sitePanelView(
+        { ...EMPTY, siteKind: "production", licenseSource: "another_source" },
+        null,
+        HREF,
+      ).lines,
+    ).toEqual(["License: a provided plan"]);
     expect(other.connections?.text).toBe(
       "4 of 6 connected · 1 required missing · 2 errors",
     );
@@ -107,6 +127,41 @@ describe("sitePanelView", () => {
         HREF,
       ).connections,
     ).toBeNull();
+  });
+});
+
+/**
+ * The shared contract with the registry (packages/mod-kit/contracts): the
+ * panel must read the replies it documents, so the wording never depends
+ * on a value the registry doesn't send.
+ */
+describe("site registry contract → the panel", async () => {
+  const { default: contract } =
+    (await import("../../../../../packages/mod-kit/contracts/site-registry.json")) as {
+      default: {
+        register: { response: { body: unknown } };
+        heartbeat: { response: { body: unknown } };
+      };
+    };
+  const linesFor = (reply: unknown) => {
+    const details = registryDetailsFromReply(reply);
+    if (!details) throw new Error("the reply carries no site details");
+    return sitePanelView(details, null, HREF);
+  };
+
+  it("a new site's registration reply: production, the free license", () => {
+    const view = linesFor(contract.register.response.body);
+    expect(view.kind?.label).toBe("Production");
+    expect(view.lines).toEqual(["License: Free"]);
+  });
+
+  it("a check-in reply for a staging site on the owner's plan", () => {
+    const view = linesFor(contract.heartbeat.response.body);
+    expect(view.kind?.label).toBe("Staging");
+    expect(view.lines).toEqual([
+      "Staging site for app.example.com",
+      "License: your plan",
+    ]);
   });
 });
 
