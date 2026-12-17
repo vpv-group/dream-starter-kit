@@ -244,7 +244,13 @@ get **401** on `routes`: a flow that must serve them goes in `publicRoutes`
 (manifest `server.publicRoutes`), which skips the session requirement
 (`ctx.user` is the anonymous user or null) but stays rate-limited per user
 or IP. Callers that prove themselves — signature-verified webhooks (Stripe,
-Slack) and cron routes (`isCronRequest`) — are public routes too.
+Slack) and cron routes (`isCronRequest`) — are public routes too. A public
+route can take its own credentials in `Authorization` (`Basic <id:secret>` on
+a token endpoint, a bearer token the module signed): the dispatcher only asks
+Supabase Auth about a header that looks like a session (a `Bearer` JWT naming
+a user and a role, `lib/mod/route-auth-core.ts`). Any other header is left to
+the handler and never leaves the app; `ctx.user` is null and `ctx.supabase`
+is a client with no session.
 
 Route keys are exact (`"GET /ping"`, index `"GET /"`) or **wildcards**: a key
 ending in `/*` (`"GET /files/*"`) matches every deeper path under that prefix,

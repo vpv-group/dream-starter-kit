@@ -723,7 +723,7 @@ set, else one the app provisions in Supabase Vault on first use (`kit_mcp_signin
   partner-aware tools, docs/MCP.md). There is no second login, but a permitted person must press
   **Allow** on the approval screen (`/oauth/consent`) before a code is issued: clients register
   themselves, so a session alone never connects one (consent ticket, `auth/consent.ts`). **Scopes**
-  `mcp:read` / `mcp:write` (`auth/scopes.ts`; no scope = both, as before): the consent screen
+  `mcp:read` / `mcp:write` (`auth/scopes.ts`; no scope = both, as before; only unknown scopes = read only): the consent screen
   says "Read only" or "Read and change", and an `mcp:read` token can only call tools annotated
   `readOnlyHint: true` — `/mcp` refuses the rest. Access tokens
   are stateless **HS256 JWTs** (verified with the signing secret, no DB hit); refresh tokens are

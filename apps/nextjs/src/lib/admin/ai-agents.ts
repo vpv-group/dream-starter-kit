@@ -1,3 +1,5 @@
+import { z } from "zod/v4";
+
 import type { McpStoreClient } from "@acme/mcp";
 import type { McpAccess } from "@acme/mcp/scopes";
 import { scopeAccess } from "@acme/mcp/scopes";
@@ -11,18 +13,26 @@ import { scopeAccess } from "@acme/mcp/scopes";
  * by a refresh token (`mcp_refresh_tokens`, rotated on every refresh). One
  * that still holds a live token is connected; its newest token's creation is
  * the last time it refreshed its access, which the page shows as Last Used.
- * Revoking ends every refresh token of that client for that person; the
- * access token it already holds (stateless, one hour) runs out by itself.
+ * Revoking ends every refresh token of that client for that person (or, "for
+ * everyone", for every person who connected it); the access token it already
+ * holds (stateless, one hour) runs out by itself.
  */
-export type McpStatus = "enabled" | "disabled";
+export type McpStatus = "enabled" | "disabled" | "unavailable";
 
 /**
  * The MCP server is on by default: its signing secret comes from
  * `MCP_JWT_SECRET` or is provisioned in Supabase Vault (lib/mcp/config.ts).
- * Only `MCP_ENABLED=off` turns it off.
+ * `MCP_ENABLED=off` turns it off. It is "unavailable" when it is switched on
+ * but the signing secret can't be read (`secretAvailable` false, from
+ * `isMcpEnabled()`): `/mcp` answers 404 in that state, so the page must not
+ * say Enabled.
  */
-export function mcpStatus(env: { MCP_ENABLED?: string | null }): McpStatus {
-  return env.MCP_ENABLED === "off" ? "disabled" : "enabled";
+export function mcpStatus(
+  env: { MCP_ENABLED?: string | null },
+  secretAvailable = true,
+): McpStatus {
+  if (env.MCP_ENABLED === "off") return "disabled";
+  return secretAvailable ? "enabled" : "unavailable";
 }
 
 export interface TokenRow {
@@ -115,20 +125,64 @@ export async function listConnections(
   return summarizeConnections(rows, clients, now);
 }
 
-/** End a client's access for one person. Returns how many tokens it ended. */
+/**
+ * How many people hold a live connection of each client, by client id: the
+ * page offers "for everyone" on a client more than one person connected.
+ */
+export function peoplePerClient(
+  connections: Pick<Connection, "clientId" | "supabaseUserId">[],
+): Map<string, number> {
+  const people = new Map<string, Set<string>>();
+  for (const c of connections) {
+    const set = people.get(c.clientId) ?? new Set<string>();
+    set.add(c.supabaseUserId);
+    people.set(c.clientId, set);
+  }
+  return new Map([...people].map(([id, set]) => [id, set.size]));
+}
+
+const clientIdSchema = z.string().min(1).max(200);
+const revokeTargetSchema = z.union([
+  z.strictObject({ clientId: clientIdSchema, supabaseUserId: z.uuid() }),
+  z.strictObject({ clientId: clientIdSchema, everyone: z.literal(true) }),
+]);
+
+/**
+ * What a Revoke request names: one person's connection of a client
+ * (`{ clientId, supabaseUserId }`), or the client for everyone who connected
+ * it (`{ clientId, everyone: true }`). "Everyone" has to be said outright: a
+ * request that merely leaves the person out, or names both, is refused
+ * (null).
+ */
+export function parseRevokeTarget(
+  body: unknown,
+): { clientId: string; supabaseUserId: string | null } | null {
+  const parsed = revokeTargetSchema.safeParse(body);
+  if (!parsed.success) return null;
+  return {
+    clientId: parsed.data.clientId,
+    supabaseUserId:
+      "supabaseUserId" in parsed.data ? parsed.data.supabaseUserId : null,
+  };
+}
+
+/**
+ * End a client's access: for one person, or (`supabaseUserId` null) for
+ * everyone who connected it. Returns how many tokens it ended.
+ */
 export async function revokeConnection(
   db: McpStoreClient,
   clientId: string,
-  supabaseUserId: string,
+  supabaseUserId: string | null,
   now = new Date(),
 ): Promise<number> {
-  const { data, error } = await db
+  let query = db
     .from("mcp_refresh_tokens")
     .update({ revoked_at: now.toISOString() })
     .eq("client_id", clientId)
-    .eq("supabase_user_id", supabaseUserId)
-    .is("revoked_at", null)
-    .select("token_hash");
+    .is("revoked_at", null);
+  if (supabaseUserId) query = query.eq("supabase_user_id", supabaseUserId);
+  const { data, error } = await query.select("token_hash");
   if (error) throw new Error(`mcp revoke: ${error.message}`);
   return data.length;
 }

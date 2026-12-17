@@ -350,6 +350,12 @@ describe("scopes", () => {
     );
   });
 
+  it("grants read only when the client asks only for unknown scopes", async () => {
+    const { tokens } = await tokensFor("openid mcp:reads");
+    expect(tokens.scope).toBe("mcp:read");
+    expect((await claimsOf(tokens.access_token)).scope).toBe("mcp:read");
+  });
+
   it("carries mcp:read into the access token", async () => {
     const { tokens } = await tokensFor("mcp:read");
     expect(tokens.scope).toBe("mcp:read");
@@ -409,6 +415,56 @@ describe("scopes", () => {
       }),
     );
     expect(next.scope).toBe("mcp:read mcp:write");
+  });
+});
+
+describe("rotating the signing secret", () => {
+  const rotated = { ...config, jwtSecret: "y".repeat(40) };
+  const verifyWith = (secret: string, token: string) =>
+    verifyAccessToken({
+      secret,
+      issuer: "https://app.example.com",
+      audience: "https://app.example.com/mcp",
+      token,
+    });
+
+  it("ends access tokens, but a client still refreshes and carries on", async () => {
+    const { clientId, tokens } = await tokensFor();
+    // The access token signed with the old secret no longer verifies…
+    await expect(
+      verifyWith(rotated.jwtSecret, tokens.access_token),
+    ).rejects.toThrow();
+    // …but the refresh token doesn't depend on the secret.
+    const next = await handleTokenRequest(
+      db,
+      rotated,
+      new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: tokens.refresh_token,
+        client_id: clientId,
+      }),
+    );
+    expect(
+      (await verifyWith(rotated.jwtSecret, next.access_token)).client_id,
+    ).toBe(clientId);
+  });
+
+  it("signs a client out only once its refresh tokens are revoked too", async () => {
+    const { clientId, tokens } = await tokensFor();
+    for (const row of state.refresh.values()) {
+      row.revoked_at = new Date().toISOString();
+    }
+    await expect(
+      handleTokenRequest(
+        db,
+        rotated,
+        new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: tokens.refresh_token,
+          client_id: clientId,
+        }),
+      ),
+    ).rejects.toMatchObject({ error: "invalid_grant" });
   });
 });
 

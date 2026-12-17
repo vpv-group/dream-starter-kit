@@ -20,7 +20,14 @@ describe("grantedScope", () => {
 
   it("ignores scopes it doesn't issue", () => {
     expect(grantedScope("openid mcp:read")).toBe("mcp:read");
-    expect(grantedScope("openid profile")).toBe("mcp:read mcp:write");
+    expect(grantedScope("openid mcp:write")).toBe("mcp:read mcp:write");
+  });
+
+  it("grants read only when every scope asked for is unknown", () => {
+    expect(grantedScope("openid")).toBe("mcp:read");
+    expect(grantedScope("openid profile")).toBe("mcp:read");
+    expect(grantedScope("mcp:reads")).toBe("mcp:read");
+    expect(grantedScope("MCP:WRITE")).toBe("mcp:read");
   });
 });
 

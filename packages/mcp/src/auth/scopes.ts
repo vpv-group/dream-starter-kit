@@ -5,7 +5,8 @@
  * `readOnlyHint: true`; every other tool (writes, and any tool without
  * annotations) needs `mcp:write`. `mcp:write` includes reading. A client that
  * asks for no scope gets both, as before scopes existed, and tokens issued
- * before then carry the legacy `mcp` scope, which also means both.
+ * before then carry the legacy `mcp` scope, which also means both. A client
+ * that asks only for scopes this server doesn't issue gets read only.
  *
  * Fine-grained authorization stays with Payload's access control (and each
  * module's grant): a scope only narrows what the person could already do.
@@ -44,16 +45,18 @@ export function scopeFor(access: McpAccess): string {
 
 /**
  * The scope to grant for a requested `scope` parameter (RFC 6749 §3.3).
- * Unknown scopes are ignored (the server may grant less than asked); no
- * known scope at all, or no `scope`, means both, so clients written before
- * scopes keep working. `mcp:write` includes `mcp:read`.
+ * `mcp:write` includes `mcp:read`. No `scope` at all means both, so clients
+ * written before scopes keep working. Unknown scopes are ignored (the server
+ * may grant less than asked), and a request that names only scopes this
+ * server doesn't issue (`openid`, or a typo such as `mcp:reads`) gets read
+ * only: it asked for something, and nothing it asked for allows changes.
  */
 export function grantedScope(requested: string | null | undefined): string {
   const parts = split(requested);
   if (parts.includes(MCP_WRITE_SCOPE) || parts.includes(LEGACY_MCP_SCOPE)) {
     return FULL_SCOPE;
   }
-  if (parts.includes(MCP_READ_SCOPE)) return MCP_READ_SCOPE;
+  if (parts.length > 0) return MCP_READ_SCOPE;
   return FULL_SCOPE;
 }
 

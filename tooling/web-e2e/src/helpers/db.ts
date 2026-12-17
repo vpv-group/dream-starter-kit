@@ -293,6 +293,51 @@ export async function insertMcpConnection(
   return clientId;
 }
 
+/**
+ * A live refresh token of `clientId` for `supabaseUserId`, stored as the
+ * OAuth flow stores it (its SHA-256 hash). Returns the token a client would
+ * hold, so a spec can try to refresh with it.
+ */
+export async function insertMcpRefreshToken(
+  clientId: string,
+  supabaseUserId: string,
+): Promise<string> {
+  const token = `e2e-${crypto.randomUUID()}${crypto.randomUUID()}`;
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(token),
+  );
+  const hash = [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/mcp_refresh_tokens`, {
+    method: "POST",
+    headers: { ...serviceHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      token_hash: hash,
+      client_id: clientId,
+      supabase_user_id: supabaseUserId,
+      scope: "mcp:read mcp:write",
+      expires_at: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`mcp_refresh_tokens: ${res.status} ${await res.text()}`);
+  }
+  return token;
+}
+
+/** How many of a client's refresh tokens are not revoked. */
+export async function countMcpUnrevokedTokens(
+  clientId: string,
+): Promise<number> {
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/mcp_refresh_tokens?client_id=eq.${encodeURIComponent(clientId)}&revoked_at=is.null&select=token_hash`,
+    { headers: serviceHeaders() },
+  );
+  return ((await res.json()) as unknown[]).length;
+}
+
 export async function fetchMcpTokenRevokedAt(
   clientId: string,
 ): Promise<string | null> {

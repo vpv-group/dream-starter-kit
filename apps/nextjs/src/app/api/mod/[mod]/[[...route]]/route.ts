@@ -17,6 +17,7 @@ import { isModuleEnabled } from "~/lib/mod/enabled";
 import { hostServices } from "~/lib/mod/host-github";
 import { hostMcpFor } from "~/lib/mod/host-mcp";
 import { hostWorkspacesFor } from "~/lib/mod/host-workspaces";
+import { authenticateRequest } from "~/lib/mod/route-auth-core";
 import { createClient as createCookieClient } from "~/lib/supabase/server";
 import {
   modPublicRoutes,
@@ -48,40 +49,50 @@ const hitsByBucket = new Map<string, number[]>();
 const json = (status: number, body: Record<string, unknown>) =>
   NextResponse.json(body, { status });
 
+const sessionless = { persistSession: false, autoRefreshToken: false };
+
 /**
  * Authenticate either session style:
  *  - native: `Authorization: Bearer <access token>` (the EXPO_PUBLIC pattern),
  *  - web: the Supabase session cookie.
  * Both yield an RLS-scoped client — module queries run as the caller.
  *
+ * An `Authorization` header that isn't a session bearer (a public route's
+ * own credentials: `Basic …`, a cron secret, a token the module signed) is
+ * never sent to the auth server: the caller simply has no session, and the
+ * handler gets a client without it (lib/mod/route-auth-core.ts).
+ *
  * Anonymous Supabase sessions (`is_anonymous` — the visitor identity minted
  * for favorites / guest checkout) are NOT authenticated here: they would
  * otherwise reach every module's authed routes, AI included (golden rule
  * #6). Flows that must serve them belong in a module's `publicRoutes`.
  */
-async function authenticate(
+function authenticate(
   req: NextRequest,
   opts: { allowAnonymous?: boolean } = {},
 ) {
-  const authHeader = req.headers.get("Authorization");
-  const supabase = authHeader
-    ? createBearerClient<Database>(
-        env.NEXT_PUBLIC_SUPABASE_URL,
-        supabaseAnonKey(),
-        {
-          global: { headers: { Authorization: authHeader } },
-          auth: { persistSession: false, autoRefreshToken: false },
-        },
-      )
-    : await createCookieClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) return { user: null, supabase };
-  if (user.is_anonymous && !opts.allowAnonymous)
-    return { user: null, supabase };
-  return { user, supabase };
+  return authenticateRequest(
+    req.headers.get("Authorization"),
+    {
+      bearerClient: (authHeader) =>
+        createBearerClient<Database>(
+          env.NEXT_PUBLIC_SUPABASE_URL,
+          supabaseAnonKey(),
+          {
+            global: { headers: { Authorization: authHeader } },
+            auth: sessionless,
+          },
+        ),
+      cookieClient: () => createCookieClient(),
+      anonClient: () =>
+        createBearerClient<Database>(
+          env.NEXT_PUBLIC_SUPABASE_URL,
+          supabaseAnonKey(),
+          { auth: sessionless },
+        ),
+    },
+    opts,
+  );
 }
 
 // Guarded (lib/cms/payload-client.ts): fails fast while the CMS database is

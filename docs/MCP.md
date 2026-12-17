@@ -27,7 +27,7 @@ documented in `.env.example`):
 
 | Variable              | Required         | Notes                                                                                                                                                                                                      |
 | --------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MCP_JWT_SECRET`      | optional         | Overrides the signing secret (see below). Generate: `openssl rand -base64 32`. Changing it signs every connected client out.                                                                               |
+| `MCP_JWT_SECRET`      | optional         | Overrides the signing secret (see below). Generate: `openssl rand -base64 32`. Changing it ends every access token; connected clients refresh and carry on (see Signing secret).                           |
 | `MCP_ENABLED`         | optional         | Kill switch — `"off"` turns the whole surface off (404).                                                                                                                                                   |
 | `SUPABASE_JWT_SECRET` | for module tools | The project's JWT secret (legacy HS256, Supabase → Project Settings → JWT Keys; the Vercel integration injects it). Module tools that act as the caller (CRM, Projects, …) are only offered when it's set. |
 
@@ -47,7 +47,21 @@ Access tokens and consent tickets are signed with an HMAC secret:
    surface answers 404 and the next request tries again.
 
 To rotate the provisioned secret, update `kit_mcp_jwt_secret` in Vault and
-redeploy: every connected client has to sign in again.
+redeploy (for `MCP_JWT_SECRET`, change the env var and redeploy).
+
+**What a rotation does, and doesn't.** Every access token and pending approval
+signed with the old secret stops working at once. It does **not** sign clients
+out: a refresh token is an opaque row in `mcp_refresh_tokens` with no tie to the
+secret, so each connected client gets a new access token at its next refresh
+and carries on. To sign clients out as well (after a suspected leak, say),
+also end their refresh tokens: **Revoke** each client in /admin → Channels → AI
+Agents, or end all of them at once in the Supabase SQL editor:
+
+```sql
+update public.mcp_refresh_tokens set revoked_at = now() where revoked_at is null;
+```
+
+Each client then has to be connected again from the client.
 
 > The notification **dispatch worker** is independent of MCP and uses `CRON_SECRET`
 > (it sends scheduled notifications whether or not MCP is enabled).
@@ -86,11 +100,14 @@ in `ctx.principal` (`{ kind: "staff", … }` or `{ kind: "partner", role,
 permissions, partnerOrgId }`).
 
 **In /admin:** **Channels → AI Agents** (`/admin/ai-agents`, admins) shows whether the
-server is on (Enabled, or Disabled by `MCP_ENABLED=off`), the `/mcp` address with a copy
+server is on (Enabled, Disabled by `MCP_ENABLED=off`, or Unavailable when the signing
+secret can't be read and `/mcp` answers 404), the `/mcp` address with a copy
 button, and every connected client: its name, who signed it in, its access (Read only or
 Read and change) and when it last refreshed its access (Last Used). **Revoke** (after a confirmation) ends that client's refresh tokens
 for that person (`/api/cms/mcp/revoke`, `lib/admin/ai-agents.ts`); the access token it
-already holds is stateless and runs out within an hour.
+already holds is stateless and runs out within an hour. When more than one person
+connected the same client, the confirmation has a checkbox to revoke it **for everyone**
+who connected it (**Revoke for Everyone**).
 
 ---
 
@@ -135,9 +152,11 @@ scope is carried in the access token's `scope` claim and in the token response.
   result ("This connection is read only…") without running — `/mcp` enforces
   it, whatever the client does with the annotations.
 - `mcp:write` (or both) → **read and change**. `mcp:write` includes reading.
-- **No scope** (or only scopes the server doesn't issue) → both, so clients
-  written before scopes keep working. Tokens minted before scopes carry `mcp`,
-  which also means both.
+- **No scope** → both, so clients written before scopes keep working. Tokens
+  minted before scopes carry `mcp`, which also means both.
+- **Only scopes the server doesn't issue** (`openid`, or a typo such as
+  `mcp:reads`) → **read only**: the client asked for something, and nothing it
+  asked for allows changes. Unknown scopes next to a known one are ignored.
 - A refresh may ask for the same or a narrower scope (RFC 6749 §6); asking for
   more is `invalid_scope`.
 
