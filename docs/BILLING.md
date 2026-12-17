@@ -461,7 +461,11 @@ module that provides it.
 
 - The member's `/billing` titles it **"<Plan>: included with your <name>
   plan"** with **"Until <date>"** (no date when it's open-ended), and shows no
-  invoices and no change/cancel action: the other party bills for it.
+  invoices and no change/cancel action: the other party bills for it. An
+  account that also pays for a plan here keeps that plan's **Change or cancel
+  plan** action and its Invoices card (with a line "You also pay for <plan>
+  here."), and past invoices stay listed whenever there are any, whichever row
+  the page shows first (`paidPlanRow`, `billingSections`).
 - Staff on their own `/billing` get **Granted plans**: no-charge grants across
   every account, newest first, with a **Provided by** filter built from the
   names found (each with its count), an In effect / All statuses filter, and a

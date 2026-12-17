@@ -23,7 +23,12 @@ import {
 
 import type { BillingAccount } from "./account-switcher";
 import type { Invoice } from "./invoice-list";
-import { grantProvidedBy, providedPlanTitle } from "../provided-grant";
+import {
+  billingSections,
+  grantProvidedBy,
+  paidPlanRow,
+  providedPlanTitle,
+} from "../provided-grant";
 import {
   accountParam,
   AccountSwitcher,
@@ -59,28 +64,30 @@ function usePlanName(priceId: string | null | undefined) {
 }
 
 /**
- * The active entitlement of the viewer's own account (personal purchases)
- * or of a workspace they belong to — read under RLS.
+ * The active entitlements of the viewer's own account (personal purchases)
+ * or of a workspace they belong to — read under RLS. The first row is the
+ * one the plan card shows; an account can hold more than one (a provided
+ * grant next to a plan it pays for).
  */
-function useEntitlement(orgId: string | null) {
+function useEntitlements(orgId: string | null) {
   const supabase = useSupabase();
   const { user } = useSession();
   return useQuery({
     queryKey: ["billing-entitlement", user?.id, orgId],
     enabled: !!user,
     queryFn: async () => {
-      if (!user) return null;
+      if (!user) return [];
       let q = supabase
         .from("mod_billing_entitlements")
         .select(
           "status, price_id, provider, store, expires_at, cancel_at_period_end, subscription_id",
         )
         .order("expires_at", { ascending: false, nullsFirst: true })
-        .limit(1);
+        .limit(20);
       q = orgId
         ? q.eq("org_id", orgId)
         : q.eq("user_id", user.id).is("org_id", null);
-      const { data, error } = await q.maybeSingle();
+      const { data, error } = await q;
       if (error) throw error;
       return data;
     },
@@ -147,14 +154,24 @@ function useIsStaff() {
 
 /** Your own billing, or a workspace you administer. */
 function OwnBilling({ orgId }: { orgId: string | null }) {
-  const entitlement = useEntitlement(orgId);
-  const planName = usePlanName(entitlement.data?.price_id);
-  const sub = entitlement.data;
-  const providedBy = useProvidedBy(sub ?? null);
-  // A provided grant: another party provides it, so it has no invoices and
-  // no change/cancel action here.
+  const entitlement = useEntitlements(orgId);
+  const sub = entitlement.data?.[0] ?? null;
+  const planName = usePlanName(sub?.price_id);
+  const providedBy = useProvidedBy(sub);
+  // A provided grant: another party provides it, so the grant itself has no
+  // invoices and no change/cancel action here.
   const provided = sub && providedBy.data ? providedBy.data : null;
-  const invoices = useInvoices(orgId, !provided && !providedBy.isLoading);
+  // The account may also pay for a plan of its own (or have paid before):
+  // that plan's portal and invoices stay reachable whichever row is on top.
+  const paid = paidPlanRow(entitlement.data);
+  const paidElsewhere = provided && paid ? paid : null;
+  const paidName = usePlanName(paidElsewhere?.price_id);
+  const invoices = useInvoices(orgId, !entitlement.isLoading);
+  const sections = billingSections({
+    rows: entitlement.data,
+    providedBy: provided,
+    invoiceCount: invoices.data?.length ?? 0,
+  });
   const pricing = orgId ? `/pricing?workspace=${orgId}` : "/pricing";
 
   return (
@@ -174,11 +191,19 @@ function OwnBilling({ orgId }: { orgId: string | null }) {
                   : "Free"}
           </CardTitle>
           {provided ? (
-            sub?.expires_at ? (
-              <CardDescription>
-                Until {new Date(sub.expires_at).toLocaleDateString()}
-              </CardDescription>
-            ) : null
+            <>
+              {sub?.expires_at ? (
+                <CardDescription>
+                  Until {new Date(sub.expires_at).toLocaleDateString()}
+                </CardDescription>
+              ) : null}
+              {paidElsewhere ? (
+                <CardDescription>
+                  {orgId ? "This workspace also pays" : "You also pay"} for{" "}
+                  {paidName.data ?? "a plan"} here.
+                </CardDescription>
+              ) : null}
+            </>
           ) : sub?.status ? (
             <div className="flex flex-wrap gap-2">
               <Badge variant="secondary" className="w-fit">
@@ -196,12 +221,12 @@ function OwnBilling({ orgId }: { orgId: string | null }) {
           ) : null}
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
-          {provided ? null : sub && sub.store !== "promotional" ? (
+          {sections.manage ? (
             <ManageBillingButton
               label="Change or cancel plan"
               {...(orgId ? { orgId } : {})}
             />
-          ) : (
+          ) : provided ? null : (
             <Button asChild>
               <Link href={pricing}>Upgrade</Link>
             </Button>
@@ -212,7 +237,7 @@ function OwnBilling({ orgId }: { orgId: string | null }) {
         </CardContent>
       </Card>
 
-      {provided ? null : (
+      {sections.invoices ? (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Invoices</CardTitle>
@@ -227,7 +252,7 @@ function OwnBilling({ orgId }: { orgId: string | null }) {
             />
           </CardContent>
         </Card>
-      )}
+      ) : null}
     </>
   );
 }

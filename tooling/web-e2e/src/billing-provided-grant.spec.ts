@@ -12,6 +12,9 @@ import { expect, test } from "./helpers/test";
  * provider's plan, with no invoices, and staff find it in "Granted plans"
  * filtered by provider. The grant is written through the service role, the
  * way a module calling `grantPlan()` would.
+ *
+ * An account that also pays for a plan keeps that plan's change/cancel
+ * action and its Invoices card, even when the grant is the row shown first.
  */
 
 const STAMP = Date.now();
@@ -23,10 +26,20 @@ const PRODUCT = `manual:plan:e2e-provided-${STAMP}`;
 const PRICE = `manual:price:e2e-provided-${STAMP}`;
 const GRANT = `manual:e2e-provided-${STAMP}`;
 
+// A second person: an open-ended provided grant (it sorts first) next to a
+// plan they pay for.
+const BOTH_EMAIL = `provided-both-${STAMP}@example.com`;
+const BOTH_GRANT = `manual:e2e-provided-both-${STAMP}`;
+const PAID_PLAN = "E2E Paid Plan";
+const PAID_PRODUCT = `prod_e2e_provided_${STAMP}`;
+const PAID_PRICE = `price_e2e_provided_${STAMP}`;
+const PAID_SUB = `sub_e2e_provided_${STAMP}`;
+
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321";
 
 let userId = "";
+let bothUserId = "";
 
 function headers(): Record<string, string> {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
@@ -87,13 +100,64 @@ test.beforeAll(async () => {
     store: "promotional",
     note: `Provided by ${PROVIDER}: project-1`,
   });
+
+  bothUserId = await createConfirmedUser(BOTH_EMAIL, PASSWORD, "Both Person");
+  await insert("mod_billing_products", {
+    id: PAID_PRODUCT,
+    provider: "stripe",
+    name: PAID_PLAN,
+    active: true,
+  });
+  await insert("mod_billing_prices", {
+    id: PAID_PRICE,
+    provider: "stripe",
+    product_id: PAID_PRODUCT,
+    active: true,
+    unit_amount: 1000,
+    currency: "usd",
+    type: "recurring",
+    interval: "month",
+    interval_count: 1,
+  });
+  await insert("mod_billing_subscriptions", {
+    id: PAID_SUB,
+    provider: "stripe",
+    user_id: bothUserId,
+    price_id: PAID_PRICE,
+    status: "active",
+    quantity: 1,
+    current_period_end: new Date(
+      Date.now() + 30 * 24 * 3600 * 1000,
+    ).toISOString(),
+    kind: "subscription",
+    entitlement: "premium",
+    store: "web",
+  });
+  await insert("mod_billing_subscriptions", {
+    id: BOTH_GRANT,
+    provider: "manual",
+    user_id: bothUserId,
+    price_id: PRICE,
+    status: "active",
+    quantity: 1,
+    current_period_end: null,
+    kind: "subscription",
+    entitlement: "premium",
+    store: "promotional",
+    note: `Provided by ${PROVIDER}: project-2`,
+  });
 });
 
 test.afterAll(async () => {
   await remove("mod_billing_subscriptions", GRANT);
+  await remove("mod_billing_subscriptions", BOTH_GRANT);
+  await remove("mod_billing_subscriptions", PAID_SUB);
   await remove("mod_billing_prices", PRICE);
   await remove("mod_billing_products", PRODUCT);
+  await remove("mod_billing_prices", PAID_PRICE);
+  await remove("mod_billing_products", PAID_PRODUCT);
   if (userId) await deleteAuthUser(userId);
+  if (bothUserId) await deleteAuthUser(bothUserId);
 });
 
 test("the person sees the plan as included with the provider's plan", async ({
@@ -110,6 +174,28 @@ test("the person sees the plan as included with the provider's plan", async ({
   ).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/^Until /)).toBeVisible();
   await expect(page.getByText("Invoices", { exact: true })).toHaveCount(0);
+});
+
+test("a person who also pays for a plan keeps change/cancel and invoices", async ({
+  browser,
+}) => {
+  const page = await (await browser.newContext()).newPage();
+  await signInWithPasswordUI(page, BOTH_EMAIL, PASSWORD);
+  await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), {
+    timeout: 60_000,
+  });
+  await page.goto("/billing");
+  // The open-ended grant is the row shown first.
+  await expect(
+    page.getByText(`${PLAN}: included with your ${PROVIDER} plan`),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(
+    page.getByText(`You also pay for ${PAID_PLAN} here.`),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByRole("button", { name: "Change or cancel plan" }),
+  ).toBeVisible();
+  await expect(page.getByText("Invoices", { exact: true })).toBeVisible();
 });
 
 test.describe("as staff", () => {
