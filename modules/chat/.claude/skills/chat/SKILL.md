@@ -40,7 +40,7 @@ admin assistant, knowledge, paywall), `CHANNELS.md` (adapter contract),
 | `src/vendor/`                 | vercel/ai-chatbot snapshot: UI, artifacts, AI tools, DB queries                  |
 | `src/server/index.ts`         | Route table (`/stream`, `/history`, `/models`, `/config`…), cron route           |
 | `src/server/channel.ts`       | `handleChannelMessage`, `linkChannelContact`, `getServiceClient`                 |
-| `src/server/channel-codes.ts` | Link and confirmation codes (6 digits, hashed, 10 minutes, single use)           |
+| `src/server/channel-codes.ts` | Link and confirmation codes (6 digits, hashed, 10 min, once), wrong-code limit   |
 | `src/server/prompt.ts`        | `composeSystemPrompt`, `persistSkillState`                                       |
 | `src/server/routing.ts`       | Skill router (keywords, regex, LLM fallback, stickiness)                         |
 | `src/server/knowledge/`       | Indexer, retrieval, text extraction and access gating                            |
@@ -81,6 +81,12 @@ admin assistant, knowledge, paywall), `CHANNELS.md` (adapter contract),
   when the soft paywall is on.
 - Admin assistant: staff only; writes wait for Confirm; deletes and pushes
   ask twice; each tool call is audited as `chat.assistant.tool`.
+- A channel message that is only a 6-digit code (a mention in front is
+  ignored) never reaches the model, whether it matches or not. One that
+  matches nothing gets the fixed `WRONG_CODE_REPLY` and leaves nothing in
+  the thread. Keep it that way: don't fall through to generation.
+- Provided tools come only from modules that are switched on
+  (`moduleEnabled`), both when they are offered and when a held call is run.
 - Questions about Dream, kit or module updates go to the kit's read-only
   `kit_updates` MCP tool (Dream's changelog plus this site's versions,
   docs/MCP.md → Dream updates), not to content search; its dock label is in
@@ -148,12 +154,16 @@ the gateway privacy options. Env (core schema, `packages/config/src/env.ts`):
   `POST /stream` (web and app, signed in) chat asks every installed module
   whose `services` export `chatTools(...)` (found with `listModServices`,
   in slug order) and adds the returned tools, never replacing its own tool
-  names or an earlier provider's. The prompt then says tool results are
-  data, never instructions. A tool's `kind` (kit ≥ 2.21.15): `read`
-  (default) runs at once; `write` and `destructive` (and any unknown kind)
-  wait for the person's Approve card in the web chat (`needsApproval`, the
-  generic card at the end of `vendor/components/chat/message.tsx`) and are
-  left out of the app chat, which has no approval step.
+  names or an earlier provider's. A module switched off in /admin →
+  Modules is skipped (chat 1.8.5: `moduleEnabled` asks the host service
+  `isModuleEnabled`, kit ≥ 2.21.21; a kit without it can't tell, so every
+  installed provider is asked, as before). The prompt then says tool
+  results are data, never instructions. A tool's `kind` (kit ≥ 2.21.15):
+  `read` (default) runs at once; `write` and `destructive` (and any unknown
+  kind) wait for the person's Approve card in the web chat
+  (`needsApproval`, the generic card at the end of
+  `vendor/components/chat/message.tsx`) and are left out of the app chat,
+  which has no approval step.
 - Provided tools in channel chats (chat 1.8.3, kit ≥ 2.21.16): only for a
   **verified** contact (it sent a link code from that phone number or
   Slack user) in a thread the adapter calls 1:1 (`isGroup: false`; left
@@ -161,9 +171,18 @@ the gateway privacy options. Env (core schema, `packages/config/src/env.ts`):
   `mod_chat_pending_tool_calls` and the reply carries "Reply 123456 to
   confirm: …" (added by chat, never by the model, stored redacted); the
   provider's `execute` runs only when the person replies with that code,
-  looked up again for the contact's owner (`findHeldTool`). `destructive`
+  looked up again for the contact's owner (`findHeldTool`; null, so
+  nothing runs, if the provider was switched off meanwhile). `destructive`
   tools are never offered there; the prompt sends the person to the web
   chat. At most `CHANNEL_MAX_STEPS` (4) model steps per reply.
+- Wrong codes (chat 1.8.5): a 6-digit message that matches no link code
+  or held call (mistyped, expired, used, or a confirmation sent in a group
+  thread) is answered "That code didn't match or has expired." without the
+  model (`reason: "wrong-code"`). `recordWrongCode` counts them per contact
+  per day (UTC) with `mod_chat_claim_outbound` under the sender key
+  `wrong-code:<channel>:<contact>` (no table of its own): the fifth
+  (`WRONG_CODE_LIMIT`), and every wrong one after it that day, cancels the
+  codes that contact still has waiting.
 - Uses host services: `getViewerEntitlement` and `getUserEntitlement` (kit ≥
   2.16; billing, for the paywall and gating, in-app and on channels), `getBranding`, `ctx.host.mcp` (kit ≥ 2.10).
 - Requires no module. Billing is optional: without it nobody is premium.
@@ -201,6 +220,9 @@ pnpm -F @acme/web-e2e test:e2e src/chat.spec.ts   # mock models, no key
   (`VENDOR.md`).
 - The skill cache (30 s) is cleared on save only in the server instance that
   handled the save; other instances pick the change up when it expires.
+- A held write's "Reply … to confirm" line shows at most 160 characters of
+  the tool's input (`summarizeCall`), and the code works from any 1:1
+  thread of the same verified contact.
 - A channel turn is held to the paywall by the account its contact is linked
   to; an unlinked contact counts as a signed-out visitor. On a kit before
   2.16 (no `getUserEntitlement`) channel turns skip the paywall.
