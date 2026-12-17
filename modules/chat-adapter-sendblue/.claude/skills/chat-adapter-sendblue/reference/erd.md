@@ -41,8 +41,10 @@ linked to their account and verified: the person asks
 `POST /api/mod/chat/channels/link/code` (`channel: "sms-sendblue"`,
 `contactKey: "+1…"`) for a code and texts it to the site's number. Nothing
 in this module calls it. A verified number also gets the tools other
-modules give AI Chat. Group iMessages are passed as
-`isGroup: true` (chat-adapter-sendblue 1.0.2) and never get tools.
+modules give AI Chat. Group iMessages are passed as `isGroup: true` and
+never get tools. The adapter tells a group from a 1:1 text by the thread id
+(`isGroupThread` in `src/server/thread.ts`, chat-adapter-sendblue 1.0.4):
+the Chat SDK's `thread.isDM` is always false for Sendblue.
 
 ## Who can see what
 

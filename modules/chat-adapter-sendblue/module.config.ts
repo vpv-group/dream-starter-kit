@@ -14,7 +14,7 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "chat-adapter-sendblue",
   name: "Sendblue Adapter",
-  version: "1.0.3",
+  version: "1.0.4",
   kitCompat: ">=2.0.0 <3",
   description: "Answer over iMessage/SMS with the AI chat bot brain.",
   requires: ["chat"],
