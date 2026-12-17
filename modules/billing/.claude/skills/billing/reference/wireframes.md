@@ -183,6 +183,13 @@ Invoices card:
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
+- The account also pays for a plan here (a provided grant sorted first):
+  the card adds "You also pay for {Plan name} here." (a workspace: "This
+  workspace also pays for …"), `[ Change or cancel plan ]` comes back before
+  `[ View plans ]`, and the Invoices card stays.
+- Only a provided grant, but there are past invoices: the Invoices card
+  stays, with no change/cancel button.
+
 Staff on their own (Personal) billing also get **Granted plans**
 (`src/web/grants-list.tsx`, `GET /admin/grants`) below it:
 

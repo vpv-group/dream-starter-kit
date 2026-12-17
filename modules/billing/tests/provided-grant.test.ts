@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  billingSections,
   grantProvidedBy,
+  paidPlanRow,
   parseProvidedBy,
   PROVIDED_BY_MAX_LENGTH,
   providedPlanTitle,
@@ -57,5 +59,73 @@ describe("providedPlanTitle", () => {
     expect(providedPlanTitle(null, "Acme")).toBe(
       "Your plan: included with your Acme plan",
     );
+  });
+});
+
+describe("paidPlanRow", () => {
+  const grant = { provider: "manual", store: "promotional", id: "grant" };
+  const paid = { provider: "stripe", store: "web", id: "paid" };
+
+  it("finds the paid plan whichever row sorts first", () => {
+    expect(paidPlanRow([grant, paid])?.id).toBe("paid");
+    expect(paidPlanRow([paid, grant])?.id).toBe("paid");
+  });
+
+  it("is null for grants only, promotional rows and no rows", () => {
+    expect(paidPlanRow([grant])).toBeNull();
+    expect(paidPlanRow([{ provider: "stripe", store: "promotional" }])).toBe(
+      null,
+    );
+    expect(paidPlanRow([])).toBeNull();
+    expect(paidPlanRow(null)).toBeNull();
+    expect(paidPlanRow(undefined)).toBeNull();
+  });
+});
+
+describe("billingSections", () => {
+  const grant = { provider: "manual", store: "promotional" };
+  const paid = { provider: "stripe", store: "web" };
+
+  it("keeps change/cancel and invoices when a provided grant sorts first", () => {
+    expect(
+      billingSections({
+        rows: [grant, paid],
+        providedBy: "Acme",
+        invoiceCount: 0,
+      }),
+    ).toEqual({ manage: true, invoices: true });
+  });
+
+  it("shows neither for an account that only holds a provided grant", () => {
+    expect(
+      billingSections({ rows: [grant], providedBy: "Acme", invoiceCount: 0 }),
+    ).toEqual({ manage: false, invoices: false });
+  });
+
+  it("shows past invoices next to a provided grant, without change/cancel", () => {
+    expect(
+      billingSections({ rows: [grant], providedBy: "Acme", invoiceCount: 2 }),
+    ).toEqual({ manage: false, invoices: true });
+  });
+
+  it("is unchanged without a provided grant", () => {
+    expect(
+      billingSections({ rows: [paid], providedBy: null, invoiceCount: 0 }),
+    ).toEqual({ manage: true, invoices: true });
+    // A plain staff grant: Upgrade instead of change/cancel, invoices shown.
+    expect(
+      billingSections({ rows: [grant], providedBy: null, invoiceCount: 0 }),
+    ).toEqual({ manage: false, invoices: true });
+    expect(
+      billingSections({ rows: [], providedBy: null, invoiceCount: 0 }),
+    ).toEqual({ manage: false, invoices: true });
+    // A staff grant on top of a paid plan keeps the paid plan's portal.
+    expect(
+      billingSections({
+        rows: [grant, paid],
+        providedBy: null,
+        invoiceCount: 0,
+      }),
+    ).toEqual({ manage: true, invoices: true });
   });
 });
