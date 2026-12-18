@@ -311,14 +311,7 @@ export function keepAppSide(
         writeFileSync(path.join(tmp, "a"), `${base}\n`);
         writeFileSync(path.join(tmp, "b"), `${theirs}\n`);
         const diff = gitDiffNoIndex(tmp);
-        writeFileSync(
-          `${record}.patch`,
-          diff.replace(
-            /^(diff --git a\/a b\/b|--- a\/a|\+\+\+ b\/b)$/gm,
-            (line) =>
-              line.replace("a/a", `a/${file}`).replace("b/b", `b/${file}`),
-          ),
-        );
+        writeFileSync(`${record}.patch`, nameDiffHeaders(diff, file));
       } finally {
         rmSync(tmp, { recursive: true, force: true });
       }
@@ -336,6 +329,29 @@ export function keepAppSide(
   }
   if (kept.length > 0) git(repoRoot, ["add", "--", CONFLICTS_DIR]);
   return { merged, kept };
+}
+
+/**
+ * Puts `file` in the headers of a `git diff --no-index a b`. Each header
+ * line is replaced whole, never by substring: a path can itself contain
+ * `a/a` or `b/b` (`lib/db/bootstrap.ts`). Hunk lines are left as they are.
+ */
+export function nameDiffHeaders(diff: string, file: string): string {
+  const names: Record<string, string> = {
+    "diff --git a/a b/b": `diff --git a/${file} b/${file}`,
+    "--- a/a": `--- a/${file}`,
+    "+++ b/b": `+++ b/${file}`,
+  };
+  // Only the header, before the first hunk: a changed line can read the same.
+  const hunk = diff.search(/^@@/m);
+  const head = hunk === -1 ? diff : diff.slice(0, hunk);
+  const body = hunk === -1 ? "" : diff.slice(hunk);
+  return (
+    head.replace(
+      /^(diff --git a\/a b\/b|--- a\/a|\+\+\+ b\/b)$/gm,
+      (line) => names[line] ?? line,
+    ) + body
+  );
 }
 
 /**
