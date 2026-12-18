@@ -20,6 +20,7 @@ import {
   mergeMigrationIndex,
   mergePackageJson,
   mergePins,
+  nameDiffHeaders,
   PAYLOAD_MIGRATIONS_INDEX,
   resolveGeneratedConflicts,
   splitConflicts,
@@ -339,5 +340,59 @@ describe("finishing a conflicted merge without markers", () => {
       readFileSync(path.join(root, CONFLICTS_DIR, "release.yml.patch"), "utf8"),
     ).toContain("+kit change");
     rmSync(root, { recursive: true, force: true });
+  });
+});
+
+describe("nameDiffHeaders", () => {
+  const diff = [
+    "diff --git a/a b/b",
+    "index 1111111..2222222 100644",
+    "--- a/a",
+    "+++ b/b",
+    "@@ -1 +1 @@",
+    "--- a/a",
+    "+++ b/b",
+  ].join("\n");
+
+  it("names the file in each header, even when its path holds a/a or b/b", () => {
+    const file = "apps/nextjs/src/lib/db/bootstrap-core.ts";
+    const out = nameDiffHeaders(diff, file).split("\n");
+    expect(out.slice(0, 4)).toEqual([
+      `diff --git a/${file} b/${file}`,
+      "index 1111111..2222222 100644",
+      `--- a/${file}`,
+      `+++ b/${file}`,
+    ]);
+    // A changed line that reads like a header stays as it is.
+    expect(out.slice(5)).toEqual(["--- a/a", "+++ b/b"]);
+    const odd = "data/a/b/b.json";
+    expect(nameDiffHeaders(diff, odd).split("\n")[0]).toBe(
+      `diff --git a/${odd} b/${odd}`,
+    );
+  });
+
+  it("applies with git apply", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "headers-"));
+    try {
+      const file = "lib/db/bootstrap.ts";
+      mkdirSync(path.join(root, "lib/db"), { recursive: true });
+      writeFileSync(path.join(root, "a"), "one\n");
+      writeFileSync(path.join(root, "b"), "two\n");
+      let raw = "";
+      try {
+        execFileSync("git", ["diff", "--no-index", "--", "a", "b"], {
+          cwd: root,
+          encoding: "utf8",
+        });
+      } catch (err) {
+        raw = String((err as { stdout?: string }).stdout ?? "");
+      }
+      writeFileSync(path.join(root, file), "one\n");
+      writeFileSync(path.join(root, "p.patch"), nameDiffHeaders(raw, file));
+      execFileSync("git", ["apply", "p.patch"], { cwd: root });
+      expect(readFileSync(path.join(root, file), "utf8")).toBe("two\n");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
