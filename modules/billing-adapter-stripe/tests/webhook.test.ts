@@ -61,7 +61,8 @@ function subscription(status: string) {
     customer: "cus_1",
     status,
     cancel_at_period_end: false,
-    metadata: { supabase_user_id: USER_ID },
+    // What the kit's checkout stamps on every subscription.
+    metadata: { supabase_user_id: USER_ID, plan_id: "1" },
     items: {
       data: [
         {
@@ -534,6 +535,159 @@ describe("on-site one-time purchases (payment_intent.succeeded)", () => {
     );
     expect(res.status).toBe(200);
     expect(appliedRows(fake)).toEqual([]);
+  });
+});
+
+describe("one-time purchases from Checkout (checkout.session.completed)", () => {
+  const appliedRows = (fake: ReturnType<typeof fakeAdmin>) =>
+    fake.rpcCalls.filter((c) => c.fn === "mod_billing_apply_subscription");
+  const sessionEvent = (metadata: Record<string, string>) => ({
+    id: "evt_cs_1",
+    object: "event",
+    type: "checkout.session.completed",
+    created: 1_800_000_000,
+    livemode: false,
+    data: {
+      object: {
+        id: "cs_1",
+        object: "checkout.session",
+        mode: "payment",
+        client_reference_id: USER_ID,
+        customer: null,
+        customer_details: null,
+        amount_total: 750000,
+        metadata,
+      },
+    },
+  });
+  const stripeWithPrice = (priceMetadata: Record<string, string>) => {
+    const stripe = new Stripe("sk_test_unit");
+    vi.spyOn(stripe.checkout.sessions, "listLineItems").mockResolvedValue({
+      object: "list",
+      data: [{ price: { id: "price_x", metadata: priceMetadata } }],
+      has_more: false,
+      url: "",
+    } as unknown as Stripe.Response<Stripe.ApiList<Stripe.LineItem>>);
+    return stripe;
+  };
+
+  it("records a plan the kit's checkout stamped", async () => {
+    const fake = adminWithClaim("claimed");
+    const res = await handleStripeWebhook(
+      await signedRequest(sessionEvent({ plan_id: "7" })),
+      { admin: fake.admin, stripe: stripeWithPrice({}) },
+    );
+    expect(res.status).toBe(200);
+    expect(appliedRows(fake)[0]?.args).toMatchObject({
+      _row: { id: "cs_1", kind: "one_time", plan_id: "7", user_id: USER_ID },
+    });
+  });
+
+  it("records a catalog price sold through a Payment Link", async () => {
+    const fake = adminWithClaim("claimed");
+    await handleStripeWebhook(await signedRequest(sessionEvent({})), {
+      admin: fake.admin,
+      stripe: stripeWithPrice({ payloadId: "9" }),
+    });
+    expect(appliedRows(fake)[0]?.args).toMatchObject({
+      _row: { id: "cs_1", kind: "one_time", plan_id: "9" },
+    });
+  });
+
+  it("records nothing for a price that isn't a plan (a hand-made Payment Link)", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const fake = adminWithClaim("claimed");
+    const projected: CmsSubscriptionInput[] = [];
+    const res = await handleStripeWebhook(
+      await signedRequest(sessionEvent({})),
+      {
+        admin: fake.admin,
+        stripe: stripeWithPrice({}),
+        projectSubscription: (sub) => {
+          projected.push(sub);
+          return Promise.resolve();
+        },
+      },
+    );
+    expect(res.status).toBe(200);
+    expect(appliedRows(fake)).toEqual([]);
+    expect(projected).toEqual([]);
+  });
+});
+
+describe("subscriptions for prices outside the catalog", () => {
+  const appliedRows = (fake: ReturnType<typeof fakeAdmin>) =>
+    fake.rpcCalls.filter((c) => c.fn === "mod_billing_apply_subscription");
+  // A subscription with only the given plan metadata; with none, it's a
+  // hand-made subscription Payment Link.
+  const withPlan = (planMeta: Record<string, string>, priceMeta = {}) => {
+    const sub = subscription("active");
+    return {
+      ...subscriptionEvent("active"),
+      data: {
+        object: {
+          ...sub,
+          metadata: { supabase_user_id: USER_ID, ...planMeta },
+          items: {
+            data: [
+              {
+                ...sub.items.data[0],
+                price: { id: "price_1", metadata: priceMeta },
+              },
+            ],
+          },
+        },
+      },
+    };
+  };
+
+  it("records a subscription our checkout stamped with a plan", async () => {
+    const fake = adminWithClaim("claimed");
+    await handleStripeWebhook(await signedRequest(withPlan({ plan_id: "3" })), {
+      admin: fake.admin,
+    });
+    expect(appliedRows(fake)[0]?.args).toMatchObject({
+      _row: { id: "sub_1", plan_id: "3", kind: "subscription" },
+    });
+  });
+
+  it("records a subscription on a catalog price", async () => {
+    const fake = adminWithClaim("claimed");
+    await handleStripeWebhook(
+      await signedRequest(withPlan({}, { payloadId: "4" })),
+      { admin: fake.admin },
+    );
+    expect(appliedRows(fake)[0]?.args).toMatchObject({
+      _row: { id: "sub_1", plan_id: "4" },
+    });
+  });
+
+  it("records nothing for a new subscription on a price that isn't a plan", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const fake = adminWithClaim("claimed");
+    const projected: CmsSubscriptionInput[] = [];
+    const res = await handleStripeWebhook(await signedRequest(withPlan({})), {
+      admin: fake.admin,
+      projectSubscription: (sub) => {
+        projected.push(sub);
+        return Promise.resolve();
+      },
+    });
+    expect(res.status).toBe(200);
+    expect(appliedRows(fake)).toEqual([]);
+    expect(projected).toEqual([]);
+  });
+
+  it("keeps updating a planless subscription already in the ledger", async () => {
+    const fake = adminWithClaim("claimed", {
+      rows: { mod_billing_subscriptions: { id: "sub_1" } },
+    });
+    await handleStripeWebhook(await signedRequest(withPlan({})), {
+      admin: fake.admin,
+    });
+    expect(appliedRows(fake)[0]?.args).toMatchObject({
+      _row: { id: "sub_1", plan_id: null },
+    });
   });
 });
 

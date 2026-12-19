@@ -220,18 +220,19 @@ portal). Buying for a workspace (`orgId`) isn't affected.
 
 ### 5.2 Core services a provider calls (`@acme/mod-billing/server`)
 
-| Service                                                           | Use                                                                        |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `claimWebhookEvent` / `finishWebhookEvent`                        | Idempotency: claim before side effects, then done or released              |
-| `recordSubscription` (`applySubscription` + tags)                 | Write a purchase (`NormalizedSubscription`) with the provider's event time |
-| `linkCustomer`, `findCustomerUser`, `findUserCustomer`            | The (user, provider) → customer id link                                    |
-| `linkOrgCustomer`, `findCustomerSubject`, `findSubjectCustomer`   | The same for workspaces; resolve a customer id to a user **or** workspace  |
-| `isWorkspaceAdmin`, `workspaceOwnerId`                            | May this session buy for a workspace; who the purchase is attributed to    |
-| `setBillingEmail`                                                 | Keep a differing checkout email                                            |
-| `upsertProduct`, `upsertPrice`                                    | Mirror the provider's catalog (a price arriving first adds a bare product) |
-| `resolveOrInviteGuest`, `convertOrMergeAnon`                      | Guest buyers and anonymous accounts                                        |
-| `projectSubscriptionToCms`                                        | The read‑only CMS subscriptions list (only for the newest event)           |
-| `syncBillingTags`, `siteUrl`, `createAdminClient`, `BillingError` | Tags, origins, the service‑role client, status‑coded errors                |
+| Service                                                           | Use                                                                         |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `claimWebhookEvent` / `finishWebhookEvent`                        | Idempotency: claim before side effects, then done or released               |
+| `recordSubscription` (`applySubscription` + tags)                 | Write a purchase (`NormalizedSubscription`) with the provider's event time  |
+| `hasRecordedPurchase`                                             | Is this provider purchase already in the ledger (keep applying its updates) |
+| `linkCustomer`, `findCustomerUser`, `findUserCustomer`            | The (user, provider) → customer id link                                     |
+| `linkOrgCustomer`, `findCustomerSubject`, `findSubjectCustomer`   | The same for workspaces; resolve a customer id to a user **or** workspace   |
+| `isWorkspaceAdmin`, `workspaceOwnerId`                            | May this session buy for a workspace; who the purchase is attributed to     |
+| `setBillingEmail`                                                 | Keep a differing checkout email                                             |
+| `upsertProduct`, `upsertPrice`                                    | Mirror the provider's catalog (a price arriving first adds a bare product)  |
+| `resolveOrInviteGuest`, `convertOrMergeAnon`                      | Guest buyers and anonymous accounts                                         |
+| `projectSubscriptionToCms`                                        | The read‑only CMS subscriptions list (only for the newest event)            |
+| `syncBillingTags`, `siteUrl`, `createAdminClient`, `BillingError` | Tags, origins, the service‑role client, status‑coded errors                 |
 
 **Guest buyers.** A paid purchase with no account attached (a guest checkout,
 a hosted Checkout, or a Stripe Payment Link made in the dashboard) goes
@@ -246,6 +247,15 @@ that shouldn't open the app to the buyer. Guest invites set
 `redirect_is_accept_invite` (`ACCEPT_INVITE_AT_REDIRECT`), so the email links
 to this app's origin even when Supabase's Site URL is another site
 (docs/AUTH.md → Site URL and the email links).
+
+A payment is recorded as a purchase only when it is for a plan in this site's
+catalog: the `plan_id` the kit's checkout stamps, or the `payloadId` the
+catalog sync puts on the price. That holds for one-time payments and for
+subscriptions. A payment for any other price (a Payment Link, subscription or
+invoice made by hand in the Stripe Dashboard) records no purchase and grants
+nothing; the buyer is still matched or invited as above, and the customer is
+linked. A subscription the ledger already holds keeps receiving its updates
+(`hasRecordedPurchase`), so a cancellation always lands.
 
 ### 5.3 Web — `BillingWebProvider` (`./web` export named in `adapter.web`)
 

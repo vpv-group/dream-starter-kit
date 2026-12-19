@@ -30,6 +30,8 @@ export interface FakeAdminOptions {
   rpc?: Record<string, Result | ((args: Record<string, unknown>) => Result)>;
   /** Writes to these tables throw (a processing failure). */
   throwOnWrite?: string[];
+  /** `.maybeSingle()` on these tables → this row (default: none). */
+  rows?: Record<string, unknown>;
   /** auth.admin.getUserById → this email (null: the lookup errors). */
   accountEmail?: string | null;
 }
@@ -71,7 +73,8 @@ export function fakeAdmin(opts: FakeAdminOptions = {}) {
       order: () => query,
       range: () => query,
       limit: () => query,
-      maybeSingle: () => Promise.resolve(ok),
+      maybeSingle: () =>
+        Promise.resolve({ data: opts.rows?.[table] ?? null, error: null }),
       // Awaiting the builder itself (no .single()) resolves like supabase-js.
       then: <T>(resolve: (r: Result) => T) => Promise.resolve(ok).then(resolve),
     };

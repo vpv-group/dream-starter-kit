@@ -290,6 +290,27 @@ export async function applySubscription(
   return data === true;
 }
 
+/**
+ * Whether the ledger already holds this provider purchase, in any status. An
+ * adapter uses it to keep applying changes (a cancellation, a renewal) to a
+ * row it recorded earlier, even when the purchase no longer qualifies as a new
+ * one.
+ */
+export async function hasRecordedPurchase(
+  admin: AdminClient,
+  provider: string,
+  id: string,
+): Promise<boolean> {
+  const { data, error } = await admin
+    .from("mod_billing_subscriptions")
+    .select("id")
+    .eq("provider", provider)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data !== null;
+}
+
 /* -------------------------------- catalog -------------------------------- */
 
 export async function upsertProduct(

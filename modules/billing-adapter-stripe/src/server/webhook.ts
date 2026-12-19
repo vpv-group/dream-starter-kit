@@ -16,6 +16,7 @@ import {
   createAdminClient,
   findCustomerSubject,
   finishWebhookEvent,
+  hasRecordedPurchase,
   linkCustomer,
   linkOrgCustomer,
   recordSubscription,
@@ -165,6 +166,26 @@ async function persistFromLatestCharge(
  * the event payload when there's no Stripe key (self-signed test events) or
  * the retrieve fails; billing's ordering guard still covers that path.
  */
+/**
+ * Whether a subscription is this site's to record: it names a plan in the
+ * catalog (the `plan_id` our checkout stamps, or the `payloadId` the catalog
+ * sync puts on the price), or the ledger already holds it, so later changes
+ * such as a cancellation still land. A subscription for any other price (a
+ * Payment Link made by hand in the Stripe Dashboard) is skipped: a row
+ * without a plan would default to the premium entitlement.
+ */
+async function sellsThisSubscription(
+  admin: AdminClient,
+  sub: { id: string; planId?: string | null },
+): Promise<boolean> {
+  if (sub.planId) return true;
+  if (await hasRecordedPurchase(admin, PROVIDER, sub.id)) return true;
+  console.info(
+    `[billing-adapter-stripe] subscription ${sub.id} isn't for a plan in this site's catalog; not recorded`,
+  );
+  return false;
+}
+
 export async function currentSubscription(
   stripe: Pick<Stripe, "subscriptions"> | null,
   fromEvent: Stripe.Subscription,
@@ -386,7 +407,19 @@ async function applyEvent(
           limit: 1,
         });
         const price = items.data[0]?.price ?? null;
-        if (price) {
+        // Record only what this site sells: a plan our checkout stamped, or a
+        // price the catalog sync stamped. A payment for anything else (a
+        // Payment Link or invoice made by hand in the Stripe Dashboard) would
+        // otherwise become a never-ending "premium" purchase, since a row
+        // without a plan defaults to that entitlement.
+        const planId =
+          session.metadata?.plan_id ?? price?.metadata.payloadId ?? null;
+        if (price && !planId) {
+          console.info(
+            `[billing-adapter-stripe] checkout ${session.id} paid for price ${price.id}, which isn't a plan in this site's catalog; no purchase recorded`,
+          );
+        }
+        if (price && planId) {
           const purchase: NormalizedSubscription = {
             provider: PROVIDER,
             id: session.id,
@@ -397,8 +430,7 @@ async function applyEvent(
             cancelAtPeriodEnd: false,
             currentPeriodEnd: null,
             kind: "one_time",
-            planId:
-              session.metadata?.plan_id ?? price.metadata.payloadId ?? null,
+            planId,
             store: "web",
             environment: event.livemode ? "live" : "test",
             orgId,
@@ -430,14 +462,19 @@ async function applyEvent(
             ? session.subscription
             : session.subscription.id;
         const sub = await stripe.subscriptions.retrieve(subId);
+        const normalized = normalizeSubscription(sub, userId, {
+          livemode: event.livemode,
+        });
         // The CMS copy follows from the customer.subscription.* event that
         // Stripe sends for the same subscription.
-        await recordSubscription(
-          admin,
-          normalizeSubscription(sub, userId, { livemode: event.livemode }),
-          new Date(event.created * 1000),
-          record,
-        );
+        if (await sellsThisSubscription(admin, normalized)) {
+          await recordSubscription(
+            admin,
+            normalized,
+            new Date(event.created * 1000),
+            record,
+          );
+        }
       }
       break;
     }
@@ -587,6 +624,7 @@ async function applyEvent(
           ...normalizeSubscription(sub, userId, { livemode: event.livemode }),
           orgId,
         };
+        if (!(await sellsThisSubscription(admin, normalized))) break;
         const applied = await recordSubscription(
           admin,
           normalized,

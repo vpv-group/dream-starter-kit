@@ -7,7 +7,7 @@
 | Field           | Value                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------- |
 | Package         | `@acme/mod-billing`                                                                            |
-| Version         | 2.11.4                                                                                         |
+| Version         | 2.11.5                                                                                         |
 | kitCompat       | `>=2.13.0 <3`                                                                                  |
 | Requires        | none                                                                                           |
 | Adapter for     | not an adapter                                                                                 |

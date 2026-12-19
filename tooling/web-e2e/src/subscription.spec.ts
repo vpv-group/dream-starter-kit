@@ -50,6 +50,27 @@ function stripeSignature(payload: string, secret: string): string {
   return `t=${t},v1=${v1}`;
 }
 
+/**
+ * The seeded monthly plan's id. The kit's checkout stamps `plan_id` on every
+ * subscription, and the webhook records only subscriptions for a catalog plan,
+ * so the self-signed events below carry it too.
+ */
+let seededPlanId: string | undefined;
+async function monthlyPlanId(): Promise<string> {
+  const staff = await request.newContext({
+    baseURL: BASE_URL,
+    storageState: FOUNDER_STORAGE_STATE,
+  });
+  const list = await staff.get(
+    "/cms-api/mod-billing-plans?where[slug][equals]=dream-monthly",
+  );
+  const { docs } = (await list.json()) as { docs: { id: string | number }[] };
+  await staff.dispose();
+  const plan = docs[0];
+  if (!plan) throw new Error("seeded dream-monthly plan not found");
+  return String(plan.id);
+}
+
 /** A minimal customer.subscription.* event the webhook handler reads. */
 function subscriptionEvent(
   subId: string,
@@ -73,7 +94,10 @@ function subscriptionEvent(
         object: "subscription",
         customer: "cus_e2e_does_not_exist",
         status: opts.status ?? "active",
-        metadata: opts.userId ? { supabase_user_id: opts.userId } : {},
+        metadata: {
+          ...(opts.userId ? { supabase_user_id: opts.userId } : {}),
+          ...(seededPlanId ? { plan_id: seededPlanId } : {}),
+        },
         start_date: now,
         trial_end: null,
         cancel_at_period_end: false,
@@ -155,6 +179,9 @@ test.describe("subscriptions webhook", () => {
     !WEBHOOK_SECRET,
     "STRIPE_WEBHOOK_SECRET not set — the webhook can't verify test events",
   );
+  test.beforeAll(async () => {
+    seededPlanId = await monthlyPlanId();
+  });
 
   test("a signed subscription event is applied and projected into the CMS", async () => {
     const subId = `sub_e2e_${Date.now()}`;
