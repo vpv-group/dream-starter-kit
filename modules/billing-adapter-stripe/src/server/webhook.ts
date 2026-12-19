@@ -386,7 +386,19 @@ async function applyEvent(
           limit: 1,
         });
         const price = items.data[0]?.price ?? null;
-        if (price) {
+        // Record only what this site sells: a plan our checkout stamped, or a
+        // price the catalog sync stamped. A payment for anything else (a
+        // Payment Link or invoice made by hand in the Stripe Dashboard) would
+        // otherwise become a never-ending "premium" purchase, since a row
+        // without a plan defaults to that entitlement.
+        const planId =
+          session.metadata?.plan_id ?? price?.metadata.payloadId ?? null;
+        if (price && !planId) {
+          console.info(
+            `[billing-adapter-stripe] checkout ${session.id} paid for price ${price.id}, which isn't a plan in this site's catalog; no purchase recorded`,
+          );
+        }
+        if (price && planId) {
           const purchase: NormalizedSubscription = {
             provider: PROVIDER,
             id: session.id,
@@ -397,8 +409,7 @@ async function applyEvent(
             cancelAtPeriodEnd: false,
             currentPeriodEnd: null,
             kind: "one_time",
-            planId:
-              session.metadata?.plan_id ?? price.metadata.payloadId ?? null,
+            planId,
             store: "web",
             environment: event.livemode ? "live" : "test",
             orgId,

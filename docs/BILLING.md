@@ -247,6 +247,13 @@ that shouldn't open the app to the buyer. Guest invites set
 to this app's origin even when Supabase's Site URL is another site
 (docs/AUTH.md → Site URL and the email links).
 
+A one-time Checkout payment is recorded as a purchase only when it is for a
+plan in this site's catalog: the `plan_id` the kit's checkout stamps, or the
+`payloadId` the catalog sync puts on the price. A payment for any other price
+(a Payment Link or invoice made by hand in the Stripe Dashboard) records no
+purchase and grants nothing; the buyer is still matched or invited as above,
+and the customer is linked.
+
 ### 5.3 Web — `BillingWebProvider` (`./web` export named in `adapter.web`)
 
 ```ts

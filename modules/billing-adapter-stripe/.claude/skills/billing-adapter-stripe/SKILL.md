@@ -60,6 +60,10 @@ Reference files (read the one you need):
 - **Email matching needs a paid status.** An unpaid customer's email is
   never trusted to link an account; `/guest-account` never touches an
   existing account.
+- **Only catalog plans become purchases.** A one-time Checkout payment is
+  recorded only when the session's `metadata.plan_id` or the price's
+  `metadata.payloadId` names a plan; anything else (a hand-made Payment
+  Link) is skipped, so it can't grant premium.
 - **No secret in the browser.** `GET /config` returns only the publishable
   key, the connected account id and checkout options.
 - **Web only** (golden rule #4): `platforms: { web: true, native: false }`.
