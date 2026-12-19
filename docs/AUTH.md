@@ -100,6 +100,15 @@ email → password / check-your-email sub-flow:
   an optional "I agree" checkbox shown before sign-up.
 - **Post-login / post-signup redirect** — override the default `/welcome`
   role-based routing.
+- **Create Accounts For New Buyers** (`paymentsCreateAccounts`, on by
+  default) — someone who pays without signing in (a guest checkout, a hosted
+  Stripe Checkout, or a Stripe Payment Link made in the Stripe dashboard) and
+  has no account gets one, with an invite email. Turn it off when the
+  payment provider's account also takes payments that shouldn't open this app
+  to the buyer (a sales team's payment links, a second site): the payment is
+  then linked only to an account that already has that email, and no invite
+  is sent. Billing reads it through the host services (`docs/BILLING.md` →
+  Guest buyers).
 - **Prefilled email** — link to `/sign-up?email=<address>` to fill in the
   email step with an editable suggestion (trimmed, a plausible address of at
   most 254 characters, otherwise ignored; `lib/workspaces/invite-params.ts`).
@@ -352,4 +361,38 @@ Every invite email goes through one sender, `issueInvite`
   user** after updating to kit 2.21.2. Until you do, invites keep working but
   expire with Supabase's email OTP.
 - The billing module's guest-checkout invites don't use a kit token yet; the
-  template gives them the `/accept-invite?token_hash=…` link as before.
+  template gives them the `/accept-invite?token_hash=…` link as before. They
+  set `redirect_is_accept_invite`, so that link starts with the invite's
+  redirect (this app's own origin) instead of the Site URL; see
+  [Site URL](#site-url-and-the-email-links). Re-paste the template to get it.
+
+## Site URL and the email links
+
+Every Supabase auth email links into this app: `/confirm-email` (sign-up
+confirmation, magic link, password reset, email change) and `/accept-invite`.
+The templates build those links from `{{ .SiteURL }}`, so **Supabase's Site
+URL (Authentication → URL Configuration) must be the origin this app is
+served from**, whether that is the root domain (`example.com`) or a subdomain
+(`app.example.com`). The app's own redirects already use its own origin
+(`getSiteUrl()`, or the request's origin); only the Site URL is set by hand.
+
+The usual way it goes wrong: the app runs on `app.example.com` and a
+marketing site on `example.com` or `www.example.com` shares the same Supabase
+project. If the Site URL points at the marketing site, every emailed link
+opens a page that site doesn't have, a 404. Set the Site URL to the app and
+list the marketing site under **Redirect URLs** (`https://example.com/**`) so
+it can still send people back to its own pages.
+
+- **/admin/connections → Sign-In Emails** checks this: it reads the Site URL
+  from Supabase (a verify request with a token no account holds, which
+  Supabase answers by redirecting to its Site URL and changes nothing) and
+  shows an error naming both hosts when they differ
+  (`lib/auth/supabase-site-url.ts`).
+- Invites sent with a redirect to this app's `/accept-invite` page (billing's
+  guest buyers) carry `redirect_is_accept_invite`, and the invite template
+  then builds the link from `{{ .RedirectTo }}`, so those links reach the app
+  even while the Site URL is wrong. The URL never comes from user metadata:
+  an unconfirmed sign-up can choose its own metadata, but only the server
+  sets `redirectTo`, and Supabase replaces one that isn't in Redirect URLs
+  with the Site URL. The other templates keep `{{ .SiteURL }}`, because a
+  signed-in user can change their own metadata.

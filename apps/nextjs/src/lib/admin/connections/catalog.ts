@@ -11,6 +11,7 @@ import type {
   ConnectionLink,
   ConnectionState,
 } from "./types";
+import type { SiteUrlComparison } from "~/lib/auth/supabase-site-url";
 import type { SiteEnvironment } from "~/lib/dream/site-kind";
 import type { UpdatesProblem, UpdatesState } from "~/lib/mod/updates-core";
 
@@ -109,6 +110,15 @@ export interface ConnectionContext {
   }>;
   /** Throws when Supabase Auth doesn't answer. */
   supabaseAuth(): Promise<SupabaseAuthSettings>;
+  /**
+   * Supabase's Site URL compared with this app's URL (null when Supabase
+   * didn't say). Emailed links use the Site URL. Throws when Auth doesn't
+   * answer.
+   */
+  supabaseSiteUrl(): Promise<{
+    siteUrl: string;
+    comparison: SiteUrlComparison;
+  } | null>;
   scheduler(): Promise<SchedulerView>;
   database(): DatabaseView;
   /** The AI Gateway's model ids (cached an hour). Throws when refused. */
@@ -651,9 +661,30 @@ export const KIT_CONNECTIONS: ConnectionDef[] = [
       type: "none",
       text: "Set in Supabase → Authentication → Emails → SMTP Settings.",
     },
-    links: (ctx) => supabaseDashboard(ctx, "auth/smtp"),
-    // eslint-disable-next-line @typescript-eslint/require-await
+    links: (ctx) => [
+      ...supabaseDashboard(ctx, "auth/smtp"),
+      ...supabaseDashboard(ctx, "auth/url-configuration").map((l) => ({
+        ...l,
+        label: "URL Configuration",
+      })),
+    ],
     async status(ctx) {
+      // The links in these emails start with Supabase's Site URL: wrong, and
+      // every one opens a page that doesn't exist (an app on a subdomain with
+      // the Site URL on the root domain's marketing site, for instance).
+      if (ctx.supabase.configured) {
+        const site = await ctx.supabaseSiteUrl().catch(() => null);
+        if (site && !site.comparison.ok) {
+          return {
+            status: "error",
+            detail: site.comparison.message,
+            action: {
+              type: "none",
+              text: "Set in Supabase → Authentication → URL Configuration → Site URL.",
+            },
+          };
+        }
+      }
       if (isLocalHost(ctx.supabase.url)) {
         return {
           status: "connected",

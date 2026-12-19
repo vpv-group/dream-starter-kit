@@ -20,6 +20,15 @@
   explicit verifyOtp(type: "invite") call so mail scanners and navigation
   restarts can't burn it. That link expires with Supabase's email OTP.
 
+  Senders that set redirectTo to this app's own /accept-invite page also set
+  `redirect_is_accept_invite` (billing, client-portal). The link then starts
+  with {{ .RedirectTo }} instead of {{ .SiteURL }}, so it opens this app even
+  when the Site URL is another site sharing the Supabase project (an app on
+  app.example.com, a marketing site on example.com). The URL itself never
+  comes from metadata, which an unconfirmed sign-up can choose: only our
+  server sets redirectTo, and Supabase checks it against Redirect URLs (an
+  unlisted one becomes the Site URL).
+
   Optional metadata is read with `if`/`with` so a missing key renders nothing.
 
   Hosted Supabase does not read this file — paste the same markup into the
@@ -42,7 +51,7 @@
   <a href="{{ .RedirectTo }}">Join {{ .Data.invited_to_workspace }}</a>
   {{ else }}
   <a
-    href="{{ .SiteURL }}/accept-invite?token_hash={{ .TokenHash }}&type=invite&redirect_to={{ .RedirectTo }}"
+    href="{{ if .Data.redirect_is_accept_invite }}{{ .RedirectTo }}?{{ else }}{{ $.SiteURL }}/accept-invite?redirect_to={{ .RedirectTo }}&{{ end }}token_hash={{ .TokenHash }}&type=invite"
     >Join {{ .Data.invited_to_workspace }}</a
   >
   {{ end }}
@@ -58,7 +67,8 @@
   {{ if .Data.invite_expiry_days }}
   <a href="{{ .RedirectTo }}">Accept the invite</a>
   {{ else }}
-  <a href="{{ .SiteURL }}/accept-invite?token_hash={{ .TokenHash }}&type=invite"
+  <a
+    href="{{ if .Data.redirect_is_accept_invite }}{{ .RedirectTo }}{{ else }}{{ $.SiteURL }}/accept-invite{{ end }}?token_hash={{ .TokenHash }}&type=invite"
     >Accept the invite</a
   >
   {{ end }}
