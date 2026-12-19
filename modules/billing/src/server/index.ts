@@ -56,6 +56,7 @@ export {
   findSubjectCustomer,
   findUserCustomer,
   finishWebhookEvent,
+  hasRecordedPurchase,
   linkCustomer,
   linkOrgCustomer,
   setBillingEmail,
