@@ -64,11 +64,13 @@ export {
   upsertProduct,
 } from "./core/ledger";
 export {
+  ACCEPT_INVITE_AT_REDIRECT,
   accountEmailOf,
   convertOrMergeAnon,
   findUserIdByEmail,
   hasBillingRecord,
   moveBillingRows,
+  paymentsMayCreateAccounts,
   resolveOrInviteGuest,
 } from "./core/users";
 export {

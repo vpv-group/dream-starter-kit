@@ -6224,6 +6224,10 @@ export interface AuthenticationSetting {
    */
   privacyUrl?: string | null;
   /**
+   * When someone pays without signing in (a Stripe Payment Link, a hosted Checkout, or a guest checkout) and no account has their email, create one and email them an invite. Off: the payment is linked only when an account with that email already exists, and no invite is sent.
+   */
+  paymentsCreateAccounts?: boolean | null;
+  /**
    * Require an explicit 'I agree' checkbox before sign-up.
    */
   requireTermsAcceptance?: boolean | null;
@@ -6986,6 +6990,7 @@ export interface AuthenticationSettingsSelect<T extends boolean = true> {
       };
   termsUrl?: T;
   privacyUrl?: T;
+  paymentsCreateAccounts?: T;
   requireTermsAcceptance?: T;
   postLoginRedirect?: T;
   postSignupRedirect?: T;

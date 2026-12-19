@@ -129,6 +129,12 @@ export interface AuthSettings {
   termsUrl: string;
   privacyUrl: string;
   requireTermsAcceptance: boolean;
+  /**
+   * A payment from someone with no account (guest checkout, a Stripe Payment
+   * Link) creates their account and emails an invite. Off: payments are
+   * linked to an existing account only. Read by billing's webhook.
+   */
+  paymentsCreateAccounts: boolean;
   /** Blank/null keeps the app's default role-based routing. */
   postLoginRedirect: string | null;
   postSignupRedirect: string | null;
@@ -189,6 +195,7 @@ export const DEFAULT_AUTH_SETTINGS: AuthSettings = {
   termsUrl: "/legal/terms-of-service",
   privacyUrl: "/legal/privacy-policy",
   requireTermsAcceptance: false,
+  paymentsCreateAccounts: true,
   postLoginRedirect: null,
   postSignupRedirect: null,
   minPasswordLength: 8,
@@ -329,6 +336,10 @@ export function normalizeAuthSettings(input: unknown): AuthSettings {
     requireTermsAcceptance: bool(
       raw.requireTermsAcceptance,
       d.requireTermsAcceptance,
+    ),
+    paymentsCreateAccounts: bool(
+      raw.paymentsCreateAccounts,
+      d.paymentsCreateAccounts,
     ),
     postLoginRedirect: optStr(raw.postLoginRedirect),
     postSignupRedirect: optStr(raw.postSignupRedirect),
