@@ -233,6 +233,20 @@ portal). Buying for a workspace (`orgId`) isn't affected.
 | `projectSubscriptionToCms`                                        | The read‑only CMS subscriptions list (only for the newest event)           |
 | `syncBillingTags`, `siteUrl`, `createAdminClient`, `BillingError` | Tags, origins, the service‑role client, status‑coded errors                |
 
+**Guest buyers.** A paid purchase with no account attached (a guest checkout,
+a hosted Checkout, or a Stripe Payment Link made in the dashboard) goes
+through `resolveOrInviteGuest(email)`: an account with that email gets the
+purchase; otherwise a new account is created and Supabase emails an invite to
+`/accept-invite`. **Authentication → Sign-Up → Create Accounts For New
+Buyers** (`paymentsCreateAccounts`, on by default) turns the second part off:
+the purchase is then linked only when the account already exists, and no
+invite is sent (`paymentsMayCreateAccounts()`; a provider's own guest route
+checks it too). Turn it off when the provider account also takes payments
+that shouldn't open the app to the buyer. Guest invites set
+`redirect_is_accept_invite` (`ACCEPT_INVITE_AT_REDIRECT`), so the email links
+to this app's origin even when Supabase's Site URL is another site
+(docs/AUTH.md → Site URL and the email links).
+
 ### 5.3 Web — `BillingWebProvider` (`./web` export named in `adapter.web`)
 
 ```ts

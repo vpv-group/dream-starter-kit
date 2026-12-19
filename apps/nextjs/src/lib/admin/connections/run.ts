@@ -16,6 +16,10 @@ import type { ConnectionCard } from "./types";
 import { env, supabaseAnonKey } from "~/env";
 import { listConnections } from "~/lib/admin/ai-agents";
 import { getModulesInfo } from "~/lib/admin/modules-server";
+import {
+  compareSiteUrl,
+  readSupabaseSiteUrl,
+} from "~/lib/auth/supabase-site-url";
 import { getBootstrapStatus } from "~/lib/db/bootstrap-status";
 import { getDreamSite } from "~/lib/dream/site";
 import { publicDomain, siteEnvironment } from "~/lib/dream/site-core";
@@ -189,6 +193,19 @@ async function buildContext(
         ),
         samlEnabled: body.saml_enabled === true,
       };
+    }),
+    supabaseSiteUrl: memo(async () => {
+      const siteUrl = await readSupabaseSiteUrl(
+        supabaseUrl,
+        supabaseAnonKey(),
+        (input, init) =>
+          fetch(input, {
+            ...init,
+            signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
+          }),
+      );
+      if (!siteUrl) return null;
+      return { siteUrl, comparison: compareSiteUrl(siteUrl, getSiteUrl()) };
     }),
     scheduler: memo(() => getSchedulerState()),
     database: () => getBootstrapStatus(),

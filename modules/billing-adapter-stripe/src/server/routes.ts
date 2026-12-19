@@ -8,12 +8,14 @@ import type {
   ModPublicRouteTable,
 } from "@acme/mod-kit/server";
 import {
+  ACCEPT_INVITE_AT_REDIRECT,
   createAdminClient,
   entitlementFor,
   findUserCustomer,
   findUserIdByEmail,
   isWorkspaceAdmin,
   linkCustomer,
+  paymentsMayCreateAccounts,
   recordSubscription,
   siteUrl,
 } from "@acme/mod-billing/server";
@@ -360,6 +362,11 @@ export const purchaseRoutes: ModPublicRouteTable = {
         // Payment not confirmed yet — the webhook invites once the charge lands.
         return Response.json({ ok: true, existing: false });
       }
+      // Authentication → Create Accounts For New Buyers is off: a payment
+      // only links to an account that already exists (the webhook does that).
+      if (!(await paymentsMayCreateAccounts())) {
+        return Response.json({ ok: true, existing: false });
+      }
 
       // The wallet identity, stored on the Supabase user. profiles is the RLS
       // source for security-critical state (phone — "captured from wallet
@@ -367,6 +374,8 @@ export const purchaseRoutes: ModPublicRouteTable = {
       // which the cms.users mirror reads (per docs/ARCHITECTURE.md — one-way
       // Supabase -> Payload sync; profiles has no address column).
       const walletMeta: Record<string, unknown> = {
+        // Link to this app's /accept-invite, not the Site URL (invite.html).
+        ...ACCEPT_INVITE_AT_REDIRECT,
         ...(name ? { display_name: name } : {}),
         ...(phone ? { phone } : {}),
         ...(postalCode ? { billing_postal_code: postalCode } : {}),

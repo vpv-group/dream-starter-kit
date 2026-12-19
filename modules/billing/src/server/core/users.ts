@@ -1,3 +1,5 @@
+import { getHostServices } from "@acme/mod-kit/server";
+
 import type { AdminClient } from "./types";
 
 /**
@@ -23,20 +25,63 @@ export async function findUserIdByEmail(
 }
 
 /**
+ * Invite metadata for an invite whose redirectTo is this app's own
+ * /accept-invite page: the invite template then links there (with the token)
+ * rather than to `{{ .SiteURL }}/accept-invite`, so the link opens this app
+ * even when the Site URL is another site sharing the Supabase project.
+ */
+export const ACCEPT_INVITE_AT_REDIRECT = {
+  redirect_is_accept_invite: true,
+} as const;
+
+/**
+ * Whether a payment from someone with no account may create one (and email an
+ * invite): Authentication → Sign-Up → Create Accounts For New Buyers. On by
+ * default; read through the host services, so a host without them (tests,
+ * CLIs) or a failed read keeps the default, as the host's own read does.
+ */
+export async function paymentsMayCreateAccounts(): Promise<boolean> {
+  try {
+    const settings = await getHostServices()?.getAuthSettings();
+    // Hosts before this setting existed return no such key: keep the default.
+    return settings?.paymentsCreateAccounts ?? true;
+  } catch {
+    return true;
+  }
+}
+
+/**
  * Resolve a guest buyer to a user id: an existing account with that email, or
  * a new one with a Supabase invite (the invitee sets a password on
- * /accept-invite, then lands on /a). Null when inviting failed.
+ * /accept-invite, then lands on /a). Null when inviting failed, or when the
+ * email has no account and Create Accounts For New Buyers is off
+ * (`createAccount` overrides the setting, for tests).
  */
 export async function resolveOrInviteGuest(
   admin: AdminClient,
   email: string,
   displayName: string | null,
   origin: string,
+  createAccount?: boolean,
 ): Promise<string | null> {
+  if (!(createAccount ?? (await paymentsMayCreateAccounts()))) {
+    const existing = await findUserIdByEmail(admin, email);
+    if (!existing) {
+      console.info(
+        "[billing] payment from an email with no account: not creating one (Create Accounts For New Buyers is off)",
+      );
+    }
+    return existing;
+  }
   await clearKitInviteLink(admin, email);
   const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
     redirectTo: `${origin}/accept-invite`,
-    data: displayName ? { display_name: displayName } : undefined,
+    // The template's link then starts with that redirect, this app's origin,
+    // not Supabase's Site URL (supabase/templates/invite.html).
+    data: {
+      ...ACCEPT_INVITE_AT_REDIRECT,
+      ...(displayName ? { display_name: displayName } : {}),
+    },
   });
   if (!error) return data.user.id;
   // Already an app user → link to the existing account (no email sent).
@@ -48,12 +93,14 @@ export async function resolveOrInviteGuest(
 }
 
 /**
- * The buyer may already hold a pending kit invite (/admin → Users or a
- * workspace). Supabase re-sends the invite template with the metadata the
- * account was first invited with, and `invite_expiry_days` there makes the
- * template link to the redirect alone — for this invite, /accept-invite with
- * no token, a dead link. Clear it so this email carries the token link; the
- * kit invite's own /invite/{token} link keeps working. Best effort.
+ * The buyer may already hold a pending account (a kit invite from /admin →
+ * Users or a workspace, or an unconfirmed sign-up). Supabase re-sends the
+ * invite template with the metadata the account was first created with:
+ * `invite_expiry_days` there makes the template link to the redirect alone
+ * (for this invite, /accept-invite with no token, a dead link), and without
+ * `redirect_is_accept_invite` it links to the Site URL. Set both so this
+ * email carries the token link to this app; a kit invite's own
+ * /invite/{token} link keeps working. Best effort.
  */
 async function clearKitInviteLink(
   admin: AdminClient,
@@ -65,9 +112,15 @@ async function clearKitInviteLink(
     const { data } = await admin.auth.admin.getUserById(userId);
     const user = data.user;
     if (!user || user.email_confirmed_at) return;
-    if (user.user_metadata.invite_expiry_days == null) return;
+    const meta = user.user_metadata;
+    if (
+      meta.invite_expiry_days == null &&
+      meta.redirect_is_accept_invite === true
+    ) {
+      return;
+    }
     await admin.auth.admin.updateUserById(userId, {
-      user_metadata: { invite_expiry_days: null },
+      user_metadata: { invite_expiry_days: null, ...ACCEPT_INVITE_AT_REDIRECT },
     });
   } catch (error) {
     console.warn("[billing] could not prepare the guest invite", error);

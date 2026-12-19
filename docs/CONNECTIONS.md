@@ -132,6 +132,14 @@ Supabase's built-in sender only sends a few an hour, so set custom SMTP
 before launch. **Send Test Email** sends you a sign-in email. Required on
 production.
 
+It also compares Supabase's **Site URL** with this app's URL, because every
+emailed link starts with the Site URL. When they differ it shows an error
+naming both hosts, with a link to **URL Configuration**; the usual case is an
+app on a subdomain whose Site URL points at a marketing site on the root
+domain (docs/AUTH.md → Site URL and the email links). Supabase doesn't expose
+the Site URL, so the check reads it from where Supabase redirects a verify
+request with a token no account holds; that request changes nothing.
+
 ### Storage
 
 #### storage

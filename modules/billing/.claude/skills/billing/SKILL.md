@@ -114,6 +114,14 @@ Modules → Billing (`src/payload/settings.ts`, `publicRead: true`):
   read.
 - Each provider adds a staff-only tab (Stripe: "Stripe").
 
+One setting lives in the core's Authentication settings instead: **Sign-Up →
+Create Accounts For New Buyers** (`paymentsCreateAccounts`, on by default).
+Off, a guest payment (no account attached, e.g. a Stripe Payment Link) is
+linked only to an existing account with that email, and no invite is sent
+(`paymentsMayCreateAccounts()` in `src/server/core/users.ts`, read through
+the host services). Guest invites set `redirect_is_accept_invite`, so the
+invite template links to this app's origin rather than Supabase's Site URL.
+
 The Commerce section holds Plans, Coupons and Subscriptions. No env vars of
 its own; it reads `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
 and the site URL vars.

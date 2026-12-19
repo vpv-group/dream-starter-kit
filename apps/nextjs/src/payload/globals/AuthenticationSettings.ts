@@ -401,6 +401,20 @@ export const AuthenticationSettings: GlobalConfig = {
               ],
             },
             {
+              name: "paymentsCreateAccounts",
+              label: "Create Accounts For New Buyers",
+              type: "checkbox",
+              defaultValue: true,
+              admin: {
+                description:
+                  "When someone pays without signing in (a Stripe Payment " +
+                  "Link, a hosted Checkout, or a guest checkout) and no " +
+                  "account has their email, create one and email them an " +
+                  "invite. Off: the payment is linked only when an account " +
+                  "with that email already exists, and no invite is sent.",
+              },
+            },
+            {
               name: "requireTermsAcceptance",
               type: "checkbox",
               defaultValue: false,

@@ -5,6 +5,7 @@ import { DEFAULT_AI_MODEL, DEFAULT_IMAGE_MODEL } from "@acme/config";
 import type { ConnectionContext, ConnectionDef } from "./catalog";
 import type { ConnectionCard } from "./types";
 import type { UpdatesState } from "~/lib/mod/updates-core";
+import { compareSiteUrl } from "~/lib/auth/supabase-site-url";
 import {
   availableDefs,
   buildCards,
@@ -63,6 +64,7 @@ function makeCtx(
       Promise.resolve({ methods: { password: true }, requireCaptcha: false }),
     supabaseAuth: () =>
       Promise.resolve({ external: { email: true }, samlEnabled: false }),
+    supabaseSiteUrl: () => Promise.resolve(null),
     scheduler: () =>
       Promise.resolve({ configured: true, reachable: true, lastOkAt: null }),
     database: () => ({ status: "ok" }),
@@ -929,5 +931,64 @@ describe("helpers", () => {
       "abcdefghijklmnopqrst",
     );
     expect(supabaseProjectRef("http://127.0.0.1:54321")).toBeNull();
+  });
+});
+
+describe("sign-in emails: Supabase's Site URL", () => {
+  const siteUrl = (url: string, app: string) => () =>
+    Promise.resolve({ siteUrl: url, comparison: compareSiteUrl(url, app) });
+
+  it("is an error when the Site URL is another site on the domain", async () => {
+    const state = await kit("auth-emails").status(
+      makeCtx(
+        {},
+        {
+          supabase: { url: "https://ref.supabase.co", configured: true },
+          supabaseSiteUrl: siteUrl(
+            "https://www.example.com/",
+            "https://app.example.com",
+          ),
+        },
+      ),
+    );
+    expect(state.status).toBe("error");
+    expect(state.detail).toContain("www.example.com");
+    expect(state.detail).toContain("Set Site URL to https://app.example.com");
+  });
+
+  it("keeps the usual report when the Site URL is this app, or unknown", async () => {
+    const hosted = { url: "https://ref.supabase.co", configured: true };
+    expect(
+      (
+        await kit("auth-emails").status(
+          makeCtx(
+            {},
+            {
+              supabase: hosted,
+              supabaseSiteUrl: siteUrl(
+                "https://app.example.com/",
+                "https://app.example.com",
+              ),
+            },
+          ),
+        )
+      ).status,
+    ).toBe("unknown");
+    expect(
+      (
+        await kit("auth-emails").status(
+          makeCtx(
+            {},
+            {
+              supabase: hosted,
+              supabaseSiteUrl: () => Promise.reject(new Error("down")),
+            },
+          ),
+        )
+      ).status,
+    ).toBe("unknown");
+    expect((await kit("auth-emails").status(makeCtx())).status).toBe(
+      "connected",
+    );
   });
 });

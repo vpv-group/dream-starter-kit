@@ -443,7 +443,12 @@ app accepts the publishable and secret keys as its anon and service-role keys.)
    to `http://localhost:3000` and the integration doesn't change it, so until you do this
    magic-link / confirmation / OAuth redirects bounce back to `localhost` (you'll land on
    `http://localhost:3000/?code=...`). Set:
-   - **Site URL** → `https://<your-domain>`
+   - **Site URL** → `https://<your-domain>`: the origin this app is served
+     from, root domain or subdomain. If a marketing site on the root domain
+     shares this Supabase project while the app runs on `app.<domain>`, the
+     Site URL is still the app's; list the marketing site under Redirect URLs.
+     Every emailed link starts with it, and **/admin/connections → Sign-In
+     Emails** flags a mismatch (docs/AUTH.md → Site URL and the email links).
    - **Redirect URLs** (add each) → `https://<your-domain>/**` · `https://*.vercel.app/**`
      (Vercel preview deploys, optional) · `http://localhost:3000/**` (local dev) ·
      `dreamstarter://auth-callback` (native app). The `/**` matters — it lets the
