@@ -67,6 +67,17 @@ export interface DreamSiteView {
   lastError?: string | null;
 }
 
+/** The SMTP server's answer to a sign-in without a message. */
+export type SmtpVerifyView =
+  | { ok: true }
+  | { ok: false; reason: "auth" | "unreachable" | "tls" | "refused" };
+
+/** Whether the uploads bucket exists and the keys may open it. */
+export interface StorageBucketView {
+  bucket: string;
+  state: "ok" | "missing" | "denied";
+}
+
 /** An installed connector module and what it reports. */
 export interface ConnectorView {
   slug: string;
@@ -121,6 +132,18 @@ export interface ConnectionContext {
   } | null>;
   scheduler(): Promise<SchedulerView>;
   database(): DatabaseView;
+  /**
+   * Connects to SMTP_HOST, upgrades to TLS when offered and signs in with
+   * SMTP_USER/SMTP_PASS, sending nothing (kept 10 minutes). A refusal is a
+   * result; throws only when the check couldn't run.
+   */
+  smtpVerify(): Promise<SmtpVerifyView>;
+  /**
+   * The upload store's answer for the uploads bucket (a HEAD with the
+   * uploads' own settings), or null when those settings don't resolve.
+   * Throws when the store doesn't answer.
+   */
+  storageBucket(): Promise<StorageBucketView | null>;
   /** The AI Gateway's model ids (cached an hour). Throws when refused. */
   aiModels(): Promise<string[]>;
   mcp(): Promise<{ enabled: boolean; clients: string[] }>;
@@ -218,6 +241,55 @@ function relativeDate(iso: string | null | undefined): string | null {
 }
 
 const AUTH_SETTINGS_PATH = "/globals/authentication-settings";
+
+/** Cloudflare's server-side token check (Turnstile's siteverify). */
+export const TURNSTILE_SITEVERIFY_URL =
+  "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+/**
+ * Asks Cloudflare whether a Turnstile secret is valid, with a token no
+ * widget issued. A valid secret gets the token refused
+ * (`invalid-input-response`); a wrong one gets `invalid-input-secret`.
+ * Cloudflare's test secrets pass or fail any token, and are valid too.
+ * `unknown` when Cloudflare gave no usable answer.
+ */
+async function turnstileSecretValid(
+  ctx: ConnectionContext,
+  secret: string,
+): Promise<"valid" | "invalid" | "unknown"> {
+  let body: { success?: unknown; "error-codes"?: unknown };
+  try {
+    const res = await ctx.fetch(TURNSTILE_SITEVERIFY_URL, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        secret,
+        response: "connections-check",
+      }).toString(),
+      cache: "no-store",
+    });
+    body = (await res.json()) as typeof body;
+  } catch {
+    return "unknown";
+  }
+  const codes = Array.isArray(body["error-codes"])
+    ? body["error-codes"].map(String)
+    : [];
+  if (
+    codes.includes("invalid-input-secret") ||
+    codes.includes("missing-input-secret")
+  ) {
+    return "invalid";
+  }
+  if (
+    body.success === true ||
+    codes.includes("invalid-input-response") ||
+    codes.includes("timeout-or-duplicate")
+  ) {
+    return "valid";
+  }
+  return "unknown";
+}
 
 /* -------------------------------------------------------------------------- */
 /* The kit's entries                                                           */
@@ -631,7 +703,6 @@ export const KIT_CONNECTIONS: ConnectionDef[] = [
       ],
       where: "vercel",
     },
-    // eslint-disable-next-line @typescript-eslint/require-await
     async status(ctx) {
       const host = ctx.env("SMTP_HOST");
       if (!host) {
@@ -643,9 +714,24 @@ export const KIT_CONNECTIONS: ConnectionDef[] = [
       const port = ctx.env("SMTP_PORT") ?? "587";
       const from = ctx.env("SMTP_FROM_ADDRESS");
       const local = host === "127.0.0.1" || host === "localhost";
+      const server = `${host}:${port}`;
+      // Connects and signs in without sending anything.
+      const verify = await ctx.smtpVerify();
+      if (!verify.ok) {
+        return {
+          status: "error",
+          detail: {
+            auth: `${server} refused the sign-in: check SMTP_USER and SMTP_PASS.`,
+            unreachable: `${server} didn't answer: check SMTP_HOST and SMTP_PORT.`,
+            tls: `${server} failed the secure connection: check SMTP_PORT (465 or 587).`,
+            refused: `${server} refused the connection.`,
+          }[verify.reason],
+        };
+      }
+      const signedIn = isSet(ctx, "SMTP_USER") && isSet(ctx, "SMTP_PASS");
       return {
         status: "connected",
-        detail: `${host}:${port}${local ? " (local mail catcher)" : ""}${from ? ` · from ${from}` : ""}.`,
+        detail: `${server}${local ? " (local mail catcher)" : ""} ${signedIn ? "accepted the sign-in" : "answered"}${from ? ` · from ${from}` : ""}.`,
       };
     },
   },
@@ -717,35 +803,60 @@ export const KIT_CONNECTIONS: ConnectionDef[] = [
       where: "vercel",
     },
     async status(ctx) {
+      const ownKeys =
+        isSet(ctx, "S3_ACCESS_KEY_ID") && isSet(ctx, "S3_SECRET_ACCESS_KEY");
       if (
-        isSet(ctx, "S3_ACCESS_KEY_ID") &&
-        isSet(ctx, "S3_SECRET_ACCESS_KEY")
+        !ownKeys &&
+        !(ctx.supabase.configured && isSet(ctx, "SUPABASE_SERVICE_ROLE_KEY"))
       ) {
-        const endpoint = ctx.env("S3_ENDPOINT");
-        const bucket = ctx.env("S3_BUCKET") ?? "cms-media";
-        const host = hostOf(endpoint);
-        if (endpoint) {
-          try {
-            // Any answer (even 403 without a signature) means it's reachable.
-            await ctx.fetch(endpoint, { method: "HEAD", cache: "no-store" });
-          } catch {
-            return {
-              status: "error",
-              detail: `The S3 endpoint ${host ?? ""} didn't answer.`,
-            };
-          }
-        }
         return {
-          status: "connected",
-          detail: `Bucket ${bucket}${host ? ` at ${host}` : " (AWS S3)"}.`,
+          status: "not-connected",
+          detail: "Needs SUPABASE_SERVICE_ROLE_KEY, or the S3_* keys.",
         };
       }
-      if (ctx.supabase.configured && isSet(ctx, "SUPABASE_SERVICE_ROLE_KEY")) {
-        return { status: "connected", detail: "Supabase Storage (default)." };
+      const host = ownKeys ? hostOf(ctx.env("S3_ENDPOINT")) : null;
+      const where = ownKeys
+        ? host
+          ? ` at ${host}`
+          : " (AWS S3)"
+        : " in Supabase Storage";
+      // A HEAD on the bucket, with the uploads' own keys: reads nothing.
+      let answer: StorageBucketView | null;
+      try {
+        answer = await ctx.storageBucket();
+      } catch {
+        return {
+          status: "error",
+          detail: ownKeys
+            ? `The S3 endpoint${host ? ` ${host}` : ""} didn't answer.`
+            : "Supabase Storage didn't answer.",
+        };
+      }
+      if (!answer) {
+        return {
+          status: "not-connected",
+          detail:
+            "Uploads can't reach Supabase Storage from these settings: set the S3_* keys.",
+        };
+      }
+      const { bucket } = answer;
+      if (answer.state === "missing") {
+        return {
+          status: "error",
+          detail: `Bucket ${bucket} doesn't exist${where}.`,
+        };
+      }
+      if (answer.state === "denied") {
+        return {
+          status: "error",
+          detail: `The storage keys can't open bucket ${bucket}${where}.`,
+        };
       }
       return {
-        status: "not-connected",
-        detail: "Needs SUPABASE_SERVICE_ROLE_KEY, or the S3_* keys.",
+        status: "connected",
+        detail: ownKeys
+          ? `Bucket ${bucket}${where}.`
+          : `Supabase Storage (default) · bucket ${bucket}.`,
       };
     },
   },
@@ -758,7 +869,7 @@ export const KIT_CONNECTIONS: ConnectionDef[] = [
     docs: "TURNSTILE.md",
     action: {
       type: "env",
-      vars: ["NEXT_PUBLIC_TURNSTILE_SITE_KEY"],
+      vars: ["NEXT_PUBLIC_TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"],
       where: "vercel",
     },
     links: (ctx) => [
@@ -779,9 +890,28 @@ export const KIT_CONNECTIONS: ConnectionDef[] = [
       }
       const required = anonymous && ctx.environment === "production";
       if (siteKey && captcha) {
+        // The secret normally lives only in Supabase; when the app has it
+        // too, Cloudflare says whether it's valid.
+        const secret = ctx.env("TURNSTILE_SECRET_KEY");
+        const valid = secret
+          ? await turnstileSecretValid(ctx, secret)
+          : "unknown";
+        if (valid === "invalid") {
+          return {
+            status: "error",
+            detail:
+              "Cloudflare rejected TURNSTILE_SECRET_KEY: copy the secret again from Turnstile.",
+            required,
+          };
+        }
         return {
           status: "connected",
-          detail: "Captcha is on for sign-in.",
+          detail:
+            valid === "valid"
+              ? "Captcha is on for sign-in; Cloudflare accepted the secret key."
+              : secret
+                ? "Captcha is on for sign-in. Cloudflare didn't answer about the secret key."
+                : "Captcha is on for sign-in. Its secret key lives in Supabase, so it isn't checked here.",
           required,
         };
       }

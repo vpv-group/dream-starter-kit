@@ -118,8 +118,14 @@ Settings.
 
 #### smtp
 
-**Email Delivery (SMTP)**: the app's own emails. Connected when `SMTP_HOST`
-is set; shows the host, port and sender. Locally that is Mailpit.
+**Email Delivery (SMTP)**: the app's own emails. With `SMTP_HOST` set, the
+check connects to the server, upgrades to TLS when it offers it and signs in
+with `SMTP_USER`/`SMTP_PASS`, then hangs up: it never sends an email
+(`lib/email/smtp-verify.ts`). Connected when the server accepts; an Error
+says whether the sign-in was refused, the server didn't answer or the
+secure connection failed. The answer is kept 10 minutes per server and
+account (Check Again asks again), so the admin alerts don't open a session
+on every page. Shows the host, port and sender. Locally that is Mailpit.
 **Send Test Email** sends one to you. Required on production. Variables:
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM_ADDRESS`.
 
@@ -146,8 +152,11 @@ request with a token no account holds; that request changes nothing.
 
 **File Storage**: uploads. With `S3_ACCESS_KEY_ID` and
 `S3_SECRET_ACCESS_KEY`, the S3 bucket (`S3_BUCKET`, `S3_ENDPOINT`,
-`S3_REGION`; the endpoint must answer); otherwise Supabase Storage, the
-default.
+`S3_REGION`); otherwise Supabase Storage, the default, with the service key.
+Either way the check sends a HEAD for the bucket with the same settings the
+uploads use (`resolveS3Config`, `lib/admin/connections/bucket.ts`), which
+reads and writes nothing. Connected when the bucket answers; an Error when
+it doesn't exist, the keys can't open it, or the store doesn't answer.
 
 ### Security
 
@@ -157,7 +166,13 @@ default.
 (docs/TURNSTILE.md). Connected when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set
 and the captcha is on in System → Authentication; an Error when the captcha
 is on without the key. Required on production while anonymous sign-in is on
-in Supabase. The secret key lives in Supabase, not the app.
+in Supabase. The secret key lives in Supabase; when `TURNSTILE_SECRET_KEY`
+is set on the app too, the check asks Cloudflare's siteverify about a token
+no widget issued: a valid secret gets the token refused
+(`invalid-input-response`), a wrong one gets `invalid-input-secret` and the
+card shows an Error. Cloudflare's test secrets count as valid. Without the
+variable the card says the secret isn't checked here. The app can't read the
+copy in Supabase, so keep the two the same.
 
 ### Sign-in
 
@@ -228,6 +243,13 @@ export const connections: ModuleConnectionChecks = {
   api: async ({ req }) => ({ status: "connected", detail: "Workspace Acme." }),
 };
 ```
+
+**A live example:** AI Chat declares `chat:transcription`, "OpenAI (Voice
+Input)" on the AI tab (`modules/chat/module.config.ts`). Voice input calls
+OpenAI directly with `OPENAI_API_KEY`, so its check
+(`src/admin-server/connections.ts`) asks OpenAI to list models with the key:
+Connected when OpenAI accepts it, an Error when it rejects it, Not Connected
+without the key, and a note when voice input is off in AI Chat's settings.
 
 - The card's id is `<module>:<id>` (`#example:api`).
 - Without `check`, a card with `envVars` is Connected when every variable is

@@ -16,6 +16,7 @@ import {
   KIT_CONNECTIONS,
   supabaseProjectRef,
   toCard,
+  TURNSTILE_SITEVERIFY_URL,
 } from "./catalog";
 import {
   CATEGORY_LABEL,
@@ -35,6 +36,7 @@ const SECRETS = {
   CRON_SECRET: "cron_secret_value_6",
   MCP_JWT_SECRET: "mcp_secret_value_7",
   MODULE_API_KEY: "module_secret_value_8",
+  TURNSTILE_SECRET_KEY: "turnstile_secret_value_10",
   PAYLOAD_DATABASE_URL:
     "postgresql://user:db_password_value_9@db.example.test:6543/postgres",
 };
@@ -68,6 +70,8 @@ function makeCtx(
     scheduler: () =>
       Promise.resolve({ configured: true, reachable: true, lastOkAt: null }),
     database: () => ({ status: "ok" }),
+    smtpVerify: () => Promise.resolve({ ok: true }),
+    storageBucket: () => Promise.resolve({ bucket: "cms-media", state: "ok" }),
     aiModels: () => Promise.resolve([DEFAULT_AI_MODEL]),
     mcp: () => Promise.resolve({ enabled: true, clients: [] }),
     pushTokens: () => Promise.resolve(null),
@@ -151,6 +155,46 @@ describe("the kit's connection catalog", () => {
     );
     expect(on).toMatchObject({ status: "connected" });
     expect(on.detail).toContain("127.0.0.1:54325");
+  });
+
+  it("smtp: verifies the server, and says what to fix when it refuses", async () => {
+    const vars = {
+      SMTP_HOST: "smtp.example.test",
+      SMTP_PORT: "587",
+      SMTP_USER: "mailer",
+      SMTP_PASS: SECRETS.SMTP_PASS,
+      SMTP_FROM_ADDRESS: "hello@example.test",
+    };
+    const smtpVerify = vi.fn(() => Promise.resolve({ ok: true as const }));
+    expect(
+      await checkConnection(kit("smtp"), makeCtx(vars, { smtpVerify })),
+    ).toEqual({
+      status: "connected",
+      detail:
+        "smtp.example.test:587 accepted the sign-in · from hello@example.test.",
+    });
+    expect(smtpVerify).toHaveBeenCalledTimes(1);
+
+    const refused = (reason: "auth" | "unreachable" | "tls" | "refused") =>
+      checkConnection(
+        kit("smtp"),
+        makeCtx(vars, {
+          smtpVerify: () => Promise.resolve({ ok: false, reason }),
+        }),
+      );
+    expect(await refused("auth")).toEqual({
+      status: "error",
+      detail:
+        "smtp.example.test:587 refused the sign-in: check SMTP_USER and SMTP_PASS.",
+    });
+    expect((await refused("unreachable")).detail).toContain("didn't answer");
+    expect((await refused("tls")).detail).toContain("secure connection");
+    expect((await refused("refused")).status).toBe("error");
+
+    // Nothing to verify without a host.
+    const none = vi.fn();
+    await checkConnection(kit("smtp"), makeCtx({}, { smtpVerify: none }));
+    expect(none).not.toHaveBeenCalled();
   });
 
   it("shows the AI Gateway connected with the default model once its key is set", async () => {
@@ -265,6 +309,97 @@ describe("the kit's connection catalog", () => {
       makeCtx(),
     );
     expect(dev.required).toBe(false);
+  });
+
+  it("turnstile: asks Cloudflare whether the secret is valid, when the app has it", async () => {
+    const captchaOn = {
+      authSettings: () =>
+        Promise.resolve({ methods: { password: true }, requireCaptcha: true }),
+    };
+    const vars = {
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site-key",
+      TURNSTILE_SECRET_KEY: SECRETS.TURNSTILE_SECRET_KEY,
+    };
+    const siteverify = (body: unknown) =>
+      vi.fn((_url: string | URL | Request, _init?: RequestInit) =>
+        Promise.resolve(Response.json(body)),
+      );
+
+    // A real secret refuses a token no widget issued.
+    const valid = siteverify({
+      success: false,
+      "error-codes": ["invalid-input-response"],
+    });
+    const ok = await checkConnection(
+      kit("turnstile"),
+      makeCtx(vars, { ...captchaOn, fetch: valid }),
+    );
+    expect(ok).toMatchObject({
+      status: "connected",
+      detail: "Captcha is on for sign-in; Cloudflare accepted the secret key.",
+    });
+    expect(valid).toHaveBeenCalledTimes(1);
+    const [url, init] = valid.mock.calls[0] ?? [];
+    expect(url).toBe(TURNSTILE_SITEVERIFY_URL);
+    expect(init?.method).toBe("POST");
+    const sent = new URLSearchParams(init?.body as string);
+    expect(sent.get("secret")).toBe(SECRETS.TURNSTILE_SECRET_KEY);
+    expect(sent.get("response")).toBeTruthy();
+    expect(JSON.stringify(ok)).not.toContain(SECRETS.TURNSTILE_SECRET_KEY);
+
+    // Cloudflare's always-pass test secret is valid too.
+    expect(
+      (
+        await checkConnection(
+          kit("turnstile"),
+          makeCtx(vars, { ...captchaOn, fetch: siteverify({ success: true }) }),
+        )
+      ).status,
+    ).toBe("connected");
+
+    // A wrong secret.
+    expect(
+      await checkConnection(
+        kit("turnstile"),
+        makeCtx(vars, {
+          ...captchaOn,
+          fetch: siteverify({
+            success: false,
+            "error-codes": ["invalid-input-secret"],
+          }),
+        }),
+      ),
+    ).toMatchObject({
+      status: "error",
+      detail:
+        "Cloudflare rejected TURNSTILE_SECRET_KEY: copy the secret again from Turnstile.",
+    });
+
+    // No answer: still connected, and says so.
+    expect(
+      (
+        await checkConnection(
+          kit("turnstile"),
+          makeCtx(vars, {
+            ...captchaOn,
+            fetch: vi.fn(() => Promise.reject(new Error("offline"))),
+          }),
+        )
+      ).detail,
+    ).toContain("didn't answer");
+
+    // The secret only in Supabase: nothing to ask.
+    const none = vi.fn();
+    const supabaseOnly = await checkConnection(
+      kit("turnstile"),
+      makeCtx(
+        { NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site-key" },
+        { ...captchaOn, fetch: none },
+      ),
+    );
+    expect(supabaseOnly.status).toBe("connected");
+    expect(supabaseOnly.detail).toContain("isn't checked here");
+    expect(none).not.toHaveBeenCalled();
   });
 
   it("resolves `production` requirements from the environment", async () => {
@@ -481,7 +616,7 @@ describe("the kit's entries, status by status", () => {
     ).toBe("Scheduled · cron secret derived from the service key.");
   });
 
-  it("storage: S3 unreachable, S3 answering, Supabase by default, nothing", async () => {
+  it("storage: asks the store for the bucket, with S3 keys or Supabase", async () => {
     const storage = kit("storage");
     const s3 = {
       S3_ACCESS_KEY_ID: SECRETS.S3_ACCESS_KEY_ID,
@@ -489,11 +624,13 @@ describe("the kit's entries, status by status", () => {
       S3_ENDPOINT: "https://s3.example.test",
       S3_BUCKET: "media",
     };
+    const answer = (state: "ok" | "missing" | "denied", bucket = "media") =>
+      vi.fn(() => Promise.resolve({ bucket, state }));
 
     const unreachable = await checkConnection(
       storage,
       makeCtx(s3, {
-        fetch: vi.fn(() => Promise.reject(new Error("ECONNREFUSED"))),
+        storageBucket: vi.fn(() => Promise.reject(new Error("ECONNREFUSED"))),
       }),
     );
     expect(unreachable).toEqual({
@@ -501,38 +638,84 @@ describe("the kit's entries, status by status", () => {
       detail: "The S3 endpoint s3.example.test didn't answer.",
     });
 
-    // Any answer counts, even a 403 for the unsigned request.
-    const fetch = vi.fn(() =>
-      Promise.resolve(new Response(null, { status: 403 })),
-    );
-    expect(await checkConnection(storage, makeCtx(s3, { fetch }))).toEqual({
+    const ok = answer("ok");
+    expect(
+      await checkConnection(storage, makeCtx(s3, { storageBucket: ok })),
+    ).toEqual({
       status: "connected",
       detail: "Bucket media at s3.example.test.",
     });
-    expect(fetch).toHaveBeenCalledWith(
-      "https://s3.example.test",
-      expect.objectContaining({ method: "HEAD" }),
-    );
-
-    // No endpoint is AWS itself: nothing to probe.
-    const aws = vi.fn();
-    const { S3_ENDPOINT: _endpoint, S3_BUCKET: _bucket, ...awsKeys } = s3;
-    expect(
-      await checkConnection(storage, makeCtx(awsKeys, { fetch: aws })),
-    ).toEqual({ status: "connected", detail: "Bucket cms-media (AWS S3)." });
-    expect(aws).not.toHaveBeenCalled();
+    expect(ok).toHaveBeenCalledTimes(1);
 
     expect(
       await checkConnection(
         storage,
-        makeCtx({
-          SUPABASE_SERVICE_ROLE_KEY: SECRETS.SUPABASE_SERVICE_ROLE_KEY,
+        makeCtx(s3, { storageBucket: answer("missing") }),
+      ),
+    ).toEqual({
+      status: "error",
+      detail: "Bucket media doesn't exist at s3.example.test.",
+    });
+    expect(
+      await checkConnection(
+        storage,
+        makeCtx(s3, { storageBucket: answer("denied") }),
+      ),
+    ).toEqual({
+      status: "error",
+      detail: "The storage keys can't open bucket media at s3.example.test.",
+    });
+
+    // No endpoint is AWS itself.
+    const { S3_ENDPOINT: _endpoint, S3_BUCKET: _bucket, ...awsKeys } = s3;
+    expect(
+      await checkConnection(
+        storage,
+        makeCtx(awsKeys, { storageBucket: answer("ok", "cms-media") }),
+      ),
+    ).toEqual({ status: "connected", detail: "Bucket cms-media (AWS S3)." });
+
+    // Supabase Storage by default: the same check.
+    const serviceKey = {
+      SUPABASE_SERVICE_ROLE_KEY: SECRETS.SUPABASE_SERVICE_ROLE_KEY,
+    };
+    expect(await checkConnection(storage, makeCtx(serviceKey))).toEqual({
+      status: "connected",
+      detail: "Supabase Storage (default) · bucket cms-media.",
+    });
+    expect(
+      await checkConnection(
+        storage,
+        makeCtx(serviceKey, { storageBucket: answer("missing", "cms-media") }),
+      ),
+    ).toEqual({
+      status: "error",
+      detail: "Bucket cms-media doesn't exist in Supabase Storage.",
+    });
+    expect(
+      await checkConnection(
+        storage,
+        makeCtx(serviceKey, {
+          storageBucket: vi.fn(() => Promise.reject(new Error("timeout"))),
         }),
       ),
-    ).toEqual({ status: "connected", detail: "Supabase Storage (default)." });
-    expect((await checkConnection(storage, makeCtx())).status).toBe(
-      "not-connected",
-    );
+    ).toEqual({ status: "error", detail: "Supabase Storage didn't answer." });
+    expect(
+      (
+        await checkConnection(
+          storage,
+          makeCtx(serviceKey, { storageBucket: () => Promise.resolve(null) }),
+        )
+      ).status,
+    ).toBe("not-connected");
+
+    // Nothing set: nothing to ask.
+    const none = vi.fn();
+    expect(
+      (await checkConnection(storage, makeCtx({}, { storageBucket: none })))
+        .status,
+    ).toBe("not-connected");
+    expect(none).not.toHaveBeenCalled();
   });
 
   it("the license card: off, registered, failed and waiting", async () => {

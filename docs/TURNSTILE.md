@@ -98,6 +98,14 @@ TURNSTILE_SECRET_KEY=0x1111111111111111111111111111111111
 > `enable_anonymous_sign_ins = true` must also be set under `[auth]` in
 > `config.toml` for the anonymous-account flow.
 
+**Optional: let `/admin/connections` check the secret.** The app never
+verifies tokens itself, so it doesn't need the secret. Set the same
+`TURNSTILE_SECRET_KEY` in the app's environment (Vercel → Environment
+Variables) and the Cloudflare Turnstile card asks Cloudflare whether it is
+valid, with a token no widget issued: nothing is verified or counted
+against a visitor (docs/CONNECTIONS.md → turnstile). It can't see the copy
+in Supabase, so keep the two the same.
+
 ---
 
 ## 3. Client usage (how the token is sent)

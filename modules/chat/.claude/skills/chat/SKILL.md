@@ -122,7 +122,10 @@ the gateway privacy options. Env (core schema, `packages/config/src/env.ts`):
 - **Gateway model list** (`https://ai-gateway.vercel.sh/v1/models`, no key):
   validates slugs on save and labels capabilities; failure accepts the slug.
 - **OpenAI** (direct, `OPENAI_API_KEY`): transcription; `/transcribe` 503s
-  without it.
+  without it. Declared as the `chat:transcription` connection ("OpenAI (Voice
+  Input)", manifest `admin.connections`): `src/admin-server/connections.ts`
+  checks the key by listing OpenAI's models (never transcribes) and notes
+  when voice input is off.
 - **Supabase Storage** bucket `chat-uploads` (host migration): image uploads.
 - **Channels:** adapter modules call `handleChannelMessage` (see `CHANNELS.md`).
   A person links a channel identity from the signed-in app:

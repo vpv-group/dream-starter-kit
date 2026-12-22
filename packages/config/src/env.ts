@@ -116,6 +116,16 @@ export const serverEnvSchema = z.object({
   /** From address/name for app emails (default: no-reply@<app host>). */
   SMTP_FROM_ADDRESS: z.email().optional(),
   SMTP_FROM_NAME: z.string().min(1).optional(),
+
+  // --- Cloudflare Turnstile — optional ---
+  /**
+   * Turnstile's SECRET key. Supabase verifies the captcha with its own copy
+   * (hosted: Dashboard → Auth → Bot and Abuse Protection; local:
+   * supabase/config.toml reads this var). When the app has it too,
+   * /admin/connections asks Cloudflare whether it's valid. See
+   * docs/TURNSTILE.md.
+   */
+  TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
