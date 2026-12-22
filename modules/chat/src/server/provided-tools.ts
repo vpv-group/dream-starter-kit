@@ -122,6 +122,31 @@ export function toolGate(
   return kind === "write" && canHold ? "hold" : "withhold";
 }
 
+/**
+ * Whether any installed, switched-on module gives AI Chat tools, without
+ * asking it for them (there may be no account to ask for). A channel chat
+ * uses it to tell an unverified contact that linking the chat would let it
+ * use them.
+ */
+export async function hasToolProviders(
+  providers: () => [string, ChatToolProvider][] = () =>
+    listModServices<ChatToolProvider>(),
+  isEnabled: ModuleEnabledCheck = moduleEnabled,
+): Promise<boolean> {
+  for (const [slug, provider] of providers()) {
+    if (typeof provider.chatTools !== "function") continue;
+    try {
+      if (await isEnabled(slug)) return true;
+    } catch (err) {
+      console.error(
+        `[chat] tool provider ${slug} failed:`,
+        err instanceof Error ? err.message : String(err),
+      );
+    }
+  }
+  return false;
+}
+
 const TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
 
 /** A tool's kind, with anything unknown treated as the riskiest. */
