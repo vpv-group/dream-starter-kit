@@ -163,7 +163,12 @@ the gateway privacy options. Env (core schema, `packages/config/src/env.ts`):
   kind) wait for the person's Approve card in the web chat
   (`needsApproval`, the generic card at the end of
   `vendor/components/chat/message.tsx`) and are left out of the app chat,
-  which has no approval step.
+  which has no approval step. Under Playwright (`isTestEnvironment`, the
+  switch that swaps in the mock models) chat also offers a test-only
+  `write` tool, `e2e_save_note`, that changes nothing
+  (`src/server/test-tools.ts`, chat 1.8.6); the mock model calls it for
+  'save a test note "…"', and `chat-tool-approval.spec.ts` checks the
+  Allow/Deny card with it. Never offered on a real site.
 - Provided tools in channel chats (chat 1.8.3, kit ≥ 2.21.16): only for a
   **verified** contact (it sent a link code from that phone number or
   Slack user) in a thread the adapter calls 1:1 (`isGroup: false`; left
@@ -175,6 +180,14 @@ the gateway privacy options. Env (core schema, `packages/config/src/env.ts`):
   nothing runs, if the provider was switched off meanwhile). `destructive`
   tools are never offered there; the prompt sends the person to the web
   chat. At most `CHANNEL_MAX_STEPS` (4) model steps per reply.
+- Verify hint (chat 1.8.6): an unlinked or unverified contact in a 1:1
+  thread gets no tools; when an installed, switched-on module gives chat
+  tools (`hasToolProviders`, which doesn't ask it for any), chat adds one
+  line under the reply saying how to link the chat (`verifyHint`: sign in,
+  get a link code, send it here within 10 minutes). Added by chat, never
+  the model; at most once per thread per day (UTC), counted with
+  `mod_chat_claim_outbound` under `verify-hint:<thread id>`
+  (`claimVerifyHint`); never in a group thread or with a code reply.
 - Wrong codes (chat 1.8.5): a 6-digit message that matches no link code
   or held call (mistyped, expired, used, or a confirmation sent in a group
   thread) is answered "That code didn't match or has expired." without the
@@ -205,6 +218,7 @@ pnpm mod sync && pnpm mod docs chat
 pnpm typecheck && pnpm lint && pnpm test
 pnpm test:rls     # after schema or RLS changes
 pnpm -F @acme/web-e2e test:e2e src/chat.spec.ts   # mock models, no key
+pnpm -F @acme/web-e2e test:e2e src/chat-tool-approval.spec.ts   # Allow/Deny card
 ```
 
 ## Known gaps

@@ -281,6 +281,37 @@ export async function recordWrongCode(
   return { canceled: true };
 }
 
+// --- Verify hint ----------------------------------------------------------
+
+/**
+ * What an unverified contact in a 1:1 thread is told, under the reply, when
+ * the site has modules that give AI Chat tools: how to link the chat to
+ * their account with a link code. Added by chat, never by the model.
+ */
+export function verifyHint(origin?: string): string {
+  const where = origin ? `sign in at ${origin}` : "sign in on the website";
+  return `To use your account in this chat, link it: ${where}, get a link code for this chat, and send the code here within 10 minutes.`;
+}
+
+/**
+ * Whether the verify hint may go out in this thread now: at most once per
+ * thread per day (UTC). Taken with the same atomic claim as the outbound
+ * quota, under the sender key `verify-hint:<threadId>` (no table of its
+ * own; purged with the counters). If the claim can't be taken, no hint.
+ */
+export async function claimVerifyHint(
+  db: Db,
+  threadId: string,
+  now = new Date(),
+): Promise<boolean> {
+  const { data } = await db.rpc("mod_chat_claim_outbound", {
+    _sender: `verify-hint:${threadId}`,
+    _day: now.toISOString().slice(0, 10),
+    _limit: 1,
+  });
+  return data === true;
+}
+
 /** Stop every unused code of (channel, contactKey) from working. */
 export async function cancelOutstandingCodes(
   db: Db,

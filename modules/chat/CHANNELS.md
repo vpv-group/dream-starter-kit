@@ -59,6 +59,14 @@ with that code (10 minutes, once) runs it and answers with the result,
 without the model. `destructive` tools are never offered over a channel:
 the model points the person to the web chat.
 
+An unlinked or unverified contact in a 1:1 thread gets no tools. When an
+installed, switched-on module gives AI Chat tools, chat adds one line
+under the reply telling them how to link the chat ("To use your account
+in this chat, link it: sign in at …, get a link code for this chat, and
+send the code here within 10 minutes."). It goes out at most once per
+thread per day (UTC), counted in `mod_chat_outbound_counters` under
+`verify-hint:<thread id>`, and never in a group thread.
+
 A message that is only a 6-digit code (a mention of the bot in front of it
 is ignored) never reaches the model, whether it matches or not. One that
 matches nothing (mistyped, expired, already used, or a confirmation sent
