@@ -422,3 +422,78 @@ describe("codes that match nothing", () => {
     expect(generate).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("verify hint", () => {
+  const hintIn = (r: { replyText: string | null }) =>
+    (r.replyText ?? "").includes("get a link code for this chat");
+
+  it("tells an unlinked 1:1 contact how to link, once per thread per day", async () => {
+    const first = await msg("rename my site");
+    expect(first.replyText).toContain("Hi.");
+    expect(hintIn(first)).toBe(true);
+    expect(first.replyText).toContain("within 10 minutes");
+    // Stored with the reply, so the thread shows what was said.
+    const stored = db.rows("mod_chat_messages") as { content: string }[];
+    expect(stored.at(-1)?.content).toContain("get a link code");
+
+    expect(hintIn(await msg("rename my site"))).toBe(false);
+    expect(hintIn(await msg("and now?"))).toBe(false);
+  });
+
+  it("tells an unverified (linked without a code) contact too", async () => {
+    await linkChannelContact("sms-sendblue", CONTACT, USER);
+    expect(hintIn(await msg("rename my site"))).toBe(true);
+  });
+
+  it("comes back the next day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-03-01T12:00:00Z"));
+      expect(hintIn(await msg("hello"))).toBe(true);
+      expect(hintIn(await msg("hello"))).toBe(false);
+      vi.setSystemTime(new Date("2026-03-02T12:00:00Z"));
+      expect(hintIn(await msg("hello"))).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("is counted per thread", async () => {
+    expect(hintIn(await msg("hello"))).toBe(true);
+    const other = await handleChannelMessage({
+      channel: "sms-sendblue",
+      threadKey: "thread-2",
+      contactKey: CONTACT,
+      text: "hello",
+      isGroup: false,
+    });
+    expect(hintIn(other)).toBe(true);
+  });
+
+  it("is never sent in a group thread", async () => {
+    expect(hintIn(await msg("hello", { isGroup: true }))).toBe(false);
+    expect(hintIn(await msg("hello", { isGroup: undefined }))).toBe(false);
+  });
+
+  it("is not sent to a verified contact", async () => {
+    await verifiedContact();
+    expect(hintIn(await msg("hello"))).toBe(false);
+  });
+
+  it("is not sent when no module gives chat tools", async () => {
+    providers = [];
+    expect(hintIn(await msg("hello"))).toBe(false);
+    installProvider();
+    switchedOff.add("sites");
+    expect(hintIn(await msg("hello"))).toBe(false);
+    // Not used up by the quiet replies: it goes out once a provider is on.
+    switchedOff.clear();
+    expect(hintIn(await msg("hello"))).toBe(true);
+  });
+
+  it("is not sent with a code reply", async () => {
+    const r = await msg("123456");
+    expect(r.reason).toBe("wrong-code");
+    expect(hintIn(r)).toBe(false);
+  });
+});

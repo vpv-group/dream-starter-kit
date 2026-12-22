@@ -20,6 +20,7 @@ import {
   buildStubs,
   buildTranspileJson,
   gatedDefaultExport,
+  noFramePaths,
   unresolvedNativeNav,
 } from "./generate";
 import { bumpVersion, dependencyOrder, nextVersion } from "./migrations";
@@ -108,6 +109,71 @@ describe("generated registries", () => {
         "apps/nextjs/src/app/(frontend)/(embed)/embed/widgety/layout.tsx",
       ]),
     );
+  });
+
+  it("lists the URL of every web page marked noFrame, wherever it mounts", () => {
+    const portal = loaded({
+      slug: "portal",
+      name: "Portal",
+      version: "1.0.0",
+      kitCompat: ">=2.0.0 <3",
+      routes: {
+        web: [
+          { path: "", component: "Home" },
+          { path: "consent", component: "Consent", noFrame: true },
+          { path: "accept/[token]", component: "Accept", noFrame: true },
+          {
+            path: "",
+            component: "Join",
+            area: "public",
+            mount: "/join",
+            noFrame: true,
+          },
+        ],
+        native: [{ path: "consent", component: "Consent", noFrame: true }],
+      },
+    });
+    const flat = loaded({
+      slug: "desk",
+      name: "Desk",
+      version: "1.0.0",
+      kitCompat: ">=2.0.0 <3",
+      routes: {
+        base: "",
+        web: [
+          { path: "tickets", component: "Tickets" },
+          { path: "tickets/[id]/approve", component: "Approve", noFrame: true },
+        ],
+      },
+    });
+    expect(noFramePaths([chat, portal, flat])).toEqual([
+      "/a/portal/accept/[token]",
+      "/a/portal/consent",
+      "/a/tickets/[id]/approve",
+      "/join",
+    ]);
+    expect(buildNextDataRegistry([portal])).toContain(
+      'export const modNoFramePaths: string[] = ["/a/portal/accept/[token]","/a/portal/consent","/join"];',
+    );
+    expect(buildNextDataRegistry([chat])).toContain(
+      "export const modNoFramePaths: string[] = [];",
+    );
+  });
+
+  it("refuses noFrame on an embed page", () => {
+    expect(() =>
+      defineModule({
+        slug: "widgety",
+        name: "Widgety",
+        version: "1.0.0",
+        kitCompat: ">=2.0.0 <3",
+        routes: {
+          web: [
+            { path: "", component: "EmbedHome", area: "embed", noFrame: true },
+          ],
+        },
+      }),
+    ).toThrow(/noFrame/);
   });
 
   it("emits modMcp only for modules declaring server.mcp", () => {

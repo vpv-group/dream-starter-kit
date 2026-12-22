@@ -87,5 +87,8 @@ for the Activity tab.
   prompt block and the paywall rules.
 - `tooling/web-e2e/src/chat.spec.ts` and `chat-paywall.spec.ts`: the chat,
   knowledge and paywall end to end with the mock models (no AI Gateway key).
+- `tooling/web-e2e/src/chat-tool-approval.spec.ts`: the Allow/Deny card for
+  a provided `write` tool, with a test-only tool (`src/server/test-tools.ts`)
+  that chat offers only under Playwright and that changes nothing.
 - `tooling/rls-tests`: the index is server-only; paywall events are
   insert/read-own.

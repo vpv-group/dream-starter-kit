@@ -101,6 +101,42 @@ function assistantStep(prompt: unknown): MockStep | null {
   return null;
 }
 
+/**
+ * KIT ADDITION: a scripted call of the test-only provided write tool
+ * (server/test-tools.ts, offered only under Playwright) for the web chat's
+ * Approve card. 'save a test note "X"' → an e2e_save_note call, which waits
+ * for the person's Allow; after its result the mock repeats it, and after a
+ * Deny it says nothing was saved. Only when that tool is offered.
+ */
+const TEST_WRITE_TOOL = "e2e_save_note";
+
+function providedToolStep(prompt: unknown, tools: unknown): MockStep | null {
+  const offered = Array.isArray(tools)
+    ? (tools as { name?: string }[]).some((t) => t.name === TEST_WRITE_TOOL)
+    : false;
+  if (!offered) return null;
+  const messages = prompt as { role?: string; content?: unknown }[];
+  const last = messages.at(-1);
+  if (last?.role === "tool") {
+    const result = JSON.stringify(last.content);
+    if (!result.includes(TEST_WRITE_TOOL)) return null;
+    if (result.includes("execution-denied")) {
+      return { kind: "text", text: "Okay, I didn't save the note." };
+    }
+    const saved = /Saved the test note: ([^"\\]*)/.exec(result)?.[1];
+    return {
+      kind: "text",
+      text: saved ? `Done. Saved the test note: ${saved}` : "Done.",
+    };
+  }
+  if (last?.role !== "user") return null;
+  const said = JSON.stringify(last.content);
+  const text = /save a test note \\?"([^"\\]+)\\?"/i.exec(said)?.[1];
+  return text
+    ? { kind: "tool", toolName: TEST_WRITE_TOOL, input: { text } }
+    : null;
+}
+
 function streamStep(step: MockStep) {
   return {
     stream: new ReadableStream({
@@ -146,8 +182,8 @@ const createMockModel = (): LanguageModel =>
       usage: mockUsage,
       warnings: [],
     }),
-    doStream: ({ prompt }: { prompt: unknown }) => {
-      const step = assistantStep(prompt);
+    doStream: ({ prompt, tools }: { prompt: unknown; tools?: unknown }) => {
+      const step = assistantStep(prompt) ?? providedToolStep(prompt, tools);
       if (step) return streamStep(step);
       const response = getResponseForPrompt(prompt);
       const words = response.split(" ");

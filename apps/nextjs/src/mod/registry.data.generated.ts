@@ -102,6 +102,13 @@ export const modDashboardCatalog: ModDashboardCatalogEntry[] = [
   { slug: "reminders", id: "main", key: "reminders:main", title: "Reminders", description: "How many reminders are coming up, and when.", sizes: ["1x1", "2x1"], defaultSize: "1x1", audience: "everyone", defaultOrder: 40, accessCheck: null, platforms: ["web", "native"] },
 ];
 
+/**
+ * Web pages that must never be framed (manifest web route `noFrame`), as
+ * URL patterns in Next.js segment syntax. proxy.ts sends
+ * `frame-ancestors 'none'` and `X-Frame-Options: DENY` for them.
+ */
+export const modNoFramePaths: string[] = [];
+
 export function hasModule(slug: string): boolean {
   return modInstalled.some((e) => e.slug === slug);
 }

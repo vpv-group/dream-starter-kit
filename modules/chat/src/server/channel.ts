@@ -17,6 +17,7 @@ import { getLanguageModel } from "../vendor/lib/ai/providers";
 import { clip } from "./assistant-tools";
 import {
   asCode,
+  claimVerifyHint,
   createPendingToolCall,
   recordWrongCode,
   REDACTED_CODE,
@@ -24,13 +25,18 @@ import {
   redeemPendingToolCall,
   summarizeCall,
   TOO_MANY_WRONG_CODES_REPLY,
+  verifyHint,
   WRONG_CODE_REPLY,
 } from "./channel-codes";
 import { complianceKeyword } from "./compliance";
 import { retrieveKnowledge } from "./knowledge";
 import { channelPaywallReply } from "./paywall";
 import { composeSystemPrompt } from "./prompt";
-import { findHeldTool, providedTools } from "./provided-tools";
+import {
+  findHeldTool,
+  hasToolProviders,
+  providedTools,
+} from "./provided-tools";
 import { gatewayPrivacyOptions, loadChatSettings } from "./settings";
 
 /**
@@ -359,11 +365,22 @@ export async function handleChannelMessage(
       ? { tools: provided.tools, stopWhen: isStepCount(CHANNEL_MAX_STEPS) }
       : {}),
   });
+  // An unverified contact in a 1:1 thread gets no tools; when the site has
+  // modules that give chat tools, tell them how to link this chat (at most
+  // once per thread per day, never in a group thread).
+  const hint =
+    !contact?.verified_at &&
+    params.isGroup === false &&
+    (await hasToolProviders()) &&
+    (await claimVerifyHint(sb, threadId))
+      ? verifyHint(origin || undefined)
+      : null;
+
   // The codes are added here, never by the model, and stored redacted.
-  const replyText = [result.text, ...confirmLines.map((l) => l.sent)]
+  const replyText = [result.text, ...confirmLines.map((l) => l.sent), hint]
     .filter(Boolean)
     .join("\n\n");
-  const storedText = [result.text, ...confirmLines.map((l) => l.stored)]
+  const storedText = [result.text, ...confirmLines.map((l) => l.stored), hint]
     .filter(Boolean)
     .join("\n\n");
 

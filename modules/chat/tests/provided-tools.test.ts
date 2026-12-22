@@ -11,6 +11,7 @@ import type {
 import {
   CHANNEL_WRITE_RULE,
   findHeldTool,
+  hasToolProviders,
   moduleEnabled,
   PROVIDED_TOOLS_RULE,
   providedTools,
@@ -381,6 +382,39 @@ describe("providedTools", () => {
         }),
       ).toBeNull();
     });
+  });
+});
+
+describe("hasToolProviders", () => {
+  const on = async () => true;
+  it("is true when a switched-on module gives chat tools, without asking it", async () => {
+    const chatTools = vi.fn(async () => ({ tools: [] }));
+    expect(await hasToolProviders(provider(chatTools), on)).toBe(true);
+    expect(chatTools).not.toHaveBeenCalled();
+  });
+
+  it("is false with no provider, or only switched-off ones", async () => {
+    expect(await hasToolProviders(() => [], on)).toBe(false);
+    expect(await hasToolProviders(() => [["other", {}]], on)).toBe(false);
+    expect(
+      await hasToolProviders(
+        provider(async () => ({ tools: [] })),
+        async () => false,
+      ),
+    ).toBe(false);
+  });
+
+  it("skips a provider whose switch can't be read", async () => {
+    const errors = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    expect(
+      await hasToolProviders(
+        provider(async () => ({ tools: [] })),
+        () => Promise.reject(new Error("cms down")),
+      ),
+    ).toBe(false);
+    errors.mockRestore();
   });
 });
 

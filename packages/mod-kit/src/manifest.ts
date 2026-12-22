@@ -95,7 +95,26 @@ const routeEntrySchema = z.object({
    * the route params (a detail page). Kits before 2.16 ignore it.
    */
   generateMetadata: z.string().min(1).optional(),
+  /**
+   * Web only: this page must never be shown inside a frame on any site,
+   * this one included (`Content-Security-Policy: frame-ancestors 'none'`
+   * and `X-Frame-Options: DENY`, set by proxy.ts). For pages where a click
+   * grants something: an approval or consent screen, accepting an invite,
+   * confirming a payment. Not allowed on `area: "embed"` pages, which exist
+   * to be framed. Older kits ignore it.
+   */
+  noFrame: z.boolean().default(false),
 });
+
+/** Web routes: an embed page exists to be framed, so it can't be `noFrame`. */
+const webRouteEntrySchema = routeEntrySchema.refine(
+  (r) => !(r.noFrame && r.area === "embed"),
+  {
+    message:
+      'noFrame can\'t be set on an area: "embed" page (embed pages are meant to be framed)',
+    path: ["noFrame"],
+  },
+);
 
 /** Dashboard widget sizes: columns x rows of the /a grid. */
 export const WIDGET_SIZES = ["1x1", "2x1", "2x2"] as const;
@@ -259,7 +278,7 @@ export const moduleManifestSchema = z.object({
        * Anything else redirects to the same path under the base.
        */
       moved: z.record(z.string(), z.string()).default({}),
-      web: z.array(routeEntrySchema).default([]),
+      web: z.array(webRouteEntrySchema).default([]),
       native: z.array(routeEntrySchema).default([]),
     })
     .prefault({}),

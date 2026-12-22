@@ -9,7 +9,9 @@ import {
   frameAncestors,
   restOriginFetcher,
 } from "~/lib/embed/frame-policy";
+import { DENY_FRAMING_HEADERS, mustNotBeFramed } from "~/lib/embed/no-frame";
 import { updateSession } from "~/lib/supabase/middleware";
+import { modNoFramePaths } from "~/mod/registry.data.generated";
 
 // Allowed framing origins per module, read lazily (first embed request).
 let embedOrigins: ((slug: string) => Promise<string[]>) | null = null;
@@ -157,10 +159,13 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // The MCP approval screen must never be framed by another site.
-  if (pathname === "/oauth/consent") {
-    response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
-    response.headers.set("X-Frame-Options", "DENY");
+  // Pages where a click grants something must never be framed, by any
+  // site: the MCP approval screen, and module pages marked `noFrame` in
+  // their manifest (lib/embed/no-frame.ts).
+  if (mustNotBeFramed(pathname, modNoFramePaths)) {
+    for (const [name, value] of Object.entries(DENY_FRAMING_HEADERS)) {
+      response.headers.set(name, value);
+    }
   }
 
   return response;
