@@ -369,6 +369,32 @@ auditAction })` returns a session (`tools` with their JSON Schemas and a
   `setRole({ orgId, userId, role })` changes a member's role. Errors throw
   with the kit's code as `message` (`not_allowed`, `slug_unavailable`,
   `owners_only`, `last_owner`…).
+- `ctx.host.email` (newer kits, routes and public routes; check for it):
+  transactional email with the module's own templates, through the app's
+  SMTP sender (`SMTP_*`, the same one as the app's own notices; locally
+  Mailpit), from the app's sender address. `send({ to, subject, text,
+html? })` takes one address and a one-line subject, and resolves to
+  `{ sent: true }` or `{ sent: false, reason }`: `not_configured` (no
+  `SMTP_HOST`, nothing sent), `invalid`, `rate_limited` (50 emails per
+  module every 10 minutes, per server instance) or `failed` (the server
+  refused it). Each send is logged as `[mod-email] <module>: …` with the
+  result and a masked address, never the body
+  (`lib/mod/host-email-core.ts`). Supabase Auth's emails (sign-in codes,
+  invites) stay Supabase's; use this for the module's own messages. A
+  public route that sends email must verify its caller first (a signature,
+  `isCronRequest`), or anyone could make the site send mail.
+
+  ```ts
+  "POST /share": async (req, ctx) => {
+    const result = await ctx.host.email?.send({
+      to: share.recipientEmail,
+      subject: "A report was shared with you",
+      text: "Open the app to see it.",
+    });
+    if (!result?.sent) return Response.json({ emailed: false });
+    return Response.json({ emailed: true });
+  },
+  ```
 
 **Extending another module.** A module can be built to be extended by
 adapter modules, the way `chat` takes channel adapters (or the paid
