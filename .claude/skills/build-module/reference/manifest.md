@@ -30,6 +30,7 @@ older kits ignore it, so set `kitCompat` to at least that version.
 | `routes.web[].rsc`                                                          | `false`         | 2.0             | Component comes from `./web-server`                                                                                         |
 | `routes.web[].metadata`                                                     | –               | 2.0             | Named `Metadata` export of `./web-server`                                                                                   |
 | `routes.web[].generateMetadata`                                             | –               | 2.16            | Named `generateMetadata` function of `./web-server` (params-dependent titles)                                               |
+| `routes.web[].noFrame`                                                      | `false`         | >2.21.23        | Never framed (`frame-ancestors 'none'`, `X-Frame-Options: DENY`); not on `embed`                                            |
 | `routes.base`                                                               | –               | 2.12            | `"portal"` → `/a/portal/…`; `""` → each page at `/a/<path>`                                                                 |
 | `routes.moved`                                                              | `{}`            | 2.12            | Old path → new path under `/a`, for redirects                                                                               |
 | `widgets.web` / `.native`                                                   | –               | 2.0             | Legacy single dashboard widget (see dashboard-widgets.md)                                                                   |
@@ -104,6 +105,7 @@ One module (`validateManifest`):
   needs `base` and paths without leading or trailing `/`.
 - Web `mount`: starts with `/`, not reserved, not under `/a/`; `/embed` only
   for `area: "embed"`, under `/embed/<slug>`. Native `mount` can only be `"index"`.
+- `noFrame` can't be set on an `area: "embed"` route.
 
 All modules together (`validateManifestSet`):
 

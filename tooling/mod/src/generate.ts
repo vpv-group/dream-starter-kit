@@ -259,6 +259,13 @@ export interface ModDashboardCatalogEntry {
 
 export const modDashboardCatalog: ModDashboardCatalogEntry[] = ${renderCatalog(mods)};
 
+/**
+ * Web pages that must never be framed (manifest web route \`noFrame\`), as
+ * URL patterns in Next.js segment syntax. proxy.ts sends
+ * \`frame-ancestors 'none'\` and \`X-Frame-Options: DENY\` for them.
+ */
+export const modNoFramePaths: string[] = ${JSON.stringify(noFramePaths(mods))};
+
 export function hasModule(slug: string): boolean {
   return modInstalled.some((e) => e.slug === slug);
 }
@@ -1084,6 +1091,43 @@ export function unresolvedNativeNav(
   return out;
 }
 
+/**
+ * Where a web page lives under its route group: [`dir`, `seg`], the mount
+ * directory (which gets the gating layout) and the rest of the page path.
+ * With base "", each page's first segment is its own mount.
+ */
+function webRouteDir(
+  m: LoadedModule["manifest"],
+  r: LoadedModule["manifest"]["routes"]["web"][number],
+): [string, string] {
+  const base = routeBase(m);
+  if (r.mount) return [r.mount.replace(/^\//, ""), r.path ? `/${r.path}` : ""];
+  if (r.area === "embed") {
+    return [`embed/${m.slug}`, r.path ? `/${r.path}` : ""];
+  }
+  return base
+    ? [`a/${base}`, r.path ? `/${r.path}` : ""]
+    : splitFirstSegment(r.path);
+}
+
+/**
+ * The URL patterns (Next.js segment syntax, e.g. `/a/crm/invite/[token]`)
+ * of every web page a module marked `noFrame`, sorted. proxy.ts refuses to
+ * let those pages be framed.
+ */
+export function noFramePaths(mods: LoadedModule[]): string[] {
+  const out = new Set<string>();
+  for (const e of mods) {
+    if (!e.manifest.platforms.web) continue;
+    for (const r of e.manifest.routes.web) {
+      if (!r.noFrame) continue;
+      const [dir, seg] = webRouteDir(e.manifest, r);
+      out.add(`/${dir}${seg}`.replace(/\/+$/, "") || "/");
+    }
+  }
+  return [...out].sort();
+}
+
 /** base "": `tickets/[id]` → [`a/tickets`, `/[id]`] (mount dir, rest). */
 function splitFirstSegment(path: string): [string, string] {
   const [first = "", ...rest] = path.split("/");
@@ -1336,14 +1380,7 @@ export function buildStubs(mods: LoadedModule[]): GeneratedFile[] {
               ? MOD_PATHS.nextEmbedGroup
               : MOD_PATHS.nextAppGroup;
         // `dir` gets the gating layout; `seg` is the rest of the page path.
-        // With base "", each page's first segment is its own mount.
-        const [dir, seg] = r.mount
-          ? [r.mount.replace(/^\//, ""), r.path ? `/${r.path}` : ""]
-          : r.area === "embed"
-            ? [`embed/${slug}`, r.path ? `/${r.path}` : ""]
-            : base
-              ? [`a/${base}`, r.path ? `/${r.path}` : ""]
-              : splitFirstSegment(r.path);
+        const [dir, seg] = webRouteDir(m, r);
         const key = `${group}/${dir}`;
         bases.set(key, (bases.get(key) ?? true) && r.area !== "app");
         const entry = r.rsc ? "web-server" : "web";
