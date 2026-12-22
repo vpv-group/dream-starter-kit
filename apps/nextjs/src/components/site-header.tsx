@@ -8,6 +8,7 @@ import { NotificationBell } from "@acme/mod-notifications/web";
 import { Button } from "@acme/ui/button";
 
 import type { NavMenuItem } from "~/lib/mod/nav-types";
+import { AppHeaderSlot } from "~/components/app-shell-slots";
 import { Separator } from "~/components/ui/separator";
 import { SidebarTrigger } from "~/components/ui/sidebar";
 import { hasModule } from "~/mod/registry.client.generated";
@@ -51,6 +52,8 @@ export function SiteHeader({
         />
         <h1 className="text-base font-medium">{title}</h1>
         <div className="ml-auto flex items-center gap-2">
+          {/* A module's compact header controls (the `app.header` slot). */}
+          <AppHeaderSlot />
           {/* The bell is the notifications module's surface. If you remove
               that module (not just disable it), delete this gated block —
               app-shell chrome is the one host edit `mod remove` can't do. */}

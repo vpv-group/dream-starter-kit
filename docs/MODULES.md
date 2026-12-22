@@ -730,6 +730,22 @@ The native root layout (`apps/expo/src/app/_layout.tsx`) also renders
 the app as `children` and may show something else in its place (the webview
 module's launch page — a web app with its own sign-in and menus).
 
+The signed-in web app shell (`app/(frontend)/(app)/layout.tsx`) renders three
+slots a module can fill. Each takes one module, like every slot, and renders
+nothing when no enabled module fills it:
+
+| Slot          | Where                                                                                                      | For                                                                                    | Props                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `app.banner`  | a full-width strip above the header (`app/(frontend)/(app)/layout.tsx`), kit ≥ 2.21.24                     | a status banner with its own action, e.g. "Acting for another account · Stop"          | none                                                                              |
+| `app.header`  | the header's right side, before the kit's own buttons (`components/site-header.tsx`), kit ≥ 2.21.24        | compact controls, e.g. an account switcher                                             | none                                                                              |
+| `app.sidebar` | the last sidebar row, above the user menu (`components/app-sidebar.tsx`); hidden until the module draws it | one menu row that opens the module's own dialog (the feedback module's Quick Feedback) | `renderTrigger({ open, onOpen, label })`: draw the row with the kit's menu button |
+
+`app.banner` and `app.header` pass no props: read the session and the current
+workspace with the usual hooks (`useSession`, `useCurrentWorkspace`). Keep
+header controls small (an icon button or a compact menu) so the page title
+still fits on a phone. A banner should say what is going on in one line and
+use `role="status"`, like the kit's own preview banner just above it.
+
 **Rich text** (kit ≥ 2.11): render a Payload rich-text field with `RichText`
 from `@acme/ui/rich-text`, the renderer the kit's own pages use, and pass your
 collections' pages with `paths` so internal links to them resolve
