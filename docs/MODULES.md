@@ -310,6 +310,29 @@ page. A module sets its list from its own /admin settings with
 origins, or `http://localhost` for development). The proxy caches the list
 for a minute. Serve any loader script (e.g. `embed.js`) from a public route.
 
+**Pages that must never be framed.** The opposite case: a page where one
+click grants something (an approval or consent screen, accepting an invite,
+confirming a payment) must not load inside any frame, or a hostile site can
+lay it under its own page and trick a person into clicking
+(clickjacking). Mark the web route `noFrame: true`:
+
+```ts
+routes: {
+  web: [
+    { path: "invite/[token]", component: "AcceptInvite", noFrame: true },
+  ],
+},
+```
+
+`pnpm mod sync` lists those pages' URLs in `modNoFramePaths`
+(`registry.data.generated.ts`), and `proxy.ts` answers them with
+`Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options:
+DENY`, as it does for the kit's own MCP approval screen
+(`lib/embed/no-frame.ts`). It works for `app` and `public` pages, wherever
+they mount; an `area: "embed"` page can't set it. Web only. Kits up to
+2.21.23 ignore the flag (the page can be framed there), so a module that
+relies on it needs a newer `kitCompat`.
+
 **MCP tools.** With `server.mcp: true`, `./server` also exports
 `mcp: ModMcpExtension` (tools built with `defineMcpTool`, optional Payload
 collections and an instructions sentence). The remote MCP server at `/mcp`

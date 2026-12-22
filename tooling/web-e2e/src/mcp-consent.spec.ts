@@ -55,6 +55,16 @@ test("an MCP client gets a code only after Allow", async ({
     );
     expect(direct.status()).toBe(307);
     expect(direct.headers().location).toContain("/oauth/consent?");
+    // The approval screen refuses to be framed, by any site
+    // (lib/embed/no-frame.ts; proxy.ts sets both headers).
+    const consentPage = await page.request.get(
+      direct.headers().location ?? "",
+      { maxRedirects: 0 },
+    );
+    expect(consentPage.headers()["content-security-policy"]).toBe(
+      "frame-ancestors 'none'",
+    );
+    expect(consentPage.headers()["x-frame-options"]).toBe("DENY");
     const forged = await page.request.post("/oauth/authorize", {
       form: { ...Object.fromEntries(params), consent_ticket: "9999999999.x" },
       maxRedirects: 0,
