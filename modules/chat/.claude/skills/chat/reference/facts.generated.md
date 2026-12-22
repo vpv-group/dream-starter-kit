@@ -7,7 +7,7 @@
 | Field           | Value                                                                          |
 | --------------- | ------------------------------------------------------------------------------ |
 | Package         | `@acme/mod-chat`                                                               |
-| Version         | 1.8.6                                                                          |
+| Version         | 1.8.7                                                                          |
 | kitCompat       | `>=2.13.0 <3`                                                                  |
 | Requires        | none                                                                           |
 | Adapter for     | not an adapter                                                                 |
