@@ -242,6 +242,55 @@ function relativeDate(iso: string | null | undefined): string | null {
 
 const AUTH_SETTINGS_PATH = "/globals/authentication-settings";
 
+/** Cloudflare's server-side token check (Turnstile's siteverify). */
+export const TURNSTILE_SITEVERIFY_URL =
+  "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+/**
+ * Asks Cloudflare whether a Turnstile secret is valid, with a token no
+ * widget issued. A valid secret gets the token refused
+ * (`invalid-input-response`); a wrong one gets `invalid-input-secret`.
+ * Cloudflare's test secrets pass or fail any token, and are valid too.
+ * `unknown` when Cloudflare gave no usable answer.
+ */
+async function turnstileSecretValid(
+  ctx: ConnectionContext,
+  secret: string,
+): Promise<"valid" | "invalid" | "unknown"> {
+  let body: { success?: unknown; "error-codes"?: unknown };
+  try {
+    const res = await ctx.fetch(TURNSTILE_SITEVERIFY_URL, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        secret,
+        response: "connections-check",
+      }).toString(),
+      cache: "no-store",
+    });
+    body = (await res.json()) as typeof body;
+  } catch {
+    return "unknown";
+  }
+  const codes = Array.isArray(body["error-codes"])
+    ? body["error-codes"].map(String)
+    : [];
+  if (
+    codes.includes("invalid-input-secret") ||
+    codes.includes("missing-input-secret")
+  ) {
+    return "invalid";
+  }
+  if (
+    body.success === true ||
+    codes.includes("invalid-input-response") ||
+    codes.includes("timeout-or-duplicate")
+  ) {
+    return "valid";
+  }
+  return "unknown";
+}
+
 /* -------------------------------------------------------------------------- */
 /* The kit's entries                                                           */
 /* -------------------------------------------------------------------------- */
@@ -820,7 +869,7 @@ export const KIT_CONNECTIONS: ConnectionDef[] = [
     docs: "TURNSTILE.md",
     action: {
       type: "env",
-      vars: ["NEXT_PUBLIC_TURNSTILE_SITE_KEY"],
+      vars: ["NEXT_PUBLIC_TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"],
       where: "vercel",
     },
     links: (ctx) => [
@@ -841,9 +890,28 @@ export const KIT_CONNECTIONS: ConnectionDef[] = [
       }
       const required = anonymous && ctx.environment === "production";
       if (siteKey && captcha) {
+        // The secret normally lives only in Supabase; when the app has it
+        // too, Cloudflare says whether it's valid.
+        const secret = ctx.env("TURNSTILE_SECRET_KEY");
+        const valid = secret
+          ? await turnstileSecretValid(ctx, secret)
+          : "unknown";
+        if (valid === "invalid") {
+          return {
+            status: "error",
+            detail:
+              "Cloudflare rejected TURNSTILE_SECRET_KEY: copy the secret again from Turnstile.",
+            required,
+          };
+        }
         return {
           status: "connected",
-          detail: "Captcha is on for sign-in.",
+          detail:
+            valid === "valid"
+              ? "Captcha is on for sign-in; Cloudflare accepted the secret key."
+              : secret
+                ? "Captcha is on for sign-in. Cloudflare didn't answer about the secret key."
+                : "Captcha is on for sign-in. Its secret key lives in Supabase, so it isn't checked here.",
           required,
         };
       }

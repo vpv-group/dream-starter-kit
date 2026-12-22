@@ -166,7 +166,13 @@ it doesn't exist, the keys can't open it, or the store doesn't answer.
 (docs/TURNSTILE.md). Connected when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set
 and the captcha is on in System → Authentication; an Error when the captcha
 is on without the key. Required on production while anonymous sign-in is on
-in Supabase. The secret key lives in Supabase, not the app.
+in Supabase. The secret key lives in Supabase; when `TURNSTILE_SECRET_KEY`
+is set on the app too, the check asks Cloudflare's siteverify about a token
+no widget issued: a valid secret gets the token refused
+(`invalid-input-response`), a wrong one gets `invalid-input-secret` and the
+card shows an Error. Cloudflare's test secrets count as valid. Without the
+variable the card says the secret isn't checked here. The app can't read the
+copy in Supabase, so keep the two the same.
 
 ### Sign-in
 

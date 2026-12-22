@@ -16,6 +16,7 @@ import {
   KIT_CONNECTIONS,
   supabaseProjectRef,
   toCard,
+  TURNSTILE_SITEVERIFY_URL,
 } from "./catalog";
 import {
   CATEGORY_LABEL,
@@ -35,6 +36,7 @@ const SECRETS = {
   CRON_SECRET: "cron_secret_value_6",
   MCP_JWT_SECRET: "mcp_secret_value_7",
   MODULE_API_KEY: "module_secret_value_8",
+  TURNSTILE_SECRET_KEY: "turnstile_secret_value_10",
   PAYLOAD_DATABASE_URL:
     "postgresql://user:db_password_value_9@db.example.test:6543/postgres",
 };
@@ -307,6 +309,97 @@ describe("the kit's connection catalog", () => {
       makeCtx(),
     );
     expect(dev.required).toBe(false);
+  });
+
+  it("turnstile: asks Cloudflare whether the secret is valid, when the app has it", async () => {
+    const captchaOn = {
+      authSettings: () =>
+        Promise.resolve({ methods: { password: true }, requireCaptcha: true }),
+    };
+    const vars = {
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site-key",
+      TURNSTILE_SECRET_KEY: SECRETS.TURNSTILE_SECRET_KEY,
+    };
+    const siteverify = (body: unknown) =>
+      vi.fn((_url: string | URL | Request, _init?: RequestInit) =>
+        Promise.resolve(Response.json(body)),
+      );
+
+    // A real secret refuses a token no widget issued.
+    const valid = siteverify({
+      success: false,
+      "error-codes": ["invalid-input-response"],
+    });
+    const ok = await checkConnection(
+      kit("turnstile"),
+      makeCtx(vars, { ...captchaOn, fetch: valid }),
+    );
+    expect(ok).toMatchObject({
+      status: "connected",
+      detail: "Captcha is on for sign-in; Cloudflare accepted the secret key.",
+    });
+    expect(valid).toHaveBeenCalledTimes(1);
+    const [url, init] = valid.mock.calls[0] ?? [];
+    expect(url).toBe(TURNSTILE_SITEVERIFY_URL);
+    expect(init?.method).toBe("POST");
+    const sent = new URLSearchParams(init?.body as string);
+    expect(sent.get("secret")).toBe(SECRETS.TURNSTILE_SECRET_KEY);
+    expect(sent.get("response")).toBeTruthy();
+    expect(JSON.stringify(ok)).not.toContain(SECRETS.TURNSTILE_SECRET_KEY);
+
+    // Cloudflare's always-pass test secret is valid too.
+    expect(
+      (
+        await checkConnection(
+          kit("turnstile"),
+          makeCtx(vars, { ...captchaOn, fetch: siteverify({ success: true }) }),
+        )
+      ).status,
+    ).toBe("connected");
+
+    // A wrong secret.
+    expect(
+      await checkConnection(
+        kit("turnstile"),
+        makeCtx(vars, {
+          ...captchaOn,
+          fetch: siteverify({
+            success: false,
+            "error-codes": ["invalid-input-secret"],
+          }),
+        }),
+      ),
+    ).toMatchObject({
+      status: "error",
+      detail:
+        "Cloudflare rejected TURNSTILE_SECRET_KEY: copy the secret again from Turnstile.",
+    });
+
+    // No answer: still connected, and says so.
+    expect(
+      (
+        await checkConnection(
+          kit("turnstile"),
+          makeCtx(vars, {
+            ...captchaOn,
+            fetch: vi.fn(() => Promise.reject(new Error("offline"))),
+          }),
+        )
+      ).detail,
+    ).toContain("didn't answer");
+
+    // The secret only in Supabase: nothing to ask.
+    const none = vi.fn();
+    const supabaseOnly = await checkConnection(
+      kit("turnstile"),
+      makeCtx(
+        { NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site-key" },
+        { ...captchaOn, fetch: none },
+      ),
+    );
+    expect(supabaseOnly.status).toBe("connected");
+    expect(supabaseOnly.detail).toContain("isn't checked here");
+    expect(none).not.toHaveBeenCalled();
   });
 
   it("resolves `production` requirements from the environment", async () => {
