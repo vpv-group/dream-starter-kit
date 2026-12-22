@@ -68,6 +68,7 @@ function makeCtx(
     scheduler: () =>
       Promise.resolve({ configured: true, reachable: true, lastOkAt: null }),
     database: () => ({ status: "ok" }),
+    smtpVerify: () => Promise.resolve({ ok: true }),
     aiModels: () => Promise.resolve([DEFAULT_AI_MODEL]),
     mcp: () => Promise.resolve({ enabled: true, clients: [] }),
     pushTokens: () => Promise.resolve(null),
@@ -151,6 +152,46 @@ describe("the kit's connection catalog", () => {
     );
     expect(on).toMatchObject({ status: "connected" });
     expect(on.detail).toContain("127.0.0.1:54325");
+  });
+
+  it("smtp: verifies the server, and says what to fix when it refuses", async () => {
+    const vars = {
+      SMTP_HOST: "smtp.example.test",
+      SMTP_PORT: "587",
+      SMTP_USER: "mailer",
+      SMTP_PASS: SECRETS.SMTP_PASS,
+      SMTP_FROM_ADDRESS: "hello@example.test",
+    };
+    const smtpVerify = vi.fn(() => Promise.resolve({ ok: true as const }));
+    expect(
+      await checkConnection(kit("smtp"), makeCtx(vars, { smtpVerify })),
+    ).toEqual({
+      status: "connected",
+      detail:
+        "smtp.example.test:587 accepted the sign-in · from hello@example.test.",
+    });
+    expect(smtpVerify).toHaveBeenCalledTimes(1);
+
+    const refused = (reason: "auth" | "unreachable" | "tls" | "refused") =>
+      checkConnection(
+        kit("smtp"),
+        makeCtx(vars, {
+          smtpVerify: () => Promise.resolve({ ok: false, reason }),
+        }),
+      );
+    expect(await refused("auth")).toEqual({
+      status: "error",
+      detail:
+        "smtp.example.test:587 refused the sign-in: check SMTP_USER and SMTP_PASS.",
+    });
+    expect((await refused("unreachable")).detail).toContain("didn't answer");
+    expect((await refused("tls")).detail).toContain("secure connection");
+    expect((await refused("refused")).status).toBe("error");
+
+    // Nothing to verify without a host.
+    const none = vi.fn();
+    await checkConnection(kit("smtp"), makeCtx({}, { smtpVerify: none }));
+    expect(none).not.toHaveBeenCalled();
   });
 
   it("shows the AI Gateway connected with the default model once its key is set", async () => {

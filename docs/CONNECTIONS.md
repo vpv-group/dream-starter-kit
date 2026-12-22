@@ -118,8 +118,14 @@ Settings.
 
 #### smtp
 
-**Email Delivery (SMTP)**: the app's own emails. Connected when `SMTP_HOST`
-is set; shows the host, port and sender. Locally that is Mailpit.
+**Email Delivery (SMTP)**: the app's own emails. With `SMTP_HOST` set, the
+check connects to the server, upgrades to TLS when it offers it and signs in
+with `SMTP_USER`/`SMTP_PASS`, then hangs up: it never sends an email
+(`lib/email/smtp-verify.ts`). Connected when the server accepts; an Error
+says whether the sign-in was refused, the server didn't answer or the
+secure connection failed. The answer is kept 10 minutes per server and
+account (Check Again asks again), so the admin alerts don't open a session
+on every page. Shows the host, port and sender. Locally that is Mailpit.
 **Send Test Email** sends one to you. Required on production. Variables:
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM_ADDRESS`.
 

@@ -67,6 +67,11 @@ export interface DreamSiteView {
   lastError?: string | null;
 }
 
+/** The SMTP server's answer to a sign-in without a message. */
+export type SmtpVerifyView =
+  | { ok: true }
+  | { ok: false; reason: "auth" | "unreachable" | "tls" | "refused" };
+
 /** An installed connector module and what it reports. */
 export interface ConnectorView {
   slug: string;
@@ -121,6 +126,12 @@ export interface ConnectionContext {
   } | null>;
   scheduler(): Promise<SchedulerView>;
   database(): DatabaseView;
+  /**
+   * Connects to SMTP_HOST, upgrades to TLS when offered and signs in with
+   * SMTP_USER/SMTP_PASS, sending nothing (kept 10 minutes). A refusal is a
+   * result; throws only when the check couldn't run.
+   */
+  smtpVerify(): Promise<SmtpVerifyView>;
   /** The AI Gateway's model ids (cached an hour). Throws when refused. */
   aiModels(): Promise<string[]>;
   mcp(): Promise<{ enabled: boolean; clients: string[] }>;
@@ -631,7 +642,6 @@ export const KIT_CONNECTIONS: ConnectionDef[] = [
       ],
       where: "vercel",
     },
-    // eslint-disable-next-line @typescript-eslint/require-await
     async status(ctx) {
       const host = ctx.env("SMTP_HOST");
       if (!host) {
@@ -643,9 +653,24 @@ export const KIT_CONNECTIONS: ConnectionDef[] = [
       const port = ctx.env("SMTP_PORT") ?? "587";
       const from = ctx.env("SMTP_FROM_ADDRESS");
       const local = host === "127.0.0.1" || host === "localhost";
+      const server = `${host}:${port}`;
+      // Connects and signs in without sending anything.
+      const verify = await ctx.smtpVerify();
+      if (!verify.ok) {
+        return {
+          status: "error",
+          detail: {
+            auth: `${server} refused the sign-in: check SMTP_USER and SMTP_PASS.`,
+            unreachable: `${server} didn't answer: check SMTP_HOST and SMTP_PORT.`,
+            tls: `${server} failed the secure connection: check SMTP_PORT (465 or 587).`,
+            refused: `${server} refused the connection.`,
+          }[verify.reason],
+        };
+      }
+      const signedIn = isSet(ctx, "SMTP_USER") && isSet(ctx, "SMTP_PASS");
       return {
         status: "connected",
-        detail: `${host}:${port}${local ? " (local mail catcher)" : ""}${from ? ` · from ${from}` : ""}.`,
+        detail: `${server}${local ? " (local mail catcher)" : ""} ${signedIn ? "accepted the sign-in" : "answered"}${from ? ` · from ${from}` : ""}.`,
       };
     },
   },

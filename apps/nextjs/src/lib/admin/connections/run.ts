@@ -13,6 +13,7 @@ import type {
   ConnectorView,
 } from "./catalog";
 import type { ConnectionCard } from "./types";
+import type { SmtpEnv } from "~/lib/email/smtp";
 import { env, supabaseAnonKey } from "~/env";
 import { listConnections } from "~/lib/admin/ai-agents";
 import { getModulesInfo } from "~/lib/admin/modules-server";
@@ -23,6 +24,8 @@ import {
 import { getBootstrapStatus } from "~/lib/db/bootstrap-status";
 import { getDreamSite } from "~/lib/dream/site";
 import { publicDomain, siteEnvironment } from "~/lib/dream/site-core";
+import { resolveSmtpConfig } from "~/lib/email/smtp";
+import { clearSmtpVerifyCache, verifySmtp } from "~/lib/email/smtp-verify";
 import { getMcpStoreClient, isMcpEnabled } from "~/lib/mcp/config";
 import { catalogUrl } from "~/lib/mod/dream-registry";
 import { disabledModuleSlugs } from "~/lib/mod/enabled";
@@ -209,6 +212,12 @@ async function buildContext(
     }),
     scheduler: memo(() => getSchedulerState()),
     database: () => getBootstrapStatus(),
+    smtpVerify: memo(async () => {
+      // Raw env, like payload.config.ts's email adapter: the same server.
+      // eslint-disable-next-line no-restricted-properties
+      const config = resolveSmtpConfig(process.env as SmtpEnv);
+      return config ? verifySmtp(config) : { ok: false, reason: "refused" };
+    }),
     aiModels: memo(async () => {
       if (modelsCache && Date.now() - modelsCache.at < MODELS_CACHE_MS) {
         return modelsCache.ids;
@@ -343,4 +352,5 @@ export async function recheckConnection(
 /** Drop the alerts' last run (Check Again, after connecting something). */
 export function revalidateConnections(): void {
   runs.invalidate();
+  clearSmtpVerifyCache();
 }
