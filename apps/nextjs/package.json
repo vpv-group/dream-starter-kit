@@ -34,6 +34,7 @@
     "@acme/mod-notifications": "workspace:*",
     "@acme/mod-reminders": "workspace:*",
     "@acme/ui": "workspace:*",
+    "@aws-sdk/client-s3": "^3.1060.0",
     "@dnd-kit/core": "catalog:",
     "@dnd-kit/sortable": "catalog:",
     "@dnd-kit/utilities": "catalog:",

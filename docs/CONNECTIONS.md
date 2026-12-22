@@ -152,8 +152,11 @@ request with a token no account holds; that request changes nothing.
 
 **File Storage**: uploads. With `S3_ACCESS_KEY_ID` and
 `S3_SECRET_ACCESS_KEY`, the S3 bucket (`S3_BUCKET`, `S3_ENDPOINT`,
-`S3_REGION`; the endpoint must answer); otherwise Supabase Storage, the
-default.
+`S3_REGION`); otherwise Supabase Storage, the default, with the service key.
+Either way the check sends a HEAD for the bucket with the same settings the
+uploads use (`resolveS3Config`, `lib/admin/connections/bucket.ts`), which
+reads and writes nothing. Connected when the bucket answers; an Error when
+it doesn't exist, the keys can't open it, or the store doesn't answer.
 
 ### Security
 

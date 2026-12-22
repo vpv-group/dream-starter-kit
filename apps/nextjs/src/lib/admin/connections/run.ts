@@ -14,6 +14,7 @@ import type {
 } from "./catalog";
 import type { ConnectionCard } from "./types";
 import type { SmtpEnv } from "~/lib/email/smtp";
+import type { S3ConfigSource } from "~/lib/s3-config";
 import { env, supabaseAnonKey } from "~/env";
 import { listConnections } from "~/lib/admin/ai-agents";
 import { getModulesInfo } from "~/lib/admin/modules-server";
@@ -31,6 +32,7 @@ import { catalogUrl } from "~/lib/mod/dream-registry";
 import { disabledModuleSlugs } from "~/lib/mod/enabled";
 import { getUpdates } from "~/lib/mod/updates";
 import { getAuthSettings } from "~/lib/payload";
+import { resolveS3Config } from "~/lib/s3-config";
 import { getSchedulerState } from "~/lib/setup/services";
 import { getSiteUrl } from "~/lib/site-url";
 import { createAdminClient } from "~/lib/supabase/admin";
@@ -41,6 +43,7 @@ import {
   modDeclaredConnections,
 } from "~/mod/registry.admin-server.generated";
 import { modInstalled } from "~/mod/registry.data.generated";
+import { headBucket } from "./bucket";
 import {
   availableDefs,
   buildCards,
@@ -217,6 +220,14 @@ async function buildContext(
       // eslint-disable-next-line no-restricted-properties
       const config = resolveSmtpConfig(process.env as SmtpEnv);
       return config ? verifySmtp(config) : { ok: false, reason: "refused" };
+    }),
+    storageBucket: memo(async () => {
+      // Raw env, like payload.config.ts's storage adapter: the same bucket.
+      // eslint-disable-next-line no-restricted-properties
+      const config = resolveS3Config(process.env as S3ConfigSource);
+      if (!config) return null;
+      const state = await headBucket(config, CHECK_TIMEOUT_MS - 500);
+      return { bucket: config.bucket, state };
     }),
     aiModels: memo(async () => {
       if (modelsCache && Date.now() - modelsCache.at < MODELS_CACHE_MS) {

@@ -69,6 +69,7 @@ function makeCtx(
       Promise.resolve({ configured: true, reachable: true, lastOkAt: null }),
     database: () => ({ status: "ok" }),
     smtpVerify: () => Promise.resolve({ ok: true }),
+    storageBucket: () => Promise.resolve({ bucket: "cms-media", state: "ok" }),
     aiModels: () => Promise.resolve([DEFAULT_AI_MODEL]),
     mcp: () => Promise.resolve({ enabled: true, clients: [] }),
     pushTokens: () => Promise.resolve(null),
@@ -522,7 +523,7 @@ describe("the kit's entries, status by status", () => {
     ).toBe("Scheduled · cron secret derived from the service key.");
   });
 
-  it("storage: S3 unreachable, S3 answering, Supabase by default, nothing", async () => {
+  it("storage: asks the store for the bucket, with S3 keys or Supabase", async () => {
     const storage = kit("storage");
     const s3 = {
       S3_ACCESS_KEY_ID: SECRETS.S3_ACCESS_KEY_ID,
@@ -530,11 +531,13 @@ describe("the kit's entries, status by status", () => {
       S3_ENDPOINT: "https://s3.example.test",
       S3_BUCKET: "media",
     };
+    const answer = (state: "ok" | "missing" | "denied", bucket = "media") =>
+      vi.fn(() => Promise.resolve({ bucket, state }));
 
     const unreachable = await checkConnection(
       storage,
       makeCtx(s3, {
-        fetch: vi.fn(() => Promise.reject(new Error("ECONNREFUSED"))),
+        storageBucket: vi.fn(() => Promise.reject(new Error("ECONNREFUSED"))),
       }),
     );
     expect(unreachable).toEqual({
@@ -542,38 +545,84 @@ describe("the kit's entries, status by status", () => {
       detail: "The S3 endpoint s3.example.test didn't answer.",
     });
 
-    // Any answer counts, even a 403 for the unsigned request.
-    const fetch = vi.fn(() =>
-      Promise.resolve(new Response(null, { status: 403 })),
-    );
-    expect(await checkConnection(storage, makeCtx(s3, { fetch }))).toEqual({
+    const ok = answer("ok");
+    expect(
+      await checkConnection(storage, makeCtx(s3, { storageBucket: ok })),
+    ).toEqual({
       status: "connected",
       detail: "Bucket media at s3.example.test.",
     });
-    expect(fetch).toHaveBeenCalledWith(
-      "https://s3.example.test",
-      expect.objectContaining({ method: "HEAD" }),
-    );
-
-    // No endpoint is AWS itself: nothing to probe.
-    const aws = vi.fn();
-    const { S3_ENDPOINT: _endpoint, S3_BUCKET: _bucket, ...awsKeys } = s3;
-    expect(
-      await checkConnection(storage, makeCtx(awsKeys, { fetch: aws })),
-    ).toEqual({ status: "connected", detail: "Bucket cms-media (AWS S3)." });
-    expect(aws).not.toHaveBeenCalled();
+    expect(ok).toHaveBeenCalledTimes(1);
 
     expect(
       await checkConnection(
         storage,
-        makeCtx({
-          SUPABASE_SERVICE_ROLE_KEY: SECRETS.SUPABASE_SERVICE_ROLE_KEY,
+        makeCtx(s3, { storageBucket: answer("missing") }),
+      ),
+    ).toEqual({
+      status: "error",
+      detail: "Bucket media doesn't exist at s3.example.test.",
+    });
+    expect(
+      await checkConnection(
+        storage,
+        makeCtx(s3, { storageBucket: answer("denied") }),
+      ),
+    ).toEqual({
+      status: "error",
+      detail: "The storage keys can't open bucket media at s3.example.test.",
+    });
+
+    // No endpoint is AWS itself.
+    const { S3_ENDPOINT: _endpoint, S3_BUCKET: _bucket, ...awsKeys } = s3;
+    expect(
+      await checkConnection(
+        storage,
+        makeCtx(awsKeys, { storageBucket: answer("ok", "cms-media") }),
+      ),
+    ).toEqual({ status: "connected", detail: "Bucket cms-media (AWS S3)." });
+
+    // Supabase Storage by default: the same check.
+    const serviceKey = {
+      SUPABASE_SERVICE_ROLE_KEY: SECRETS.SUPABASE_SERVICE_ROLE_KEY,
+    };
+    expect(await checkConnection(storage, makeCtx(serviceKey))).toEqual({
+      status: "connected",
+      detail: "Supabase Storage (default) · bucket cms-media.",
+    });
+    expect(
+      await checkConnection(
+        storage,
+        makeCtx(serviceKey, { storageBucket: answer("missing", "cms-media") }),
+      ),
+    ).toEqual({
+      status: "error",
+      detail: "Bucket cms-media doesn't exist in Supabase Storage.",
+    });
+    expect(
+      await checkConnection(
+        storage,
+        makeCtx(serviceKey, {
+          storageBucket: vi.fn(() => Promise.reject(new Error("timeout"))),
         }),
       ),
-    ).toEqual({ status: "connected", detail: "Supabase Storage (default)." });
-    expect((await checkConnection(storage, makeCtx())).status).toBe(
-      "not-connected",
-    );
+    ).toEqual({ status: "error", detail: "Supabase Storage didn't answer." });
+    expect(
+      (
+        await checkConnection(
+          storage,
+          makeCtx(serviceKey, { storageBucket: () => Promise.resolve(null) }),
+        )
+      ).status,
+    ).toBe("not-connected");
+
+    // Nothing set: nothing to ask.
+    const none = vi.fn();
+    expect(
+      (await checkConnection(storage, makeCtx({}, { storageBucket: none })))
+        .status,
+    ).toBe("not-connected");
+    expect(none).not.toHaveBeenCalled();
   });
 
   it("the license card: off, registered, failed and waiting", async () => {

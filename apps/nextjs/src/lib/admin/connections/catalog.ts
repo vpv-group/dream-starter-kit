@@ -72,6 +72,12 @@ export type SmtpVerifyView =
   | { ok: true }
   | { ok: false; reason: "auth" | "unreachable" | "tls" | "refused" };
 
+/** Whether the uploads bucket exists and the keys may open it. */
+export interface StorageBucketView {
+  bucket: string;
+  state: "ok" | "missing" | "denied";
+}
+
 /** An installed connector module and what it reports. */
 export interface ConnectorView {
   slug: string;
@@ -132,6 +138,12 @@ export interface ConnectionContext {
    * result; throws only when the check couldn't run.
    */
   smtpVerify(): Promise<SmtpVerifyView>;
+  /**
+   * The upload store's answer for the uploads bucket (a HEAD with the
+   * uploads' own settings), or null when those settings don't resolve.
+   * Throws when the store doesn't answer.
+   */
+  storageBucket(): Promise<StorageBucketView | null>;
   /** The AI Gateway's model ids (cached an hour). Throws when refused. */
   aiModels(): Promise<string[]>;
   mcp(): Promise<{ enabled: boolean; clients: string[] }>;
@@ -742,35 +754,60 @@ export const KIT_CONNECTIONS: ConnectionDef[] = [
       where: "vercel",
     },
     async status(ctx) {
+      const ownKeys =
+        isSet(ctx, "S3_ACCESS_KEY_ID") && isSet(ctx, "S3_SECRET_ACCESS_KEY");
       if (
-        isSet(ctx, "S3_ACCESS_KEY_ID") &&
-        isSet(ctx, "S3_SECRET_ACCESS_KEY")
+        !ownKeys &&
+        !(ctx.supabase.configured && isSet(ctx, "SUPABASE_SERVICE_ROLE_KEY"))
       ) {
-        const endpoint = ctx.env("S3_ENDPOINT");
-        const bucket = ctx.env("S3_BUCKET") ?? "cms-media";
-        const host = hostOf(endpoint);
-        if (endpoint) {
-          try {
-            // Any answer (even 403 without a signature) means it's reachable.
-            await ctx.fetch(endpoint, { method: "HEAD", cache: "no-store" });
-          } catch {
-            return {
-              status: "error",
-              detail: `The S3 endpoint ${host ?? ""} didn't answer.`,
-            };
-          }
-        }
         return {
-          status: "connected",
-          detail: `Bucket ${bucket}${host ? ` at ${host}` : " (AWS S3)"}.`,
+          status: "not-connected",
+          detail: "Needs SUPABASE_SERVICE_ROLE_KEY, or the S3_* keys.",
         };
       }
-      if (ctx.supabase.configured && isSet(ctx, "SUPABASE_SERVICE_ROLE_KEY")) {
-        return { status: "connected", detail: "Supabase Storage (default)." };
+      const host = ownKeys ? hostOf(ctx.env("S3_ENDPOINT")) : null;
+      const where = ownKeys
+        ? host
+          ? ` at ${host}`
+          : " (AWS S3)"
+        : " in Supabase Storage";
+      // A HEAD on the bucket, with the uploads' own keys: reads nothing.
+      let answer: StorageBucketView | null;
+      try {
+        answer = await ctx.storageBucket();
+      } catch {
+        return {
+          status: "error",
+          detail: ownKeys
+            ? `The S3 endpoint${host ? ` ${host}` : ""} didn't answer.`
+            : "Supabase Storage didn't answer.",
+        };
+      }
+      if (!answer) {
+        return {
+          status: "not-connected",
+          detail:
+            "Uploads can't reach Supabase Storage from these settings: set the S3_* keys.",
+        };
+      }
+      const { bucket } = answer;
+      if (answer.state === "missing") {
+        return {
+          status: "error",
+          detail: `Bucket ${bucket} doesn't exist${where}.`,
+        };
+      }
+      if (answer.state === "denied") {
+        return {
+          status: "error",
+          detail: `The storage keys can't open bucket ${bucket}${where}.`,
+        };
       }
       return {
-        status: "not-connected",
-        detail: "Needs SUPABASE_SERVICE_ROLE_KEY, or the S3_* keys.",
+        status: "connected",
+        detail: ownKeys
+          ? `Bucket ${bucket}${where}.`
+          : `Supabase Storage (default) · bucket ${bucket}.`,
       };
     },
   },
