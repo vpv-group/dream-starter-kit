@@ -78,6 +78,7 @@ import { composeSystemPrompt, persistSkillState } from "./prompt";
 import { providedTools } from "./provided-tools";
 import { purgeChannelBookkeeping } from "./purge";
 import { loadChatSettings } from "./settings";
+import { chatToolProviders } from "./test-tools";
 import { transcribeAudio } from "./transcribe";
 import { mergeApprovals, saveFinishedTurn, streamBodySchema } from "./turn";
 
@@ -472,6 +473,8 @@ export const routes: ModRouteTable = {
         getPayload: ctx.getPayload,
       },
       CHAT_OWN_TOOLS,
+      // Plus a test-only write tool under the E2E switch (test-tools.ts).
+      chatToolProviders,
     );
     const instructions = provided.instructions
       ? `${composed.instructions}\n\n${provided.instructions}`
