@@ -8,7 +8,7 @@ import type { AttentionProvider, ConnectionProvider, HomeCardProvider, HomeStats
 
 import { navBadges as navBadges_billing, attention as attention_billing, setupSteps as setupSteps_billing, listStats as listStats_billing, homeStats as homeStats_billing, homeCard as homeCard_billing } from "@acme/mod-billing/admin-server";
 import { connection as connection_billing_adapter_stripe } from "@acme/mod-billing-adapter-stripe/admin-server";
-import { attention as attention_chat, setupSteps as setupSteps_chat, homeStats as homeStats_chat, homeCard as homeCard_chat } from "@acme/mod-chat/admin-server";
+import { attention as attention_chat, setupSteps as setupSteps_chat, connections as connections_chat, homeStats as homeStats_chat, homeCard as homeCard_chat } from "@acme/mod-chat/admin-server";
 
 /** slug → the module's sidebar count pills (manifest admin.navBadges). */
 export const modNavBadges: Record<string, NavBadgeProvider> = {
@@ -33,7 +33,9 @@ export const modConnections: Record<string, ConnectionProvider> = {
 };
 
 /** slug → status checks for the connections the module declares (manifest admin.connections, check: true). */
-export const modConnectionChecks: Record<string, ModuleConnectionChecks> = {};
+export const modConnectionChecks: Record<string, ModuleConnectionChecks> = {
+  chat: connections_chat,
+};
 
 /** slug → numbers above the module's lists (manifest admin.listStats). */
 export const modListStats: Record<string, ListStatsProvider> = {
@@ -56,4 +58,6 @@ export const modHomeCards: Record<string, HomeCardProvider> = {
  * The connections modules declare (manifest admin.connections), listed on
  * /admin/connections as `<module>:<id>`.
  */
-export const modDeclaredConnections: (ModuleConnectionDecl & { module: string })[] = [];
+export const modDeclaredConnections: (ModuleConnectionDecl & { module: string })[] = [
+  {"module":"chat","id":"transcription","name":"OpenAI (Voice Input)","category":"ai","required":false,"uses":"Voice input in AI Chat (speech to text)","envVars":["OPENAI_API_KEY"],"check":true,"docs":"https://platform.openai.com/docs/guides/speech-to-text"},
+];
