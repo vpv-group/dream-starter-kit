@@ -1122,10 +1122,17 @@ export function noFramePaths(mods: LoadedModule[]): string[] {
     for (const r of e.manifest.routes.web) {
       if (!r.noFrame) continue;
       const [dir, seg] = webRouteDir(e.manifest, r);
-      out.add(`/${dir}${seg}`.replace(/\/+$/, "") || "/");
+      out.add(trimTrailingSlashes(`/${dir}${seg}`) || "/");
     }
   }
   return [...out].sort();
+}
+
+/** Drops trailing slashes (a loop: no regex to backtrack on long input). */
+function trimTrailingSlashes(path: string): string {
+  let end = path.length;
+  while (end > 0 && path[end - 1] === "/") end -= 1;
+  return path.slice(0, end);
 }
 
 /** base "": `tickets/[id]` → [`a/tickets`, `/[id]`] (mount dir, rest). */
