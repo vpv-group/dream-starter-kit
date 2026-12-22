@@ -100,6 +100,28 @@ describe("web slots", () => {
   });
 });
 
+describe("app shell slots", () => {
+  it("accepts app.header and app.banner, one module each", () => {
+    const a = defineModule({
+      ...base,
+      slug: "aaa",
+      name: "A",
+      slots: { web: { "app.header": "Switcher", "app.banner": "Banner" } },
+    });
+    const b = defineModule({
+      ...base,
+      slug: "bbb",
+      name: "B",
+      slots: { web: { "app.header": "Switcher" } },
+    });
+    expect(validateManifest(a)).toEqual([]);
+    expect(validateManifestSet([a])).toEqual([]);
+    expect(validateManifestSet([a, b]).join("\n")).toMatch(
+      /web slot "app.header" claimed by both "aaa" and "bbb"/,
+    );
+  });
+});
+
 describe("native slots", () => {
   it("flags a native slot claimed by two modules, and needs platforms.native", () => {
     const a = defineModule({

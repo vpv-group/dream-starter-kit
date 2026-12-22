@@ -4,6 +4,7 @@ import { needsWorkspaceGate } from "@acme/app";
 
 import type { SidebarWorkspaces } from "~/components/app-sidebar";
 import type { GettingStarted } from "~/components/workspaces/home-getting-started";
+import { AppBannerSlot } from "~/components/app-shell-slots";
 import { AppSidebar } from "~/components/app-sidebar";
 import { BrandingProvider } from "~/components/branding-provider";
 import { GlassTabBar } from "~/components/glass-tab-bar";
@@ -164,8 +165,9 @@ export default async function AppLayout({
             } as React.CSSProperties
           }
         >
-          {/* Providers wrap the sidebar so module slots (quick feedback)
-              see the same enabled-module set as the page. */}
+          {/* Providers wrap the sidebar and header so module slots
+              (app.sidebar, app.header, app.banner) see the same
+              enabled-module set as the page. */}
           <AppModWidgetsProvider
             disabledSlugs={disabledSlugs}
             deniedSlugs={deniedSlugs}
@@ -182,6 +184,9 @@ export default async function AppLayout({
               Full-height screens (chat) subtract it. */}
             <SidebarInset className="[--app-bottom-inset:calc(62px_+_max(20px,env(safe-area-inset-bottom))_+_12px)] lg:[--app-bottom-inset:0px]">
               <MemberPreviewBanner />
+              {/* A module's status banner (the `app.banner` slot); nothing
+                  when no module fills it. */}
+              <AppBannerSlot />
               <SiteHeader isStaff={isStaff} navItems={flatNav} />
               {gettingStarted ? (
                 <HomeGettingStarted data={gettingStarted} />
