@@ -244,6 +244,13 @@ export const connections: ModuleConnectionChecks = {
 };
 ```
 
+**A live example:** AI Chat declares `chat:transcription`, "OpenAI (Voice
+Input)" on the AI tab (`modules/chat/module.config.ts`). Voice input calls
+OpenAI directly with `OPENAI_API_KEY`, so its check
+(`src/admin-server/connections.ts`) asks OpenAI to list models with the key:
+Connected when OpenAI accepts it, an Error when it rejects it, Not Connected
+without the key, and a note when voice input is off in AI Chat's settings.
+
 - The card's id is `<module>:<id>` (`#example:api`).
 - Without `check`, a card with `envVars` is Connected when every variable is
   set and lists the missing ones by name otherwise.

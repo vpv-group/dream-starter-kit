@@ -67,6 +67,20 @@ export default defineModule({
     // signed-in staff member; every change waits for Confirm (src/admin/
     // assistant, POST /assistant).
     assistant: { component: "Assistant", composer: "AssistantComposer" },
+    // /admin/connections: voice input's OpenAI key, checked with OpenAI
+    // (src/admin-server/connections.ts). Not required: chat works without it.
+    connections: [
+      {
+        id: "transcription",
+        name: "OpenAI (Voice Input)",
+        category: "ai",
+        required: false,
+        uses: "Voice input in AI Chat (speech to text)",
+        envVars: ["OPENAI_API_KEY"],
+        check: true,
+        docs: "https://platform.openai.com/docs/guides/speech-to-text",
+      },
+    ],
   },
   server: {
     routes: true,

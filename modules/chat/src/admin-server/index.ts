@@ -11,6 +11,8 @@ import { isAiGatewayConfigured } from "@acme/config";
 
 import { getServiceClient } from "../server/channel";
 
+export { connections } from "./connections";
+
 /**
  * AI Chat's server-only additions to the /admin (manifest `admin.*`): an
  * alert and a setup step while no AI Gateway key is set, and the week's
