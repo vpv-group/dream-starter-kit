@@ -14,6 +14,7 @@ import {
 
 import { env, supabaseAnonKey } from "~/env";
 import { isModuleEnabled } from "~/lib/mod/enabled";
+import { hostEmailFor } from "~/lib/mod/host-email";
 import { hostServices } from "~/lib/mod/host-github";
 import { hostMcpFor } from "~/lib/mod/host-mcp";
 import { hostWorkspacesFor } from "~/lib/mod/host-workspaces";
@@ -165,7 +166,8 @@ async function dispatch(
       supabase,
       params: publicMatch.params,
       getPayload: getPayloadLazy,
-      host: hostServices,
+      // Email through the app's SMTP sender, rate-limited per module.
+      host: { ...hostServices, email: hostEmailFor(mod) },
     });
   }
 
@@ -193,11 +195,13 @@ async function dispatch(
     params: match.params,
     getPayload: getPayloadLazy,
     // The kit's MCP tools in-process, as this user (staff only; host-mcp.ts),
-    // and the workspace functions as this user (host-workspaces.ts).
+    // the workspace functions as this user (host-workspaces.ts), and email
+    // through the app's SMTP sender, rate-limited per module (host-email.ts).
     host: {
       ...hostServices,
       mcp: hostMcpFor(auth.user.id),
       workspaces: hostWorkspacesFor(auth.supabase, auth.user.id),
+      email: hostEmailFor(mod),
     },
   };
 

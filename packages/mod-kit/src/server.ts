@@ -127,6 +127,42 @@ export interface ModHostWorkspaces {
   }): Promise<void>;
 }
 
+/** One email a module sends through the app (`ctx.host.email`). */
+export interface ModHostEmailMessage {
+  /** One address. Send one email per recipient. */
+  to: string;
+  /** One line, 200 characters at most. */
+  subject: string;
+  /** The plain-text body (always sent, for clients that don't show HTML). */
+  text: string;
+  /** An HTML body, the module's own template. */
+  html?: string;
+}
+
+/**
+ * What happened to it. `not_configured`: the app has no SMTP server
+ * (SMTP_HOST unset; locally that is Mailpit), so nothing was sent.
+ * `invalid`: the message was refused before sending (bad address, empty or
+ * multi-line subject, too long). `rate_limited`: the module used up its
+ * budget. `failed`: the SMTP server refused it.
+ */
+export type ModHostEmailResult =
+  | { sent: true }
+  | {
+      sent: false;
+      reason: "not_configured" | "invalid" | "rate_limited" | "failed";
+    };
+
+/**
+ * Transactional email with the module's own templates, through the app's
+ * SMTP sender (SMTP_* env, the same one as the app's own notices). From the
+ * app's sender address. Rate-limited per module and logged (module and
+ * result, never the body).
+ */
+export interface ModHostEmail {
+  send(message: ModHostEmailMessage): Promise<ModHostEmailResult>;
+}
+
 /** Host capabilities modules may use (never secrets). */
 export interface ModHostServices {
   github: ModHostGithub;
@@ -137,6 +173,11 @@ export interface ModHostServices {
   mcp?: ModHostMcp;
   /** Workspaces as the route's user (kit ≥ 2.11; routes only). */
   workspaces?: ModHostWorkspaces;
+  /**
+   * Send email through the app's SMTP sender (routes and public routes;
+   * absent on older kits: check for it). docs/MODULES.md → Host services.
+   */
+  email?: ModHostEmail;
 }
 
 export interface ModRouteContext {
