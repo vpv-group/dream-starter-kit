@@ -26,20 +26,11 @@ import {
 } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
 import { Spinner } from "~/components/ui/spinner";
+import { initials } from "~/lib/initials";
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const ROLE_LABEL = { owner: "Owner", admin: "Admin", member: "Member" };
-
-function initials(name: string, email: string): string {
-  const source = name.trim() || email.split("@")[0] || "?";
-  const parts = source.split(/\s+/).filter(Boolean);
-  const letters =
-    parts.length > 1
-      ? `${parts[0]?.[0] ?? ""}${parts[parts.length - 1]?.[0] ?? ""}`
-      : source.slice(0, 2);
-  return letters.toUpperCase();
-}
 
 /** Welcome step: name, photo, title (wireframe Profile). */
 export function ProfileStep(props: {

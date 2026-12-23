@@ -14,6 +14,7 @@ import {
   useSidebar,
 } from "~/components/ui/sidebar";
 import { UserMenuContent } from "~/components/user-menu-content";
+import { initials } from "~/lib/initials";
 
 export function NavUser({
   user,
@@ -40,7 +41,9 @@ export function NavUser({
             >
               <Avatar className="h-8 w-8 rounded-lg grayscale">
                 <AvatarImage src={user.avatar} alt={user.name} />
-                <AvatarFallback className="rounded-lg">CN</AvatarFallback>
+                <AvatarFallback className="rounded-lg">
+                  {initials(user.name, user.email)}
+                </AvatarFallback>
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium">{user.name}</span>

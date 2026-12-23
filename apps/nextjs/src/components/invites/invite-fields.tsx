@@ -61,6 +61,10 @@ export function InviteFields({
   /** Staff: also offer Owner. */
   allowOwner?: boolean;
 }) {
+  // Flag bad addresses once the person leaves the field (clicking Send
+  // does), not mid-typing: "ana@lu" isn't wrong yet.
+  const [touched, setTouched] = useState(false);
+  const showInvalid = touched && draft.parsed.invalid.length > 0;
   return (
     <div className="flex flex-col gap-2">
       <div className="grid grid-cols-[1fr_8rem] items-start gap-3">
@@ -72,6 +76,9 @@ export function InviteFields({
             placeholder="ana@company.com, sam@company.com"
             value={draft.text}
             onChange={(e) => draft.setText(e.target.value)}
+            onBlur={() => setTouched(true)}
+            aria-invalid={showInvalid || undefined}
+            aria-describedby={showInvalid ? "invite-emails-invalid" : undefined}
           />
         </Field>
         <Field>
@@ -98,8 +105,8 @@ export function InviteFields({
           ? " The first person to accept an Owner invite owns it; anyone after joins as an admin."
           : ""}
       </FieldDescription>
-      {draft.parsed.invalid.length > 0 ? (
-        <p className="text-destructive text-sm">
+      {showInvalid ? (
+        <p id="invite-emails-invalid" className="text-destructive text-sm">
           Not valid: {draft.parsed.invalid.join(", ")}
         </p>
       ) : null}
