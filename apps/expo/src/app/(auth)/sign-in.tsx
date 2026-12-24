@@ -1,19 +1,19 @@
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import * as Linking from "expo-linking";
-import { Link } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { Controller, useForm } from "react-hook-form";
 
 import type { SignInInput } from "@acme/app";
 import {
   emailSchema,
+  resendSignUpEmail,
   signInSchema,
   signInWithOtp,
   signInWithPassword,
   ssoParamsForEmail,
   useAuthConfig,
-  verifyEmailLoginCode,
 } from "@acme/app";
 import { Button } from "@acme/ui-native/button";
 import { Input } from "@acme/ui-native/input";
@@ -21,6 +21,7 @@ import { Text } from "@acme/ui-native/text";
 
 import { nativeOAuth, nativeSSO } from "~/lib/auth";
 import { useCaptcha } from "~/lib/captcha";
+import { setPendingEmail } from "~/lib/pending-auth";
 import { supabase } from "~/lib/supabase";
 
 const msg = (e: unknown) =>
@@ -32,9 +33,8 @@ export default function SignIn() {
   // One takeToken() per gated GoTrue call (tokens are single-use).
   const { takeToken } = useCaptcha();
   const [oauth, setOauth] = useState<string | null>(null);
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState("");
-  const [verifying, setVerifying] = useState(false);
+  const [sending, setSending] = useState(false);
+  const router = useRouter();
 
   const {
     control,
@@ -63,13 +63,35 @@ export default function SignIn() {
         captchaToken: await takeToken(),
       });
     } catch (e) {
+      // As on the website: send a fresh confirmation and finish with it.
+      if ((e as { code?: string }).code === "email_not_confirmed") {
+        await onUnconfirmed(values.email);
+        return;
+      }
       Alert.alert("Sign in failed", msg(e));
     }
   }
 
-  async function onMagicLink() {
+  async function onUnconfirmed(email: string) {
+    let sentAt = 0;
+    try {
+      await resendSignUpEmail(supabase, email, {
+        emailRedirectTo: Linking.createURL("/auth-callback"),
+        captchaToken: await takeToken(),
+      });
+      sentAt = Date.now();
+    } catch {
+      /* rate-limited: the code screen can re-send */
+    }
+    await setPendingEmail({ email, mode: "signup", createUser: false, sentAt });
+    router.push("/enter-code");
+  }
+
+  /** One email with a link and a code; the next screen takes either. */
+  async function onEmailSignIn() {
     const email = requireEmail();
     if (!email) return;
+    setSending(true);
     try {
       await signInWithOtp(supabase, email, {
         emailRedirectTo: Linking.createURL("/auth-callback"),
@@ -77,34 +99,17 @@ export default function SignIn() {
         shouldCreateUser: false,
         captchaToken: await takeToken(),
       });
-      Alert.alert("Check your email", "We sent you a magic link.");
-    } catch (e) {
-      Alert.alert("Could not send link", msg(e));
-    }
-  }
-
-  async function onSendCode() {
-    const email = requireEmail();
-    if (!email) return;
-    try {
-      await signInWithOtp(supabase, email, {
-        shouldCreateUser: false,
-        captchaToken: await takeToken(),
+      await setPendingEmail({
+        email,
+        mode: "otp",
+        createUser: false,
+        sentAt: Date.now(),
       });
-      setOtpSent(true);
+      router.push("/enter-code");
     } catch (e) {
-      Alert.alert("Could not send code", msg(e));
-    }
-  }
-
-  async function onVerifyCode() {
-    setVerifying(true);
-    try {
-      await verifyEmailLoginCode(supabase, getValues("email"), otpCode.trim());
-      // Session established — AuthGate routes into the app.
-    } catch (e) {
-      Alert.alert("Invalid or expired code", msg(e));
-      setVerifying(false);
+      Alert.alert("Could not send the email", msg(e));
+    } finally {
+      setSending(false);
     }
   }
 
@@ -133,39 +138,6 @@ export default function SignIn() {
     } finally {
       setOauth(null);
     }
-  }
-
-  if (otpSent) {
-    return (
-      <View className="bg-background flex-1 justify-center gap-4 p-6">
-        <Text className="text-3xl font-bold">Enter your code</Text>
-        <Text className="text-muted-foreground">
-          We emailed a 6-digit code to {getValues("email")}.
-        </Text>
-        <Input
-          placeholder="Enter code"
-          keyboardType="number-pad"
-          autoComplete="one-time-code"
-          className="text-center"
-          value={otpCode}
-          onChangeText={setOtpCode}
-        />
-        <Button
-          title="Verify code"
-          loading={verifying}
-          disabled={verifying || otpCode.trim().length < 6}
-          onPress={() => void onVerifyCode()}
-        />
-        <Button
-          title="Use a different method"
-          variant="ghost"
-          onPress={() => {
-            setOtpSent(false);
-            setOtpCode("");
-          }}
-        />
-      </View>
-    );
   }
 
   return (
@@ -228,18 +200,14 @@ export default function SignIn() {
           onPress={() => void handleSubmit(onSubmit)()}
         />
       )}
-      {m.magicLink && (
+      {(m.magicLink || m.emailOtp) && (
         <Button
-          title="Email me a magic link"
-          variant="ghost"
-          onPress={() => void onMagicLink()}
-        />
-      )}
-      {m.emailOtp && (
-        <Button
-          title="Email me a code"
-          variant="ghost"
-          onPress={() => void onSendCode()}
+          title={
+            m.magicLink ? "Email me a sign-in link or code" : "Email me a code"
+          }
+          variant={m.password ? "ghost" : "default"}
+          loading={sending}
+          onPress={() => void onEmailSignIn()}
         />
       )}
 

@@ -109,6 +109,12 @@ export const serverEnvSchema = z.object({
   NATIVE_IOS_APP_IDS: z.string().min(1).optional(),
   NATIVE_ANDROID_PACKAGE: z.string().min(1).optional(),
   NATIVE_ANDROID_CERT_SHA256: z.string().min(1).optional(),
+  /**
+   * The app's URL scheme (EXPO_PUBLIC_AUTH_SCHEME), for the "Open the app"
+   * button iPhone browsers show on an auth email link. It only opens the code
+   * screen; the link's token never goes through it.
+   */
+  NATIVE_APP_SCHEME: z.string().min(1).optional(),
 
   // --- Outgoing email (app notifications) — optional ---
   /**
@@ -156,6 +162,11 @@ export const clientEnvSchema = z.object({
    * Optional: unset/empty makes the CAPTCHA provider inert. See docs/TURNSTILE.md.
    */
   TURNSTILE_SITE_KEY: z.string().optional(),
+  /**
+   * Mobile only (EXPO_PUBLIC_APP_LINK_HOSTS): the site hosts whose auth email
+   * links open the app. The code screen mentions the link only when set.
+   */
+  APP_LINK_HOSTS: z.string().optional(),
 });
 
 export type ClientEnv = z.infer<typeof clientEnvSchema>;

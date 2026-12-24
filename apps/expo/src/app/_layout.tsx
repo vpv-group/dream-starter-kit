@@ -1,10 +1,12 @@
-import { useEffect } from "react";
-import { Slot, useRouter, useSegments } from "expo-router";
+import { useEffect, useRef } from "react";
+import { Slot, usePathname, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
 import { SupabaseProvider, useSession } from "@acme/api";
 import { ModSlot, ModSlotsProvider } from "@acme/mod-kit/react";
 
+import { useEnterApp } from "~/lib/enter-app";
+import { setReturnTo } from "~/lib/pending-auth";
 import { supabase } from "~/lib/supabase";
 
 import "../styles.css";
@@ -21,21 +23,49 @@ const nativeSlots = Object.fromEntries(
 /**
  * Redirects between the (auth) and (app) route groups based on session state.
  * Route groups (parens) don't appear in the URL, so targets are "/sign-in" / "/".
+ *
+ * A signed-out person who opens a deep link lands on sign-in; once signed in
+ * they go on to that screen. Everyone else goes where the website's
+ * after-sign-in rules send them (useEnterApp).
  */
 function AuthGate() {
   const { user, isLoading } = useSession();
   const segments = useSegments();
+  const pathname = usePathname();
   const router = useRouter();
+  const enterApp = useEnterApp();
+  // Signing out isn't "tried to open a screen": the next person to sign in
+  // shouldn't land where this one left off.
+  const wasSignedIn = useRef(false);
+  const entering = useRef<string | null>(null);
+
+  const userId = user?.id ?? null;
+  const inAuthGroup = segments[0] === "(auth)";
+  // confirm-email checks the link's token itself, then enters the app.
+  const onEmailLink = pathname === "/confirm-email";
 
   useEffect(() => {
     if (isLoading) return;
-    const inAuthGroup = segments[0] === "(auth)";
-    if (!user && !inAuthGroup) {
-      router.replace("/sign-in");
-    } else if (user && inAuthGroup) {
-      router.replace("/");
+    if (!userId) {
+      entering.current = null;
+      if (!inAuthGroup) {
+        if (!wasSignedIn.current && pathname !== "/") {
+          void setReturnTo(pathname);
+        }
+        router.replace("/sign-in");
+      } else {
+        wasSignedIn.current = false;
+      }
+      return;
     }
-  }, [user, isLoading, segments, router]);
+    wasSignedIn.current = true;
+    if (!inAuthGroup) {
+      entering.current = null;
+    } else if (!onEmailLink && entering.current !== userId) {
+      entering.current = userId;
+      void enterApp();
+    }
+  }, [userId, isLoading, inAuthGroup, onEmailLink, pathname, router, enterApp]);
 
   return <Slot />;
 }

@@ -15,6 +15,8 @@ export const clientEnv = parseClientEnv({
   CMS_URL: process.env.EXPO_PUBLIC_CMS_URL,
   // Optional — when unset the native CaptchaProvider is inert (docs/TURNSTILE.md).
   TURNSTILE_SITE_KEY: process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY,
+  // Optional: unset means auth email links open the website only.
+  APP_LINK_HOSTS: process.env.EXPO_PUBLIC_APP_LINK_HOSTS,
 });
 
 /**

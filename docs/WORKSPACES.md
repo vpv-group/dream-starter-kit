@@ -27,8 +27,9 @@ Design package (spec, wireframes, implemented screenshots):
 ## Routing: what `/welcome` decides
 
 Every sign-in ends at `/welcome`. It gathers inputs and calls the pure
-`resolvePostAuthDestination()` in `packages/app/src/post-auth.ts`, which mobile
-reuses. Every branch is unit-tested in `post-auth.test.ts`.
+`resolvePostAuthDestination()` in `packages/app/src/post-auth.ts`. The native app
+runs the same code through `POST /api/auth/post-sign-in`
+(`lib/auth/post-sign-in.ts`, docs/AUTH.md → Email links open the app). Every branch is unit-tested in `post-auth.test.ts`.
 
 ```mermaid
 flowchart TD
@@ -210,6 +211,10 @@ InviteProblem screen with different banners.
 
 ## Mobile (Expo)
 
+- **After sign-in** the app follows the same rules as `/welcome`: invites are
+  accepted and automatic workspaces are made. Someone who has pending invites or
+  needs a workspace lands on **Workspaces**; onboarding steps wait for their next
+  visit to the website.
 - **Workspaces** screen (Profile tab → Workspaces): switch the active
   workspace (`profiles.last_org_id`, shared with web), join pending
   invitations, and see the active workspace's members.

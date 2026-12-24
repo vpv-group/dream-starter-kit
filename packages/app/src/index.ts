@@ -8,6 +8,8 @@ export * from "./validators/auth";
 export * from "./validators/tag";
 export * from "./validators/workspace";
 export * from "./auth";
+export * from "./continue-to";
+export * from "./email-link";
 export * from "./captcha";
 export * from "./auth-settings";
 export * from "./workspaces";

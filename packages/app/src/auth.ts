@@ -88,17 +88,19 @@ export async function verifyEmailLoginCode(
 /**
  * The `type` values an emailed `/confirm-email?token_hash=…&type=…` link
  * carries (the kit's templates in supabase/templates/): sign-up confirmation,
- * magic-link sign-in, and the secure email change. The web page and the native
- * app (when the link opens it, docs/AUTH.md → Email links open the app) both
+ * magic-link sign-in, the secure email change, and password reset. The web page
+ * and the native app (when the link opens it, docs/AUTH.md → Email links open the app) both
  * verify them the same way.
  */
-export type EmailLinkType = "signup" | "magiclink" | "email" | "email_change";
+export type EmailLinkType =
+  "signup" | "magiclink" | "email" | "email_change" | "recovery";
 
 const EMAIL_LINK_TYPES = new Set<string>([
   "signup",
   "magiclink",
   "email",
   "email_change",
+  "recovery",
 ]);
 
 /** The link's `type`, defaulting to "signup" like the web page; null if unknown. */
@@ -128,16 +130,22 @@ export async function verifyEmailLink(
   return { signedIn: Boolean(data.session) };
 }
 
-/** Re-send the sign-up confirmation email (link + code). */
+/**
+ * Re-send the sign-up confirmation email (link + code). GoTrue checks the
+ * CAPTCHA on this call too, so pass a token when it's on.
+ */
 export async function resendSignUpEmail(
   client: AppSupabaseClient,
   email: string,
-  opts?: { emailRedirectTo?: string },
+  opts?: { emailRedirectTo?: string; captchaToken?: string },
 ): Promise<void> {
   const { error } = await client.auth.resend({
     type: "signup",
     email,
-    options: { emailRedirectTo: opts?.emailRedirectTo },
+    options: {
+      emailRedirectTo: opts?.emailRedirectTo,
+      captchaToken: opts?.captchaToken,
+    },
   });
   if (error) throw error;
 }

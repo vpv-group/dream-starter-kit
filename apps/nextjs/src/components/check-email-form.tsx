@@ -8,6 +8,7 @@ import { resendSignUpEmail, verifySignUpCode } from "@acme/app";
 import { cn } from "@acme/ui";
 import { toast } from "@acme/ui/toast";
 
+import { useCaptcha } from "~/components/captcha/captcha-provider";
 import { Button } from "~/components/ui/button";
 import { Field, FieldDescription, FieldGroup } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
@@ -41,6 +42,7 @@ export function CheckEmailForm({
   ...props
 }: React.ComponentProps<"div">) {
   const supabase = createClient();
+  const { token: captchaToken, reset: resetCaptcha } = useCaptcha();
   const emailParam = useSearchParams().get("email");
 
   const [email, setEmail] = useState(emailParam ?? "");
@@ -96,12 +98,14 @@ export function CheckEmailForm({
     try {
       await resendSignUpEmail(supabase, email, {
         emailRedirectTo: authCallbackUrl("/welcome"),
+        captchaToken,
       });
       setView("link");
     } catch (err) {
       setError(authErrorMessage(err, "Could not send the email. Try again."));
     } finally {
       setPending(false);
+      resetCaptcha();
     }
   }
 

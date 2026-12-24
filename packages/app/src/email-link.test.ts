@@ -11,10 +11,15 @@ describe("emailLinkType", () => {
   });
 
   it("accepts the kit templates' types and refuses others", () => {
-    for (const t of ["signup", "magiclink", "email", "email_change"]) {
+    for (const t of [
+      "signup",
+      "magiclink",
+      "email",
+      "email_change",
+      "recovery",
+    ]) {
       expect(emailLinkType(t)).toBe(t);
     }
-    expect(emailLinkType("recovery")).toBeNull();
     expect(emailLinkType("invite")).toBeNull();
     expect(emailLinkType("nonsense")).toBeNull();
   });

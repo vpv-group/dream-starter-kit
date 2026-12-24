@@ -208,3 +208,31 @@ export function readSignupIntent(metadata: unknown): SignupIntent | null {
   const v = (metadata as Record<string, unknown>).signup_intent;
   return v === "personal" || v === "team" ? v : null;
 }
+
+/** What `POST /api/auth/post-sign-in` answers (the app's `/welcome`). */
+export interface PostSignInResult {
+  /** Where the website would send this person. */
+  path: string;
+  reason: PostAuthReason | "token-failed";
+}
+
+/**
+ * The app screen for a website post-sign-in decision, or null for the app's
+ * home. The app has no admin panel, CMS setup or onboarding steps: staff and
+ * people mid-onboarding go home (the website resumes onboarding on their next
+ * visit), and anyone who needs a workspace first lands on Workspaces, which
+ * lists their invitations.
+ */
+export function nativePostSignInPath(result: PostSignInResult): string | null {
+  switch (result.reason) {
+    case "pending-invites":
+    case "create-workspace":
+      return "/workspaces";
+    // The invite screen repeats the join and shows why it failed. It takes
+    // invite tokens only; the app has no screen for join links.
+    case "token-failed":
+      return /^\/invite\/[^/?#]+/.exec(result.path)?.[0] ?? null;
+    default:
+      return null;
+  }
+}

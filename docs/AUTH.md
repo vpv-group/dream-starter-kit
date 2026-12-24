@@ -287,14 +287,48 @@ first link then opens `/confirm-email` and its full "One more step" page.
 
 ## Email links open the app
 
-An auth email links to `https://<site>/confirm-email?token_hash=…&type=…` (the
-kit's templates in `supabase/templates/`). With verified links set up, that same
-link **opens the native app when it's installed** and the website when it isn't,
-the way most apps do it. The app's `confirm-email` screen
-(`apps/expo/src/app/(auth)/confirm-email.tsx`) verifies the one-time token with
-`verifyOtp` (`verifyEmailLink` in `@acme/app`), which needs no CAPTCHA and no
-PKCE verifier. Sign-up confirmation, magic-link sign-in and the secure email
-change all work this way.
+Every sign-in email carries **a link and a 6-digit code**. The link is
+`https://<site>/confirm-email?token_hash=…&type=…` (the kit's templates in
+`supabase/templates/`). With verified links set up, that same link **opens the
+native app when it's installed** and the website when it isn't. The two share
+one use: finishing with either ends the other.
+
+**In the app.** `apps/expo/src/app/(auth)/confirm-email.tsx` verifies the token
+with `verifyOtp` (`verifyEmailLink` in `@acme/app`), which needs no CAPTCHA and
+no PKCE verifier. `planEmailLink` (`packages/app/src/email-link.ts`) decides
+where it leads:
+
+| Link                                                                   | In the app                                         |
+| ---------------------------------------------------------------------- | -------------------------------------------------- |
+| Sign-up confirmation, magic link                                       | Signs in, then the after-sign-in rules below       |
+| …heading to a page the app has a screen for (`lib/app-screens.ts`)     | Signs in and opens that screen                     |
+| …heading to a page only the website has (`/oauth/authorize`, checkout) | Opened on the website, with the token still unused |
+| Password reset                                                         | Signs in and opens **Set a new password**          |
+| Email change                                                           | Confirms it and opens Profile                      |
+
+The code is typed on `(auth)/enter-code.tsx`, which can send a new email after a
+minute. It remembers the address for an hour, so it survives the phone closing
+the app while the person reads their mail.
+
+**In a phone's browser.** Some mail apps open links in their own browser, so the
+app never gets them. A web page can't open an app by itself, so on a phone, and
+only when the site has a native app configured, `/confirm-email` first asks
+**Open the app** or **Continue on the website** and leaves the token unused
+until then (`openAppOffer`):
+
+- **Android:** the button is an `intent:` URL limited to the app's package. It
+  carries the link, and falls back to the website when the app isn't installed.
+- **iPhone:** the button opens the code screen (`<scheme>://enter-code`) and the
+  person types the code from the same email. The token never goes through the
+  custom scheme, because another app could claim that scheme.
+- The page can't tell whether the app is installed, so people without it get
+  this one tap too. Computers, and sites with no app set up, sign in right away.
+
+**After sign-in.** The app calls `POST /api/auth/post-sign-in`, which runs the
+same code as the website's `/welcome` (`lib/auth/post-sign-in.ts`): CMS mirror,
+billing tags, invites, workspace placement. `nativePostSignInPath` turns the
+answer into a screen. Someone who opened a deep link while signed out goes to
+that screen instead. If the server can't be reached in 8 seconds they go home.
 
 iOS (Universal Links) and Android (App Links) check both sides, so no other app
 can claim these links:
@@ -303,6 +337,7 @@ can claim these links:
 | ---- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Site | `/.well-known/apple-app-site-association` lists the app ids allowed to open `/confirm-email` | `NATIVE_IOS_APP_IDS` = `<TeamID>.<bundle id>` (comma list)                                                  |
 | Site | `/.well-known/assetlinks.json` lists the Android package and its signing certificate         | `NATIVE_ANDROID_PACKAGE`, `NATIVE_ANDROID_CERT_SHA256` (Play Console → App integrity, or `eas credentials`) |
+| Site | the app's URL scheme, for "Open the app" in iPhone browsers                                  | `NATIVE_APP_SCHEME` (same as `EXPO_PUBLIC_AUTH_SCHEME`)                                                     |
 | App  | claims the site's host (`associatedDomains`, verified `intentFilters`)                       | `EXPO_PUBLIC_APP_LINK_HOSTS` (comma list), then a **new native build**                                      |
 
 Only `/confirm-email` opens the app (`APP_LINK_PATHS` in
@@ -315,16 +350,16 @@ Setup checklist:
    the site **without a redirect** (e.g. `https://www.example.com` if the apex
    redirects to `www`): iOS won't follow a redirect to read the association file.
 2. Paste the kit's templates into the Supabase dashboard (Authentication → Emails:
-   Magic Link, Confirm signup, Change Email Address), since hosted Supabase
+   Magic Link, Confirm signup, Change Email Address, Reset Password), since hosted Supabase
    doesn't read `supabase/templates/`.
-3. Set the three `NATIVE_*` variables on the web app and redeploy. Check that
+3. Set the four `NATIVE_*` variables on the web app and redeploy. Check that
    `https://<host>/.well-known/apple-app-site-association` returns JSON.
 4. Set `EXPO_PUBLIC_APP_LINK_HOSTS` to that host in the EAS environment and make a
    new native build. On iOS, EAS turns on the Associated Domains capability when
    it manages the credentials.
 
-Until this is set up, the email's 6-digit code still signs people in to the app:
-"Email me a code", then type it on the code screen.
+Until this is set up, the email's 6-digit code still signs people in to the app,
+and the code screen doesn't mention the link.
 
 ## Auth events
 

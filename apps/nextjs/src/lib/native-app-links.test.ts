@@ -4,6 +4,7 @@ import {
   androidAssetLinks,
   APP_LINK_PATHS,
   appleAppSiteAssociation,
+  nativeAppInfo,
 } from "./native-app-links";
 
 const FP =
@@ -49,5 +50,34 @@ describe("androidAssetLinks", () => {
         },
       },
     ]);
+  });
+});
+
+describe("nativeAppInfo", () => {
+  it("offers only platforms whose verified links are configured", () => {
+    expect(nativeAppInfo({ NATIVE_APP_SCHEME: "myapp" })).toEqual({
+      ios: null,
+      android: null,
+    });
+    expect(
+      nativeAppInfo({
+        NATIVE_IOS_APP_IDS: "ABCDE12345.com.example.app",
+        NATIVE_ANDROID_PACKAGE: "com.example.app",
+        NATIVE_ANDROID_CERT_SHA256: FP,
+        NATIVE_APP_SCHEME: "myapp",
+      }),
+    ).toEqual({
+      ios: { scheme: "myapp" },
+      android: { packageName: "com.example.app" },
+    });
+  });
+
+  it("ignores a scheme that isn't one", () => {
+    expect(
+      nativeAppInfo({
+        NATIVE_IOS_APP_IDS: "ABCDE12345.com.example.app",
+        NATIVE_APP_SCHEME: "javascript://x",
+      }).ios,
+    ).toEqual({ scheme: null });
   });
 });

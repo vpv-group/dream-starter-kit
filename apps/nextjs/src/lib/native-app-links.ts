@@ -13,6 +13,7 @@
  *
  * Only the paths below open the app; every other page stays on the website.
  */
+import type { NativeAppInfo } from "@acme/app";
 
 /** Pages an email links to that the app can finish itself. */
 export const APP_LINK_PATHS = ["/confirm-email"] as const;
@@ -79,4 +80,32 @@ export function androidAssetLinks(
       },
     },
   ];
+}
+
+const URL_SCHEME_RE = /^[a-z][a-z0-9+.-]*$/i;
+
+/**
+ * What /confirm-email needs to offer "Open the app" on a phone browser: only
+ * platforms whose verified links are configured (nothing set = the page signs
+ * in on the website right away, as on a site with no app).
+ */
+export function nativeAppInfo(env: {
+  NATIVE_IOS_APP_IDS?: string;
+  NATIVE_ANDROID_PACKAGE?: string;
+  NATIVE_ANDROID_CERT_SHA256?: string;
+  NATIVE_APP_SCHEME?: string;
+}): NativeAppInfo {
+  const scheme = env.NATIVE_APP_SCHEME?.trim() ?? "";
+  const android = androidAssetLinks(
+    env.NATIVE_ANDROID_PACKAGE,
+    env.NATIVE_ANDROID_CERT_SHA256,
+  );
+  return {
+    ios: appleAppSiteAssociation(env.NATIVE_IOS_APP_IDS)
+      ? { scheme: URL_SCHEME_RE.test(scheme) ? scheme : null }
+      : null,
+    android: android?.[0]
+      ? { packageName: android[0].target.package_name }
+      : null,
+  };
 }

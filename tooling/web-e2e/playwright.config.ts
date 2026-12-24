@@ -171,6 +171,12 @@ export default defineConfig({
         // The AI chat answers with its mock models (chat.spec.ts;
         // modules/chat/src/vendor/lib/ai/providers.ts): no AI Gateway key.
         PLAYWRIGHT: "1",
+        // A site with a native app, so phone browsers get the "Open the app"
+        // choice on emailed links (native-auth.spec.ts). Desktop is unaffected.
+        NATIVE_IOS_APP_IDS: "ABCDE12345.com.example.app",
+        NATIVE_ANDROID_PACKAGE: "com.example.app",
+        NATIVE_ANDROID_CERT_SHA256: Array(32).fill("AB").join(":"),
+        NATIVE_APP_SCHEME: "exampleapp",
       },
     },
   ],
