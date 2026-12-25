@@ -13,10 +13,15 @@ const updateUserById =
     ) => Promise<{ error: { code?: string; message: string } | null }>
   >();
 const profileUpdate = vi.fn<(values: Record<string, unknown>) => void>();
-const profileEq =
-  vi.fn<
-    (col: string, id: string) => Promise<{ error: { message: string } | null }>
-  >();
+const profileEq = vi.fn<
+  (
+    col: string,
+    id: string,
+  ) => Promise<{
+    data?: { display_name: string } | null;
+    error: { message: string } | null;
+  }>
+>();
 const rpc =
   vi.fn<
     (
@@ -55,7 +60,11 @@ vi.mock("../../lib/supabase/admin", () => ({
       return {
         update: (values: Record<string, unknown>) => {
           profileUpdate(values);
-          return { eq: (col: string, id: string) => profileEq(col, id) };
+          return {
+            eq: (col: string, id: string) => ({
+              select: () => ({ maybeSingle: () => profileEq(col, id) }),
+            }),
+          };
         },
       };
     },
@@ -141,6 +150,32 @@ describe("syncUserToSupabase", () => {
       title: null,
     });
     expect(profileEq).toHaveBeenCalledWith("id", "auth-123");
+  });
+
+  it("saves first and last name, and takes the display name that followed", async () => {
+    profileEq.mockResolvedValue({
+      data: { display_name: "Ada Lovelace" },
+      error: null,
+    });
+    const out = await run({ firstName: " Ada ", lastName: "Lovelace" });
+    expect(profileUpdate).toHaveBeenCalledWith({
+      first_name: "Ada",
+      last_name: "Lovelace",
+    });
+    expect(out).toMatchObject({ displayName: "Ada Lovelace" });
+    expect(updateUserById).toHaveBeenCalledWith("auth-123", {
+      user_metadata: { display_name: "Ada Lovelace" },
+    });
+  });
+
+  it("leaves a chosen display name alone when only the names change", async () => {
+    profileEq.mockResolvedValue({
+      data: { display_name: "Old Name" },
+      error: null,
+    });
+    const out = await run({ firstName: "Ada" });
+    expect(out).not.toHaveProperty("displayName");
+    expect(updateUserById).not.toHaveBeenCalled();
   });
 
   it("only diffs keys present in a partial update", async () => {

@@ -145,6 +145,8 @@ export async function GET(request: NextRequest) {
 
   return redirectTo(
     `${siteUrl}${outcome.path}`,
-    hadTokenCookie || outcome.reason === "token-failed",
+    // The name step returns here, and still needs the invite.
+    outcome.reason !== "signup-step" &&
+      (hadTokenCookie || outcome.reason === "token-failed"),
   );
 }

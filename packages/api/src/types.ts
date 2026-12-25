@@ -1721,11 +1721,14 @@ export type Database = {
           display_name: string | null;
           email: string | null;
           email_preferences: Json;
+          first_name: string | null;
           id: string;
           is_anonymous: boolean;
           is_staff: boolean;
+          last_name: string | null;
           last_org_id: string | null;
           phone: string | null;
+          signup_completed_at: string | null;
           title: string | null;
         };
         Insert: {
@@ -1734,11 +1737,14 @@ export type Database = {
           display_name?: string | null;
           email?: string | null;
           email_preferences?: Json;
+          first_name?: string | null;
           id: string;
           is_anonymous?: boolean;
           is_staff?: boolean;
+          last_name?: string | null;
           last_org_id?: string | null;
           phone?: string | null;
+          signup_completed_at?: string | null;
           title?: string | null;
         };
         Update: {
@@ -1747,11 +1753,14 @@ export type Database = {
           display_name?: string | null;
           email?: string | null;
           email_preferences?: Json;
+          first_name?: string | null;
           id?: string;
           is_anonymous?: boolean;
           is_staff?: boolean;
+          last_name?: string | null;
           last_org_id?: string | null;
           phone?: string | null;
+          signup_completed_at?: string | null;
           title?: string | null;
         };
         Relationships: [

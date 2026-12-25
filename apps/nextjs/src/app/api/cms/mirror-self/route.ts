@@ -81,12 +81,14 @@ export async function POST(req: NextRequest) {
         displayName: string | null;
         phone: string | null;
         jobTitle: string | null;
+        firstName: string | null;
+        lastName: string | null;
       }
     | undefined;
   if (body?.syncProfile === true) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("display_name, phone, title")
+      .select("display_name, phone, title, first_name, last_name")
       .eq("id", user.id)
       .maybeSingle();
     if (profile) {
@@ -94,6 +96,8 @@ export async function POST(req: NextRequest) {
         displayName: profile.display_name,
         phone: profile.phone,
         jobTitle: profile.title,
+        firstName: profile.first_name,
+        lastName: profile.last_name,
       };
     }
   }

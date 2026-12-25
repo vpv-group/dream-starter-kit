@@ -62,6 +62,7 @@ export interface PostAuthInput {
 }
 
 export type PostAuthReason =
+  | "signup-step"
   | "staff-setup"
   | "staff-admin"
   | "consumer"
@@ -216,6 +217,9 @@ export interface PostSignInResult {
   reason: PostAuthReason | "token-failed";
 }
 
+/** The app's name screen (apps/expo (app)/your-name). */
+export const NATIVE_NAME_PATH = "/your-name";
+
 /**
  * The app screen for a website post-sign-in decision, or null for the app's
  * home. The app has no admin panel, CMS setup or onboarding steps: staff and
@@ -225,6 +229,8 @@ export interface PostSignInResult {
  */
 export function nativePostSignInPath(result: PostSignInResult): string | null {
   switch (result.reason) {
+    case "signup-step":
+      return NATIVE_NAME_PATH;
     case "pending-invites":
     case "create-workspace":
       return "/workspaces";

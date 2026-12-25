@@ -46,6 +46,21 @@ describe("inviteMetadata", () => {
     });
     expect(inviteMetadata({})).toBeUndefined();
   });
+
+  it("carries first and last name; a typed Display Name still wins", () => {
+    expect(inviteMetadata({ firstName: "Ada", lastName: "Lovelace" })).toEqual({
+      display_name: "Ada Lovelace",
+      first_name: "Ada",
+      last_name: "Lovelace",
+    });
+    expect(
+      inviteMetadata({
+        displayName: "Countess",
+        firstName: "Ada",
+        lastName: "Lovelace",
+      }),
+    ).toMatchObject({ display_name: "Countess", first_name: "Ada" });
+  });
 });
 
 describe("inviteUserOnCreate", () => {

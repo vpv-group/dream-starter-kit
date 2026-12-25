@@ -64,4 +64,16 @@ describe("ensureCmsUser with syncProfile", () => {
       expect.objectContaining({ id: 7, data: { displayName: "Ada L." } }),
     );
   });
+
+  it("copies names, but a missing one never clears what staff typed", async () => {
+    existingDoc = { ...existingDoc, firstName: "Typed", lastName: "Byhand" };
+    await ensureCmsUser({
+      id: "u1",
+      email: "a@example.com",
+      syncProfile: { firstName: "Ada", lastName: null },
+    });
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 7, data: { firstName: "Ada" } }),
+    );
+  });
 });

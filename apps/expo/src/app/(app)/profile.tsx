@@ -162,6 +162,8 @@ function ProfileSection() {
     resolver: standardSchemaResolver(updateProfileSchema),
     values: {
       displayName: profile.data?.display_name ?? "",
+      firstName: profile.data?.first_name ?? "",
+      lastName: profile.data?.last_name ?? "",
       avatarUrl: profile.data?.avatar_url ?? "",
       title: profile.data?.title ?? "",
       phone: profile.data?.phone ?? "",
@@ -195,6 +197,16 @@ function ProfileSection() {
     props?: Partial<ComponentProps<typeof Input>>;
   }[] = [
     { name: "displayName", label: "Display name" },
+    {
+      name: "firstName",
+      label: "First name",
+      props: { autoComplete: "given-name" },
+    },
+    {
+      name: "lastName",
+      label: "Last name",
+      props: { autoComplete: "family-name" },
+    },
     { name: "title", label: "Job title", placeholder: "e.g. Product designer" },
     {
       name: "phone",

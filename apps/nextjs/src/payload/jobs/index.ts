@@ -159,7 +159,7 @@ export const coreTasks: TaskConfig[] = [
         }
         const { data: profile } = await admin
           .from("profiles")
-          .select("display_name, phone, title")
+          .select("display_name, phone, title, first_name, last_name")
           .eq("id", userId)
           .maybeSingle();
         const ok = await ensureCmsUser({
@@ -172,6 +172,8 @@ export const coreTasks: TaskConfig[] = [
                 displayName: profile.display_name,
                 phone: profile.phone,
                 jobTitle: profile.title,
+                firstName: profile.first_name,
+                lastName: profile.last_name,
               }
             : undefined,
         });

@@ -88,7 +88,7 @@ caller's Supabase session and JIT-provisions a `cms.users` row (linked by
 - Users are **soft-deleted** (`trash: true`); the bridge rejects trashed rows —
   restore from the admin Trash view.
 - **Account editing** (docs/AUTH.md → Account settings): admin edits to a user's
-  `email`, `displayName`, `phone` and `jobTitle` write through to Supabase
+  `email`, `displayName`, `firstName`, `lastName`, `phone` and `jobTitle` write through to Supabase
   (`payload/hooks/sync-user-to-supabase.ts` — email via
   `auth.admin.updateUserById`, pre-confirmed; the rest to `profiles` +
   `user_metadata`), and **Change Password** on a user's page (a modal,
@@ -478,7 +478,7 @@ On **Create New**, the invite's email is asked for above the tabs
 Password** button next to Save (in the ⋯ menu on phones). Enrollments and
 Private Feeds have no sidebar link: they are children of Users (`childOf`),
 and their breadcrumb runs through the member. `email` is admin-only to update and, like
-`displayName`/`phone`/`jobTitle`, writes through to Supabase on save
+`displayName`/`firstName`/`lastName`/`phone`/`jobTitle`, writes through to Supabase on save
 (`sync-user-to-supabase` hook); `roles` (admin-only) writes through as
 `profiles.is_staff`. **Access:** admin panel
 `canAccessAdmin`; create `isAdmin` (triggers the invite hook); read/update

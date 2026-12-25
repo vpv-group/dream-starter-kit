@@ -36,6 +36,9 @@ const norm = (v: unknown): string | null =>
  *    title` (service role — the same columns the member edits on /profile) and
  *    `user_metadata.display_name / phone` (the app's sidebar + menus read it;
  *    GoTrue merges user_metadata).
+ *  - `firstName` / `lastName` → `profiles.first_name / last_name`. The database
+ *    then updates a display name the person never chose, and it's copied back
+ *    here so both show the same.
  *  - `role` → `public.kit_user_roles` through `kit_set_user_role` (Roles &
  *    Permissions, docs/ROLES.md). The role is the single control for what a
  *    person can do; `profiles.is_staff` follows its kind (a database
@@ -67,8 +70,10 @@ export const syncUserToSupabase: CollectionBeforeChangeHook<User> = async ({
 
   // `data` may be partial (REST/Local API PATCH): a key that's absent wasn't
   // edited, so only diff the keys the caller actually sent.
-  const changed = (key: "email" | "displayName" | "phone" | "jobTitle") =>
-    key in data && norm(data[key]) !== norm(originalDoc?.[key]);
+  const changed = (
+    key:
+      "email" | "displayName" | "phone" | "jobTitle" | "firstName" | "lastName",
+  ) => key in data && norm(data[key]) !== norm(originalDoc?.[key]);
 
   const emailChanged =
     changed("email") &&
@@ -76,6 +81,8 @@ export const syncUserToSupabase: CollectionBeforeChangeHook<User> = async ({
   const nameChanged = changed("displayName");
   const phoneChanged = changed("phone");
   const titleChanged = changed("jobTitle");
+  const firstNameChanged = changed("firstName");
+  const lastNameChanged = changed("lastName");
 
   // The role asked for: `role`, or a changed legacy `roles[]` (older API
   // clients). `roles[]` itself is derived from the role below.
@@ -102,6 +109,8 @@ export const syncUserToSupabase: CollectionBeforeChangeHook<User> = async ({
     !nameChanged &&
     !phoneChanged &&
     !titleChanged &&
+    !firstNameChanged &&
+    !lastNameChanged &&
     !syncStaff
   ) {
     return data;
@@ -152,6 +161,8 @@ export const syncUserToSupabase: CollectionBeforeChangeHook<User> = async ({
     display_name?: string;
     phone?: string | null;
     title?: string | null;
+    first_name?: string | null;
+    last_name?: string | null;
     is_staff?: boolean;
   } = {};
   // display_name is NOT NULL-ish in practice (handle_new_user always sets it):
@@ -160,16 +171,39 @@ export const syncUserToSupabase: CollectionBeforeChangeHook<User> = async ({
   if (nameChanged && displayName) profile.display_name = displayName;
   if (phoneChanged) profile.phone = norm(data.phone);
   if (titleChanged) profile.title = norm(data.jobTitle);
+  if (firstNameChanged) profile.first_name = norm(data.firstName);
+  if (lastNameChanged) profile.last_name = norm(data.lastName);
   if (Object.keys(profile).length) {
-    const { error } = await admin
+    const { data: saved, error } = await admin
       .from("profiles")
       .update(profile)
-      .eq("id", supabaseUserId);
+      .eq("id", supabaseUserId)
+      .select("display_name")
+      .maybeSingle();
     if (error) {
       throw new APIError(
         `Could not update the user's profile: ${error.message}`,
         502,
       );
+    }
+    const followed = norm(saved?.display_name);
+    if (
+      (firstNameChanged || lastNameChanged) &&
+      !nameChanged &&
+      followed &&
+      followed !== norm(originalDoc?.displayName)
+    ) {
+      data.displayName = followed;
+      // The menus read user_metadata. Best-effort: the save already worked.
+      const { error: metaError } = await admin.auth.admin.updateUserById(
+        supabaseUserId,
+        { user_metadata: { display_name: followed } },
+      );
+      if (metaError) {
+        req.payload.logger.warn(
+          `[sync-user-to-supabase] display name metadata for ${supabaseUserId}: ${metaError.message}`,
+        );
+      }
     }
   }
 
@@ -192,6 +226,8 @@ export const syncUserToSupabase: CollectionBeforeChangeHook<User> = async ({
       nameChanged && "displayName",
       phoneChanged && "phone",
       titleChanged && "jobTitle",
+      firstNameChanged && "firstName",
+      lastNameChanged && "lastName",
       syncStaff && `role=${String(nextRole)}`,
     ]
       .filter(Boolean)

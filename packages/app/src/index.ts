@@ -14,6 +14,7 @@ export * from "./captcha";
 export * from "./auth-settings";
 export * from "./workspaces";
 export * from "./post-auth";
+export * from "./signup-steps";
 export { useAuthConfig } from "./hooks/use-auth-config";
 export * from "./hooks/use-content";
 export {
@@ -25,6 +26,7 @@ export {
 export {
   useProfile,
   useUpdateProfile,
+  useSaveNames,
   syncProfileToCms,
 } from "./hooks/use-profile";
 export {

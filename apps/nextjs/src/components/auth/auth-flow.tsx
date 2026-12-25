@@ -154,7 +154,8 @@ export function AuthFlow({
   const [step, setStep] = useState<Step>("chooser");
   const [purpose, setPurpose] = useState<"email" | "sso">("email");
   const [email, setEmail] = useState(lockedEmail ?? prefillEmail ?? "");
-  const [displayName, setDisplayName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [otpMode, setOtpMode] = useState<"link" | "code">("link");
@@ -288,6 +289,7 @@ export function AuthFlow({
         // page never create one — otherwise magic link / OTP silently becomes an
         // ungated sign-up path.
         shouldCreateUser: isSignUp,
+        names: isSignUp ? { firstName, lastName } : undefined,
       });
       // Default to the magic-link view; the user only sees the code field after
       // clicking "Enter code manually". If magic link is disabled (so only email
@@ -343,7 +345,7 @@ export function AuthFlow({
     try {
       const { session } = await signUpWithPassword(
         supabase,
-        { email, password, displayName: displayName || undefined },
+        { email, password, firstName, lastName },
         { emailRedirectTo: callback, captchaToken },
       );
       if (session) {
@@ -632,15 +634,29 @@ export function AuthFlow({
             {Logo}
             <FieldDescription className="text-center">{email}</FieldDescription>
             {isSignUp && (
-              <Field>
-                <FieldLabel htmlFor="displayName">Name</FieldLabel>
-                <Input
-                  id="displayName"
-                  autoComplete="name"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                />
-              </Field>
+              <div className="grid grid-cols-2 gap-4">
+                <Field>
+                  <FieldLabel htmlFor="firstName">First name</FieldLabel>
+                  <Input
+                    id="firstName"
+                    autoComplete="given-name"
+                    autoFocus
+                    maxLength={80}
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="lastName">Last name</FieldLabel>
+                  <Input
+                    id="lastName"
+                    autoComplete="family-name"
+                    maxLength={80}
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                  />
+                </Field>
+              </div>
             )}
             <Field>
               <div className="flex items-center">
@@ -658,7 +674,7 @@ export function AuthFlow({
                 id="password"
                 type="password"
                 autoComplete={isSignUp ? "new-password" : "current-password"}
-                autoFocus
+                autoFocus={!isSignUp}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />

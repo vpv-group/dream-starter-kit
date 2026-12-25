@@ -2,7 +2,7 @@ import type { CollectionBeforeChangeHook } from "payload";
 import { APIError } from "payload";
 
 import type { User } from "@acme/cms";
-import { normalizeAuthSettings } from "@acme/app";
+import { namesMetadata, normalizeAuthSettings } from "@acme/app";
 import { CORE_PERMISSIONS } from "@acme/mod-kit/permissions";
 
 import { findAuthUserByEmail } from "~/lib/invites/auth-users";
@@ -187,14 +187,17 @@ async function dropRacedMirrorRow(
   );
 }
 
-/** The invite's user metadata: the name the new profile starts with. */
+/** The invite's user metadata: the names the new profile starts with. */
 export function inviteMetadata(data: {
   displayName?: string | null;
   name?: string | null;
-}): { display_name: string } | undefined {
-  for (const value of [data.displayName, data.name]) {
-    const name = typeof value === "string" ? value.trim() : "";
-    if (name) return { display_name: name };
-  }
-  return undefined;
+  firstName?: string | null;
+  lastName?: string | null;
+}): Record<string, string> | undefined {
+  const names = namesMetadata(data);
+  const display = [data.displayName, data.name]
+    .map((v) => (typeof v === "string" ? v.trim() : ""))
+    .find(Boolean);
+  if (!display) return names;
+  return { ...names, display_name: display };
 }

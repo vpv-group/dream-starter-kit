@@ -62,7 +62,10 @@ erDiagram
     }
     profiles {
         uuid id PK "= auth.users.id"
-        text display_name
+        text display_name "public name; follows first + last until chosen"
+        text first_name
+        text last_name
+        timestamptz signup_completed_at "server-written; null = still to ask"
         text avatar_url
         boolean is_anonymous "true for Supabase anon users"
         boolean is_staff
@@ -223,6 +226,7 @@ erDiagram
 - `memberships` — the user↔org join with a `role` (drives org-scoped RLS). `onboarding_step` / `onboarding_completed_at` let `/welcome` resume the welcome steps per person per workspace; `onboarding_done` lists the steps actually finished (vs skipped) for the getting-started checklist.
 - `invitations` — email invites. Tokens are 32 random bytes stored **only** as SHA-256 (`token_hash`); `expires_at`, `invited_by`, `accepted_at` / `accepted_by` and a `revoked` status give expiry and an audit trail. A partial unique index allows one pending invite per `(org_id, lower(email))`.
 - `profiles` workspace fields — `title`, `last_org_id` (the active workspace; a trigger rejects any workspace the user isn't a member of) and `email_preferences`, all column-grant updatable by the owner.
+- `profiles.first_name` / `last_name` — column-grant updatable by the owner; `profiles_follow_names` trims them and keeps an unchosen `display_name` in step. `signup_completed_at` (when the steps after sign-up were done) is **not** granted: only the server writes it.
 - `profiles.email` mirrors `auth.users.email` (null for anonymous users) and stays in sync on email change and anonymous → permanent conversion, so modules can address users without reading `auth.users`. Read-own like the rest of the row.
 - `auth_events` — auth emails sent, sign-ins and account changes per user, derived from Supabase's auth audit log by a trigger. Never stores links, codes or tokens. Read-own; no client writes. Modules may attach `mod_<slug>_*` triggers to it (`database.triggersOn`). See docs/AUTH.md → Auth events.
 - `staff_member_previews` — a staff member previewing a workspace as its members see it (the sidebar workspace switcher, [`WORKSPACES.md`](./WORKSPACES.md) → Previewing a workspace): one row per staff user, bound to the session that started it (`session_id` from the JWT) and good for 12 hours. **Server-only, deny-all**: RLS on with no policies; `set_staff_member_preview(_org)` (staff only, `null` ends it) writes it and `staff_member_preview_org()` (security definer) answers "which workspace is this session previewing", for modules to read in SQL.

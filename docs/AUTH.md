@@ -200,6 +200,34 @@ enable_signup = false
 New staff are still invited from `/admin → Users → Create New` (choose the
 Admin, Editor or Author role — the role decides staff access).
 
+## Names and the steps after sign-up
+
+A new account ends up with a first and last name in `profiles`
+(`first_name`, `last_name`) whichever way it was created:
+
+- **The sign-up forms** (web and native) offer both fields and send them as auth
+  `user_metadata`. `handle_new_user` copies them to the profile, for password
+  sign-ups and for emailed links and codes alike.
+- **Everyone else** (Google, Apple, SSO, or a form left blank) gets one short
+  step right after signing in: `/welcome/name` on the website, `your-name` in the
+  app. It's prefilled with whatever the provider sent.
+
+`nextSignupStep()` in `packages/app/src/signup-steps.ts` decides whether
+anything is left to ask, for both platforms. `runPostSignIn` checks it before
+workspaces and invites (the invite is kept for afterwards), and the signed-in
+shells of the website and the app check it again, so someone who leaves halfway
+resumes at the same step.
+
+- `profiles.signup_completed_at` records that a person is done. Only the server
+  writes it. The migration marks every existing account complete, so nobody who
+  already signed up is asked.
+- Staff aren't asked: `/admin` → Users → Create New has the name fields.
+- **Display name** stays the public name. It follows the first and last name
+  until the person picks their own (the `profiles_follow_names` trigger), whoever
+  makes the edit.
+- Names sync both ways with `/admin` → Users. A name staff typed there before
+  the person gave one isn't cleared by the sync.
+
 ## Account settings (`/profile` + `/admin` Users)
 
 Members manage their own account on **`/profile`** (web) and the native
@@ -208,12 +236,12 @@ Shared logic lives in `@acme/app` (`useUpdateProfile`, `useChangeEmail`,
 `useChangePassword`, validators in `validators/auth.ts`), so web and native
 behave the same.
 
-| What                            | Member (`/profile`)                                                                                   | Admin (`/admin` → Users)                                                                                            |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Display name, job title, avatar | `profiles` (RLS) + `user_metadata`, then synced to `cms.users`                                        | Edit the CMS fields → written through to `profiles` + `user_metadata`                                               |
-| Phone (contact only)            | Same as above — `profiles.phone`, **not** a Supabase phone login (no SMS/OTP)                         | Contact tab → written through to `profiles.phone`                                                                   |
-| Email                           | `supabase.auth.updateUser({ email })` — **secure email change**                                       | `auth.admin.updateUserById(id, { email, email_confirm: true })` — applies immediately, no emails (admin-only field) |
-| Password                        | **Change password** dialog: `reauthenticate()` emails a code → then `updateUser({ password, nonce })` | Sidebar **Password** panel → `POST /api/cms/user-password` (admin role; never stored in the CMS)                    |
+| What                     | Member (`/profile`)                                                                                   | Admin (`/admin` → Users)                                                                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Names, job title, avatar | `profiles` (RLS) + `user_metadata`, then synced to `cms.users`                                        | Edit the CMS fields → written through to `profiles` + `user_metadata`                                               |
+| Phone (contact only)     | Same as above — `profiles.phone`, **not** a Supabase phone login (no SMS/OTP)                         | Contact tab → written through to `profiles.phone`                                                                   |
+| Email                    | `supabase.auth.updateUser({ email })` — **secure email change**                                       | `auth.admin.updateUserById(id, { email, email_confirm: true })` — applies immediately, no emails (admin-only field) |
+| Password                 | **Change password** dialog: `reauthenticate()` emails a code → then `updateUser({ password, nonce })` | Sidebar **Password** panel → `POST /api/cms/user-password` (admin role; never stored in the CMS)                    |
 
 **Secure email change** (`double_confirm_changes = true` locally; on by default
 on hosted Supabase). Supabase emails a confirmation link to **both** the current
@@ -243,7 +271,7 @@ OAuth) can set one here.
 
 **Admin write-through** (`payload/hooks/sync-user-to-supabase.ts`): a
 `beforeChange` hook on the Users collection diffs `email`, `displayName`,
-`phone` and `jobTitle` on admin updates and applies them with the service-role
+`firstName`, `lastName`, `phone` and `jobTitle` on admin updates and applies them with the service-role
 client; a Supabase error (e.g. the email is taken) aborts the save with a toast.
 Server-side writes whose values came _from_ Supabase (the mirror, the SSO
 bridge) don't trigger it (`context.skipSupabaseSync`, or no `req.user`).
