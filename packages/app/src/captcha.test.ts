@@ -5,6 +5,7 @@ import {
   createCaptchaTokenStore,
   parseTurnstileMessage,
   turnstileBaseUrl,
+  turnstilePageUrl,
 } from "./captcha";
 
 /** Fake clock: each sleep advances time instantly, optionally running a hook. */
@@ -126,5 +127,16 @@ describe("turnstile WebView helpers", () => {
     expect(parseTurnstileMessage('{"type":"nope"}')).toBeNull();
     expect(parseTurnstileMessage("not json")).toBeNull();
     expect(parseTurnstileMessage("null")).toBeNull();
+  });
+});
+
+describe("turnstilePageUrl", () => {
+  it("is the web app's own page, whatever path the site URL has", () => {
+    expect(turnstilePageUrl("https://example.com")).toBe(
+      "https://example.com/native/turnstile",
+    );
+    expect(turnstilePageUrl("https://example.com/some/path?x=1")).toBe(
+      "https://example.com/native/turnstile",
+    );
   });
 });

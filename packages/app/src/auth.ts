@@ -85,16 +85,67 @@ export async function verifyEmailLoginCode(
   if (error) throw error;
 }
 
-/** Re-send the sign-up confirmation email (link + code). */
+/**
+ * The `type` values an emailed `/confirm-email?token_hash=…&type=…` link
+ * carries (the kit's templates in supabase/templates/): sign-up confirmation,
+ * magic-link sign-in, the secure email change, and password reset. The web page
+ * and the native app (when the link opens it, docs/AUTH.md → Email links open the app) both
+ * verify them the same way.
+ */
+export type EmailLinkType =
+  "signup" | "magiclink" | "email" | "email_change" | "recovery";
+
+const EMAIL_LINK_TYPES = new Set<string>([
+  "signup",
+  "magiclink",
+  "email",
+  "email_change",
+  "recovery",
+]);
+
+/** The link's `type`, defaulting to "signup" like the web page; null if unknown. */
+export function emailLinkType(
+  value: string | null | undefined,
+): EmailLinkType | null {
+  const type = value ?? "signup";
+  return EMAIL_LINK_TYPES.has(type) ? (type as EmailLinkType) : null;
+}
+
+/**
+ * Verify an emailed link's one-time token. Needs no CAPTCHA and no PKCE
+ * verifier, so it works in whichever browser or app the link opens.
+ * `signedIn` is false only for the first of the two secure email-change
+ * confirmations, which is accepted but waits for the other address.
+ */
+export async function verifyEmailLink(
+  client: AppSupabaseClient,
+  tokenHash: string,
+  type: EmailLinkType,
+): Promise<{ signedIn: boolean }> {
+  const { data, error } = await client.auth.verifyOtp({
+    token_hash: tokenHash,
+    type,
+  });
+  if (error) throw error;
+  return { signedIn: Boolean(data.session) };
+}
+
+/**
+ * Re-send the sign-up confirmation email (link + code). GoTrue checks the
+ * CAPTCHA on this call too, so pass a token when it's on.
+ */
 export async function resendSignUpEmail(
   client: AppSupabaseClient,
   email: string,
-  opts?: { emailRedirectTo?: string },
+  opts?: { emailRedirectTo?: string; captchaToken?: string },
 ): Promise<void> {
   const { error } = await client.auth.resend({
     type: "signup",
     email,
-    options: { emailRedirectTo: opts?.emailRedirectTo },
+    options: {
+      emailRedirectTo: opts?.emailRedirectTo,
+      captchaToken: opts?.captchaToken,
+    },
   });
   if (error) throw error;
 }

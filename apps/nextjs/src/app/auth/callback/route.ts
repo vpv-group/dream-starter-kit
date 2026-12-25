@@ -1,7 +1,8 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
-import { safeInternalPath } from "~/lib/auth/continue-to";
+import { safeInternalPath } from "@acme/app";
+
 import { ensureBillingTags, ensureCmsUser } from "~/lib/cms/mirror-user";
 import { getSiteUrl } from "~/lib/site-url";
 import { createClient } from "~/lib/supabase/server";

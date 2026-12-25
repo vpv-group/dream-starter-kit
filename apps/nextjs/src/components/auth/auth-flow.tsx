@@ -15,6 +15,7 @@ import {
   labelLower,
   labelWithArticle,
   resendSignUpEmail,
+  safeInternalPath,
   signInWithOAuth,
   signInWithOtp,
   signInWithPassword,
@@ -47,7 +48,6 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "~/components/ui/input-otp";
-import { safeInternalPath } from "~/lib/auth/continue-to";
 import {
   LAST_USED_LABEL,
   readLastUsedMethod,

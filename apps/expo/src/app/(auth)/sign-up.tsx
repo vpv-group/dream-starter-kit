@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import * as Linking from "expo-linking";
-import { Link } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { Controller, useForm } from "react-hook-form";
 
@@ -12,15 +12,15 @@ import {
   signInWithOtp,
   signUpWithPassword,
   useAuthConfig,
-  verifyEmailLoginCode,
-  verifySignUpCode,
 } from "@acme/app";
 import { Button } from "@acme/ui-native/button";
 import { Input } from "@acme/ui-native/input";
 import { Text } from "@acme/ui-native/text";
 
+import type { PendingEmail } from "~/lib/pending-auth";
 import { nativeOAuth } from "~/lib/auth";
 import { useCaptcha } from "~/lib/captcha";
+import { setPendingEmail } from "~/lib/pending-auth";
 import { supabase } from "~/lib/supabase";
 
 const msg = (e: unknown) =>
@@ -31,12 +31,7 @@ export default function SignUp() {
   const m = settings.methods;
   // One takeToken() per gated GoTrue call (tokens are single-use).
   const { takeToken } = useCaptcha();
-  // Set once sign-up needs email confirmation (the hosted Supabase default) or a
-  // passwordless sign-up link/code is sent: swaps the form for "Check your email".
-  const [confirm, setConfirm] = useState<{
-    email: string;
-    mode: "signup" | "otp";
-  } | null>(null);
+  const router = useRouter();
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [sendingLink, setSendingLink] = useState(false);
 
@@ -66,6 +61,17 @@ export default function SignUp() {
     return true;
   }
 
+  /** The email is out: its link or its code finishes on the next screen. */
+  async function checkEmail(email: string, mode: PendingEmail["mode"]) {
+    await setPendingEmail({
+      email,
+      mode,
+      createUser: mode === "otp",
+      sentAt: Date.now(),
+    });
+    router.push("/enter-code");
+  }
+
   async function onSubmit(values: SignUpInput) {
     if (!gate(values.email)) return;
     try {
@@ -74,7 +80,7 @@ export default function SignUp() {
         captchaToken: await takeToken(),
       });
       // With confirmations off there's a session already — AuthGate redirects.
-      if (!session) setConfirm({ email: values.email, mode: "signup" });
+      if (!session) await checkEmail(values.email, "signup");
     } catch (e) {
       Alert.alert("Sign up failed", msg(e));
     }
@@ -91,9 +97,9 @@ export default function SignUp() {
         shouldCreateUser: true,
         captchaToken: await takeToken(),
       });
-      setConfirm({ email, mode: "otp" });
+      await checkEmail(email, "otp");
     } catch (e) {
-      Alert.alert("Could not send sign-up link", msg(e));
+      Alert.alert("Could not send the email", msg(e));
     } finally {
       setSendingLink(false);
     }
@@ -109,16 +115,6 @@ export default function SignUp() {
     } catch (e) {
       Alert.alert("Sign up failed", msg(e));
     }
-  }
-
-  if (confirm) {
-    return (
-      <CheckEmail
-        email={confirm.email}
-        mode={confirm.mode}
-        onBack={() => setConfirm(null)}
-      />
-    );
   }
 
   const hasEmailForm = m.password || passwordlessSignup;
@@ -217,7 +213,9 @@ export default function SignUp() {
       )}
       {passwordlessSignup && (
         <Button
-          title="Email me a sign-up link"
+          title={
+            m.magicLink ? "Email me a sign-up link or code" : "Email me a code"
+          }
           variant={m.password ? "ghost" : "default"}
           loading={sendingLink}
           onPress={() => void onPasswordlessSignup()}
@@ -247,85 +245,6 @@ export default function SignUp() {
         <Link href="/sign-in">
           <Text className="text-primary">Already have an account? Sign in</Text>
         </Link>
-      </View>
-    </View>
-  );
-}
-
-/**
- * Post-sign-up confirmation view (mirrors the web /check-email screen). The
- * emailed link opens the WEB /confirm-email page (kit template, token_hash) —
- * it confirms the account but signs in the browser, not this app — so the
- * 6-digit code verified inline here is the primary path on native. `mode`
- * selects the OTP type: "signup" for a password sign-up confirmation, "otp" for
- * a passwordless email-code sign-up.
- */
-function CheckEmail({
-  email,
-  mode,
-  onBack,
-}: {
-  email: string;
-  mode: "signup" | "otp";
-  onBack: () => void;
-}) {
-  const [enterCode, setEnterCode] = useState(false);
-  const [code, setCode] = useState("");
-  const [verifying, setVerifying] = useState(false);
-
-  async function onVerify() {
-    setVerifying(true);
-    try {
-      if (mode === "signup") {
-        await verifySignUpCode(supabase, email, code.trim());
-      } else {
-        await verifyEmailLoginCode(supabase, email, code.trim());
-      }
-      // Session established — AuthGate routes into the app.
-    } catch (e) {
-      Alert.alert("That code didn’t work", msg(e));
-      setVerifying(false);
-    }
-  }
-
-  return (
-    <View className="bg-background flex-1 justify-center gap-4 p-6">
-      <Text className="text-center text-3xl font-bold">Check your email</Text>
-      <Text className="text-muted-foreground text-center">
-        We’ve sent you a temporary login {enterCode ? "code" : "link"}.{"\n"}
-        Please check your inbox at{" "}
-        <Text className="text-foreground font-medium">{email}</Text>.
-      </Text>
-
-      {enterCode ? (
-        <>
-          <Input
-            placeholder="Enter code"
-            keyboardType="number-pad"
-            autoComplete="one-time-code"
-            className="text-center"
-            value={code}
-            onChangeText={setCode}
-          />
-          <Button
-            title="Continue with login code"
-            loading={verifying}
-            disabled={verifying || !code.trim()}
-            onPress={() => void onVerify()}
-          />
-        </>
-      ) : (
-        <Button
-          title="Enter code manually"
-          variant="outline"
-          onPress={() => setEnterCode(true)}
-        />
-      )}
-
-      <View className="flex-row justify-center">
-        <Text className="text-primary" onPress={onBack}>
-          Back to signup
-        </Text>
       </View>
     </View>
   );
