@@ -34,6 +34,7 @@ runs the same code through `POST /api/auth/post-sign-in`
 ```mermaid
 flowchart TD
   A[Email proven → /welcome] --> S{Staff?}
+  S -- no, name missing --> N[/welcome/name, then /welcome again/]
   S -- yes --> S1[/cms-setup first time, then /admin/]
   S -- no --> C{accountModel = consumer, or anonymous?}
   C -- yes --> C1[/a — today's flow/]
@@ -51,6 +52,9 @@ flowchart TD
 
 - Staff are checked before the account model, so the founder's flow never
   changes. An invite token beats existing memberships.
+- A new account with no first and last name is asked for them before anything
+  else (docs/AUTH.md → Names and the steps after sign-up); an invite is kept for
+  afterwards.
 - In Teams mode the `(app)` shell also sends a non-staff user with no
   workspace back through `/welcome` (`needsWorkspaceGate`), so people who reach
   `/a` without passing it (e.g. a session started on another site that shares
@@ -212,7 +216,8 @@ InviteProblem screen with different banners.
 ## Mobile (Expo)
 
 - **After sign-in** the app follows the same rules as `/welcome`: invites are
-  accepted and automatic workspaces are made. Someone who has pending invites or
+  accepted and automatic workspaces are made. A new account without a name gives
+  it first (**your-name**). Someone who has pending invites or
   needs a workspace lands on **Workspaces**; onboarding steps wait for their next
   visit to the website.
 - **Workspaces** screen (Profile tab → Workspaces): switch the active

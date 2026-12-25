@@ -4,6 +4,7 @@ import type { AppSupabaseClient } from "@acme/api";
 import { runBeforeSignOutHooks } from "@acme/api";
 
 import type { SignInInput, SignUpInput } from "./validators/auth";
+import { namesMetadata } from "./signup-steps";
 
 /**
  * Cross-platform auth actions over the injected Supabase client (web + native).
@@ -33,14 +34,20 @@ export async function signInWithPassword(
  */
 export async function signUpWithPassword(
   client: AppSupabaseClient,
-  { email, password, displayName }: SignUpInput,
+  { email, password, displayName, firstName, lastName }: SignUpInput,
   opts?: { emailRedirectTo?: string; captchaToken?: string },
 ): Promise<{ user: User | null; session: Session | null }> {
   const { data, error } = await client.auth.signUp({
     email,
     password,
     options: {
-      data: displayName ? { display_name: displayName } : undefined,
+      data:
+        displayName || firstName || lastName
+          ? {
+              ...namesMetadata({ firstName, lastName }),
+              ...(displayName ? { display_name: displayName } : {}),
+            }
+          : undefined,
       emailRedirectTo: opts?.emailRedirectTo,
       captchaToken: opts?.captchaToken,
     },
@@ -167,6 +174,8 @@ export async function signInWithOtp(
     emailRedirectTo?: string;
     captchaToken?: string;
     shouldCreateUser?: boolean;
+    /** Names from the sign-up form. Only a new account keeps them. */
+    names?: { firstName?: string; lastName?: string };
   },
 ): Promise<void> {
   const { error } = await client.auth.signInWithOtp({
@@ -175,6 +184,7 @@ export async function signInWithOtp(
       emailRedirectTo: opts?.emailRedirectTo,
       captchaToken: opts?.captchaToken,
       shouldCreateUser: opts?.shouldCreateUser,
+      data: opts?.names ? namesMetadata(opts.names) : undefined,
     },
   });
   if (error) throw error;

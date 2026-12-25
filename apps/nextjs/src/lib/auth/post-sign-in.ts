@@ -12,8 +12,10 @@ import {
   activeOnboardingSteps,
   defaultWorkspaceName,
   isWorkspaceMode,
+  nextSignupStep,
   readSignupIntent,
   resolvePostAuthDestination,
+  SIGNUP_STEP_PATHS,
 } from "@acme/app";
 
 import { reconcileAnonByEmail } from "~/lib/auth/merge-anon";
@@ -97,7 +99,9 @@ export async function runPostSignIn({
   // founder; surface it instead.
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("is_staff, last_org_id")
+    .select(
+      "is_staff, is_anonymous, last_org_id, first_name, last_name, signup_completed_at",
+    )
     .eq("id", user.id)
     .maybeSingle();
 
@@ -110,6 +114,31 @@ export async function runPostSignIn({
     // `ensureDbProvisioned` keeps retrying until the database comes up — the
     // founder's first sign-in completes on its own instead of dead-ending.
     return { ready: false };
+  }
+
+  // Finish sign-up first (docs/AUTH.md → Names and the steps after sign-up).
+  // The invite waits: the step comes back here with the same token.
+  const signupStep = nextSignupStep(profile);
+  if (signupStep) {
+    const token = requestToken
+      ? `?${requestToken.kind}=${encodeURIComponent(requestToken.value)}`
+      : "";
+    return {
+      ready: true,
+      path: SIGNUP_STEP_PATHS[signupStep] + token,
+      reason: "signup-step",
+    };
+  }
+  if (profile && !profile.signup_completed_at) {
+    // Server-only column. A miss is retried on the next sign-in.
+    const { error: completeError } = await createAdminClient()
+      .from("profiles")
+      .update({ signup_completed_at: new Date().toISOString() })
+      .eq("id", user.id)
+      .is("signup_completed_at", null);
+    if (completeError) {
+      console.warn("[welcome] marking sign-up complete failed", completeError);
+    }
   }
 
   const isStaff = profile?.is_staff ?? false;

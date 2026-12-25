@@ -362,6 +362,49 @@ describe("RLS: profiles are private to their owner", () => {
       .single();
     expect(data?.is_staff).toBe(false);
   });
+
+  it("a user can save their names but not mark their own sign-up complete", async () => {
+    const saved = await clientB
+      .from("profiles")
+      .update({ first_name: " Bea ", last_name: "Tester" })
+      .eq("id", bId)
+      .select("first_name, last_name")
+      .single();
+    expect(saved.error).toBeNull();
+    expect(saved.data).toEqual({ first_name: "Bea", last_name: "Tester" });
+
+    const { error } = await clientB
+      .from("profiles")
+      .update({ signup_completed_at: new Date().toISOString() })
+      .eq("id", bId);
+    expect(error).not.toBeNull();
+    const { data } = await admin
+      .from("profiles")
+      .select("signup_completed_at")
+      .eq("id", bId)
+      .single();
+    expect(data?.signup_completed_at).toBeNull();
+  });
+
+  it("the display name follows the names until the person picks their own", async () => {
+    const update = async (patch: {
+      first_name?: string;
+      last_name?: string;
+      display_name?: string;
+    }) => {
+      const { data } = await clientB
+        .from("profiles")
+        .update(patch)
+        .eq("id", bId)
+        .select("display_name")
+        .single();
+      return data?.display_name;
+    };
+    expect(await update({ display_name: "Bea Tester" })).toBe("Bea Tester");
+    expect(await update({ last_name: "Changed" })).toBe("Bea Changed");
+    expect(await update({ display_name: "Queen B" })).toBe("Queen B");
+    expect(await update({ first_name: "Beatrice" })).toBe("Queen B");
+  });
 });
 
 describe("RLS: organizations / memberships / invitations (relational)", () => {

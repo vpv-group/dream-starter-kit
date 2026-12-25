@@ -17,6 +17,11 @@ export const signInSchema = z.object({
 });
 export type SignInInput = z.infer<typeof signInSchema>;
 
+const optionalNameSchema = z
+  .string()
+  .trim()
+  .max(80, "Use at most 80 characters");
+
 /**
  * Sign-up schema, parameterized by the front-end auth-settings global's minimum
  * password length. Terms acceptance + email-domain rules are enforced in the UI
@@ -30,6 +35,9 @@ export const makeSignUpSchema = ({
     email: emailSchema,
     password: makePasswordSchema(minPasswordLength),
     displayName: z.string().min(1, "Name is required").max(80).optional(),
+    // Blank is fine: the name step after sign-up asks (signup-steps.ts).
+    firstName: optionalNameSchema.optional(),
+    lastName: optionalNameSchema.optional(),
   });
 
 export const signUpSchema = makeSignUpSchema();
@@ -72,6 +80,8 @@ export const phoneSchema = z.union([
 
 export const updateProfileSchema = z.object({
   displayName: z.string().min(1, "Name is required").max(80),
+  firstName: optionalNameSchema.optional(),
+  lastName: optionalNameSchema.optional(),
   avatarUrl: z.union([z.url("Enter a valid URL"), z.literal("")]).optional(),
   title: z.string().trim().max(80, "Use at most 80 characters").optional(),
   phone: phoneSchema.optional(),

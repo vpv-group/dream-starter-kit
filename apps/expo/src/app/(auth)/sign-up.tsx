@@ -26,6 +26,11 @@ import { supabase } from "~/lib/supabase";
 const msg = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong";
 
+const NAME_FIELDS = [
+  { name: "firstName", label: "First name", autoComplete: "given-name" },
+  { name: "lastName", label: "Last name", autoComplete: "family-name" },
+] as const;
+
 export default function SignUp() {
   const settings = useAuthConfig();
   const m = settings.methods;
@@ -44,7 +49,7 @@ export default function SignUp() {
     resolver: standardSchemaResolver(
       makeSignUpSchema({ minPasswordLength: settings.minPasswordLength }),
     ),
-    defaultValues: { displayName: "", email: "", password: "" },
+    defaultValues: { firstName: "", lastName: "", email: "", password: "" },
   });
 
   const passwordlessSignup = m.magicLink || m.emailOtp;
@@ -87,7 +92,7 @@ export default function SignUp() {
   }
 
   async function onPasswordlessSignup() {
-    const email = getValues("email");
+    const { email, firstName, lastName } = getValues();
     if (!gate(email)) return;
     setSendingLink(true);
     try {
@@ -95,6 +100,7 @@ export default function SignUp() {
         emailRedirectTo: Linking.createURL("/auth-callback"),
         // Sign-up screen (gated by `gate()` above): creating the account is intended.
         shouldCreateUser: true,
+        names: { firstName, lastName },
         captchaToken: await takeToken(),
       });
       await checkEmail(email, "otp");
@@ -127,25 +133,29 @@ export default function SignUp() {
 
       {hasEmailForm && (
         <>
-          <View className="gap-1">
-            <Controller
-              control={control}
-              name="displayName"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  placeholder="Name"
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                />
+          {NAME_FIELDS.map(({ name, label, autoComplete }) => (
+            <View key={name} className="gap-1">
+              <Controller
+                control={control}
+                name={name}
+                render={({ field: { onChange, onBlur, value } }) => (
+                  <Input
+                    placeholder={label}
+                    autoComplete={autoComplete}
+                    autoCapitalize="words"
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                  />
+                )}
+              />
+              {errors[name] && (
+                <Text className="text-destructive text-sm">
+                  {errors[name].message}
+                </Text>
               )}
-            />
-            {errors.displayName && (
-              <Text className="text-destructive text-sm">
-                {errors.displayName.message}
-              </Text>
-            )}
-          </View>
+            </View>
+          ))}
 
           <View className="gap-1">
             <Controller

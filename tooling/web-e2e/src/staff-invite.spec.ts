@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import {
   fetchAuthUserByEmail,
   fetchProfile,
@@ -120,6 +122,16 @@ test("inviting a staff user from /admin → accept invite → /admin", async ({
   await inviteeContext.close();
 });
 
+/** The name step, prefilled from the name the admin typed. */
+async function confirmName(page: Page, first: string, last: string) {
+  await expect(page.getByLabel("First name")).toHaveValue(first, {
+    timeout: 60_000,
+  });
+  await expect(page.getByLabel("Last name")).toHaveValue(last);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Continue" }).click();
+}
+
 test("a Member invited from /admin sets a password and lands in the app; resend rotates the link", async ({
   page,
   browser,
@@ -177,6 +189,7 @@ test("a Member invited from /admin sets a password and lands in the app; resend 
   await invitee.getByLabel("Password", { exact: true }).fill("password123");
   await invitee.getByLabel("Confirm password").fill("password123");
   await invitee.getByRole("button", { name: "Continue" }).click();
+  await confirmName(invitee, "Invited", "Member");
   await invitee.waitForURL(/\/a(?:[/?#]|$)/, { timeout: 30_000 });
 
   const authUser = await fetchAuthUserByEmail(email);
@@ -230,6 +243,7 @@ test("someone invited before 2.21.2 gets the new link when invited again", async
   await invitee.getByLabel("Password", { exact: true }).fill("password123");
   await invitee.getByLabel("Confirm password").fill("password123");
   await invitee.getByRole("button", { name: "Continue" }).click();
+  await confirmName(invitee, "Legacy", "Invitee");
   await invitee.waitForURL(/\/a(?:[/?#]|$)/, { timeout: 30_000 });
   expect((await fetchSiteInvites(email)).at(-1)?.status).toBe("accepted");
   await context.close();

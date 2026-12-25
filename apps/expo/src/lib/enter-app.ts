@@ -3,10 +3,10 @@ import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { PostSignInResult } from "@acme/app";
-import { nativePostSignInPath } from "@acme/app";
+import { NATIVE_NAME_PATH, nativePostSignInPath } from "@acme/app";
 
 import { clientEnv } from "./env";
-import { clearPendingEmail, takeReturnTo } from "./pending-auth";
+import { clearPendingEmail, setReturnTo, takeReturnTo } from "./pending-auth";
 import { supabase } from "./supabase";
 
 /** Never hold someone at the door for a slow server. */
@@ -63,6 +63,12 @@ export function useEnterApp(): (linkPath?: string | null) => Promise<void> {
       if (!data.session) return;
       // Anything cached belongs to the signed-out or previous person.
       void queryClient.invalidateQueries();
+      // Names first; saving them runs this again and goes on to the target.
+      if (result?.reason === "signup-step") {
+        if (target) await setReturnTo(target);
+        router.replace(NATIVE_NAME_PATH);
+        return;
+      }
       const decided = result ? nativePostSignInPath(result) : null;
       // An invite the server just accepted has nothing left to show.
       const accepted =

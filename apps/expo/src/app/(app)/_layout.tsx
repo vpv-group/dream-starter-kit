@@ -8,6 +8,7 @@ import {
 } from "@acme/mod-kit/react";
 
 import { useBrandColors } from "~/lib/brand";
+import { useSignupGate } from "~/lib/signup-gate";
 import {
   modClientAdapters,
   modNativeSlots,
@@ -28,6 +29,7 @@ const nativeSlots = Object.fromEntries(
 );
 
 export default function AppLayout() {
+  useSignupGate();
   const colors = useBrandColors();
   const scheme = useColorScheme();
   const base = scheme === "dark" ? DarkTheme : DefaultTheme;

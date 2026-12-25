@@ -22,6 +22,9 @@ interface ProfileRow {
   email: string | null;
   phone: string | null;
   title: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  signup_completed_at: string | null;
 }
 
 interface ContentFavoriteRow {
@@ -60,7 +63,7 @@ export async function fetchProfile(
   id: string,
 ): Promise<ProfileRow | undefined> {
   const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/profiles?id=eq.${id}&select=id,display_name,is_staff,email,phone,title`,
+    `${SUPABASE_URL}/rest/v1/profiles?id=eq.${id}&select=id,display_name,is_staff,email,phone,title,first_name,last_name,signup_completed_at`,
     { headers: serviceHeaders() },
   );
   if (!res.ok) {
@@ -185,7 +188,12 @@ export async function createConfirmedUser(
       email,
       password,
       email_confirm: true,
-      user_metadata: { display_name: displayName },
+      user_metadata: {
+        display_name: displayName,
+        // Both names, so the sign-up name step doesn't stand in the way.
+        first_name: displayName.split(" ")[0],
+        last_name: displayName.split(" ").slice(1).join(" ") || "Tester",
+      },
     }),
   });
   if (!res.ok) throw new Error(`createConfirmedUser failed: ${res.status}`);

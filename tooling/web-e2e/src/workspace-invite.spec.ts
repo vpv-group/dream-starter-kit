@@ -87,6 +87,13 @@ test("an emailed invite (Supabase Invite template) lands the invitee in the work
   await invitee.getByLabel("Confirm password").fill("password123");
   await invitee.getByRole("button", { name: "Continue" }).click();
 
+  // Their name comes first; the invite waits for it.
+  await invitee.waitForURL(/\/welcome\/name\?invite=/, { timeout: 60_000 });
+  await invitee.getByLabel("First name").fill("Invited");
+  await invitee.getByLabel("Last name").fill("Person");
+  await invitee.waitForLoadState("networkidle");
+  await invitee.getByRole("button", { name: "Continue" }).click();
+
   // /welcome?invite= accepted it: invitees never see Name your workspace.
   await finishInviteeSteps(invitee, emailWorkspace);
   await inviteeContext.close();

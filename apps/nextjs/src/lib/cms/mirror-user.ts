@@ -41,6 +41,9 @@ export async function ensureCmsUser(user: {
     displayName?: string | null;
     phone?: string | null;
     jobTitle?: string | null;
+    /** A `null` name is "not given yet" and never clears one staff typed. */
+    firstName?: string | null;
+    lastName?: string | null;
   };
 }): Promise<boolean> {
   try {
@@ -103,7 +106,7 @@ export async function ensureCmsUser(user: {
       const adminClient = createAdminClient();
       const { data: profile, error: profileError } = await adminClient
         .from("profiles")
-        .select("is_staff")
+        .select("is_staff, first_name, last_name")
         .eq("id", user.id)
         .maybeSingle();
       if (profileError) throw profileError;
@@ -122,6 +125,8 @@ export async function ensureCmsUser(user: {
           supabaseUserId: user.id,
           email: user.email ?? `${user.id}@users.noreply.local`,
           name: user.name ?? undefined,
+          ...(profile?.first_name ? { firstName: profile.first_name } : {}),
+          ...(profile?.last_name ? { lastName: profile.last_name } : {}),
           role,
           roles: legacyRolesForRole(role),
           ...(phone ? { phone } : {}),
@@ -143,6 +148,8 @@ export async function ensureCmsUser(user: {
       phone?: string | null;
       displayName?: string | null;
       jobTitle?: string | null;
+      firstName?: string | null;
+      lastName?: string | null;
       address?: Record<string, string | null | undefined> | null;
       role?: string | null;
     };
@@ -174,7 +181,7 @@ export async function ensureCmsUser(user: {
     const sync = user.syncProfile;
     if (sync) {
       const changed = (
-        key: "displayName" | "phone" | "jobTitle",
+        key: "displayName" | "phone" | "jobTitle" | "firstName" | "lastName",
         value: string | null | undefined,
       ) => {
         if (value === undefined) return;
@@ -184,6 +191,8 @@ export async function ensureCmsUser(user: {
       changed("displayName", sync.displayName);
       changed("phone", sync.phone);
       changed("jobTitle", sync.jobTitle);
+      changed("firstName", sync.firstName ?? undefined);
+      changed("lastName", sync.lastName ?? undefined);
     }
     if (
       phone &&

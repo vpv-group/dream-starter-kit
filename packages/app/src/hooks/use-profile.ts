@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AppSupabaseClient } from "@acme/api";
 import { useSession, useSupabase } from "@acme/api";
 
+import type { NamesInput } from "../signup-steps";
 import type { UpdateProfileInput } from "../validators/auth";
 
 // `process.env.*_PUBLIC_*` is inlined by each platform's bundler (Metro / Next).
@@ -59,8 +60,8 @@ export async function syncProfileToCms(
 }
 
 /**
- * Update the current user's profile metadata: display name, avatar, job title
- * and contact phone. Writes `profiles` under RLS (all user-grantable columns),
+ * Update the current user's profile metadata: names, avatar, job title and
+ * contact phone. Writes `profiles` under RLS (all user-grantable columns),
  * then keeps `user_metadata` in step (the sidebar/menus read it) and syncs the
  * CMS `users` row.
  */
@@ -75,12 +76,18 @@ export function useUpdateProfile() {
       const avatarUrl = input.avatarUrl?.length ? input.avatarUrl : null;
       const update: {
         display_name: string;
+        first_name?: string | null;
+        last_name?: string | null;
         avatar_url: string | null;
         title?: string | null;
         phone?: string | null;
       } = { display_name: input.displayName, avatar_url: avatarUrl };
       // Only touch the optional columns when the form carries them, so older
       // callers that edit name/avatar only don't wipe them.
+      if (input.firstName !== undefined)
+        update.first_name = input.firstName.trim() || null;
+      if (input.lastName !== undefined)
+        update.last_name = input.lastName.trim() || null;
       if (input.title !== undefined) update.title = input.title.trim() || null;
       if (input.phone !== undefined) update.phone = input.phone.trim() || null;
 
@@ -97,7 +104,9 @@ export function useUpdateProfile() {
       try {
         await supabase.auth.updateUser({
           data: {
-            display_name: input.displayName,
+            // The saved row: the database keeps a display name nobody chose
+            // in step with the first and last name.
+            display_name: data.display_name,
             avatar_url: avatarUrl,
             ...(update.phone !== undefined ? { phone: update.phone } : {}),
           },
@@ -109,5 +118,36 @@ export function useUpdateProfile() {
       return data;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["profile"] }),
+  });
+}
+
+/**
+ * Save the first and last name (the step after sign-up). The database updates
+ * a display name the person never chose; the menus and /admin follow.
+ */
+export function useSaveNames() {
+  const supabase = useSupabase();
+  const queryClient = useQueryClient();
+  const { user } = useSession();
+
+  return useMutation({
+    mutationFn: async ({ firstName, lastName }: NamesInput) => {
+      if (!user) throw new Error("Not authenticated");
+      const { data, error } = await supabase
+        .from("profiles")
+        .update({ first_name: firstName, last_name: lastName })
+        .eq("id", user.id)
+        .select()
+        .single();
+      if (error) throw error;
+      // Best-effort: user_metadata feeds the sidebar/user menu.
+      await supabase.auth
+        .updateUser({ data: { display_name: data.display_name } })
+        .catch(() => undefined);
+      await syncProfileToCms(supabase);
+      return data;
+    },
+    // Set, not refetched: the app's sign-up gate reads this straight away.
+    onSuccess: (data) => queryClient.setQueryData(["profile", data.id], data),
   });
 }

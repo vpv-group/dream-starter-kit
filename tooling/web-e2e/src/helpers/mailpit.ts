@@ -150,7 +150,10 @@ export async function signUpToCheckEmail(
   await page.getByRole("button", { name: "Continue with email" }).click();
   await page.locator('input[type="email"]').fill(email);
   await page.getByRole("button", { name: "Continue with email" }).click();
-  await page.getByLabel("Name").fill(name);
+  // "Ana Lopez" → First name + Last name; a single word leaves Last name blank.
+  const [first = "", ...rest] = name.split(" ");
+  await page.getByLabel("First name").fill(first);
+  await page.getByLabel("Last name").fill(rest.join(" "));
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
 

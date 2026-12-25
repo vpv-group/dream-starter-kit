@@ -42,6 +42,8 @@ export function ProfileDetailsCard() {
     resolver: standardSchemaResolver(updateProfileSchema),
     values: {
       displayName: profile.data?.display_name ?? "",
+      firstName: profile.data?.first_name ?? "",
+      lastName: profile.data?.last_name ?? "",
       avatarUrl: profile.data?.avatar_url ?? "",
       title: profile.data?.title ?? "",
       phone: profile.data?.phone ?? "",
@@ -91,6 +93,28 @@ export function ProfileDetailsCard() {
               />
               <FieldError errors={[errors.displayName]} />
             </Field>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field data-invalid={errors.firstName ? true : undefined}>
+                <FieldLabel htmlFor="firstName">First name</FieldLabel>
+                <Input
+                  id="firstName"
+                  autoComplete="given-name"
+                  aria-invalid={!!errors.firstName}
+                  {...register("firstName")}
+                />
+                <FieldError errors={[errors.firstName]} />
+              </Field>
+              <Field data-invalid={errors.lastName ? true : undefined}>
+                <FieldLabel htmlFor="lastName">Last name</FieldLabel>
+                <Input
+                  id="lastName"
+                  autoComplete="family-name"
+                  aria-invalid={!!errors.lastName}
+                  {...register("lastName")}
+                />
+                <FieldError errors={[errors.lastName]} />
+              </Field>
+            </div>
             <Field data-invalid={errors.title ? true : undefined}>
               <FieldLabel htmlFor="title">Job title</FieldLabel>
               <Input

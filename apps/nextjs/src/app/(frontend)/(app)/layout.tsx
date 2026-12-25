@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { needsWorkspaceGate } from "@acme/app";
+import { needsWorkspaceGate, nextSignupStep } from "@acme/app";
 
 import type { SidebarWorkspaces } from "~/components/app-sidebar";
 import type { GettingStarted } from "~/components/workspaces/home-getting-started";
@@ -63,12 +63,21 @@ export default async function AppLayout({
     getWebTabMenu(),
     disabledModuleSlugs(),
     // Staff/admin flag gates the header's CMS settings shortcut (RLS read-own).
-    supabase.from("profiles").select("is_staff").eq("id", user.id).single(),
+    supabase
+      .from("profiles")
+      .select(
+        "is_staff, is_anonymous, first_name, last_name, signup_completed_at",
+      )
+      .eq("id", user.id)
+      .single(),
     // Dashboard widgets of modules whose access check denies this person.
     deniedWidgetSlugs(),
     // The sidebar's bottom group: "Staff", or "Partner" for partners.
     getNavGroupLabel(),
   ]);
+  // Sign-up not finished (closed halfway, or a sign-in that skipped
+  // /welcome): resume at the step they left.
+  if (nextSignupStep(profile.data)) redirect("/welcome");
   const isStaff = profile.data?.is_staff ?? false;
   // The header title and the tab bar's active state match the current path
   // against every link, submenu entries included.
