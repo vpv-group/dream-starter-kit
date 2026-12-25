@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import * as Linking from "expo-linking";
-import { Link } from "expo-router";
 
 import {
   emailSchema,
@@ -10,11 +9,14 @@ import {
   verifyEmailLoginCode,
   verifySignUpCode,
 } from "@acme/app";
-import { Button } from "@acme/ui-native/button";
-import { Input } from "@acme/ui-native/input";
 import { Text } from "@acme/ui-native/text";
 
 import type { PendingEmail } from "~/lib/pending-auth";
+import { AuthButton } from "~/components/auth/auth-button";
+import { AuthField, CodeField } from "~/components/auth/auth-field";
+import { AuthScreen } from "~/components/auth/auth-screen";
+import { authErrorText } from "~/lib/auth-error";
+import { AUTH_START } from "~/lib/auth-steps";
 import { useCaptcha } from "~/lib/captcha";
 import { clientEnv } from "~/lib/env";
 import { getPendingEmail, setPendingEmail } from "~/lib/pending-auth";
@@ -22,9 +24,6 @@ import { supabase } from "~/lib/supabase";
 
 /** Supabase's default gap between two emails to one address. */
 const RESEND_AFTER_MS = 60_000;
-
-const msg = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong";
 
 /** Seconds until another email may be asked for, ticking down to 0. */
 function useResendCountdown(sentAt: number): number {
@@ -39,9 +38,12 @@ function useResendCountdown(sentAt: number): number {
   return Math.max(0, Math.min(left, RESEND_AFTER_MS / 1000));
 }
 
+const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
 /**
- * "Check your email": the sign-in email carries a link and a 6-digit code, and
- * either one finishes here (the link through confirm-email.tsx).
+ * "Verify your email address": the sign-in email carries a link and a 6-digit
+ * code, and either one finishes here (the link through confirm-email.tsx).
  *
  * Also where the website's "Open the app" button on iPhone leads
  * (<scheme>://enter-code, @acme/app openAppOffer), so it works without knowing
@@ -72,27 +74,33 @@ function EnterCodeForm({ initial }: { initial: PendingEmail | null }) {
   const [sentAt, setSentAt] = useState(initial?.sentAt ?? 0);
   const [verifying, setVerifying] = useState(false);
   const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const wait = useResendCountdown(sentAt);
 
   const mode = initial?.mode ?? "otp";
+  const signingUp = Boolean(initial?.createUser) || mode === "signup";
   const linkOpensApp = Boolean(clientEnv.APP_LINK_HOSTS);
   const validEmail = emailSchema.safeParse(email.trim()).success;
+  const canResend = validEmail && !sending && wait === 0;
 
-  async function onVerify() {
+  async function onVerify(entered: string) {
+    if (verifying || !validEmail || entered.length < 6) return;
     setVerifying(true);
+    setError(null);
     try {
       const verify =
         mode === "signup" ? verifySignUpCode : verifyEmailLoginCode;
-      await verify(supabase, email.trim(), code.trim());
-      // Session established — AuthGate routes into the app.
+      await verify(supabase, email.trim(), entered);
+      // Session established: AuthGate goes on into the app.
     } catch (e) {
-      Alert.alert("That code didn’t work", msg(e));
+      setError(authErrorText(e));
       setVerifying(false);
     }
   }
 
   async function onResend() {
     setSending(true);
+    setError(null);
     try {
       const opts = {
         emailRedirectTo: Linking.createURL("/auth-callback"),
@@ -117,66 +125,87 @@ function EnterCodeForm({ initial }: { initial: PendingEmail | null }) {
         sentAt: now,
       });
     } catch (e) {
-      Alert.alert("Could not send the email", msg(e));
+      setError(authErrorText(e, "Could not send the email."));
     } finally {
       setSending(false);
     }
   }
 
   return (
-    <View className="bg-background flex-1 justify-center gap-4 p-6">
-      <Text className="text-3xl font-bold">
-        {initial ? "Check your email" : "Enter your code"}
-      </Text>
-      {initial ? (
-        <Text className="text-muted-foreground">
-          {linkOpensApp
-            ? "Tap the link in the email on this phone, or type its 6-digit code here. We sent it to "
-            : "Type the 6-digit code from the email we sent to "}
-          <Text className="text-foreground font-medium">{email}</Text>.
-        </Text>
-      ) : (
-        <>
-          <Text className="text-muted-foreground">
-            Type the 6-digit code from your sign-in email, and the address it
-            was sent to.
-          </Text>
-          <Input
-            placeholder="Email"
+    <AuthScreen
+      back={AUTH_START.signIn}
+      progress={signingUp ? "code" : undefined}
+      title={initial ? "Verify your email address" : "Enter your code"}
+      description={
+        initial ? (
+          <>
+            We sent a 6-digit code to{" "}
+            <Text className="text-foreground font-medium">{email}</Text>.
+            {linkOpensApp &&
+              " You can also tap the link in the email on this phone."}
+          </>
+        ) : (
+          "Type the 6-digit code from your sign-in email, and the address it was sent to."
+        )
+      }
+      footer={
+        <AuthButton
+          title="Continue"
+          loading={verifying}
+          disabled={!validEmail || code.length < 6}
+          onPress={() => void onVerify(code)}
+        />
+      }
+    >
+      <View className="gap-4 px-6 pt-8">
+        {!initial && (
+          <AuthField
+            label="Email"
+            placeholder="you@company.com"
             autoCapitalize="none"
+            autoCorrect={false}
             autoComplete="email"
             keyboardType="email-address"
             value={email}
             onChangeText={setEmail}
           />
-        </>
-      )}
-      <Input
-        placeholder="6-digit code"
-        accessibilityLabel="6-digit code"
-        keyboardType="number-pad"
-        autoComplete="one-time-code"
-        textContentType="oneTimeCode"
-        maxLength={6}
-        className="text-center"
-        value={code}
-        onChangeText={setCode}
-      />
-      <Button
-        title="Continue"
-        loading={verifying}
-        disabled={verifying || !validEmail || code.trim().length < 6}
-        onPress={() => void onVerify()}
-      />
-      <Button
-        title={wait > 0 ? `Send a new email in ${wait}s` : "Send a new email"}
-        variant="ghost"
-        disabled={sending || wait > 0 || !validEmail}
-        onPress={() => void onResend()}
-      />
-      <Link href="/sign-in" replace className="text-center">
-        <Text className="text-primary text-center">Use a different method</Text>
-      </Link>
-    </View>
+        )}
+        <CodeField
+          value={code}
+          autoFocus={Boolean(initial)}
+          error={error}
+          onChange={(value) => {
+            setCode(value);
+            setError(null);
+            // Typed, pasted or filled in by the phone: no tap needed.
+            if (value.length === 6 && value !== code) void onVerify(value);
+          }}
+        />
+        <View className="flex-row items-center justify-between">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canResend }}
+            disabled={!canResend}
+            hitSlop={8}
+            onPress={() => void onResend()}
+          >
+            <Text
+              className={`text-muted-foreground text-sm underline ${canResend ? "" : "opacity-60"}`}
+            >
+              Didn’t get it? Resend code
+            </Text>
+          </Pressable>
+          {wait > 0 && (
+            <Text
+              accessibilityLabel={`You can resend in ${wait} seconds`}
+              className="text-muted-foreground text-xs"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
+              {clock(wait)}
+            </Text>
+          )}
+        </View>
+      </View>
+    </AuthScreen>
   );
 }

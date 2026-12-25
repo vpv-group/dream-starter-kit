@@ -129,13 +129,17 @@ export async function runPostSignIn({
       reason: "signup-step",
     };
   }
+  let signupCompleted = false;
   if (profile && !profile.signup_completed_at) {
     // Server-only column. A miss is retried on the next sign-in.
-    const { error: completeError } = await createAdminClient()
+    const { data: marked, error: completeError } = await createAdminClient()
       .from("profiles")
       .update({ signup_completed_at: new Date().toISOString() })
       .eq("id", user.id)
-      .is("signup_completed_at", null);
+      .is("signup_completed_at", null)
+      .select("id");
+    // Only the call that marked it says so, so "All set" shows once.
+    signupCompleted = !profile.is_staff && Boolean(marked?.length);
     if (completeError) {
       console.warn("[welcome] marking sign-up complete failed", completeError);
     }
@@ -250,6 +254,7 @@ export async function runPostSignIn({
         ready: true,
         path: `/${page}/${encodeURIComponent(destination.token)}?error=${encodeURIComponent(acceptError.message)}`,
         reason: "token-failed",
+        signupCompleted,
       };
     } else {
       // Joined: an invitee walks the invitee steps for that workspace (the
@@ -310,6 +315,11 @@ export async function runPostSignIn({
   }
 
   return destination.kind === "redirect"
-    ? { ready: true, path: destination.path, reason: destination.reason }
-    : { ready: true, path: "/a", reason: "workspace-home" };
+    ? {
+        ready: true,
+        path: destination.path,
+        reason: destination.reason,
+        signupCompleted,
+      }
+    : { ready: true, path: "/a", reason: "workspace-home", signupCompleted };
 }

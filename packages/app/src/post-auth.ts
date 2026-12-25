@@ -215,10 +215,14 @@ export interface PostSignInResult {
   /** Where the website would send this person. */
   path: string;
   reason: PostAuthReason | "token-failed";
+  /** This sign-in finished the sign-up: the app shows "You're all set" once. */
+  signupCompleted?: boolean;
 }
 
 /** The app's name screen (apps/expo (app)/your-name). */
 export const NATIVE_NAME_PATH = "/your-name";
+/** The app's "You're all set" screen (apps/expo (app)/all-set). */
+export const NATIVE_ALL_SET_PATH = "/all-set";
 
 /**
  * The app screen for a website post-sign-in decision, or null for the app's

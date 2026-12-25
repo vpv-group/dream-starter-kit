@@ -67,6 +67,7 @@ export async function POST(req: NextRequest) {
   const result: PostSignInResult = {
     path: outcome.path,
     reason: outcome.reason,
+    signupCompleted: outcome.signupCompleted,
   };
   return NextResponse.json(result, {
     headers: { "Cache-Control": "no-store" },

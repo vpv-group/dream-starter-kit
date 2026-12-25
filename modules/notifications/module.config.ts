@@ -16,7 +16,7 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "notifications",
   name: "Notifications",
-  version: "1.6.0",
+  version: "1.6.1",
   kitCompat: ">=2.13.0 <3",
   description:
     "In-app notification feed and Expo push delivery — the shared service other modules build on.",
@@ -35,6 +35,8 @@ export default defineModule({
     web: [{ path: "", component: "NotificationsPage" }],
     native: [{ path: "", component: "NotificationsScreen" }],
   },
+  // The offer on the app's "You're all set" screen, after sign-up.
+  slots: { native: { "sign-up.complete": "EnablePushButton" } },
   dashboard: {
     member: [
       {

@@ -778,6 +778,10 @@ The native root layout (`apps/expo/src/app/_layout.tsx`) also renders
 `app.launch` around the whole app, before sign-in: the module filling it gets
 the app as `children` and may show something else in its place (the webview
 module's launch page — a web app with its own sign-in and menus).
+The app's "You're all set" screen (`apps/expo/src/app/(app)/all-set.tsx`)
+renders `sign-up.complete` under its **Get started** button, with no props:
+one optional offer for someone who just signed up. Notifications fills it with
+"Turn on push notifications".
 
 The signed-in web app shell (`app/(frontend)/(app)/layout.tsx`) renders three
 slots a module can fill. Each takes one module, like every slot, and renders

@@ -22,9 +22,14 @@ import { Spinner } from "~/components/ui/spinner";
 export function NameStepForm({
   initial,
   next,
+  heading,
+  description,
 }: {
   initial: NamesInput;
   next: string;
+  /** Staff copy (authentication settings → Copy). */
+  heading: string | null;
+  description: string | null;
 }) {
   const saveNames = useSaveNames();
   const {
@@ -52,7 +57,10 @@ export function NameStepForm({
       noValidate
       className="flex flex-col gap-6"
     >
-      <StepHeading title="What’s your name?" />
+      <StepHeading
+        title={heading ?? "What’s your name?"}
+        description={description ?? undefined}
+      />
       <FieldGroup className="gap-5">
         <Field data-invalid={errors.firstName ? true : undefined}>
           <FieldLabel htmlFor="firstName">First name</FieldLabel>

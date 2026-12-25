@@ -111,6 +111,10 @@ Remote push needs a dev or standalone build on a physical device. Tapping a
 push opens its `url`: app paths go through the router, and `https` links open
 in the browser.
 
+After a sign-up, the app's "You're all set" screen offers **Turn on push
+notifications** (`src/native/enable-push-button.tsx`, the `sign-up.complete`
+slot). The phone's own permission prompt appears only after that tap.
+
 A device's token is registered to the signed-in user
 (`mod_notifications_register_push_token`) and removed again on sign-out:
 `./native` registers a before-sign-out hook (`onBeforeSignOut` from

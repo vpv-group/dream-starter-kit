@@ -143,6 +143,11 @@ export interface AuthSettings {
   signInHeading: string | null;
   signUpHeading: string | null;
   subtitle: string | null;
+  /** The name step after sign-up. Blank keeps "What's your name?" alone. */
+  nameHeading: string | null;
+  nameDescription: string | null;
+  /** The text on the app's "You're all set" screen. */
+  signUpCompleteText: string | null;
   ssoButtonLabel: string;
   ssoDomains: SsoDomain[];
   /** Account model (Individuals / Teams / Both). Never touches RLS. */
@@ -203,6 +208,9 @@ export const DEFAULT_AUTH_SETTINGS: AuthSettings = {
   signInHeading: null,
   signUpHeading: null,
   subtitle: null,
+  nameHeading: null,
+  nameDescription: null,
+  signUpCompleteText: null,
   ssoButtonLabel: "Continue with SAML SSO",
   ssoDomains: [],
   accountModel: "consumer",
@@ -351,6 +359,9 @@ export function normalizeAuthSettings(input: unknown): AuthSettings {
     signInHeading: optStr(raw.signInHeading),
     signUpHeading: optStr(raw.signUpHeading),
     subtitle: optStr(raw.subtitle),
+    nameHeading: optStr(raw.nameHeading),
+    nameDescription: optStr(raw.nameDescription),
+    signUpCompleteText: optStr(raw.signUpCompleteText),
     ssoButtonLabel: str(raw.ssoButtonLabel, d.ssoButtonLabel),
     ssoDomains,
     accountModel: (ACCOUNT_MODELS as readonly unknown[]).includes(
@@ -416,6 +427,11 @@ export function chooserEntries(s: AuthSettings): ChooserEntry[] {
     }
   }
   return out;
+}
+
+/** The email method "Continue with email" leads to: the first enabled one. */
+export function primaryEmailMethod(s: AuthSettings): AuthMethod | null {
+  return s.orderedMethods.find((m) => EMAIL_METHODS.includes(m)) ?? null;
 }
 
 /**

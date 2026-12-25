@@ -507,6 +507,34 @@ export const AuthenticationSettings: GlobalConfig = {
                 description: "Optional subtitle shown under the heading.",
               },
             },
+            {
+              name: "nameHeading",
+              type: "text",
+              admin: {
+                placeholder: "What’s your name?",
+                description:
+                  "Heading on the step that asks new accounts for their first " +
+                  "and last name (website and app).",
+              },
+            },
+            {
+              name: "nameDescription",
+              type: "textarea",
+              admin: {
+                description:
+                  "Optional text under that heading, e.g. why you need the " +
+                  "name or that it must match an ID.",
+              },
+            },
+            {
+              name: "signUpCompleteText",
+              type: "textarea",
+              admin: {
+                description:
+                  "Text on the app’s “You’re all set” screen after sign-up. " +
+                  "Blank uses a short default.",
+              },
+            },
           ],
         },
         {

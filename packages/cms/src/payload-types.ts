@@ -6259,6 +6259,18 @@ export interface AuthenticationSetting {
    * Optional subtitle shown under the heading.
    */
   subtitle?: string | null;
+  /**
+   * Heading on the step that asks new accounts for their first and last name (website and app).
+   */
+  nameHeading?: string | null;
+  /**
+   * Optional text under that heading, e.g. why you need the name or that it must match an ID.
+   */
+  nameDescription?: string | null;
+  /**
+   * Text on the app’s “You’re all set” screen after sign-up. Blank uses a short default.
+   */
+  signUpCompleteText?: string | null;
   ssoButtonLabel?: string | null;
   /**
    * Map email domains to a registered Supabase SSO provider. A user entering an email on one of these domains is routed to that identity provider. Leave providerId blank to let Supabase resolve the provider by domain.
@@ -6999,6 +7011,9 @@ export interface AuthenticationSettingsSelect<T extends boolean = true> {
   signInHeading?: T;
   signUpHeading?: T;
   subtitle?: T;
+  nameHeading?: T;
+  nameDescription?: T;
+  signUpCompleteText?: T;
   ssoButtonLabel?: T;
   ssoDomains?:
     | T

@@ -4,7 +4,7 @@ import { nextSignupStep, suggestNames } from "@acme/app";
 
 import { NameStepForm } from "~/components/auth/name-step-form";
 import { OnboardingShell } from "~/components/onboarding/onboarding-shell";
-import { getBranding } from "~/lib/payload";
+import { getAuthSettings, getBranding } from "~/lib/payload";
 import { createClient } from "~/lib/supabase/server";
 import { WORKSPACE_TOKEN_RE } from "~/lib/workspaces/pending-token";
 
@@ -44,11 +44,17 @@ export default async function NameStepPage({
     .maybeSingle();
   if (nextSignupStep(profile) !== "name") redirect(next);
 
+  const [branding, settings] = await Promise.all([
+    getBranding(),
+    getAuthSettings(),
+  ]);
   return (
-    <OnboardingShell branding={await getBranding()} headerRight={user.email}>
+    <OnboardingShell branding={branding} headerRight={user.email}>
       <NameStepForm
         initial={suggestNames(profile, user.user_metadata)}
         next={next}
+        heading={settings.nameHeading}
+        description={settings.nameDescription}
       />
     </OnboardingShell>
   );

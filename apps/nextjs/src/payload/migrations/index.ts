@@ -53,6 +53,7 @@ import * as migration_20261204_214656_mod_chat_adapter_slack_daily_outbound_quot
 import * as migration_20261204_222731_roles_permissions from './20261204_222731_roles_permissions';
 import * as migration_20261215_145537_dream_site_registry_details from './20261215_145537_dream_site_registry_details';
 import * as migration_20261219_004014_auth_payments_create_accounts from './20261219_004014_auth_payments_create_accounts';
+import * as migration_20261225_032627_sign_up_copy from './20261225_032627_sign_up_copy';
 
 export const migrations = [
   {
@@ -329,5 +330,10 @@ export const migrations = [
     up: migration_20261219_004014_auth_payments_create_accounts.up,
     down: migration_20261219_004014_auth_payments_create_accounts.down,
     name: '20261219_004014_auth_payments_create_accounts'
+  },
+  {
+    up: migration_20261225_032627_sign_up_copy.up,
+    down: migration_20261225_032627_sign_up_copy.down,
+    name: '20261225_032627_sign_up_copy'
   },
 ];

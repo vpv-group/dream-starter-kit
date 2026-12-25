@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { Link, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { Text } from "@acme/ui-native/text";
 
+import { AuthButton } from "~/components/auth/auth-button";
+import { AuthScreen } from "~/components/auth/auth-screen";
 import { supabase } from "~/lib/supabase";
 
 /**
@@ -16,6 +18,7 @@ import { supabase } from "~/lib/supabase";
  * mid-exchange (route groups don't affect the /auth-callback URL).
  */
 export default function AuthCallback() {
+  const router = useRouter();
   const { code, error_description: errorDescription } = useLocalSearchParams<{
     code?: string;
     error_description?: string;
@@ -36,22 +39,25 @@ export default function AuthCallback() {
     ? exchangeError
     : (errorDescription ?? "This link is invalid or has expired.");
 
+  if (error) {
+    return (
+      <AuthScreen
+        title="Sign-in link didn’t work"
+        description={error}
+        footer={
+          <AuthButton
+            title="Back to log in"
+            onPress={() => router.replace("/sign-in")}
+          />
+        }
+      />
+    );
+  }
+
   return (
     <View className="bg-background flex-1 items-center justify-center gap-4 p-6">
-      {error ? (
-        <>
-          <Text className="text-xl font-bold">Sign-in link didn’t work</Text>
-          <Text className="text-muted-foreground text-center">{error}</Text>
-          <Link href="/sign-in">
-            <Text className="text-primary">Back to sign in</Text>
-          </Link>
-        </>
-      ) : (
-        <>
-          <ActivityIndicator />
-          <Text className="text-muted-foreground">Signing you in…</Text>
-        </>
-      )}
+      <ActivityIndicator />
+      <Text className="text-muted-foreground">Signing you in…</Text>
     </View>
   );
 }

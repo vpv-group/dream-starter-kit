@@ -3,7 +3,11 @@ import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { PostSignInResult } from "@acme/app";
-import { NATIVE_NAME_PATH, nativePostSignInPath } from "@acme/app";
+import {
+  NATIVE_ALL_SET_PATH,
+  NATIVE_NAME_PATH,
+  nativePostSignInPath,
+} from "@acme/app";
 
 import { clientEnv } from "./env";
 import { clearPendingEmail, setReturnTo, takeReturnTo } from "./pending-auth";
@@ -75,7 +79,13 @@ export function useEnterApp(): (linkPath?: string | null) => Promise<void> {
         invite !== undefined &&
         result !== null &&
         result.reason !== "token-failed";
-      router.replace((accepted ? decided : (target ?? decided)) ?? "/");
+      const next = (accepted ? decided : (target ?? decided)) ?? "/";
+      // A sign-up just finished: say so once, then go on from there.
+      if (result?.signupCompleted) {
+        router.replace({ pathname: NATIVE_ALL_SET_PATH, params: { next } });
+        return;
+      }
+      router.replace(next);
     },
     [router, queryClient],
   );

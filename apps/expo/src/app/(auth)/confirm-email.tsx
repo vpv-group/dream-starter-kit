@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { Link, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 
 import {
@@ -9,9 +9,10 @@ import {
   stayOnWebUrl,
   verifyEmailLink,
 } from "@acme/app";
-import { Button } from "@acme/ui-native/button";
 import { Text } from "@acme/ui-native/text";
 
+import { AuthButton } from "~/components/auth/auth-button";
+import { AuthScreen } from "~/components/auth/auth-screen";
 import { hasScreen } from "~/lib/app-screens";
 import { useEnterApp } from "~/lib/enter-app";
 import { clientEnv } from "~/lib/env";
@@ -91,38 +92,37 @@ export default function ConfirmEmail() {
 
   if (status === "email-change-pending" || status === "on-website") {
     return (
-      <View className="bg-background flex-1 justify-center gap-4 p-6">
-        <Text className="text-center text-xl font-bold">
-          {status === "on-website" ? "Continue on the website" : "Almost done"}
-        </Text>
-        <Text className="text-muted-foreground text-center">
-          {status === "on-website"
+      <AuthScreen
+        title={
+          status === "on-website" ? "Continue on the website" : "Almost done"
+        }
+        description={
+          status === "on-website"
             ? "This link leads to a page the app doesn’t have, so we opened it on the website."
-            : "This address is confirmed. Open the link we sent to your other address to finish changing your email."}
-        </Text>
-        <Button
-          title="Go to the app"
-          variant="outline"
-          onPress={() => router.replace("/")}
-        />
-      </View>
+            : "This address is confirmed. Open the link we sent to your other address to finish changing your email."
+        }
+        footer={
+          <AuthButton
+            title="Go to the app"
+            onPress={() => router.replace("/")}
+          />
+        }
+      />
     );
   }
 
   if (!usable || status === "error") {
     return (
-      <View className="bg-background flex-1 justify-center gap-4 p-6">
-        <Text className="text-center text-xl font-bold">
-          This link didn’t work
-        </Text>
-        <Text className="text-muted-foreground text-center">
-          It may have expired or been used already. Request a new email and try
-          again.
-        </Text>
-        <Link href="/sign-in" className="text-center">
-          <Text className="text-primary text-center">Back to sign in</Text>
-        </Link>
-      </View>
+      <AuthScreen
+        title="This link didn’t work"
+        description="It may have expired or been used already. Request a new email and try again."
+        footer={
+          <AuthButton
+            title="Back to log in"
+            onPress={() => router.replace("/sign-in")}
+          />
+        }
+      />
     );
   }
 
