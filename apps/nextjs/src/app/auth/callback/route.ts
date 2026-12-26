@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
-import { safeInternalPath } from "@acme/app";
+import { readOAuthCallback, safeInternalPath } from "@acme/app";
 
 import { ensureBillingTags, ensureCmsUser } from "~/lib/cms/mirror-user";
 import { getSiteUrl } from "~/lib/site-url";
@@ -27,13 +27,13 @@ function safeNext(raw: string | null): string {
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const code = searchParams.get("code");
+  const back = readOAuthCallback(searchParams);
   const next = safeNext(searchParams.get("next"));
   const siteUrl = getSiteUrl();
 
-  if (code) {
+  if (back.kind === "code") {
     const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { error } = await supabase.auth.exchangeCodeForSession(back.code);
     if (!error) {
       // Mirror into Payload Users + ensure a default tag (best-effort).
       const {
@@ -54,5 +54,16 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return NextResponse.redirect(`${siteUrl}/sign-in?error=auth_callback`);
+  // The trailing "#" drops Supabase's copy of the error from the address:
+  // browsers carry a fragment through a redirect, and the page would show it
+  // as a second, vaguer message.
+  // Closing the provider's page isn't an error to show.
+  if (back.kind === "cancelled") {
+    return NextResponse.redirect(`${siteUrl}/sign-in#`);
+  }
+  const reason =
+    back.kind === "no-email" || back.kind === "signups-closed"
+      ? back.kind
+      : "auth_callback";
+  return NextResponse.redirect(`${siteUrl}/sign-in?error=${reason}#`);
 }

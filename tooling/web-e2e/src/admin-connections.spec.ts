@@ -53,7 +53,14 @@ test("lists every connection with its status, by category", async ({
     await expect(page.locator(`#${id}`)).toContainText("Connected");
   }
   await expect(page.locator("#smtp")).toContainText("127.0.0.1");
-  for (const id of ["google", "apple", "sso", "ai-gateway", "turnstile"]) {
+  for (const id of [
+    "google",
+    "apple",
+    "facebook",
+    "sso",
+    "ai-gateway",
+    "turnstile",
+  ]) {
     await expect(page.locator(`#${id}`)).toBeVisible();
   }
 

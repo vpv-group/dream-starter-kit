@@ -588,8 +588,8 @@ by prefetchers/navigation restarts. E2E specs pull link + code from Mailpit — 
 
 **Which auth methods the front end offers is staff-configurable** via the
 `authentication-settings` Payload global (**System → Authentication**): an
-orderable method list (password · magic link · email OTP · Google · Apple · SAML
-SSO — drag to reorder, toggle on/off; first enabled = primary), plus sign-up
+orderable method list (password · magic link · email OTP · Google · Apple ·
+Facebook · SAML SSO — drag to reorder, toggle on/off; first enabled = primary), plus sign-up
 access rules, min password length, captcha toggle, copy, and SSO routing. It's a
 **UI + client-logic** layer (it gates which buttons/forms render and the client
 rules) — **Supabase still controls what each method actually does**, so enabling a

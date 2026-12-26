@@ -13,7 +13,13 @@
  */
 
 export type AuthMethod =
-  "password" | "magicLink" | "emailOtp" | "google" | "apple" | "sso";
+  | "password"
+  | "magicLink"
+  | "emailOtp"
+  | "google"
+  | "apple"
+  | "facebook"
+  | "sso";
 
 /** Canonical method set + the order used to backfill any methods a config omits. */
 export const AUTH_METHOD_ORDER: readonly AuthMethod[] = [
@@ -22,6 +28,7 @@ export const AUTH_METHOD_ORDER: readonly AuthMethod[] = [
   "emailOtp",
   "google",
   "apple",
+  "facebook",
   "sso",
 ];
 
@@ -50,6 +57,7 @@ export const DEFAULT_LOGIN_METHODS: LoginMethodRow[] = [
   { method: "password", enabled: true },
   { method: "google", enabled: false },
   { method: "apple", enabled: false },
+  { method: "facebook", enabled: false },
   { method: "sso", enabled: false },
 ];
 
@@ -68,7 +76,10 @@ export interface SsoDomain {
 }
 
 /** Top-level chooser buttons (the three email methods collapse into "email"). */
-export type ChooserEntry = "email" | "google" | "apple" | "sso";
+export type ChooserEntry = "email" | SocialProvider | "sso";
+
+/** Providers with their own "Continue with…" button. */
+export type SocialProvider = "google" | "apple" | "facebook";
 
 /**
  * Who signs up for the app (Account model tab). `consumer` is today's D2C flow
@@ -189,6 +200,7 @@ const recordFromRows = (
     emailOtp: false,
     google: false,
     apple: false,
+    facebook: false,
     sso: false,
   };
   for (const r of rows) rec[r.method] = r.enabled;
@@ -436,7 +448,7 @@ export function chooserEntries(s: AuthSettings): ChooserEntry[] {
         emailAdded = true;
       }
     } else {
-      out.push(method as "google" | "apple" | "sso");
+      out.push(method as SocialProvider | "sso");
     }
   }
   return out;

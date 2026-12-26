@@ -6208,12 +6208,18 @@ export interface AuthenticationSetting {
       }[]
     | null;
   /**
-   * Drag the handle to reorder. Toggle Enabled to show/hide. Google/Apple need the provider enabled in Supabase; SAML SSO needs [auth.sso] + a registered identity provider.
+   * Drag the handle to reorder. Toggle Enabled to show/hide. Google, Apple and Facebook need the provider enabled in Supabase; SAML SSO needs [auth.sso] + a registered identity provider.
    */
   loginMethods?:
     | {
         method:
-          "password" | "magicLink" | "emailOtp" | "google" | "apple" | "sso";
+          | "password"
+          | "magicLink"
+          | "emailOtp"
+          | "google"
+          | "apple"
+          | "facebook"
+          | "sso";
         enabled?: boolean | null;
         id?: string | null;
       }[]

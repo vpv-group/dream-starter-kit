@@ -15,6 +15,7 @@ export * from "./auth-settings";
 export * from "./workspaces";
 export * from "./post-auth";
 export * from "./signup-steps";
+export * from "./social-sign-in";
 export { useAuthConfig, useAuthConfigReady } from "./hooks/use-auth-config";
 export * from "./hooks/use-content";
 export * from "./welcome-slides";

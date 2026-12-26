@@ -56,6 +56,7 @@ import * as migration_20261219_004014_auth_payments_create_accounts from './2026
 import * as migration_20261225_032627_sign_up_copy from './20261225_032627_sign_up_copy';
 import * as migration_20261226_045919_welcome_slides from './20261226_045919_welcome_slides';
 import * as migration_20261226_163142_verified_phone from './20261226_163142_verified_phone';
+import * as migration_20261226_190129_facebook_sign_in from './20261226_190129_facebook_sign_in';
 
 export const migrations = [
   {
@@ -346,6 +347,11 @@ export const migrations = [
   {
     up: migration_20261226_163142_verified_phone.up,
     down: migration_20261226_163142_verified_phone.down,
-    name: '20261226_163142_verified_phone'
+    name: '20261226_163142_verified_phone',
+  },
+  {
+    up: migration_20261226_190129_facebook_sign_in.up,
+    down: migration_20261226_190129_facebook_sign_in.down,
+    name: '20261226_190129_facebook_sign_in'
   },
 ];

@@ -167,6 +167,11 @@ export const clientEnvSchema = z.object({
    * links open the app. The code screen mentions the link only when set.
    */
   APP_LINK_HOSTS: z.string().optional(),
+  /**
+   * Mobile only (EXPO_PUBLIC_APPLE_SIGN_IN): "true" when the iOS build has the
+   * Sign in with Apple capability, so the app shows Apple's own sheet.
+   */
+  APPLE_SIGN_IN: z.string().optional(),
 });
 
 export type ClientEnv = z.infer<typeof clientEnvSchema>;

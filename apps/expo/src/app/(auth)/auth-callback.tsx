@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
+import { OAUTH_FAILURE_TEXT, readOAuthCallback } from "@acme/app";
 import { Text } from "@acme/ui-native/text";
 
 import { AuthButton } from "~/components/auth/auth-button";
 import { AuthScreen } from "~/components/auth/auth-screen";
-import { supabase } from "~/lib/supabase";
+import { exchangeCode } from "~/lib/auth";
 
 /**
  * Deep-link landing for Supabase auth emails (dreamstarter://auth-callback?code=…):
@@ -19,30 +20,41 @@ import { supabase } from "~/lib/supabase";
  */
 export default function AuthCallback() {
   const router = useRouter();
-  const { code, error_description: errorDescription } = useLocalSearchParams<{
-    code?: string;
-    error_description?: string;
-  }>();
+  const params = useLocalSearchParams<Record<string, string>>();
+  const back = readOAuthCallback(new URLSearchParams(params));
+  const code = back.kind === "code" ? back.code : null;
   const [exchangeError, setExchangeError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!code) return;
-    void supabase.auth.exchangeCodeForSession(code).then(({ error }) => {
-      // On success the session lands in storage and AuthGate redirects to "/".
-      if (error) setExchangeError(error.message);
+    // On success the session lands in storage and AuthGate redirects to "/".
+    exchangeCode(code).catch((e: unknown) => {
+      setExchangeError(
+        e instanceof Error ? e.message : "This link didn’t work.",
+      );
     });
   }, [code]);
 
-  // A link without a code never starts an exchange — derive that error instead
-  // of setting state in the effect.
-  const error = code
-    ? exchangeError
-    : (errorDescription ?? "This link is invalid or has expired.");
+  // The person closed a provider's page (on Android its redirect lands here).
+  if (back.kind === "cancelled") return <Redirect href="/sign-in" />;
+
+  // Without a code there is no exchange: derive that error instead of setting
+  // state in the effect. A bare failure is most often an old email link.
+  const error =
+    back.kind === "code"
+      ? exchangeError
+      : back.kind === "failed"
+        ? "This link is invalid or has expired."
+        : OAUTH_FAILURE_TEXT[back.kind];
 
   if (error) {
     return (
       <AuthScreen
-        title="Sign-in link didn’t work"
+        title={
+          back.kind === "code" || back.kind === "failed"
+            ? "Sign-in link didn’t work"
+            : "Sign-in didn’t work"
+        }
         description={error}
         footer={
           <AuthButton
