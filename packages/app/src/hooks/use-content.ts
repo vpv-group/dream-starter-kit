@@ -84,11 +84,20 @@ export const useLocations = () => useList<LocationDoc>("locations");
 export const useLocation = (slug: string) =>
   useDoc<LocationDoc>("locations", slug);
 
-/** Active onboarding slides in display order (no drafts on this collection). */
+/**
+ * Active onboarding slides in display order (no drafts on this collection).
+ * Linked content comes back as its slug alone, not the whole page. The app's
+ * welcome screen uses useWelcomeSlides, which adds the offline copy.
+ */
 export const useOnboardingSlides = () =>
-  useList<Onboarding>("onboarding", "&where[active][equals]=true&sort=order", {
-    published: false,
-  });
+  useList<Onboarding>(
+    "onboarding",
+    "&where[active][equals]=true&sort=order" +
+      ["pages", "posts", "videos", "audio", "series", "events", "locations"]
+        .map((c) => `&populate[${c}][slug]=true`)
+        .join(""),
+    { published: false },
+  );
 
 /**
  * Active banners for a placement, highest priority first. The client still

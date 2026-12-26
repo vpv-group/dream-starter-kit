@@ -150,3 +150,18 @@ test("post-sign-in refuses a caller with no session", async ({ request }) => {
   const res = await request.post("/api/auth/post-sign-in", { data: {} });
   expect(res.status()).toBe(401);
 });
+
+test("the app can read the seeded welcome slides signed out", async ({
+  request,
+}) => {
+  // The query useOnboardingSlides sends (@acme/app).
+  const res = await request.get(
+    "/cms-api/onboarding?depth=1&where[active][equals]=true&sort=order",
+  );
+  expect(res.status()).toBe(200);
+  const { docs } = (await res.json()) as {
+    docs: { layout: string; title: string }[];
+  };
+  expect(docs.map((d) => d.layout)).toEqual(["brand", "picture", "picture"]);
+  expect(docs[0]?.title).toBe("Welcome");
+});
