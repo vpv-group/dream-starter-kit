@@ -314,7 +314,7 @@ const SMS_PROVIDERS: Record<string, string> = {
 };
 
 const signIn = (
-  id: "google" | "apple" | "sso",
+  id: "google" | "apple" | "facebook" | "sso",
   name: string,
   inSupabase: (s: SupabaseAuthSettings) => boolean,
 ): ConnectionDef => ({
@@ -953,6 +953,7 @@ export const KIT_CONNECTIONS: ConnectionDef[] = [
   },
   signIn("google", "Google", (s) => Boolean(s.external.google)),
   signIn("apple", "Apple", (s) => Boolean(s.external.apple)),
+  signIn("facebook", "Facebook", (s) => Boolean(s.external.facebook)),
   signIn("sso", "SAML SSO", (s) => s.samlEnabled),
   {
     id: "sms",

@@ -7,12 +7,19 @@ import type { ChooserEntry } from "@acme/app";
  */
 const COOKIE = "last_auth_method";
 const ONE_YEAR = 60 * 60 * 24 * 365;
-const ENTRIES: readonly ChooserEntry[] = ["email", "google", "apple", "sso"];
+const ENTRIES: readonly ChooserEntry[] = [
+  "email",
+  "google",
+  "apple",
+  "facebook",
+  "sso",
+];
 
 export const LAST_USED_LABEL: Record<ChooserEntry, string> = {
   email: "email",
   google: "Google",
   apple: "Apple",
+  facebook: "Facebook",
   sso: "SSO",
 };
 

@@ -17,6 +17,8 @@ export const clientEnv = parseClientEnv({
   TURNSTILE_SITE_KEY: process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY,
   // Optional: unset means auth email links open the website only.
   APP_LINK_HOSTS: process.env.EXPO_PUBLIC_APP_LINK_HOSTS,
+  // Optional: "true" uses iPhone's own Sign in with Apple sheet.
+  APPLE_SIGN_IN: process.env.EXPO_PUBLIC_APPLE_SIGN_IN,
 });
 
 /**

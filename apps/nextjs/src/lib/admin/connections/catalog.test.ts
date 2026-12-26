@@ -117,6 +117,7 @@ describe("the kit's connection catalog", () => {
         "turnstile",
         "google",
         "apple",
+        "facebook",
         "sso",
         "stripe",
         "expo-push",

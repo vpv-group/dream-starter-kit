@@ -291,12 +291,13 @@ export const AuthenticationSettings: GlobalConfig = {
                 { method: "password", enabled: true },
                 { method: "google", enabled: false },
                 { method: "apple", enabled: false },
+                { method: "facebook", enabled: false },
                 { method: "sso", enabled: false },
               ],
               admin: {
                 description:
                   "Drag the handle to reorder. Toggle Enabled to show/hide. " +
-                  "Google/Apple need the provider enabled in Supabase; SAML SSO " +
+                  "Google, Apple and Facebook need the provider enabled in Supabase; SAML SSO " +
                   "needs [auth.sso] + a registered identity provider.",
               },
               fields: [
@@ -313,6 +314,7 @@ export const AuthenticationSettings: GlobalConfig = {
                         { label: "Email code (OTP)", value: "emailOtp" },
                         { label: "Google", value: "google" },
                         { label: "Apple", value: "apple" },
+                        { label: "Facebook", value: "facebook" },
                         { label: "SAML 2.0 SSO", value: "sso" },
                       ],
                       admin: { width: "60%" },

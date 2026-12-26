@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { LockIcon } from "lucide-react";
 
-import type { AuthSettings, ChooserEntry } from "@acme/app";
+import type { AuthSettings, ChooserEntry, SocialProvider } from "@acme/app";
 import {
   chooserEntries,
   EMAIL_METHODS,
@@ -15,6 +15,7 @@ import {
   isWorkspaceMode,
   labelLower,
   labelWithArticle,
+  OAUTH_FAILURE_TEXT,
   resendSignUpEmail,
   safeInternalPath,
   signInWithOAuth,
@@ -30,7 +31,11 @@ import {
 import { cn } from "@acme/ui";
 import { toast } from "@acme/ui/toast";
 
-import { AppleIcon, GoogleIcon } from "~/components/auth/provider-icons";
+import {
+  AppleIcon,
+  FacebookIcon,
+  GoogleIcon,
+} from "~/components/auth/provider-icons";
 import { useCaptcha } from "~/components/captcha/captcha-provider";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -70,6 +75,25 @@ type Step = "chooser" | "email" | "password" | "check" | "phone";
 const PhoneCodeForm = dynamic(() =>
   import("~/components/auth/phone-code-form").then((m) => m.PhoneCodeForm),
 );
+
+const SOCIAL: Record<
+  SocialProvider,
+  { label: string; Icon: () => React.ReactNode }
+> = {
+  apple: { label: "Apple", Icon: AppleIcon },
+  google: { label: "Google", Icon: GoogleIcon },
+  facebook: { label: "Facebook", Icon: FacebookIcon },
+};
+
+/** `?error=` from /auth/callback → what to say. Anything else is ignored. */
+const CALLBACK_ERRORS = new Map<string, string | null>([
+  [
+    "auth_callback",
+    "That sign-in link didn’t work or has expired. Please try again.",
+  ],
+  ["no-email", OAUTH_FAILURE_TEXT["no-email"]],
+  ["signups-closed", OAUTH_FAILURE_TEXT["signups-closed"]],
+]);
 
 /**
  * The shared login-05 style auth flow used by both /sign-in and /sign-up. A
@@ -132,7 +156,7 @@ export function AuthFlow({
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get("redirectTo");
   // /auth/callback sends a failed code exchange back here.
-  const callbackFailed = searchParams.get("error") === "auth_callback";
+  const callbackError = CALLBACK_ERRORS.get(searchParams.get("error") ?? "");
   const configuredDest = isSignUp
     ? (settings.postSignupRedirect ?? "/welcome")
     : (settings.postLoginRedirect ?? "/welcome");
@@ -169,11 +193,7 @@ export function AuthFlow({
   const [otpMode, setOtpMode] = useState<"link" | "code">("link");
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(
-    callbackFailed
-      ? "That sign-in link didn’t work or has expired. Please try again."
-      : null,
-  );
+  const [error, setError] = useState<string | null>(callbackError ?? null);
   // Teams/Both only (consumer mode renders exactly as before): the
   // "You used {method} last time" hint, read after mount from a cookie.
   const workspaceMode = isWorkspaceMode(settings);
@@ -243,7 +263,7 @@ export function AuthFlow({
     return true;
   }
 
-  async function onOAuth(provider: "google" | "apple") {
+  async function onOAuth(provider: SocialProvider) {
     if (!termsOk()) return;
     const { error: err } = await signInWithOAuth(supabase, provider, {
       redirectTo: callback,
@@ -397,31 +417,18 @@ export function AuthFlow({
 
   function chooserButton(entry: ChooserEntry, primary: boolean) {
     const variant = primary ? "default" : "outline";
-    if (entry === "google") {
+    if (entry !== "email" && entry !== "sso") {
+      const { label, Icon } = SOCIAL[entry];
       return (
         <Button
-          key="google"
+          key={entry}
           type="button"
           variant={variant}
           disabled={!configured}
-          onClick={() => void onOAuth("google")}
+          onClick={() => void onOAuth(entry)}
         >
-          <GoogleIcon />
-          Continue with Google
-        </Button>
-      );
-    }
-    if (entry === "apple") {
-      return (
-        <Button
-          key="apple"
-          type="button"
-          variant={variant}
-          disabled={!configured}
-          onClick={() => void onOAuth("apple")}
-        >
-          <AppleIcon />
-          Continue with Apple
+          <Icon />
+          Continue with {label}
         </Button>
       );
     }

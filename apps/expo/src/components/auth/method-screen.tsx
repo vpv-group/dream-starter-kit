@@ -28,7 +28,7 @@ const openSitePage = (path: string) =>
 /**
  * Choose how to continue: Log in and Sign up are the same screen. The buttons
  * and their order come from /admin → Authentication → Methods, as on the
- * website. Apple and Google keep their own colors; the email and SSO buttons
+ * website. Apple, Google and Facebook keep their own colors; the email and SSO buttons
  * are filled when staff put them first.
  */
 export function MethodScreen({ mode }: { mode: AuthMode }) {
@@ -68,7 +68,7 @@ export function MethodScreen({ mode }: { mode: AuthMode }) {
   }
 
   const button = (entry: ChooserEntry, first: boolean) => {
-    const own = entry === "google" || entry === "apple";
+    const own = entry !== "email" && entry !== "sso";
     return (
       <AuthButton
         key={entry}
@@ -77,6 +77,7 @@ export function MethodScreen({ mode }: { mode: AuthMode }) {
             email: "Continue with email",
             google: "Continue with Google",
             apple: "Continue with Apple",
+            facebook: "Continue with Facebook",
             sso: settings.ssoButtonLabel,
           }[entry]
         }

@@ -30,7 +30,7 @@ backend are wired in. Clone it, rename a few things, and extend it into a real p
 
 ### What you get out of the box
 
-- **Auth** — email/password, magic link, Google & Apple OAuth (Supabase Auth), with
+- **Auth** — email/password, magic link, Google, Apple & Facebook OAuth (Supabase Auth), with
   protected routes on web + native and account deletion.
 - **A real data feature** — `reminders` CRUD on web _and_ native from one set of
   shared react-query hooks, fully protected by Row-Level Security. This is the
@@ -254,7 +254,7 @@ Every variable is validated by a zod schema (`packages/config/env` + each app's
 | `PAYLOAD_SECRET`                                                                        | 🔒      | Payload admin auth/encryption (`openssl rand -base64 32`) — hosted: optional, derived from the service-role key                            |
 | `S3_ENDPOINT` / `S3_REGION` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` / `S3_BUCKET` | 🔒      | Supabase Storage (S3) for Payload media — the `cms-media` bucket; local defaults in `.env.example`                                         |
 | `NEXT_PUBLIC_CMS_URL` / `EXPO_PUBLIC_CMS_URL`                                           | ✅      | Payload REST origin (mobile reads content; web is same-origin)                                                                             |
-| `SUPABASE_AUTH_EXTERNAL_GOOGLE_*` / `_APPLE_*`                                          | 🔒      | OAuth provider consoles (local dev only; prod uses the Dashboard)                                                                          |
+| `SUPABASE_AUTH_EXTERNAL_GOOGLE_*` / `_APPLE_*` / `_FACEBOOK_*`                          | 🔒      | OAuth provider consoles (local dev only; prod uses the Dashboard)                                                                          |
 | `EXPO_PUBLIC_EAS_PROJECT_ID` / `EXPO_PUBLIC_AUTH_SCHEME`                                | ✅      | `eas init` / `app.config.ts` `scheme`                                                                                                      |
 
 The AI model id is **not** an env var — it's centralized in `packages/config`

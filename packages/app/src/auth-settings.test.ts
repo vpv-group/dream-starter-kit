@@ -34,7 +34,15 @@ describe("auth-settings normalizer", () => {
     expect(resolveDefaultMethod(s)).toBe("google");
     // Every method is still present once in the full list (backfilled disabled).
     expect(s.loginMethods.map((r) => r.method).sort()).toEqual(
-      ["apple", "emailOtp", "google", "magicLink", "password", "sso"].sort(),
+      [
+        "apple",
+        "emailOtp",
+        "facebook",
+        "google",
+        "magicLink",
+        "password",
+        "sso",
+      ].sort(),
     );
     expect(s.methods.emailOtp).toBe(false);
   });

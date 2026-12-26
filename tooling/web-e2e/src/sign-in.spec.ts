@@ -106,3 +106,16 @@ test("a failed sign-in link says so on the sign-in page", async ({ page }) => {
   await page.goto("/sign-in?error=auth_callback");
   await expect(page.getByText(/sign-in link didn’t work/)).toBeVisible();
 });
+
+test("coming back from a provider without signing in", async ({ page }) => {
+  // What Supabase appends, twice, when the account has no email to share.
+  const noEmail =
+    "error=server_error&error_code=unexpected_failure&error_description=Error+getting+user+email+from+external+provider";
+  await page.goto(`/auth/callback?${noEmail}#${noEmail}`);
+  await expect(page.getByText(/didn’t share an email address/)).toBeVisible();
+  await expect(page.getByText(/That link didn’t work/)).toHaveCount(0);
+  // Pressing Cancel on the provider's page isn't an error.
+  await page.goto("/auth/callback?error=access_denied#error=access_denied");
+  await expect(page).toHaveURL(/\/sign-in#?$/);
+  await expect(page.getByText(/didn’t work/)).toHaveCount(0);
+});

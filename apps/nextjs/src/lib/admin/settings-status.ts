@@ -15,6 +15,7 @@ const METHOD_LABELS: Record<string, string> = {
   emailOtp: "Email Code",
   google: "Google",
   apple: "Apple",
+  facebook: "Facebook",
   sso: "SSO",
 };
 

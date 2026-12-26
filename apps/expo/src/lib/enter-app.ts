@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { PostSignInResult } from "@acme/app";
 import { NATIVE_ALL_SET_PATH, nativePostSignInPath } from "@acme/app";
 
+import { signInFinished } from "./auth";
 import { clientEnv } from "./env";
 import { clearPendingEmail, setReturnTo, takeReturnTo } from "./pending-auth";
 import { supabase } from "./supabase";
@@ -55,6 +56,8 @@ export function useEnterApp(): (linkPath?: string | null) => Promise<void> {
     async (linkPath) => {
       const returnTo = await takeReturnTo();
       await clearPendingEmail();
+      // Apple's name first, or the next step would ask for it.
+      await signInFinished();
       const target = linkPath ?? returnTo;
       const invite = /^\/invite\/([^/?#]+)/.exec(target ?? "")?.[1];
       const result = await postSignIn(invite);

@@ -13,20 +13,22 @@ import { Text } from "@acme/ui-native/text";
 
 import { useBrandColors } from "~/lib/brand";
 
-type Variant = "primary" | "outline" | "apple" | "google";
+type Variant = "primary" | "outline" | "apple" | "google" | "facebook";
 
-// Apple and Google set the colors of their own buttons; the rest is the theme.
+// Apple, Google and Facebook set the colors of their own buttons; the rest is the theme.
 const container: Record<Variant, string> = {
   primary: "bg-primary",
   outline: "border border-foreground bg-transparent",
   apple: "bg-black dark:bg-white",
   google: "border border-[#747775] bg-white dark:border-white",
+  facebook: "bg-[#1877F2]",
 };
 const label: Record<Variant, string> = {
   primary: "text-primary-foreground",
   outline: "text-foreground",
   apple: "text-white dark:text-black",
   google: "text-[#1F1F1F]",
+  facebook: "text-white",
 };
 
 /** Square 20pt marks from assets/, as image sources Metro bundles. */
@@ -35,6 +37,9 @@ const MARKS: Partial<Record<Variant, ImageSourcePropType>> = {
   apple: require("../../../assets/provider-apple.png") as ImageSourcePropType,
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   google: require("../../../assets/provider-google.png") as ImageSourcePropType,
+  facebook:
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require("../../../assets/provider-facebook.png") as ImageSourcePropType,
 };
 
 /** The tall button of the sign-in screens. */
@@ -64,6 +69,7 @@ export function AuthButton({
     outline: colors.foreground,
     apple: colors.background,
     google: "#1F1F1F",
+    facebook: "#FFFFFF",
   }[variant];
   // Waiting keeps the button's own color; "not yet" is grey.
   const off = disabled && !loading;

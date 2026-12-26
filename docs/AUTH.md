@@ -81,14 +81,19 @@ The three email methods collapse into a single **"Continue with email"** button
 (positioned at the first enabled email method), which opens a short
 email → password / check-your-email sub-flow:
 
-| Method               | UI                                  | Supabase mechanism              | Prerequisite           |
-| -------------------- | ----------------------------------- | ------------------------------- | ---------------------- |
-| **Email + password** | password field after the email step | `signInWithPassword` / `signUp` | none                   |
-| **Magic link**       | "Email me a link" → check email     | `signInWithOtp` (link)          | none                   |
-| **Email code (OTP)** | "Email me a code" → enter code      | `signInWithOtp` + `verifyOtp`   | none                   |
-| **Google**           | "Continue with Google"              | `signInWithOAuth`               | see [#google](#google) |
-| **Apple**            | "Continue with Apple"               | `signInWithOAuth`               | see [#apple](#apple)   |
-| **SAML 2.0 SSO**     | "Continue with SAML SSO"            | `signInWithSSO`                 | see [#sso](#sso)       |
+| Method               | UI                                  | Supabase mechanism              | Prerequisite               |
+| -------------------- | ----------------------------------- | ------------------------------- | -------------------------- |
+| **Email + password** | password field after the email step | `signInWithPassword` / `signUp` | none                       |
+| **Magic link**       | "Email me a link" → check email     | `signInWithOtp` (link)          | none                       |
+| **Email code (OTP)** | "Email me a code" → enter code      | `signInWithOtp` + `verifyOtp`   | none                       |
+| **Google**           | "Continue with Google"              | `signInWithOAuth`               | see [#google](#google)     |
+| **Apple**            | "Continue with Apple"               | `signInWithOAuth`               | see [#apple](#apple)       |
+| **Facebook**         | "Continue with Facebook"            | `signInWithOAuth`               | see [#facebook](#facebook) |
+| **SAML 2.0 SSO**     | "Continue with SAML SSO"            | `signInWithSSO`                 | see [#sso](#sso)           |
+
+A new app has Facebook in the list, off. A site whose list was saved before
+Facebook existed keeps its list as it was: press **Add Method** and
+choose Facebook.
 
 ## Sign-up & access tab
 
@@ -196,6 +201,35 @@ client_id = "env(SUPABASE_AUTH_EXTERNAL_APPLE_CLIENT_ID)"
 secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
 ```
 
+This is the browser flow, used by the website and Android. Its client id is a
+Services ID, and Apple makes you create its secret again every 6 months.
+iPhone's own sheet doesn't use the secret; see
+[Apple, Google and Facebook in the app](#apple-google-and-facebook-in-the-app).
+
+<a id="facebook"></a>
+
+### Facebook
+
+```toml
+[auth.external.facebook]
+enabled = true
+client_id = "env(SUPABASE_AUTH_EXTERNAL_FACEBOOK_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_FACEBOOK_SECRET)"
+```
+
+1. Create an app at [developers.facebook.com](https://developers.facebook.com)
+   with **Facebook Login**, and allow the `email` and `public_profile`
+   permissions. Supabase needs the email.
+2. Add `https://<project ref>.supabase.co/auth/v1/callback` to its **Valid OAuth
+   Redirect URIs** (locally, `http://127.0.0.1:54321/auth/v1/callback`).
+3. Put the app id and secret in Supabase → Authentication → Providers →
+   Facebook, and switch the Meta app to **Live**. Until then only people with a
+   role on the Meta app can sign in.
+4. Turn on Facebook in the Methods tab.
+
+Some Facebook accounts have no email address. Those people are told so and
+asked to continue with email.
+
 <a id="invite-only"></a>
 
 ### Invite-only sign-up
@@ -219,9 +253,11 @@ A new account ends up with a first and last name in `profiles`
 - **The website's sign-up form** offers both fields and sends them as auth
   `user_metadata`. `handle_new_user` copies them to the profile, for password
   sign-ups and for emailed links and codes alike.
-- **Everyone else** (the app's sign-up, Google, Apple, SSO, or a form left blank)
+- **Everyone else** (the app's sign-up, Google, Apple, Facebook, SSO, or a form left
+  blank)
   gets one short step right after signing in: `/welcome/name` on the website,
   `your-name` in the app. It's prefilled with whatever the provider sent.
+  iPhone's Apple sheet saves the name itself, so that step is skipped.
 
 `nextSignupStep()` in `packages/app/src/signup-steps.ts` decides whether
 anything is left to ask, for both platforms. `runPostSignIn` checks it before
@@ -306,6 +342,50 @@ screens in `apps/expo/src/lib/auth-steps.ts`. A module can add a button to the
 last screen through the `sign-up.complete` native slot; Notifications offers
 "Turn on push notifications" there. The logo is `apps/expo/assets/icon.png`
 (docs/BRAND.md).
+
+## Apple, Google and Facebook in the app
+
+The buttons follow the Methods tab, as on the website. All of them end in the
+same Supabase account and the same after-sign-in steps, and none asks for an
+emailed code.
+
+- **Google and Facebook** open the provider's page in the phone's secure
+  browser (`ASWebAuthenticationSession` on iPhone, Custom Tabs on Android), so
+  the app never sees the password. The app gets a one-time code back and
+  exchanges it with PKCE; no session token travels through the link.
+- **Apple on iPhone** can show Apple's own sheet, with Face ID. The app sends
+  Apple's token to Supabase (`signInWithIdToken`) with a nonce. Apple gives the
+  person's name only the first time, so the app saves it to an empty profile
+  right then.
+- **Apple on Android**, and on an iPhone build without the sheet, uses the
+  browser like the others.
+
+Closing the page or the sheet goes back to the sign-in screen with no error.
+The code is `apps/expo/src/lib/auth.ts` and `packages/app/src/social-sign-in.ts`.
+
+### Turn on Apple's sheet
+
+It's off by default, because Apple and Supabase both have to know this app's
+bundle id first. Without that the build can't be signed, or the sheet ends in an
+error. It needs a paid Apple Developer account.
+
+1. In Supabase → Authentication → Providers → Apple, add the app's bundle id to
+   **Client IDs**. Keep the Services ID first: the browser flow uses the first
+   one.
+2. Turn on **Sign in with Apple** for the app's identifier in the Apple Developer
+   portal. EAS Build does this for you when it manages your credentials.
+3. Set `EXPO_PUBLIC_APPLE_SIGN_IN="true"` for the build (and in `.env`).
+4. Make a new native build. An over-the-air update can't add the capability.
+
+### Before you submit to the App Store
+
+- An app that offers Google or Facebook must also offer a privacy-focused
+  option, and Sign in with Apple is the usual one
+  ([guideline 4.8](https://developer.apple.com/app-store/review/guidelines/#login-services)).
+  Turn on Apple whenever you turn on either of the others.
+- Apple asks apps to revoke a person's Apple tokens when they delete their
+  account ([TN3194](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple)).
+  The kit deletes the account but **doesn't revoke the Apple tokens yet**.
 
 ## Account settings (`/profile` + `/admin` Users)
 

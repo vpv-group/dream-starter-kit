@@ -180,9 +180,11 @@ copy in Supabase, so keep the two the same.
 
 #### apple
 
+#### facebook
+
 #### sso
 
-**Google**, **Apple** and **SAML SSO**, one card each: on in System →
+**Google**, **Apple**, **Facebook** and **SAML SSO**, one card each: on in System →
 Authentication **and** in Supabase (`/auth/v1/settings`). On here but off in
 Supabase is an **Error**: the button would fail. Opens System →
 Authentication, with a link to Supabase's providers page.
