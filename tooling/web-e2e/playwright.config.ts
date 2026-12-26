@@ -64,6 +64,7 @@ export default defineConfig({
         /stripe-connect\.spec\.ts/,
         /chat-paywall\.spec\.ts/,
         /admin-site-license\.spec\.ts/,
+        /signup-phone\.spec\.ts/,
       ],
       dependencies: ["setup"],
     },
@@ -94,6 +95,14 @@ export default defineConfig({
       testMatch: /admin-site-license\.spec\.ts/,
       dependencies: ["chromium", "stripe-connect"],
     },
+    // Turning the phone step on would stop every sign-up running in parallel:
+    // after everything else that signs people up, before the workspace specs.
+    {
+      name: "phone",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /signup-phone\.spec\.ts/,
+      dependencies: ["chromium", "stripe-connect", "chat-paywall"],
+    },
     // Workspace (B2B) specs need the site-wide account model set to Teams,
     // which would reroute every consumer sign-up running in parallel — so a
     // setup project flips it AFTER the main suite, and its teardown restores
@@ -101,7 +110,7 @@ export default defineConfig({
     {
       name: "workspaces-setup",
       testMatch: /workspaces\.setup\.ts/,
-      dependencies: ["chromium", "stripe-connect", "chat-paywall"],
+      dependencies: ["chromium", "stripe-connect", "chat-paywall", "phone"],
       teardown: "workspaces-teardown",
     },
     { name: "workspaces-teardown", testMatch: /workspaces\.teardown\.ts/ },

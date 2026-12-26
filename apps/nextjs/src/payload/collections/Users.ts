@@ -404,8 +404,24 @@ export const Users: CollectionConfig = {
               type: "text",
               admin: {
                 description:
-                  "Contact phone (not a login). Required before any SMS send. " +
-                  "Synced with the member's profile on save.",
+                  "Contact phone. Required before any SMS send. Synced with " +
+                  "the member's profile on save. Changing a verified number " +
+                  "ends logging in with the old one.",
+              },
+            },
+            {
+              // Proven by the member with a texted code (docs/AUTH.md → Phone
+              // numbers): copied from the profile, never typed.
+              name: "phoneVerifiedAt",
+              label: "Phone Verified",
+              type: "date",
+              access: { create: () => false, update: () => false },
+              admin: {
+                readOnly: true,
+                date: { pickerAppearance: "dayAndTime" },
+                description:
+                  "When the member proved this number with a texted code. " +
+                  "Empty means not verified.",
               },
             },
             { name: "dateOfBirth", label: "Date of Birth", type: "date" },

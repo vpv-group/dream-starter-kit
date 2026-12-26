@@ -55,6 +55,13 @@ export const DEFAULT_LOGIN_METHODS: LoginMethodRow[] = [
 
 export type EmailDomainMode = "off" | "allowlist" | "blocklist";
 
+/**
+ * Whether sign-up asks for a phone number and proves it with a texted code
+ * (docs/AUTH.md → Phone numbers). Anything but "off" also lets people with a
+ * verified number log in with a texted code.
+ */
+export type PhoneSignup = "off" | "optional" | "required";
+
 export interface SsoDomain {
   domain: string;
   providerId: string | null;
@@ -129,6 +136,7 @@ export interface AuthSettings {
   termsUrl: string;
   privacyUrl: string;
   requireTermsAcceptance: boolean;
+  phoneSignup: PhoneSignup;
   /**
    * A payment from someone with no account (guest checkout, a Stripe Payment
    * Link) creates their account and emails an invite. Off: payments are
@@ -200,6 +208,7 @@ export const DEFAULT_AUTH_SETTINGS: AuthSettings = {
   termsUrl: "/legal/terms-of-service",
   privacyUrl: "/legal/privacy-policy",
   requireTermsAcceptance: false,
+  phoneSignup: "off",
   paymentsCreateAccounts: true,
   postLoginRedirect: null,
   postSignupRedirect: null,
@@ -345,6 +354,10 @@ export function normalizeAuthSettings(input: unknown): AuthSettings {
       raw.requireTermsAcceptance,
       d.requireTermsAcceptance,
     ),
+    phoneSignup:
+      raw.phoneSignup === "optional" || raw.phoneSignup === "required"
+        ? raw.phoneSignup
+        : d.phoneSignup,
     paymentsCreateAccounts: bool(
       raw.paymentsCreateAccounts,
       d.paymentsCreateAccounts,

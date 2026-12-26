@@ -8,6 +8,12 @@ import { Text } from "@acme/ui-native/text";
 
 import { useBrandColors } from "~/lib/brand";
 
+/** Evenly spaced digits, from the phone itself. */
+export const CODE_FONT = Platform.select({
+  ios: "Menlo",
+  default: "monospace",
+});
+
 /** One labelled input of the sign-in screens, with its error underneath. */
 export function AuthField({
   label,
@@ -88,7 +94,7 @@ export function CodeField({
       onChangeText={(text) => onChange(text.replace(/\D/g, ""))}
       className="h-16 text-[28px]"
       style={{
-        fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }),
+        fontFamily: CODE_FONT,
         letterSpacing: 12,
       }}
     />

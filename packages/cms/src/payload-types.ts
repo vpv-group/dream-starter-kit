@@ -685,9 +685,13 @@ export interface User {
    */
   email?: string | null;
   /**
-   * Contact phone (not a login). Required before any SMS send. Synced with the member's profile on save.
+   * Contact phone. Required before any SMS send. Synced with the member's profile on save. Changing a verified number ends logging in with the old one.
    */
   phone?: string | null;
+  /**
+   * When the member proved this number with a texted code. Empty means not verified.
+   */
+  phoneVerifiedAt?: string | null;
   dateOfBirth?: string | null;
   /**
    * IANA timezone — used for scheduling and digests.
@@ -4634,6 +4638,7 @@ export interface UsersSelect<T extends boolean = true> {
   customFields?: T;
   email?: T;
   phone?: T;
+  phoneVerifiedAt?: T;
   dateOfBirth?: T;
   timezone?: T;
   preferredLanguage?: T;
@@ -6218,6 +6223,10 @@ export interface AuthenticationSetting {
    */
   allowSignups?: boolean | null;
   /**
+   * Ask new accounts for a phone number and verify it with a texted code. People with a verified number can also log in with one. Needs an SMS provider in Supabase, which charges per text; without one the step is skipped. Accounts that already exist aren’t asked. Setup: https://github.com/vpv-group/dream-starter-kit/blob/main/docs/AUTH.md#phone-numbers.
+   */
+  phoneSignup?: ("off" | "optional" | "required") | null;
+  /**
    * Restrict which email domains may sign up (checked client-side and in the sign-up/checkout server route).
    */
   emailDomainMode?: ("off" | "allowlist" | "blocklist") | null;
@@ -7008,6 +7017,7 @@ export interface AuthenticationSettingsSelect<T extends boolean = true> {
         id?: T;
       };
   allowSignups?: T;
+  phoneSignup?: T;
   emailDomainMode?: T;
   emailDomains?:
     | T

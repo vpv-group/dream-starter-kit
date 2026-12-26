@@ -10,13 +10,21 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { SymbolView } from "expo-symbols";
 
+import { useAuthConfig } from "@acme/app";
 import { Text } from "@acme/ui-native/text";
 
 import { useBrandColors } from "~/lib/brand";
 
 /** Which step of sign-up a screen is, for the bar at the top. */
-export const SIGNUP_PROGRESS = { email: 1, code: 2, name: 3 } as const;
-const SIGNUP_STEPS = Object.keys(SIGNUP_PROGRESS).length;
+type SignupScreen = "email" | "code" | "phone" | "phoneCode" | "name";
+const WITHOUT_PHONE: SignupScreen[] = ["email", "code", "name"];
+const WITH_PHONE: SignupScreen[] = [
+  "email",
+  "code",
+  "phone",
+  "phoneCode",
+  "name",
+];
 
 /**
  * The frame every sign-in and sign-up step shares: a round back (or close)
@@ -33,11 +41,14 @@ export function AuthScreen({
   children,
   footer,
 }: {
-  /** Where the round button goes when there is nothing to go back to; omit for no button. */
-  back?: Href;
+  /**
+   * Where the round button goes when there is nothing to go back to, or what
+   * it does instead; omit for no button.
+   */
+  back?: Href | (() => void);
   backIcon?: "back" | "close";
   /** Sign-up only. */
-  progress?: keyof typeof SIGNUP_PROGRESS;
+  progress?: SignupScreen;
   /** A picture above the heading. */
   art?: ReactNode;
   title?: string;
@@ -58,8 +69,8 @@ export function AuthScreen({
         keyboardShouldPersistTaps="handled"
         alwaysBounceVertical={false}
       >
-        {back !== undefined && <BackButton fallback={back} icon={backIcon} />}
-        {progress && <Progress step={SIGNUP_PROGRESS[progress]} />}
+        {back !== undefined && <BackButton back={back} icon={backIcon} />}
+        {progress && <Progress screen={progress} />}
         {art}
         {title && (
           <View className="gap-3 px-6 pt-8">
@@ -91,10 +102,10 @@ export function AuthScreen({
 }
 
 function BackButton({
-  fallback,
+  back,
   icon,
 }: {
-  fallback: Href;
+  back: Href | (() => void);
   icon: "back" | "close";
 }) {
   const router = useRouter();
@@ -105,9 +116,11 @@ function BackButton({
         accessibilityRole="button"
         accessibilityLabel={icon === "close" ? "Close" : "Back"}
         className="bg-secondary h-11 w-11 items-center justify-center rounded-full active:opacity-70"
-        onPress={() =>
-          router.canGoBack() ? router.back() : router.replace(fallback)
-        }
+        onPress={() => {
+          if (typeof back === "function") back();
+          else if (router.canGoBack()) router.back();
+          else router.replace(back);
+        }}
       >
         <SymbolView
           name={
@@ -123,16 +136,22 @@ function BackButton({
   );
 }
 
-function Progress({ step }: { step: number }) {
+function Progress({ screen }: { screen: SignupScreen }) {
+  const { phoneSignup } = useAuthConfig();
+  const screens =
+    phoneSignup === "off" && !screen.startsWith("phone")
+      ? WITHOUT_PHONE
+      : WITH_PHONE;
+  const step = screens.indexOf(screen) + 1;
   return (
     <View
       className="flex-row gap-1.5 px-6 pt-6"
       accessible
-      accessibilityLabel={`Step ${step} of ${SIGNUP_STEPS}`}
+      accessibilityLabel={`Step ${step} of ${screens.length}`}
     >
-      {Array.from({ length: SIGNUP_STEPS }, (_, i) => (
+      {screens.map((name, i) => (
         <View
-          key={i}
+          key={name}
           className={`h-0.5 flex-1 rounded-full ${i < step ? "bg-foreground" : "bg-border"}`}
         />
       ))}

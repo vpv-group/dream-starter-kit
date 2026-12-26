@@ -55,6 +55,7 @@ import * as migration_20261215_145537_dream_site_registry_details from './202612
 import * as migration_20261219_004014_auth_payments_create_accounts from './20261219_004014_auth_payments_create_accounts';
 import * as migration_20261225_032627_sign_up_copy from './20261225_032627_sign_up_copy';
 import * as migration_20261226_045919_welcome_slides from './20261226_045919_welcome_slides';
+import * as migration_20261226_163142_verified_phone from './20261226_163142_verified_phone';
 
 export const migrations = [
   {
@@ -340,6 +341,11 @@ export const migrations = [
   {
     up: migration_20261226_045919_welcome_slides.up,
     down: migration_20261226_045919_welcome_slides.down,
-    name: '20261226_045919_welcome_slides'
+    name: '20261226_045919_welcome_slides',
+  },
+  {
+    up: migration_20261226_163142_verified_phone.up,
+    down: migration_20261226_163142_verified_phone.down,
+    name: '20261226_163142_verified_phone'
   },
 ];

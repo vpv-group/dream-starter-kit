@@ -344,6 +344,25 @@ export const AuthenticationSettings: GlobalConfig = {
               },
             },
             {
+              name: "phoneSignup",
+              label: "Phone Number",
+              type: "select",
+              defaultValue: "off",
+              options: [
+                { label: "Off", value: "off" },
+                { label: "Optional (can skip)", value: "optional" },
+                { label: "Required", value: "required" },
+              ],
+              admin: {
+                description:
+                  "Ask new accounts for a phone number and verify it with a " +
+                  "texted code. People with a verified number can also log in " +
+                  "with one. Needs an SMS provider in Supabase, which charges " +
+                  "per text; without one the step is skipped. Accounts that " +
+                  `already exist aren’t asked. Setup: ${DOCS_AUTH}#phone-numbers.`,
+              },
+            },
+            {
               name: "emailDomainMode",
               type: "select",
               defaultValue: "off",

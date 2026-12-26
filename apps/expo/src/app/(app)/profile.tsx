@@ -210,7 +210,7 @@ function ProfileSection() {
     { name: "title", label: "Job title", placeholder: "e.g. Product designer" },
     {
       name: "phone",
-      label: "Phone (contact only)",
+      label: "Phone",
       placeholder: "+1 555 010 0199",
       props: { keyboardType: "phone-pad", autoComplete: "tel" },
     },
@@ -242,6 +242,7 @@ function ProfileSection() {
             )}
           />
           <FieldErrorText message={errors[f.name]?.message} />
+          {f.name === "phone" && <PhoneStatus />}
         </View>
       ))}
       <Button
@@ -250,6 +251,32 @@ function ProfileSection() {
         onPress={() => void handleSubmit(onSave)()}
       />
     </View>
+  );
+}
+
+/** Whether the saved number is proven, and what that means for logging in. */
+function PhoneStatus() {
+  const { data: profile } = useProfile();
+  const { phoneSignup } = useAuthConfig();
+  const canVerify = phoneSignup !== "off";
+  if (profile?.phone_verified_at) {
+    return (
+      <Text className="text-muted-foreground text-sm">
+        Verified.{" "}
+        {canVerify && "You can log in with a code we text to this number. "}
+        If you change it here, the old number stops working for that.
+      </Text>
+    );
+  }
+  return (
+    <Text className="text-muted-foreground text-sm">
+      Contact number only. It isn’t used to log in.{" "}
+      {canVerify && (
+        <Link href="/your-phone?from=profile" className="underline">
+          {profile?.phone ? "Verify this number" : "Add and verify a number"}
+        </Link>
+      )}
+    </Text>
   );
 }
 

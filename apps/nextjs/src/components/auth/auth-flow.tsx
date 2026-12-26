@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { LockIcon } from "lucide-react";
@@ -19,10 +20,12 @@ import {
   signInWithOAuth,
   signInWithOtp,
   signInWithPassword,
+  signInWithPhone,
   signInWithSSO,
   signUpWithPassword,
   ssoParamsForEmail,
   verifyEmailLoginCode,
+  verifyPhoneLoginCode,
 } from "@acme/app";
 import { cn } from "@acme/ui";
 import { toast } from "@acme/ui/toast";
@@ -61,7 +64,12 @@ type Mode = "signIn" | "signUp";
 
 /** The last-used cookie only changes on navigation; nothing to subscribe to. */
 const subscribeNever = () => () => undefined;
-type Step = "chooser" | "email" | "password" | "check";
+type Step = "chooser" | "email" | "password" | "check" | "phone";
+
+// Loaded when someone picks it: it carries the world's numbering plans.
+const PhoneCodeForm = dynamic(() =>
+  import("~/components/auth/phone-code-form").then((m) => m.PhoneCodeForm),
+);
 
 /**
  * The shared login-05 style auth flow used by both /sign-in and /sign-up. A
@@ -365,6 +373,15 @@ export function AuthFlow({
     }
   }
 
+  // Log in only: Supabase texts a code to numbers that belong to an account.
+  async function sendPhoneLogin(phone: string) {
+    try {
+      await signInWithPhone(supabase, phone, { captchaToken });
+    } finally {
+      resetCaptcha();
+    }
+  }
+
   async function onVerifyCode(e?: React.FormEvent) {
     e?.preventDefault();
     setPending(true);
@@ -524,6 +541,21 @@ export function AuthFlow({
                     )}
                   </Fragment>
                 ))}
+                {!isSignUp &&
+                  !lockedEmail &&
+                  settings.phoneSignup !== "off" && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!configured}
+                      onClick={() => {
+                        setError(null);
+                        setStep("phone");
+                      }}
+                    >
+                      Continue with phone
+                    </Button>
+                  )}
               </Field>
             </>
           )}
@@ -551,6 +583,18 @@ export function AuthFlow({
             </FieldDescription>
           )}
         </FieldGroup>
+      )}
+
+      {step === "phone" && (
+        <PhoneCodeForm
+          layout="centered"
+          sendCode={sendPhoneLogin}
+          verifyCode={async (phone, entered) => {
+            await verifyPhoneLoginCode(supabase, phone, entered);
+            finish();
+          }}
+          secondary={backToLogin}
+        />
       )}
 
       {step === "email" && (

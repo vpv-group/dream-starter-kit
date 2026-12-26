@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import * as Linking from "expo-linking";
 
 import {
@@ -15,31 +15,13 @@ import type { PendingEmail } from "~/lib/pending-auth";
 import { AuthButton } from "~/components/auth/auth-button";
 import { AuthField, CodeField } from "~/components/auth/auth-field";
 import { AuthScreen } from "~/components/auth/auth-screen";
+import { ResendCode, useResendCountdown } from "~/components/auth/resend-code";
 import { authErrorText } from "~/lib/auth-error";
 import { AUTH_START } from "~/lib/auth-steps";
 import { useCaptcha } from "~/lib/captcha";
 import { clientEnv } from "~/lib/env";
 import { getPendingEmail, setPendingEmail } from "~/lib/pending-auth";
 import { supabase } from "~/lib/supabase";
-
-/** Supabase's default gap between two emails to one address. */
-const RESEND_AFTER_MS = 60_000;
-
-/** Seconds until another email may be asked for, ticking down to 0. */
-function useResendCountdown(sentAt: number): number {
-  const [now, setNow] = useState(() => Date.now());
-  const left = Math.ceil((sentAt + RESEND_AFTER_MS - now) / 1000);
-  const waiting = left > 0;
-  useEffect(() => {
-    if (!waiting) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [waiting, sentAt]);
-  return Math.max(0, Math.min(left, RESEND_AFTER_MS / 1000));
-}
-
-const clock = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 /**
  * "Verify your email address": the sign-in email carries a link and a 6-digit
@@ -81,7 +63,6 @@ function EnterCodeForm({ initial }: { initial: PendingEmail | null }) {
   const signingUp = Boolean(initial?.createUser) || mode === "signup";
   const linkOpensApp = Boolean(clientEnv.APP_LINK_HOSTS);
   const validEmail = emailSchema.safeParse(email.trim()).success;
-  const canResend = validEmail && !sending && wait === 0;
 
   async function onVerify(entered: string) {
     if (verifying || !validEmail || entered.length < 6) return;
@@ -181,30 +162,11 @@ function EnterCodeForm({ initial }: { initial: PendingEmail | null }) {
             if (value.length === 6 && value !== code) void onVerify(value);
           }}
         />
-        <View className="flex-row items-center justify-between">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canResend }}
-            disabled={!canResend}
-            hitSlop={8}
-            onPress={() => void onResend()}
-          >
-            <Text
-              className={`text-muted-foreground text-sm underline ${canResend ? "" : "opacity-60"}`}
-            >
-              Didn’t get it? Resend code
-            </Text>
-          </Pressable>
-          {wait > 0 && (
-            <Text
-              accessibilityLabel={`You can resend in ${wait} seconds`}
-              className="text-muted-foreground text-xs"
-              style={{ fontVariant: ["tabular-nums"] }}
-            >
-              {clock(wait)}
-            </Text>
-          )}
-        </View>
+        <ResendCode
+          wait={wait}
+          disabled={!validEmail || sending}
+          onPress={() => void onResend()}
+        />
       </View>
     </AuthScreen>
   );

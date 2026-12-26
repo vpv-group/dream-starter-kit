@@ -21,6 +21,7 @@ import { DEFAULT_AUTH_SETTINGS, normalizeAuthSettings } from "@acme/app";
 import { APP_NAME } from "@acme/config/constants";
 
 import type { ThemeSettingsInput } from "./theme/defaults";
+import { canTextCodes } from "./auth/phone-texts";
 import { getViewerEntitlement } from "./billing-entitlement";
 import { getPayloadClient } from "./cms/payload-client";
 import { getSiteUrl } from "./site-url";
@@ -340,7 +341,14 @@ const authSettingsGlobal = cache(async () => {
   }
 });
 
-export function getAuthSettings(): Promise<AuthSettings> {
+export async function getAuthSettings(): Promise<AuthSettings> {
+  const settings = await getSavedAuthSettings();
+  if (settings.phoneSignup === "off" || (await canTextCodes())) return settings;
+  return { ...settings, phoneSignup: "off" };
+}
+
+/** What staff saved, even where Supabase can't do it (/admin/connections). */
+export function getSavedAuthSettings(): Promise<AuthSettings> {
   return safe(
     async () =>
       withWorkspaceUrlPrefix(normalizeAuthSettings(await authSettingsGlobal())),

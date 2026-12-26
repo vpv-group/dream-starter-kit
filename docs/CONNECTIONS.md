@@ -187,6 +187,16 @@ Authentication **and** in Supabase (`/auth/v1/settings`). On here but off in
 Supabase is an **Error**: the button would fail. Opens System →
 Authentication, with a link to Supabase's providers page.
 
+#### sms
+
+**Text Messages**: the codes that verify a phone number at sign-up and log
+people in (docs/AUTH.md → Phone numbers). Connected when **Phone Number** is
+optional or required in System → Authentication and Supabase has an SMS
+provider with phone confirmations on; the card names the provider. On here
+without one is an **Error**: sign-up skips the phone step until it's fixed.
+The check never sends a text, so it can't tell whether the provider's keys
+work.
+
 ### Payments
 
 **Stripe** (`#stripe`): the billing Stripe Connector's own status (Connect

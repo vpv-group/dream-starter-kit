@@ -178,7 +178,7 @@ export const syncUserToSupabase: CollectionBeforeChangeHook<User> = async ({
       .from("profiles")
       .update(profile)
       .eq("id", supabaseUserId)
-      .select("display_name")
+      .select("display_name, phone_verified_at")
       .maybeSingle();
     if (error) {
       throw new APIError(
@@ -186,6 +186,8 @@ export const syncUserToSupabase: CollectionBeforeChangeHook<User> = async ({
         502,
       );
     }
+    // The database decides whether the new number is the one they proved.
+    if (phoneChanged) data.phoneVerifiedAt = saved?.phone_verified_at ?? null;
     const followed = norm(saved?.display_name);
     if (
       (firstNameChanged || lastNameChanged) &&

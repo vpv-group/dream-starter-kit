@@ -1,10 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { useForm } from "react-hook-form";
 
 import type { UpdateProfileInput } from "@acme/app";
-import { updateProfileSchema, useProfile, useUpdateProfile } from "@acme/app";
+import {
+  updateProfileSchema,
+  useAuthConfig,
+  useProfile,
+  useUpdateProfile,
+} from "@acme/app";
 import { toast } from "@acme/ui/toast";
 
 import { Button } from "~/components/ui/button";
@@ -33,6 +39,7 @@ import { Input } from "~/components/ui/input";
 export function ProfileDetailsCard() {
   const profile = useProfile();
   const updateProfile = useUpdateProfile();
+  const { phoneSignup } = useAuthConfig();
 
   const {
     register,
@@ -136,9 +143,11 @@ export function ProfileDetailsCard() {
                 aria-invalid={!!errors.phone}
                 {...register("phone")}
               />
-              <FieldDescription>
-                Contact number only — it isn’t used to sign in.
-              </FieldDescription>
+              <PhoneStatus
+                phone={profile.data?.phone}
+                verified={Boolean(profile.data?.phone_verified_at)}
+                canVerify={phoneSignup !== "off"}
+              />
               <FieldError errors={[errors.phone]} />
             </Field>
             <Field data-invalid={errors.avatarUrl ? true : undefined}>
@@ -164,5 +173,36 @@ export function ProfileDetailsCard() {
         </CardFooter>
       </form>
     </Card>
+  );
+}
+
+/** Whether the saved number is proven, and what that means for logging in. */
+function PhoneStatus({
+  phone,
+  verified,
+  canVerify,
+}: {
+  phone: string | null | undefined;
+  verified: boolean;
+  canVerify: boolean;
+}) {
+  if (verified) {
+    return (
+      <FieldDescription>
+        Verified.{" "}
+        {canVerify && "You can log in with a code we text to this number. "}
+        If you change it here, the old number stops working for that.
+      </FieldDescription>
+    );
+  }
+  return (
+    <FieldDescription>
+      Contact number only. It isn’t used to log in.{" "}
+      {canVerify && (
+        <Link href="/welcome/phone?from=profile">
+          {phone ? "Verify this number" : "Add and verify a number"}
+        </Link>
+      )}
+    </FieldDescription>
   );
 }

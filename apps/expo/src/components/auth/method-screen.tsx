@@ -102,6 +102,14 @@ export function MethodScreen({ mode }: { mode: AuthMode }) {
           ) : (
             entries.map((entry, i) => button(entry, i === 0))
           )}
+          {!signUp && settings.phoneSignup !== "off" && (
+            <AuthButton
+              title="Continue with phone"
+              variant="outline"
+              disabled={busy !== null}
+              onPress={() => router.push("/phone")}
+            />
+          )}
           {askTerms ? (
             <TermsCheckbox
               checked={acceptTerms}

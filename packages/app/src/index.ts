@@ -15,7 +15,7 @@ export * from "./auth-settings";
 export * from "./workspaces";
 export * from "./post-auth";
 export * from "./signup-steps";
-export { useAuthConfig } from "./hooks/use-auth-config";
+export { useAuthConfig, useAuthConfigReady } from "./hooks/use-auth-config";
 export * from "./hooks/use-content";
 export * from "./welcome-slides";
 export { useWelcomeSlides } from "./hooks/use-welcome-slides";
@@ -29,6 +29,7 @@ export {
   useProfile,
   useUpdateProfile,
   useSaveNames,
+  useSavePhone,
   syncProfileToCms,
 } from "./hooks/use-profile";
 export {

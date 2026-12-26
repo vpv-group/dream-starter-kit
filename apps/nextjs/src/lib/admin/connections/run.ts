@@ -31,7 +31,7 @@ import { getMcpStoreClient, isMcpEnabled } from "~/lib/mcp/config";
 import { catalogUrl } from "~/lib/mod/dream-registry";
 import { disabledModuleSlugs } from "~/lib/mod/enabled";
 import { getUpdates } from "~/lib/mod/updates";
-import { getAuthSettings } from "~/lib/payload";
+import { getSavedAuthSettings } from "~/lib/payload";
 import { resolveS3Config } from "~/lib/s3-config";
 import { getSchedulerState } from "~/lib/setup/services";
 import { getSiteUrl } from "~/lib/site-url";
@@ -176,8 +176,12 @@ async function buildContext(
       };
     }),
     authSettings: memo(async () => {
-      const s = await getAuthSettings();
-      return { methods: s.methods, requireCaptcha: s.requireCaptcha };
+      const s = await getSavedAuthSettings();
+      return {
+        methods: s.methods,
+        requireCaptcha: s.requireCaptcha,
+        phoneSignup: s.phoneSignup,
+      };
     }),
     supabaseAuth: memo(async () => {
       const res = await fetch(
@@ -192,12 +196,17 @@ async function buildContext(
       const body = (await res.json()) as {
         external?: Record<string, unknown>;
         saml_enabled?: unknown;
+        phone_autoconfirm?: unknown;
+        sms_provider?: unknown;
       };
       return {
         external: Object.fromEntries(
           Object.entries(body.external ?? {}).map(([k, v]) => [k, v === true]),
         ),
         samlEnabled: body.saml_enabled === true,
+        phoneAutoconfirm: body.phone_autoconfirm === true,
+        smsProvider:
+          typeof body.sms_provider === "string" ? body.sms_provider : null,
       };
     }),
     supabaseSiteUrl: memo(async () => {

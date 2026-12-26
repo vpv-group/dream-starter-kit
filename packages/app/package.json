@@ -6,6 +6,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./src/index.ts"
+    },
+    "./phone": {
+      "types": "./dist/phone.d.ts",
+      "default": "./src/phone.ts"
     }
   },
   "license": "Apache-2.0",
@@ -24,6 +28,7 @@
     "@acme/cms": "workspace:*",
     "@supabase/supabase-js": "catalog:",
     "@tanstack/react-query": "catalog:",
+    "libphonenumber-js": "^1.13.19",
     "zod": "catalog:"
   },
   "devDependencies": {

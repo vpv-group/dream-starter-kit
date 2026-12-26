@@ -100,7 +100,7 @@ export async function runPostSignIn({
   const { data: profile, error } = await supabase
     .from("profiles")
     .select(
-      "is_staff, is_anonymous, last_org_id, first_name, last_name, signup_completed_at",
+      "is_staff, is_anonymous, last_org_id, first_name, last_name, signup_completed_at, phone_verified_at, phone_skipped_at",
     )
     .eq("id", user.id)
     .maybeSingle();
@@ -118,7 +118,8 @@ export async function runPostSignIn({
 
   // Finish sign-up first (docs/AUTH.md → Names and the steps after sign-up).
   // The invite waits: the step comes back here with the same token.
-  const signupStep = nextSignupStep(profile);
+  const settings = await getAuthSettings();
+  const signupStep = nextSignupStep(profile, settings);
   if (signupStep) {
     const token = requestToken
       ? `?${requestToken.kind}=${encodeURIComponent(requestToken.value)}`
@@ -146,7 +147,6 @@ export async function runPostSignIn({
   }
 
   const isStaff = profile?.is_staff ?? false;
-  const settings = await getAuthSettings();
 
   // Staff: only the very first staff login should see the seed screen. If the
   // CMS is already seeded, skip /cms-setup entirely. If the seeded check fails

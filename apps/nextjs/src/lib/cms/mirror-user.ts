@@ -40,6 +40,7 @@ export async function ensureCmsUser(user: {
   syncProfile?: {
     displayName?: string | null;
     phone?: string | null;
+    phoneVerifiedAt?: string | null;
     jobTitle?: string | null;
     /** A `null` name is "not given yet" and never clears one staff typed. */
     firstName?: string | null;
@@ -146,6 +147,7 @@ export async function ensureCmsUser(user: {
       id: string | number;
       email?: string | null;
       phone?: string | null;
+      phoneVerifiedAt?: string | null;
       displayName?: string | null;
       jobTitle?: string | null;
       firstName?: string | null;
@@ -190,6 +192,15 @@ export async function ensureCmsUser(user: {
       };
       changed("displayName", sync.displayName);
       changed("phone", sync.phone);
+      // Payload keeps milliseconds, Postgres microseconds: compare the moment.
+      const moment = (v: string | null | undefined) =>
+        v ? new Date(v).toISOString() : null;
+      if (
+        sync.phoneVerifiedAt !== undefined &&
+        moment(sync.phoneVerifiedAt) !== moment(doc.phoneVerifiedAt)
+      ) {
+        data.phoneVerifiedAt = moment(sync.phoneVerifiedAt);
+      }
       changed("jobTitle", sync.jobTitle);
       changed("firstName", sync.firstName ?? undefined);
       changed("lastName", sync.lastName ?? undefined);

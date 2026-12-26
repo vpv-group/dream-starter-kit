@@ -19,6 +19,7 @@ export interface MemberView {
     displayName: string | null;
     email: string | null;
     phone: string | null;
+    phoneVerified: boolean;
     title: string | null;
     avatarUrl: string | null;
     isStaff: boolean;
@@ -58,7 +59,7 @@ export async function loadMemberView(
     admin
       .from("profiles")
       .select(
-        "display_name, email, phone, title, avatar_url, is_staff, is_anonymous",
+        "display_name, email, phone, phone_verified_at, title, avatar_url, is_staff, is_anonymous",
       )
       .eq("id", userId)
       .maybeSingle(),
@@ -83,6 +84,7 @@ export async function loadMemberView(
           displayName: p.display_name,
           email: p.email,
           phone: p.phone,
+          phoneVerified: p.phone_verified_at !== null,
           title: p.title,
           avatarUrl: p.avatar_url,
           isStaff: p.is_staff,

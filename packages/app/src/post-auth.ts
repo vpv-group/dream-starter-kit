@@ -20,7 +20,9 @@
  * never changes; `is_staff` never grants workspace rights and vice versa.
  */
 import type { AccountModel } from "./auth-settings";
+import type { SignupStep } from "./signup-steps";
 import type { OnboardingStepDef } from "./workspaces";
+import { signupStepOf } from "./signup-steps";
 
 export type SignupIntent = "personal" | "team";
 
@@ -219,8 +221,11 @@ export interface PostSignInResult {
   signupCompleted?: boolean;
 }
 
-/** The app's name screen (apps/expo (app)/your-name). */
-export const NATIVE_NAME_PATH = "/your-name";
+/** The app's screen for each sign-up step (apps/expo (app)/…). */
+export const NATIVE_STEP_PATHS: Record<SignupStep, string> = {
+  phone: "/your-phone",
+  name: "/your-name",
+};
 /** The app's "You're all set" screen (apps/expo (app)/all-set). */
 export const NATIVE_ALL_SET_PATH = "/all-set";
 
@@ -234,7 +239,7 @@ export const NATIVE_ALL_SET_PATH = "/all-set";
 export function nativePostSignInPath(result: PostSignInResult): string | null {
   switch (result.reason) {
     case "signup-step":
-      return NATIVE_NAME_PATH;
+      return NATIVE_STEP_PATHS[signupStepOf(result.path) ?? "name"];
     case "pending-invites":
     case "create-workspace":
       return "/workspaces";
