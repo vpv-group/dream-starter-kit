@@ -45,6 +45,7 @@ export function AuthButton({
   loading = false,
   disabled = false,
   mail = false,
+  ink,
 }: {
   title: string;
   onPress: () => void;
@@ -53,6 +54,8 @@ export function AuthButton({
   disabled?: boolean;
   /** Shows an envelope before the title. */
   mail?: boolean;
+  /** Outline only: the line and text color on a background staff chose. */
+  ink?: string;
 }) {
   const colors = useBrandColors();
   const mark = MARKS[variant];
@@ -71,6 +74,7 @@ export function AuthButton({
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       disabled={disabled || loading}
       onPress={onPress}
+      style={ink && !off ? { borderColor: ink } : undefined}
       className={cn(
         "min-h-14 flex-row items-center justify-center gap-2.5 rounded-[10px] px-4 py-3 active:opacity-80",
         off ? "bg-border-strong" : container[variant],
@@ -100,6 +104,7 @@ export function AuthButton({
           )}
           {/* Not the kit's Text: its own color class would win over these. */}
           <PlainText
+            style={ink && !off ? { color: ink } : undefined}
             className={cn(
               "text-center text-[17px] font-semibold",
               off ? "text-muted-foreground" : label[variant],

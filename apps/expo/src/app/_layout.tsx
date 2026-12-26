@@ -22,7 +22,7 @@ const nativeSlots = Object.fromEntries(
 
 /**
  * Redirects between the (auth) and (app) route groups based on session state.
- * Route groups (parens) don't appear in the URL, so targets are "/sign-in" / "/".
+ * Route groups (parens) don't appear in the URL, so targets are "/welcome", "/sign-in" / "/".
  *
  * A signed-out person who opens a deep link lands on sign-in; once signed in
  * they go on to that screen. Everyone else goes where the website's
@@ -49,10 +49,11 @@ function AuthGate() {
     if (!userId) {
       entering.current = null;
       if (!inAuthGroup) {
-        if (!wasSignedIn.current && pathname !== "/") {
-          void setReturnTo(pathname);
-        }
-        router.replace("/sign-in");
+        // Opening the app shows the welcome slides. Someone who just signed
+        // out, or followed a link to a screen, goes straight to Log in.
+        const opened = !wasSignedIn.current && pathname === "/";
+        if (!wasSignedIn.current && !opened) void setReturnTo(pathname);
+        router.replace(opened ? "/welcome" : "/sign-in");
       } else {
         wasSignedIn.current = false;
       }

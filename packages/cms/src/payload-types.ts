@@ -3153,24 +3153,36 @@ export interface KitModule {
   createdAt: string;
 }
 /**
- * The welcome screens new app users see, in order.
+ * The slides people see when they open the iOS or Android app signed out. Changes show the next time the app opens. With no active slides, the app shows its icon and name. Log in and Sign up are on every slide.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "onboarding".
  */
 export interface Onboarding {
   id: number;
+  /**
+   * App icon: the icon with a centered heading. Picture: a headline above a picture, with an optional large line below.
+   */
+  layout: "brand" | "picture";
   title: string;
+  /**
+   * One or two short sentences (optional).
+   */
   body?: string | null;
+  /**
+   * PNG, JPEG or WebP, upright, on a transparent background or with its own frame. Blank shows a simple drawing of a phone.
+   */
   image?: (number | null) | Media;
   /**
-   * Lottie JSON (optional).
+   * A small label on the picture, such as “Day 1” (optional).
    */
+  pictureLabel?: string | null;
+  /**
+   * A few large words under the picture, such as “Free” (optional).
+   */
+  highlight?: string | null;
   animation?: (number | null) | Media;
   cta?: {
-    /**
-     * Button text.
-     */
     label?: string | null;
     destination?: {
       type?: ("page" | "appScreen" | "url") | null;
@@ -3220,7 +3232,7 @@ export interface Onboarding {
     };
   };
   /**
-   * Optional “Skip”/secondary action.
+   * A small link under the text, such as “How it works” (optional). It opens the website inside the app.
    */
   secondaryCta?: {
     label?: string | null;
@@ -3271,13 +3283,13 @@ export interface Onboarding {
       url?: string | null;
     };
   };
-  /**
-   * The “Get started” / finish screen.
-   */
   isFinalSlide?: boolean | null;
+  /**
+   * Lowest first.
+   */
   order: number;
   /**
-   * Hex (optional).
+   * Hex, such as #101524 (optional). Blank follows the app's light or dark theme; text turns light or dark to stay readable.
    */
   backgroundColor?: string | null;
   active?: boolean | null;
@@ -4956,9 +4968,12 @@ export interface NavItemsSelect<T extends boolean = true> {
  * via the `definition` "onboarding_select".
  */
 export interface OnboardingSelect<T extends boolean = true> {
+  layout?: T;
   title?: T;
   body?: T;
   image?: T;
+  pictureLabel?: T;
+  highlight?: T;
   animation?: T;
   cta?:
     | T

@@ -91,7 +91,7 @@ export function MethodScreen({ mode }: { mode: AuthMode }) {
 
   return (
     <AuthScreen
-      back={signUp ? AUTH_START.signIn : undefined}
+      back="/welcome"
       backIcon="close"
       footer={
         <>
@@ -135,10 +135,7 @@ export function MethodScreen({ mode }: { mode: AuthMode }) {
         </>
       }
     >
-      {/* Log in has no button above, so it starts lower by that height. */}
-      <View
-        className={`flex-1 items-center gap-5 px-6 pb-6 ${signUp ? "pt-8" : "pt-23"}`}
-      >
+      <View className="flex-1 items-center gap-5 px-6 pt-8 pb-6">
         <View className="shadow-brand/30 rounded-2xl shadow-2xl">
           <Image
             source={APP_ICON}

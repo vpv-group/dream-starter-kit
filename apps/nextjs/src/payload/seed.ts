@@ -1049,6 +1049,36 @@ export async function seedCmsContent(
     },
   ];
 
+  steps.push({
+    label: "App welcome slides",
+    run: async () => {
+      const slides = [
+        {
+          layout: "brand",
+          title: "Welcome",
+          body: "Sign up in a minute, or log in to pick up where you left off.",
+        },
+        {
+          layout: "picture",
+          title: "Everything you need, in one place.",
+          highlight: "All together",
+          pictureLabel: "Day 1",
+        },
+        {
+          layout: "picture",
+          title: "One account, on your phone and the web.",
+          highlight: "Always in sync",
+        },
+      ] as const;
+      for (const [i, slide] of slides.entries()) {
+        await payload.create({
+          collection: "onboarding",
+          data: { ...slide, order: i + 1, active: true },
+        });
+      }
+    },
+  });
+
   // Framework step: populate the module registry + CMS-driven menu from
   // the generated defaults (same reconcile the server runs at every boot).
   steps.push({
