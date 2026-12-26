@@ -596,11 +596,31 @@ live preview (mobile/tablet/desktop breakpoints) · trash. Nested Docs
 hierarchy. (Legal documents live in the System-group `legal` collection, not
 here.)
 
-### `onboarding` — first-run slides
+### `onboarding` — the app's welcome slides
 
-**Fields:** `title`_, `body`, `image`, `animation` (Lottie), `cta` +
-`secondaryCta` (label + destination deep link), `isFinalSlide`, `order`_,
-`backgroundColor`, `active`. **Access:** read `anyone`; write `isStaff`.
+What people see when they open the iOS or Android app signed out (App
+Onboarding, `apps/expo/src/app/(auth)/welcome.tsx`). **Log in** and **Sign up**
+are fixed on every slide.
+
+**Fields:** `layout`\* (`brand` = the app icon with a centered heading,
+`picture` = a headline above a picture), `title`\*, `body`, `image`,
+`pictureLabel` (small label on the picture), `highlight` ("Large Line" under the
+picture), `secondaryCta` ("Text Link": label + destination, opened on the
+website inside the app), `order`\*, `backgroundColor` (hex; text turns light or
+dark to stay readable), `active`. `animation`, `cta` and `isFinalSlide` are kept
+in the data but hidden: the app draws no such part. **Access:** read `anyone`;
+write `isStaff`.
+
+- The app reads the active slides each time it opens (`useWelcomeSlides`,
+  `packages/app/src/welcome-slides.ts`), so an edit needs no new build. There
+  are no drafts: a saved, active slide is live.
+- The last slides are kept on the phone, so they show at once and offline. With
+  no active slides, or on a first launch offline, the app shows its icon and
+  name.
+- Pictures: PNG, JPEG or WebP (the app can't draw SVG). A picture slide without
+  one shows a simple drawing of a phone.
+- A new site is seeded with three neutral slides. A site that updates to this
+  version gets none, so its app shows the icon and name until staff add some.
 
 ### `banners` — in-app promos/announcements
 

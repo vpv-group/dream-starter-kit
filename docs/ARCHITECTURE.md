@@ -296,7 +296,7 @@ into sections; see `docs/CMS.md` → Admin sidebar):
   collection — they live in the RLS table `public.content_favorites`, §identity.)
 - **Commerce** — `plans`, `coupons` and the webhook-written `subscriptions`
   list (§4.7), owned by the billing module.
-- **Marketing** — block-based `pages`, `onboarding` slides, `banners`,
+- **Marketing** — block-based `pages`, the app's welcome slides (`onboarding`), `banners`,
   `notifications`, and the Form Builder plugin's `forms`/`form-submissions`.
 
 Globals: `site-settings`, `theme-settings` and `profile-fields` (admin-defined

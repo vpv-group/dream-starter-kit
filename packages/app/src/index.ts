@@ -17,6 +17,8 @@ export * from "./post-auth";
 export * from "./signup-steps";
 export { useAuthConfig } from "./hooks/use-auth-config";
 export * from "./hooks/use-content";
+export * from "./welcome-slides";
+export { useWelcomeSlides } from "./hooks/use-welcome-slides";
 export {
   useFavorites,
   useToggleFavorite,

@@ -241,14 +241,15 @@ resumes at the same step.
 The app follows the same settings as the website, one question per screen. The
 colors come from the app's theme, in light and dark.
 
-| Screen                    | File (`apps/expo/src/app/`)                 | Notes                                                                                                                        |
-| ------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Log in, Sign up           | `(auth)/sign-in`, `(auth)/sign-up`          | The enabled methods in the admin's order, the terms line or checkbox. Sign up goes to Log in when sign-ups are off           |
-| Email                     | `(auth)/email`                              | Goes to the first enabled email method. "Use a password instead" when that's on too                                          |
-| Password, Forgot password | `(auth)/password`, `(auth)/forgot-password` | "Email me a code instead" when a link or code is enabled                                                                     |
-| Code                      | `(auth)/enter-code`                         | Submits at the sixth digit. A new email after a minute                                                                       |
-| Name                      | `(app)/your-name`                           | Skipped when the account already has names                                                                                   |
-| You're all set            | `(app)/all-set`                             | Once, right after a sign-up. `POST /api/auth/post-sign-in` answers `signupCompleted: true` only to the call that finished it |
+| Screen                    | File (`apps/expo/src/app/`)                 | Notes                                                                                                                                                                   |
+| ------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Welcome                   | `(auth)/welcome`                            | Opens first when signed out: the slides from /admin → App Onboarding (docs/CMS.md), with Log in and Sign up. A link to a screen, and signing out, go straight to Log in |
+| Log in, Sign up           | `(auth)/sign-in`, `(auth)/sign-up`          | The enabled methods in the admin's order, the terms line or checkbox. Sign up goes to Log in when sign-ups are off                                                      |
+| Email                     | `(auth)/email`                              | Goes to the first enabled email method. "Use a password instead" when that's on too                                                                                     |
+| Password, Forgot password | `(auth)/password`, `(auth)/forgot-password` | "Email me a code instead" when a link or code is enabled                                                                                                                |
+| Code                      | `(auth)/enter-code`                         | Submits at the sixth digit. A new email after a minute                                                                                                                  |
+| Name                      | `(app)/your-name`                           | Skipped when the account already has names                                                                                                                              |
+| You're all set            | `(app)/all-set`                             | Once, right after a sign-up. `POST /api/auth/post-sign-in` answers `signupCompleted: true` only to the call that finished it                                            |
 
 The shared pieces are in `apps/expo/src/components/auth/`, and the steps between
 screens in `apps/expo/src/lib/auth-steps.ts`. A module can add a button to the
