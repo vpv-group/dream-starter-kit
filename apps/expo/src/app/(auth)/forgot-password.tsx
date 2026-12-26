@@ -1,53 +1,34 @@
-import { Alert, View } from "react-native";
+import { useState } from "react";
+import { View } from "react-native";
 import * as Linking from "expo-linking";
-import { Link } from "expo-router";
-import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { Controller, useForm } from "react-hook-form";
+import { useLocalSearchParams, useRouter } from "expo-router";
 
-import type { ForgotPasswordInput } from "@acme/app";
-import {
-  forgotPasswordSchema,
-  resetPasswordForEmail,
-  useAuthConfig,
-} from "@acme/app";
-import { Button } from "@acme/ui-native/button";
-import { Input } from "@acme/ui-native/input";
+import { emailSchema, resetPasswordForEmail, useAuthConfig } from "@acme/app";
 import { Text } from "@acme/ui-native/text";
 
+import { AuthButton } from "~/components/auth/auth-button";
+import { AuthField } from "~/components/auth/auth-field";
+import { AuthScreen } from "~/components/auth/auth-screen";
+import { authErrorText } from "~/lib/auth-error";
+import { AUTH_START } from "~/lib/auth-steps";
 import { useCaptcha } from "~/lib/captcha";
 import { supabase } from "~/lib/supabase";
 
-const msg = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong";
-
 export default function ForgotPassword() {
+  const params = useLocalSearchParams<{ email?: string }>();
   const settings = useAuthConfig();
+  const router = useRouter();
   const { takeToken } = useCaptcha();
-  const {
-    control,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<ForgotPasswordInput>({
-    resolver: standardSchemaResolver(forgotPasswordSchema),
-    defaultValues: { email: "" },
-  });
+  const [text, setText] = useState(params.email ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const email = text.trim();
+  const valid = emailSchema.safeParse(email).success;
 
-  // Password reset only applies when password sign-in is enabled.
-  if (!settings.methods.password) {
-    return (
-      <View className="bg-background flex-1 justify-center gap-4 p-6">
-        <Text className="text-3xl font-bold">Password sign-in is off</Text>
-        <Text className="text-muted-foreground">
-          This app doesn&apos;t use passwords. Go back to sign in to continue.
-        </Text>
-        <Link href="/sign-in">
-          <Text className="text-primary">Back to sign in</Text>
-        </Link>
-      </View>
-    );
-  }
-
-  async function onSubmit({ email }: ForgotPasswordInput) {
+  async function onSend() {
+    setSending(true);
+    setError(null);
     try {
       await resetPasswordForEmail(
         supabase,
@@ -55,46 +36,81 @@ export default function ForgotPassword() {
         Linking.createURL("/auth-callback"),
         { captchaToken: await takeToken() },
       );
-      Alert.alert("Check your email", "We sent you a reset link.");
+      setSent(true);
     } catch (e) {
-      Alert.alert("Could not send email", msg(e));
+      setError(authErrorText(e, "Could not send the email."));
+    } finally {
+      setSending(false);
     }
   }
 
-  return (
-    <View className="bg-background flex-1 justify-center gap-4 p-6">
-      <Text className="text-3xl font-bold">Reset password</Text>
-      <View className="gap-1">
-        <Controller
-          control={control}
-          name="email"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <Input
-              placeholder="Email"
-              autoCapitalize="none"
-              keyboardType="email-address"
-              value={value}
-              onChangeText={onChange}
-              onBlur={onBlur}
-            />
-          )}
-        />
-        {errors.email && (
-          <Text className="text-destructive text-sm">
-            {errors.email.message}
-          </Text>
-        )}
-      </View>
-      <Button
-        title="Send reset link"
-        loading={isSubmitting}
-        onPress={() => void handleSubmit(onSubmit)()}
+  const backToLogIn = (
+    <AuthButton
+      title="Back to log in"
+      onPress={() => router.replace(AUTH_START.signIn)}
+    />
+  );
+
+  // Password reset only applies when password sign-in is enabled.
+  if (!settings.methods.password) {
+    return (
+      <AuthScreen
+        back={AUTH_START.signIn}
+        title="Password sign-in is off"
+        description="This app doesn’t use passwords. Go back to log in another way."
+        footer={backToLogIn}
       />
-      <View className="flex-row justify-center">
-        <Link href="/sign-in">
-          <Text className="text-primary">Back to sign in</Text>
-        </Link>
+    );
+  }
+
+  if (sent) {
+    return (
+      <AuthScreen
+        back={AUTH_START.signIn}
+        title="Check your email"
+        description={
+          <>
+            If there’s an account for{" "}
+            <Text className="text-foreground font-medium">{email}</Text>, we
+            sent it a link to set a new password.
+          </>
+        }
+        footer={backToLogIn}
+      />
+    );
+  }
+
+  return (
+    <AuthScreen
+      back={AUTH_START.signIn}
+      title="Reset your password"
+      description="We’ll email you a link to set a new one."
+      footer={
+        <AuthButton
+          title="Send reset link"
+          disabled={!valid}
+          loading={sending}
+          onPress={() => void onSend()}
+        />
+      }
+    >
+      <View className="px-6 pt-8">
+        <AuthField
+          label="Email"
+          showLabel={false}
+          placeholder="you@company.com"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          keyboardType="email-address"
+          value={text}
+          onChangeText={(value) => {
+            setText(value);
+            setError(null);
+          }}
+          error={error}
+        />
       </View>
-    </View>
+    </AuthScreen>
   );
 }

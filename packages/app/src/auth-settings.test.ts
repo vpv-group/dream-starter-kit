@@ -7,6 +7,7 @@ import {
   isEmailDomainAllowed,
   isWorkspaceMode,
   normalizeAuthSettings,
+  primaryEmailMethod,
   resolveDefaultMethod,
   ssoParamsForEmail,
 } from "./auth-settings";
@@ -186,5 +187,45 @@ describe("auth-settings: account model", () => {
     expect(s.onboardingSteps.find((r) => r.step === "invite")?.enabled).toBe(
       false,
     );
+  });
+});
+
+describe("primaryEmailMethod", () => {
+  const withMethods = (...methods: string[]) =>
+    normalizeAuthSettings({
+      loginMethods: [
+        "password",
+        "magicLink",
+        "emailOtp",
+        "google",
+        "apple",
+        "sso",
+      ]
+        .sort((a, b) => methods.indexOf(a) - methods.indexOf(b))
+        .map((method) => ({ method, enabled: methods.includes(method) })),
+    });
+
+  it("is the first enabled email method, whatever comes before it", () => {
+    expect(primaryEmailMethod(DEFAULT_AUTH_SETTINGS)).toBe("magicLink");
+    expect(
+      primaryEmailMethod(withMethods("google", "password", "emailOtp")),
+    ).toBe("password");
+  });
+
+  it("is null when no email method is enabled", () => {
+    expect(primaryEmailMethod(withMethods("google", "apple"))).toBeNull();
+  });
+});
+
+describe("the wording of the steps after sign-up", () => {
+  it("keeps staff copy and treats blank as unset", () => {
+    const s = normalizeAuthSettings({
+      nameHeading: "What’s your legal name?",
+      nameDescription: "  ",
+      signUpCompleteText: "",
+    });
+    expect(s.nameHeading).toBe("What’s your legal name?");
+    expect(s.nameDescription).toBeNull();
+    expect(s.signUpCompleteText).toBeNull();
   });
 });

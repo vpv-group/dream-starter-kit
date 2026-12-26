@@ -103,12 +103,25 @@ test.describe("an emailed link in an iPhone browser", () => {
     const { access_token: token } = (await verified.json()) as {
       access_token: string;
     };
-    const res = await request.post("/api/auth/post-sign-in", {
-      headers: { Authorization: `Bearer ${token}` },
-      data: {},
+    const postSignIn = async () => {
+      const res = await request.post("/api/auth/post-sign-in", {
+        headers: { Authorization: `Bearer ${token}` },
+        data: {},
+      });
+      expect(res.status()).toBe(200);
+      return res.json() as Promise<unknown>;
+    };
+    // The app shows "You're all set" on the first answer only.
+    expect(await postSignIn()).toEqual({
+      path: "/a",
+      reason: "consumer",
+      signupCompleted: true,
     });
-    expect(res.status()).toBe(200);
-    expect(await res.json()).toEqual({ path: "/a", reason: "consumer" });
+    expect(await postSignIn()).toEqual({
+      path: "/a",
+      reason: "consumer",
+      signupCompleted: false,
+    });
   });
 
   test("continues on the website when asked", async ({ page }) => {

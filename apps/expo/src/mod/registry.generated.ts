@@ -14,6 +14,7 @@ import { ChatListScreen as screen_chat_0 } from "@acme/mod-chat/native";
 import { HomeScreen as screen_dashboard_0 } from "@acme/mod-dashboard/native";
 import { NotificationsScreen as screen_notifications_0 } from "@acme/mod-notifications/native";
 import { RemindersScreen as screen_reminders_0 } from "@acme/mod-reminders/native";
+import { EnablePushButton as slot_notifications_sign_up_complete } from "@acme/mod-notifications/native";
 
 export interface ModInstalled {
   slug: string;
@@ -64,7 +65,7 @@ export const modInstalled: ModInstalled[] = [
   { slug: "chat-adapter-slack", name: "Slack Adapter", version: "1.1.2", system: false, requires: ["chat"], kind: "connector" },
   { slug: "dashboard", name: "Dashboard", version: "1.1.0", system: true, tables: ["mod_dashboard_layouts", "mod_dashboard_defaults"] },
   { slug: "docs", name: "Docs", version: "1.1.0", system: true },
-  { slug: "notifications", name: "Notifications", version: "1.6.0", system: false, tables: ["mod_notifications", "mod_notifications_push_tokens", "mod_notifications_push_tickets", "mod_notifications_categories"] },
+  { slug: "notifications", name: "Notifications", version: "1.6.1", system: false, tables: ["mod_notifications", "mod_notifications_push_tokens", "mod_notifications_push_tickets", "mod_notifications_categories"] },
   { slug: "reminders", name: "Reminders", version: "1.4.0", system: false, tables: ["mod_reminders"], requires: ["notifications"] },
 ];
 
@@ -103,7 +104,9 @@ export const modWidgets: ModWidgetEntry[] = [
 export const modClientAdapters: { slug: string; target: string; adapter: unknown }[] = [];
 
 /** Module UI other surfaces render (manifest slots.native) — see <ModSlot />. */
-export const modNativeSlots: { slug: string; name: string; Component: React.ComponentType<Record<string, unknown>> }[] = [];
+export const modNativeSlots: { slug: string; name: string; Component: React.ComponentType<Record<string, unknown>> }[] = [
+  { slug: "notifications", name: "sign-up.complete", Component: slot_notifications_sign_up_complete as unknown as React.ComponentType<Record<string, unknown>> },
+];
 
 export function hasModule(slug: string): boolean {
   return modInstalled.some((e) => e.slug === slug);

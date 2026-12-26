@@ -29,20 +29,20 @@ Reference files (read the one you need):
 
 ## Files
 
-| Path                             | What's there                                                                                                |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `module.config.ts`               | The manifest                                                                                                |
-| `README.md`                      | The producer contract (1.1)                                                                                 |
-| `src/contract.ts`                | Channel list, payload types, `defineNotificationCategories`, `notificationHref`                             |
-| `src/index.ts`                   | Client barrel: hooks plus the contract helpers                                                              |
-| `src/hooks/use-notifications.ts` | `useNotifications` (newest page), `useNotificationFeed` (paged), `useUnreadCount`, mark read, mark all read |
-| `src/server/index.ts`            | `notify()` and `POST /push-test`                                                                            |
-| `src/server/row.ts`              | `toNotificationRow`, `wantsPush` (pure, unit-tested)                                                        |
-| `src/web/`                       | `NotificationsPage`, `NotificationBell`, `NotificationsWidget`                                              |
-| `src/native/`                    | `NotificationsScreen`, `NotificationsWidget`, `push.ts` (tokens, tap handling)                              |
-| `supabase/migrations/`           | 001–007, schema (append-only)                                                                               |
-| `tests/contract.test.ts`         | Row mapping, url safety, category keys                                                                      |
-| `tests/rls/contract.test.ts`     | Who may emit, categories RLS                                                                                |
+| Path                             | What's there                                                                                                                 |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `module.config.ts`               | The manifest                                                                                                                 |
+| `README.md`                      | The producer contract (1.1)                                                                                                  |
+| `src/contract.ts`                | Channel list, payload types, `defineNotificationCategories`, `notificationHref`                                              |
+| `src/index.ts`                   | Client barrel: hooks plus the contract helpers                                                                               |
+| `src/hooks/use-notifications.ts` | `useNotifications` (newest page), `useNotificationFeed` (paged), `useUnreadCount`, mark read, mark all read                  |
+| `src/server/index.ts`            | `notify()` and `POST /push-test`                                                                                             |
+| `src/server/row.ts`              | `toNotificationRow`, `wantsPush` (pure, unit-tested)                                                                         |
+| `src/web/`                       | `NotificationsPage`, `NotificationBell`, `NotificationsWidget`                                                               |
+| `src/native/`                    | `NotificationsScreen`, `NotificationsWidget`, `push.ts` (tokens, tap handling), `EnablePushButton` (`sign-up.complete` slot) |
+| `supabase/migrations/`           | 001–007, schema (append-only)                                                                                                |
+| `tests/contract.test.ts`         | Row mapping, url safety, category keys                                                                                       |
+| `tests/rls/contract.test.ts`     | Who may emit, categories RLS                                                                                                 |
 
 ## Rules that must hold
 

@@ -7,7 +7,7 @@
 | Field           | Value                                |
 | --------------- | ------------------------------------ |
 | Package         | `@acme/mod-notifications`            |
-| Version         | 1.6.0                                |
+| Version         | 1.6.1                                |
 | kitCompat       | `>=2.13.0 <3`                        |
 | Requires        | none                                 |
 | Adapter for     | not an adapter                       |
@@ -104,12 +104,12 @@ _None._
 
 ## Widgets, slots and admin Home
 
-| Item                   | Value |
-| ---------------------- | ----- |
-| Member widget (web)    | none  |
-| Member widget (native) | none  |
-| Web slots filled       | none  |
-| Native slots filled    | none  |
-| Admin Home stats       | none  |
-| Admin Home card        | no    |
-| Admin providers        | none  |
+| Item                   | Value                                   |
+| ---------------------- | --------------------------------------- |
+| Member widget (web)    | none                                    |
+| Member widget (native) | none                                    |
+| Web slots filled       | none                                    |
+| Native slots filled    | `sign-up.complete` → `EnablePushButton` |
+| Admin Home stats       | none                                    |
+| Admin Home card        | no                                      |
+| Admin providers        | none                                    |

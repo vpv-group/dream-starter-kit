@@ -60,7 +60,7 @@ seed; staff can change it here afterwards. Full model, routing and data:
 | `autoAcceptInvites`    | off                                                 | Join pending invitations without the "You've been invited" step.                                                                                                                                    |
 | `onboardingSteps`      | profile, invite, integrations, updates on; plan off | Orderable, toggleable welcome steps (like the method list). Steps this build doesn't ship yet are skipped silently: invite (invitations), integrations (module steps) and plan (workspace billing). |
 
-Sign-up copy follows the model when **Appearance** headings are blank: Teams uses
+Sign-up copy follows the model when the **Copy** headings are blank: Teams uses
 "Create your {label}" + "Free to start. You'll name your {label} after you
 confirm your email."; Both uses "Create your account"; Individuals keeps the
 kit's existing copy. In Teams/Both the chooser also shows a "You used {method}
@@ -130,11 +130,19 @@ email → password / check-your-email sub-flow:
   (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`) and Supabase's `[auth.captcha]` enabled. See
   `docs/TURNSTILE.md`.
 
-## Appearance tab
+## Copy tab
 
 Optional **sign-in heading**, **sign-up heading**, and **subtitle**. Blank uses
 the kit defaults ("Welcome to Acme Inc", "Create your workspace"). The brand icon
 is the fixed `GalleryVerticalEnd` mark.
+
+The steps after sign-up have their own wording, also blank by default:
+
+- **Name step heading** and **description** (website and app). For example "What's
+  your legal name?" with a line about matching an ID, for an app that verifies
+  identity. Blank asks "What's your name?" with no extra line.
+- **All set text** (app only): the line under "You're all set". Blank says the
+  account is ready.
 
 ## SSO tab
 
@@ -205,12 +213,12 @@ Admin, Editor or Author role — the role decides staff access).
 A new account ends up with a first and last name in `profiles`
 (`first_name`, `last_name`) whichever way it was created:
 
-- **The sign-up forms** (web and native) offer both fields and send them as auth
+- **The website's sign-up form** offers both fields and sends them as auth
   `user_metadata`. `handle_new_user` copies them to the profile, for password
   sign-ups and for emailed links and codes alike.
-- **Everyone else** (Google, Apple, SSO, or a form left blank) gets one short
-  step right after signing in: `/welcome/name` on the website, `your-name` in the
-  app. It's prefilled with whatever the provider sent.
+- **Everyone else** (the app's sign-up, Google, Apple, SSO, or a form left blank)
+  gets one short step right after signing in: `/welcome/name` on the website,
+  `your-name` in the app. It's prefilled with whatever the provider sent.
 
 `nextSignupStep()` in `packages/app/src/signup-steps.ts` decides whether
 anything is left to ask, for both platforms. `runPostSignIn` checks it before
@@ -227,6 +235,26 @@ resumes at the same step.
   makes the edit.
 - Names sync both ways with `/admin` → Users. A name staff typed there before
   the person gave one isn't cleared by the sync.
+
+## The app's sign-in screens
+
+The app follows the same settings as the website, one question per screen. The
+colors come from the app's theme, in light and dark.
+
+| Screen                    | File (`apps/expo/src/app/`)                 | Notes                                                                                                                        |
+| ------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Log in, Sign up           | `(auth)/sign-in`, `(auth)/sign-up`          | The enabled methods in the admin's order, the terms line or checkbox. Sign up goes to Log in when sign-ups are off           |
+| Email                     | `(auth)/email`                              | Goes to the first enabled email method. "Use a password instead" when that's on too                                          |
+| Password, Forgot password | `(auth)/password`, `(auth)/forgot-password` | "Email me a code instead" when a link or code is enabled                                                                     |
+| Code                      | `(auth)/enter-code`                         | Submits at the sixth digit. A new email after a minute                                                                       |
+| Name                      | `(app)/your-name`                           | Skipped when the account already has names                                                                                   |
+| You're all set            | `(app)/all-set`                             | Once, right after a sign-up. `POST /api/auth/post-sign-in` answers `signupCompleted: true` only to the call that finished it |
+
+The shared pieces are in `apps/expo/src/components/auth/`, and the steps between
+screens in `apps/expo/src/lib/auth-steps.ts`. A module can add a button to the
+last screen through the `sign-up.complete` native slot; Notifications offers
+"Turn on push notifications" there. The logo is `apps/expo/assets/icon.png`
+(docs/BRAND.md).
 
 ## Account settings (`/profile` + `/admin` Users)
 

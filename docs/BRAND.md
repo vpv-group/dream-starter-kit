@@ -23,7 +23,7 @@ name, drawn as artwork. The wordmark is not typed, so never set "Dream" or
 | `apps/nextjs/public/brand/dream-icon-green.svg`                      | The icon alone, where the name is already present                                                                           |
 | `apps/nextjs/public/favicon.svg`, `favicon.ico`, `favicon-96x96.png` | Favicons. The SVG switches to a lighter green in dark mode                                                                  |
 | `apps/nextjs/public/apple-touch-icon.png`, `web-app-manifest-*.png`  | Home-screen icons: white D with an emerald check on an emerald tile                                                         |
-| `apps/expo/assets/icon.png`                                          | App icon, full bleed (the stores apply the corner mask)                                                                     |
+| `apps/expo/assets/icon.png`                                          | App icon, full bleed (the stores apply the corner mask). Also the logo on the app's sign-in screens                         |
 | `apps/expo/assets/adaptive-icon.png`                                 | Android adaptive icon foreground, inside the safe zone, on `#009B53`                                                        |
 | `apps/expo/assets/splash-icon.png`                                   | Splash screen mark                                                                                                          |
 | `apps/expo/assets/tab-home.png`, `@2x`, `@3x`                        | Native Home tab glyph: the icon in black on transparent with the check cut out, 24pt on a 28pt canvas. The tab bar tints it |
