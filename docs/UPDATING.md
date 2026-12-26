@@ -91,6 +91,24 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.22.0 — the app signs in like the website.** The native app has new
+sign-in screens on the same Supabase auth, settings and after-sign-in steps as
+the website. What changes for an app that updates:
+
+- **New accounts are asked for a first and last name** right after signing in,
+  if they don't have one yet, on the website and in the app. Accounts that
+  already exist are never asked.
+- **Slides saved in App Onboarding now show** in the app when nobody is signed
+  in. Check them before you ship a new build; with none, the app shows its icon.
+- **Off until you turn them on:** a phone number verified by text at sign-up
+  (needs an SMS provider), Facebook sign-in, Apple's own sheet on iPhone, and
+  emailed links that open the installed app. The last two need their setup and
+  a new native build.
+- **The app adds two native packages** (`expo-apple-authentication` and
+  `expo-crypto`), so make a new native build with this version.
+
+Setup for each is in [AUTH.md](AUTH.md).
+
 **New in 2.21.0 — connectors serving several modules, module replacement and
 Slack.** A module can now be a **connector** (`kind: "connector"`) that serves
 several modules at once: `adapters: [{ for, server, web, native }]` lists its
