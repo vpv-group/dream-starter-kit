@@ -65,6 +65,25 @@ describe("ensureCmsUser with syncProfile", () => {
     );
   });
 
+  it("copies when the phone was verified, comparing the moment", async () => {
+    const at = (phoneVerifiedAt: string | null) =>
+      ensureCmsUser({
+        id: "u1",
+        email: "a@example.com",
+        syncProfile: { phoneVerifiedAt },
+      });
+    existingDoc = {
+      ...existingDoc,
+      phoneVerifiedAt: "2026-12-26T16:28:11.836Z",
+    };
+    await at("2026-12-26T16:28:11.836097+00:00");
+    expect(update).not.toHaveBeenCalled();
+    await at(null);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { phoneVerifiedAt: null } }),
+    );
+  });
+
   it("copies names, but a missing one never clears what staff typed", async () => {
     existingDoc = { ...existingDoc, firstName: "Typed", lastName: "Byhand" };
     await ensureCmsUser({

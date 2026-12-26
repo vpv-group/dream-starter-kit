@@ -7,6 +7,7 @@ import { useSession, useSupabase } from "@acme/api";
 
 import type { NamesInput } from "../signup-steps";
 import type { UpdateProfileInput } from "../validators/auth";
+import { verifyPhoneCode } from "../auth";
 
 // `process.env.*_PUBLIC_*` is inlined by each platform's bundler (Metro / Next).
 declare const process: { env: Record<string, string | undefined> };
@@ -145,6 +146,40 @@ export function useSaveNames() {
         .updateUser({ data: { display_name: data.display_name } })
         .catch(() => undefined);
       await syncProfileToCms(supabase);
+      return data;
+    },
+    // Set, not refetched: the app's sign-up gate reads this straight away.
+    onSuccess: (data) => queryClient.setQueryData(["profile", data.id], data),
+  });
+}
+
+/**
+ * Finish the phone step: prove the number with the texted code, or put it off
+ * ("Not now", only honoured while the step is optional). The database copies a
+ * proven number to the profile.
+ */
+export function useSavePhone() {
+  const supabase = useSupabase();
+  const queryClient = useQueryClient();
+  const { user } = useSession();
+
+  return useMutation({
+    mutationFn: async (input: { phone: string; code: string } | "skip") => {
+      if (!user) throw new Error("Not authenticated");
+      const profiles = supabase.from("profiles");
+      if (input !== "skip") {
+        await verifyPhoneCode(supabase, input.phone, input.code);
+      }
+      const { data, error } = await (
+        input === "skip"
+          ? profiles
+              .update({ phone_skipped_at: new Date().toISOString() })
+              .eq("id", user.id)
+              .select()
+          : profiles.select("*").eq("id", user.id)
+      ).single();
+      if (error) throw error;
+      if (input !== "skip") await syncProfileToCms(supabase);
       return data;
     },
     // Set, not refetched: the app's sign-up gate reads this straight away.

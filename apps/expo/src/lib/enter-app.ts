@@ -3,11 +3,7 @@ import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { PostSignInResult } from "@acme/app";
-import {
-  NATIVE_ALL_SET_PATH,
-  NATIVE_NAME_PATH,
-  nativePostSignInPath,
-} from "@acme/app";
+import { NATIVE_ALL_SET_PATH, nativePostSignInPath } from "@acme/app";
 
 import { clientEnv } from "./env";
 import { clearPendingEmail, setReturnTo, takeReturnTo } from "./pending-auth";
@@ -67,10 +63,10 @@ export function useEnterApp(): (linkPath?: string | null) => Promise<void> {
       if (!data.session) return;
       // Anything cached belongs to the signed-out or previous person.
       void queryClient.invalidateQueries();
-      // Names first; saving them runs this again and goes on to the target.
+      // Finish sign-up first; each step runs this again and goes on from there.
       if (result?.reason === "signup-step") {
         if (target) await setReturnTo(target);
-        router.replace(NATIVE_NAME_PATH);
+        router.replace(nativePostSignInPath(result) ?? "/");
         return;
       }
       const decided = result ? nativePostSignInPath(result) : null;

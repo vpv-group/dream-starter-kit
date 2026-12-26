@@ -69,7 +69,9 @@ erDiagram
         text avatar_url
         boolean is_anonymous "true for Supabase anon users"
         boolean is_staff
-        text phone "captured from wallet checkout"
+        text phone "from wallet checkout, /profile or the phone step"
+        timestamptz phone_verified_at "trigger-written; null = not verified"
+        timestamptz phone_skipped_at "chose Not now at sign-up"
         text title "job title (onboarding profile step)"
         uuid last_org_id FK "active workspace (membership-guarded)"
         jsonb email_preferences "tips / product_updates"
@@ -210,7 +212,7 @@ erDiagram
 **Identity & access** _(core — keep)_
 
 - `auth.users` — managed by **Supabase Auth**; you don't create this table.
-- `profiles` — app-level user record, 1:1 with `auth.users` (same `id`). Created by a trigger on signup. The anchor for most RLS policies. Carries `is_staff`, `is_anonymous` (true for Supabase anonymous users — minted on a logged-out visitor's first action; never staff; converted to permanent on email confirmation), and `phone` (captured from wallet checkout; column-grant updatable by the owner like `display_name`).
+- `profiles` — app-level user record, 1:1 with `auth.users` (same `id`). Created by a trigger on signup. The anchor for most RLS policies. Carries `is_staff`, `is_anonymous` (true for Supabase anonymous users — minted on a logged-out visitor's first action; never staff; converted to permanent on email confirmation), `phone` (from wallet checkout, `/profile` or the sign-up phone step; column-grant updatable by the owner like `display_name`), `phone_verified_at` (written by triggers only, while `phone` matches the number Supabase Auth confirmed; changing `phone` clears it and releases the number in `auth.users`) and `phone_skipped_at` (owner-updatable: "Not now").
 - `content_favorites` — generic per-user saves across **all** content collections, keyed `(user_id, collection, item_id)` with own-row RLS. Content lives in the `cms` schema so the item is referenced by Payload collection slug + doc id (no FK). **The one table anonymous users may write** — so a logged-out visitor can favorite before signing up. Replaces the old CMS `favorites` collection.
 
 **Roles & Permissions** _(core — [`ROLES.md`](./ROLES.md))_

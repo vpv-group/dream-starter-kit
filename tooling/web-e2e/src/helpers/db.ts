@@ -21,6 +21,8 @@ interface ProfileRow {
   is_staff: boolean;
   email: string | null;
   phone: string | null;
+  phone_verified_at: string | null;
+  phone_skipped_at: string | null;
   title: string | null;
   first_name: string | null;
   last_name: string | null;
@@ -58,12 +60,24 @@ export async function fetchAuthUserByEmail(
   return users.find((u) => u.email === email);
 }
 
+/** Delete whoever holds a test number, so a run can verify it again. */
+export async function releasePhone(phone: string): Promise<void> {
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/profiles?phone=eq.${encodeURIComponent(phone)}&select=id`,
+    { headers: serviceHeaders() },
+  );
+  if (!res.ok) throw new Error(`profiles read failed: ${res.status}`);
+  for (const { id } of (await res.json()) as { id: string }[]) {
+    await deleteAuthUser(id);
+  }
+}
+
 /** Read a public.profiles row by user id (PostgREST, service role). */
 export async function fetchProfile(
   id: string,
 ): Promise<ProfileRow | undefined> {
   const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/profiles?id=eq.${id}&select=id,display_name,is_staff,email,phone,title,first_name,last_name,signup_completed_at`,
+    `${SUPABASE_URL}/rest/v1/profiles?id=eq.${id}&select=id,display_name,is_staff,email,phone,phone_verified_at,phone_skipped_at,title,first_name,last_name,signup_completed_at`,
     { headers: serviceHeaders() },
   );
   if (!res.ok) {

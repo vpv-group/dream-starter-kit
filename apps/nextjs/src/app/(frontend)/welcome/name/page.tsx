@@ -6,7 +6,7 @@ import { NameStepForm } from "~/components/auth/name-step-form";
 import { OnboardingShell } from "~/components/onboarding/onboarding-shell";
 import { getAuthSettings, getBranding } from "~/lib/payload";
 import { createClient } from "~/lib/supabase/server";
-import { WORKSPACE_TOKEN_RE } from "~/lib/workspaces/pending-token";
+import { welcomePath } from "~/lib/workspaces/pending-token";
 
 export const metadata = { title: "What’s your name?" };
 
@@ -20,14 +20,7 @@ export default async function NameStepPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const params = await searchParams;
-  const kind = (["invite", "join"] as const).find((k) => {
-    const value = params[k];
-    return typeof value === "string" && WORKSPACE_TOKEN_RE.test(value);
-  });
-  const next = kind
-    ? `/welcome?${kind}=${encodeURIComponent(String(params[kind]))}`
-    : "/welcome";
+  const next = welcomePath(await searchParams);
 
   const supabase = await createClient();
   const {
@@ -38,16 +31,14 @@ export default async function NameStepPage({
   const { data: profile } = await supabase
     .from("profiles")
     .select(
-      "first_name, last_name, signup_completed_at, is_staff, is_anonymous",
+      "first_name, last_name, signup_completed_at, phone_verified_at, phone_skipped_at, is_staff, is_anonymous",
     )
     .eq("id", user.id)
     .maybeSingle();
-  if (nextSignupStep(profile) !== "name") redirect(next);
+  const settings = await getAuthSettings();
+  if (nextSignupStep(profile, settings) !== "name") redirect(next);
 
-  const [branding, settings] = await Promise.all([
-    getBranding(),
-    getAuthSettings(),
-  ]);
+  const branding = await getBranding();
   return (
     <OnboardingShell branding={branding} headerRight={user.email}>
       <NameStepForm

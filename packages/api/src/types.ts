@@ -1728,6 +1728,8 @@ export type Database = {
           last_name: string | null;
           last_org_id: string | null;
           phone: string | null;
+          phone_skipped_at: string | null;
+          phone_verified_at: string | null;
           signup_completed_at: string | null;
           title: string | null;
         };
@@ -1744,6 +1746,8 @@ export type Database = {
           last_name?: string | null;
           last_org_id?: string | null;
           phone?: string | null;
+          phone_skipped_at?: string | null;
+          phone_verified_at?: string | null;
           signup_completed_at?: string | null;
           title?: string | null;
         };
@@ -1760,6 +1764,8 @@ export type Database = {
           last_name?: string | null;
           last_org_id?: string | null;
           phone?: string | null;
+          phone_skipped_at?: string | null;
+          phone_verified_at?: string | null;
           signup_completed_at?: string | null;
           title?: string | null;
         };

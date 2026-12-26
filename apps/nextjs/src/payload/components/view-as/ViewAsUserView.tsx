@@ -165,7 +165,13 @@ export async function ViewAsUserView(view: AdminViewServerProps) {
         <Panel title="Account">
           <dl>
             <Row label="Email" value={member.profile?.email ?? doc.email} />
-            <Row label="Phone" value={member.profile?.phone} />
+            <Row
+              label="Phone"
+              value={
+                member.profile?.phone &&
+                `${member.profile.phone} (${member.profile.phoneVerified ? "verified" : "not verified"})`
+              }
+            />
             <Row
               label="Account Status"
               value={

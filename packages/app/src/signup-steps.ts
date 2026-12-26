@@ -1,17 +1,27 @@
 import { z } from "zod/v4";
 
+import type { PhoneSignup } from "./auth-settings";
+
 /**
  * What a new account still has to tell us once its email is proven, decided
  * the same way for the website and the app (docs/AUTH.md → Names and the
  * steps after sign-up). Each platform draws its own screen for a step; this
  * file only says which one is next. PURE, so every branch is unit-tested.
  */
-export type SignupStep = "name";
+export type SignupStep = "phone" | "name";
 
 /** The website page for each step. */
 export const SIGNUP_STEP_PATHS: Record<SignupStep, string> = {
+  phone: "/welcome/phone",
   name: "/welcome/name",
 };
+
+/** The step a website path belongs to, or null. */
+export function signupStepOf(path: string): SignupStep | null {
+  const page = path.split(/[?#]/)[0];
+  const steps: SignupStep[] = ["phone", "name"];
+  return steps.find((step) => SIGNUP_STEP_PATHS[step] === page) ?? null;
+}
 
 /** The `profiles` columns the decision reads. */
 export interface SignupProfile {
@@ -19,6 +29,9 @@ export interface SignupProfile {
   last_name?: string | null;
   /** Missing (not null) on a backend older than these columns. */
   signup_completed_at?: string | null;
+  phone_verified_at?: string | null;
+  /** "Not now" on an optional phone step. */
+  phone_skipped_at?: string | null;
   is_staff?: boolean | null;
   is_anonymous?: boolean | null;
 }
@@ -33,9 +46,15 @@ const filled = (v: string | null | undefined) => Boolean(v?.trim());
  */
 export function nextSignupStep(
   profile: SignupProfile | null | undefined,
+  { phoneSignup }: { phoneSignup: PhoneSignup },
 ): SignupStep | null {
   if (!profile || profile.is_staff || profile.is_anonymous) return null;
   if (profile.signup_completed_at !== null) return null;
+  // Null, not missing: an older backend can't store a verified number.
+  if (phoneSignup !== "off" && profile.phone_verified_at === null) {
+    const skipped = phoneSignup === "optional" && profile.phone_skipped_at;
+    if (!skipped) return "phone";
+  }
   if (!filled(profile.first_name) || !filled(profile.last_name)) return "name";
   return null;
 }

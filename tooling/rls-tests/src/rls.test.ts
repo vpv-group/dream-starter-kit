@@ -386,6 +386,68 @@ describe("RLS: profiles are private to their owner", () => {
     expect(data?.signup_completed_at).toBeNull();
   });
 
+  it("only a texted code verifies a phone, and changing it ends that log in", async () => {
+    // A test number: supabase/config.toml → [auth.sms.test_otp].
+    const phone = "+15555550105";
+    const read = async () =>
+      (
+        await clientB
+          .from("profiles")
+          .select("phone, phone_verified_at")
+          .eq("id", bId)
+          .single()
+      ).data;
+    const logIn = () =>
+      createClient<Database>(
+        SUPABASE_URL,
+        ANON_KEY,
+        noPersist,
+      ).auth.signInWithOtp({ phone, options: { shouldCreateUser: false } });
+
+    // Typing the number proves nothing, and the date can't be claimed.
+    await clientB.from("profiles").update({ phone }).eq("id", bId);
+    expect(await read()).toEqual({ phone, phone_verified_at: null });
+    const forged = await clientB
+      .from("profiles")
+      .update({ phone_verified_at: new Date().toISOString() })
+      .eq("id", bId);
+    expect(forged.error).not.toBeNull();
+    expect((await logIn()).error).not.toBeNull();
+
+    expect((await clientB.auth.updateUser({ phone })).error).toBeNull();
+    const { error } = await clientB.auth.verifyOtp({
+      phone,
+      token: "123456",
+      type: "phone_change",
+    });
+    expect(error).toBeNull();
+    expect((await read())?.phone_verified_at).toBeTruthy();
+    expect((await logIn()).error).toBeNull();
+
+    // Spacing it differently keeps it; another number doesn't, for staff too.
+    await clientB
+      .from("profiles")
+      .update({ phone: "+1 (555) 555-0105" })
+      .eq("id", bId);
+    expect((await read())?.phone_verified_at).toBeTruthy();
+    await admin
+      .from("profiles")
+      .update({
+        phone: "+1 555 555 0199",
+        phone_verified_at: new Date().toISOString(),
+      })
+      .eq("id", bId);
+    expect(await read()).toEqual({
+      phone: "+1 555 555 0199",
+      phone_verified_at: null,
+    });
+    expect((await logIn()).error).not.toBeNull();
+    // The email log in is untouched.
+    const { data } = await admin.auth.admin.getUserById(bId);
+    expect(data.user?.email).toBeTruthy();
+    expect(data.user?.phone).toBeFalsy();
+  });
+
   it("the display name follows the names until the person picks their own", async () => {
     const update = async (patch: {
       first_name?: string;

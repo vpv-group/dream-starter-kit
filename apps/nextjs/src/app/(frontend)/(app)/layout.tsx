@@ -66,7 +66,7 @@ export default async function AppLayout({
     supabase
       .from("profiles")
       .select(
-        "is_staff, is_anonymous, first_name, last_name, signup_completed_at",
+        "is_staff, is_anonymous, first_name, last_name, signup_completed_at, phone_verified_at, phone_skipped_at",
       )
       .eq("id", user.id)
       .single(),
@@ -77,7 +77,8 @@ export default async function AppLayout({
   ]);
   // Sign-up not finished (closed halfway, or a sign-in that skipped
   // /welcome): resume at the step they left.
-  if (nextSignupStep(profile.data)) redirect("/welcome");
+  const settings = await getAuthSettings();
+  if (nextSignupStep(profile.data, settings)) redirect("/welcome");
   const isStaff = profile.data?.is_staff ?? false;
   // The header title and the tab bar's active state match the current path
   // against every link, submenu entries included.
@@ -88,7 +89,6 @@ export default async function AppLayout({
   // Consumer mode skips all of it and renders exactly as before, except that
   // staff always get the switcher (to find, create and view client
   // workspaces).
-  const settings = await getAuthSettings();
   let sidebarWorkspaces: SidebarWorkspaces | undefined;
   let gettingStarted: GettingStarted | null = null;
   const workspaceMode = settings.accountModel !== "consumer";

@@ -28,6 +28,22 @@ export function decodePendingToken(
   return WORKSPACE_TOKEN_RE.test(value) ? { kind, value } : null;
 }
 
+/**
+ * Back to /welcome from a sign-up step, with the invite or join link that came
+ * along in the step's own query.
+ */
+export function welcomePath(
+  params: Record<string, string | string[] | undefined>,
+): string {
+  for (const kind of ["invite", "join"] as const) {
+    const value = params[kind];
+    if (typeof value === "string" && WORKSPACE_TOKEN_RE.test(value)) {
+      return `/welcome?${kind}=${encodeURIComponent(value)}`;
+    }
+  }
+  return "/welcome";
+}
+
 /** /invite/{token} (absolute or path) → token, for /accept-invite's redirect_to. */
 export function inviteTokenFromRedirect(
   redirectTo: string | null,

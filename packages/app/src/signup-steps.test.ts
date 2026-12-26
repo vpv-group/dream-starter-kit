@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
 
+import type { PhoneSignup } from "./auth-settings";
+import type { SignupProfile } from "./signup-steps";
 import {
   namesMetadata,
   namesSchema,
-  nextSignupStep,
+  nextSignupStep as nextStep,
+  signupStepOf,
   suggestNames,
 } from "./signup-steps";
+
+const nextSignupStep = (
+  profile: SignupProfile | null,
+  phoneSignup: PhoneSignup = "off",
+) => nextStep(profile, { phoneSignup });
 
 const fresh = {
   first_name: null,
@@ -42,6 +50,43 @@ describe("nextSignupStep", () => {
 
   it("asks nothing on a backend that has no name columns yet", () => {
     expect(nextSignupStep({ is_staff: false })).toBeNull();
+  });
+});
+
+describe("the phone step", () => {
+  const noPhone = { ...fresh, phone_verified_at: null, phone_skipped_at: null };
+  const at = "2026-01-01T00:00:00Z";
+
+  it("comes before the name, only when staff turned it on", () => {
+    expect(nextSignupStep(noPhone, "off")).toBe("name");
+    expect(nextSignupStep(noPhone, "optional")).toBe("phone");
+    expect(nextSignupStep(noPhone, "required")).toBe("phone");
+  });
+
+  it("is done once the number is verified", () => {
+    const verified = { ...noPhone, phone_verified_at: at };
+    expect(nextSignupStep(verified, "required")).toBe("name");
+  });
+
+  it("can be put off only while it is optional", () => {
+    const skipped = { ...noPhone, phone_skipped_at: at };
+    expect(nextSignupStep(skipped, "optional")).toBe("name");
+    expect(nextSignupStep(skipped, "required")).toBe("phone");
+  });
+
+  it("never interrupts finished accounts, staff or an older backend", () => {
+    const done = { ...noPhone, signup_completed_at: at };
+    expect(nextSignupStep(done, "required")).toBeNull();
+    expect(
+      nextSignupStep({ ...noPhone, is_staff: true }, "required"),
+    ).toBeNull();
+    expect(nextSignupStep(fresh, "required")).toBe("name");
+  });
+
+  it("is recognised from its website path, invite and all", () => {
+    expect(signupStepOf("/welcome/phone?invite=abc")).toBe("phone");
+    expect(signupStepOf("/welcome/name")).toBe("name");
+    expect(signupStepOf("/a")).toBeNull();
   });
 });
 

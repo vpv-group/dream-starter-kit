@@ -1,3 +1,4 @@
+import type { PhoneSignup } from "@acme/app";
 import type {
   ModuleConnectionCheck,
   ModuleConnectionDecl,
@@ -43,6 +44,10 @@ export interface SupabaseAuthSettings {
   /** Providers on in Supabase: `google`, `apple`, `anonymous_users`, … */
   external: Record<string, boolean>;
   samlEnabled: boolean;
+  /** Numbers are accepted without a texted code. */
+  phoneAutoconfirm?: boolean;
+  /** `twilio`, `messagebird`, …; set even while phones are off. */
+  smsProvider?: string | null;
 }
 
 /** Supabase Cron calling the app (public.kit_scheduler_status). */
@@ -118,6 +123,8 @@ export interface ConnectionContext {
   authSettings(): Promise<{
     methods: Record<string, boolean>;
     requireCaptcha: boolean;
+    /** What staff saved, whether or not Supabase can text. */
+    phoneSignup?: PhoneSignup;
   }>;
   /** Throws when Supabase Auth doesn't answer. */
   supabaseAuth(): Promise<SupabaseAuthSettings>;
@@ -294,6 +301,17 @@ async function turnstileSecretValid(
 /* -------------------------------------------------------------------------- */
 /* The kit's entries                                                           */
 /* -------------------------------------------------------------------------- */
+
+const PHONE_OFF = "Off in System → Authentication → Sign-Up.";
+
+/** Supabase's SMS providers, by the name it reports. */
+const SMS_PROVIDERS: Record<string, string> = {
+  twilio: "Twilio",
+  twilio_verify: "Twilio Verify",
+  messagebird: "MessageBird",
+  vonage: "Vonage",
+  textlocal: "TextLocal",
+};
 
 const signIn = (
   id: "google" | "apple" | "sso",
@@ -936,6 +954,59 @@ export const KIT_CONNECTIONS: ConnectionDef[] = [
   signIn("google", "Google", (s) => Boolean(s.external.google)),
   signIn("apple", "Apple", (s) => Boolean(s.external.apple)),
   signIn("sso", "SAML SSO", (s) => s.samlEnabled),
+  {
+    id: "sms",
+    name: "Text Messages",
+    category: "sign-in",
+    required: false,
+    uses: "The codes that verify a phone number at sign-up and log people in",
+    docs: "CONNECTIONS.md#sms",
+    action: { type: "settings", path: AUTH_SETTINGS_PATH },
+    links: (ctx) => supabaseDashboard(ctx, "auth/providers"),
+    async status(ctx) {
+      const { phoneSignup = "off" } = await ctx.authSettings();
+      const on = phoneSignup !== "off";
+      let supabase: SupabaseAuthSettings;
+      try {
+        supabase = await ctx.supabaseAuth();
+      } catch {
+        return on
+          ? { status: "unknown", detail: "Supabase Auth didn't answer." }
+          : { status: "not-connected", detail: PHONE_OFF };
+      }
+      const provider = supabase.external.phone
+        ? (SMS_PROVIDERS[supabase.smsProvider ?? ""] ??
+          supabase.smsProvider ??
+          "a provider")
+        : null;
+      if (!on) {
+        return {
+          status: "not-connected",
+          detail: provider
+            ? `Set up in Supabase (${provider}); turn Phone Number on in System → Authentication → Sign-Up.`
+            : PHONE_OFF,
+        };
+      }
+      if (!provider) {
+        return {
+          status: "error",
+          detail:
+            "On in System → Authentication but Supabase has no SMS provider: sign-up skips the phone step.",
+        };
+      }
+      if (supabase.phoneAutoconfirm) {
+        return {
+          status: "error",
+          detail:
+            "Supabase accepts numbers without a code: turn on phone confirmations. Until then sign-up skips the phone step.",
+        };
+      }
+      return {
+        status: "connected",
+        detail: `Supabase texts codes through ${provider}.`,
+      };
+    },
+  },
   {
     id: "stripe",
     name: "Stripe",

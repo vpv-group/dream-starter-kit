@@ -191,6 +191,88 @@ export async function signInWithOtp(
 }
 
 /**
+ * Text a 6-digit code to a number the signed-in person wants on their account.
+ * `verified` is true when there is nothing to prove: it's already theirs.
+ */
+export async function sendPhoneCode(
+  client: AppSupabaseClient,
+  phone: string,
+): Promise<{ verified: boolean }> {
+  const { data, error } = await client.auth.updateUser({ phone });
+  if (error) throw error;
+  // Supabase keeps numbers without the "+".
+  return {
+    verified: Boolean(
+      data.user.phone_confirmed_at &&
+      data.user.phone === phone.replace(/\D/g, ""),
+    ),
+  };
+}
+
+/** Prove the number `sendPhoneCode` texted; it then belongs to the account. */
+export async function verifyPhoneCode(
+  client: AppSupabaseClient,
+  phone: string,
+  token: string,
+): Promise<void> {
+  const { error } = await client.auth.verifyOtp({
+    phone,
+    token,
+    type: "phone_change",
+  });
+  if (error) throw error;
+}
+
+/**
+ * Text a log-in code to a verified number. Never creates an account: people
+ * sign up with an email first, which invites, billing and /admin rely on.
+ */
+export async function signInWithPhone(
+  client: AppSupabaseClient,
+  phone: string,
+  opts?: { captchaToken?: string },
+): Promise<void> {
+  const { error } = await client.auth.signInWithOtp({
+    phone,
+    options: { shouldCreateUser: false, captchaToken: opts?.captchaToken },
+  });
+  if (error) throw error;
+}
+
+/** Log in with the code from `signInWithPhone`. */
+export async function verifyPhoneLoginCode(
+  client: AppSupabaseClient,
+  phone: string,
+  token: string,
+): Promise<void> {
+  const { error } = await client.auth.verifyOtp({ phone, token, type: "sms" });
+  if (error) throw error;
+}
+
+/**
+ * What to tell someone when a phone step fails, keyed on GoTrue's error codes;
+ * null for errors that aren't about phones.
+ */
+export function phoneErrorMessage(error: unknown): string | null {
+  switch ((error as { code?: unknown } | null)?.code) {
+    case "phone_exists":
+      return "That number is already on another account.";
+    // Log in only: Supabase won't create an account for an unknown number.
+    case "otp_disabled":
+      return "We couldn’t find an account with that number. Log in with your email instead.";
+    case "sms_send_failed":
+    case "phone_provider_disabled":
+      return "We couldn’t send a text to that number. Check it and try again.";
+    case "otp_expired":
+      return "That code is wrong or has expired. Check it, or send a new one.";
+    case "over_sms_send_rate_limit":
+      return "Too many texts right now. Wait a minute and try again.";
+    default:
+      return null;
+  }
+}
+
+/**
  * OAuth sign-in. On web, pass a redirectTo to the /auth/callback route. On
  * native, pass skipBrowserRedirect:true and open the returned `url` with
  * expo-web-browser, then exchange the code from the deep link.

@@ -93,6 +93,9 @@ email → password / check-your-email sub-flow:
 ## Sign-up & access tab
 
 - **Allow sign-ups** — off = invite-only (see [#invite-only](#invite-only)).
+- **Phone Number** (`phoneSignup`: off, optional or required; off by
+  default) — ask new accounts for a phone number and verify it with a texted
+  code. See [Phone numbers](#phone-numbers).
 - **Email domain mode** + **domains** — allow/block sign-ups by email domain
   (checked client-side and should be re-checked in any server route that creates
   accounts).
@@ -236,6 +239,51 @@ resumes at the same step.
 - Names sync both ways with `/admin` → Users. A name staff typed there before
   the person gave one isn't cleared by the sync.
 
+Between the emailed code and the name comes the phone step, when it's on.
+
+## Phone numbers
+
+Off by default: texts need a paid SMS provider. With **Phone Number** set to
+Optional or Required (System → Authentication → Sign-Up):
+
+- **Sign-up** asks for a phone number and texts a 6-digit code:
+  `/welcome/phone` on the website, `your-phone` in the app. Optional adds
+  "Not now", which is remembered (`profiles.phone_skipped_at`). Accounts that
+  had already finished signing up aren't asked.
+- **Log in** offers "Continue with phone" to people with a verified number. It
+  never creates an account: an account always starts from an email.
+- **`/profile`** (both apps) shows whether the number is verified, with a link
+  to verify it.
+
+The website turns the step off by itself while Supabase can't text
+(`lib/auth/phone-texts.ts`), so a missing provider never blocks sign-up. The
+**Text Messages** card in `/admin/connections` says so.
+
+**Set up Supabase** (hosted: Authentication → Sign In / Providers → Phone):
+
+1. Turn Phone on and enter a provider's keys: Twilio, Twilio Verify,
+   MessageBird, Vonage or TextLocal. The provider charges for each text, and
+   some countries need the sender registered first.
+2. Keep **Enable phone confirmations** on. Without it Supabase accepts any
+   number unproven, so the kit treats phone as off.
+3. Set the code's expiry to about 5 minutes (300 seconds). Texts can be slow,
+   and the screens don't name a duration, so any value works.
+4. Limit the cost: turn the captcha on (docs/TURNSTILE.md), which covers log in
+   by phone, and review the SMS limit under Authentication → Rate Limits. A
+   number gets one code a minute.
+
+**What counts as verified.** `profiles.phone_verified_at` is set by the
+database only, and only while the profile's number is the one Supabase Auth
+confirmed. `/admin` → Users → Contact shows it as **Phone Verified**. Changing
+or removing the number, by the member or by staff, clears it and ends log in
+with the old number (the `profiles_release_phone_login` trigger). Spacing the
+same number differently changes nothing. One number verifies one account.
+
+**Testing.** Locally nothing is texted. The numbers `+1 555 555 0100` to
+`0105` always take the code `123456` (`supabase/config.toml` →
+`[auth.sms.test_otp]`); any other number fails to send. Hosted projects have
+the same list under the Phone provider: remove test numbers before launch.
+
 ## The app's sign-in screens
 
 The app follows the same settings as the website, one question per screen. The
@@ -248,6 +296,8 @@ colors come from the app's theme, in light and dark.
 | Email                     | `(auth)/email`                              | Goes to the first enabled email method. "Use a password instead" when that's on too                                                                                     |
 | Password, Forgot password | `(auth)/password`, `(auth)/forgot-password` | "Email me a code instead" when a link or code is enabled                                                                                                                |
 | Code                      | `(auth)/enter-code`                         | Submits at the sixth digit. A new email after a minute                                                                                                                  |
+| Phone, and its code       | `(app)/your-phone`                          | When Phone Number is on; "Not now" when it's optional. Also opened from Profile to verify a number                                                                      |
+| Log in by phone           | `(auth)/phone`                              | "Continue with phone" on Log in, when Phone Number is on                                                                                                                |
 | Name                      | `(app)/your-name`                           | Skipped when the account already has names                                                                                                                              |
 | You're all set            | `(app)/all-set`                             | Once, right after a sign-up. `POST /api/auth/post-sign-in` answers `signupCompleted: true` only to the call that finished it                                            |
 
@@ -265,12 +315,12 @@ Shared logic lives in `@acme/app` (`useUpdateProfile`, `useChangeEmail`,
 `useChangePassword`, validators in `validators/auth.ts`), so web and native
 behave the same.
 
-| What                     | Member (`/profile`)                                                                                   | Admin (`/admin` → Users)                                                                                            |
-| ------------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Names, job title, avatar | `profiles` (RLS) + `user_metadata`, then synced to `cms.users`                                        | Edit the CMS fields → written through to `profiles` + `user_metadata`                                               |
-| Phone (contact only)     | Same as above — `profiles.phone`, **not** a Supabase phone login (no SMS/OTP)                         | Contact tab → written through to `profiles.phone`                                                                   |
-| Email                    | `supabase.auth.updateUser({ email })` — **secure email change**                                       | `auth.admin.updateUserById(id, { email, email_confirm: true })` — applies immediately, no emails (admin-only field) |
-| Password                 | **Change password** dialog: `reauthenticate()` emails a code → then `updateUser({ password, nonce })` | Sidebar **Password** panel → `POST /api/cms/user-password` (admin role; never stored in the CMS)                    |
+| What                     | Member (`/profile`)                                                                                          | Admin (`/admin` → Users)                                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Names, job title, avatar | `profiles` (RLS) + `user_metadata`, then synced to `cms.users`                                               | Edit the CMS fields → written through to `profiles` + `user_metadata`                                               |
+| Phone                    | Same as above. Typing a number doesn't verify it: that takes a texted code ([Phone numbers](#phone-numbers)) | Contact tab → written through to `profiles.phone`; a new number is unverified                                       |
+| Email                    | `supabase.auth.updateUser({ email })` — **secure email change**                                              | `auth.admin.updateUserById(id, { email, email_confirm: true })` — applies immediately, no emails (admin-only field) |
+| Password                 | **Change password** dialog: `reauthenticate()` emails a code → then `updateUser({ password, nonce })`        | Sidebar **Password** panel → `POST /api/cms/user-password` (admin role; never stored in the CMS)                    |
 
 **Secure email change** (`double_confirm_changes = true` locally; on by default
 on hosted Supabase). Supabase emails a confirmation link to **both** the current

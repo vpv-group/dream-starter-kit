@@ -288,6 +288,46 @@ describe("the kit's connection catalog", () => {
     });
   });
 
+  it("follows the phone setting and Supabase's SMS provider", async () => {
+    const sms = async (
+      phoneSignup: "off" | "optional" | "required",
+      phone: boolean,
+      phoneAutoconfirm = false,
+    ) =>
+      checkConnection(
+        kit("sms"),
+        makeCtx(
+          {},
+          {
+            authSettings: () =>
+              Promise.resolve({
+                methods: {},
+                requireCaptcha: false,
+                phoneSignup,
+              }),
+            supabaseAuth: () =>
+              Promise.resolve({
+                external: { phone },
+                samlEnabled: false,
+                smsProvider: "twilio",
+                phoneAutoconfirm,
+              }),
+          },
+        ),
+      );
+    expect((await sms("off", false)).status).toBe("not-connected");
+    expect((await sms("off", true)).detail).toContain("(Twilio)");
+    expect(await sms("required", true)).toEqual({
+      status: "connected",
+      detail: "Supabase texts codes through Twilio.",
+    });
+    expect((await sms("optional", false)).status).toBe("error");
+    expect(await sms("optional", true, true)).toMatchObject({
+      status: "error",
+      detail: expect.stringContaining("without a code") as string,
+    });
+  });
+
   it("makes Turnstile required in production while anonymous sign-in is on", async () => {
     const ctx = makeCtx(
       {},
