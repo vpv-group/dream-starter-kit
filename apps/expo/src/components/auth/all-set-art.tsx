@@ -1,7 +1,23 @@
 import { View } from "react-native";
-import { SymbolView } from "expo-symbols";
 
 import { useBrandColors } from "~/lib/brand";
+
+/** The big D's side, in points. */
+const MARK = 120;
+/**
+ * The Dream icon's check (public/brand/dream-icon-green.svg) as shares of the
+ * D's side: an L turned 45 degrees. A system symbol would be another shape on
+ * each platform, and none at all where it can't load.
+ */
+const CHECK = {
+  left: MARK * 0.3866,
+  top: MARK * 0.1964,
+  width: MARK * 0.258,
+  height: MARK * 0.5161,
+  borderRightWidth: MARK * 0.129,
+  borderBottomWidth: MARK * 0.129,
+  transform: [{ rotate: "45deg" }],
+};
 
 const GRID = Array.from({ length: 8 }, (_, i) => i);
 
@@ -35,12 +51,13 @@ export function AllSetArt() {
           </View>
         ))}
         <View className="absolute inset-0 items-center justify-center">
-          <View className="h-[120px] w-[120px] items-center justify-center rounded-r-full bg-white shadow-lg">
-            <SymbolView
-              name={{ ios: "checkmark", android: "check" }}
-              tintColor={colors.brand}
-              size={56}
-              weight="bold"
+          <View
+            style={{ width: MARK, height: MARK }}
+            className="rounded-r-full bg-white shadow-lg"
+          >
+            <View
+              className="absolute"
+              style={[CHECK, { borderColor: colors.brand }]}
             />
           </View>
         </View>
