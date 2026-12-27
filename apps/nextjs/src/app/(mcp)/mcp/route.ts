@@ -88,6 +88,9 @@ async function authenticate(
 
   const ctx = await buildCallerMcpContext(supabaseUserId);
   if (!ctx) {
+    console.warn(
+      `[mcp] refused ${supabaseUserId}: signed in, but their role can't use the MCP server or their Users entry is in the trash`,
+    );
     return new NextResponse(
       JSON.stringify({
         error: "forbidden",

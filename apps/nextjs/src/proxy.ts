@@ -11,6 +11,7 @@ import {
 } from "~/lib/embed/frame-policy";
 import { DENY_FRAMING_HEADERS, mustNotBeFramed } from "~/lib/embed/no-frame";
 import { updateSession } from "~/lib/supabase/middleware";
+import { wwwRedirectTarget } from "~/lib/www-redirect";
 import { modNoFramePaths } from "~/mod/registry.data.generated";
 
 // Allowed framing origins per module, read lazily (first embed request).
@@ -38,6 +39,17 @@ const matchesPrefix = (pathname: string, prefix: string) =>
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  // Pages on the other www address go to the main one; /mcp and its sign-in
+  // endpoints answer on both (WWW_REDIRECT, lib/www-redirect.ts).
+  const mainAddress = wwwRedirectTarget({
+    enabled: env.WWW_REDIRECT === "on",
+    siteUrl: env.NEXT_PUBLIC_SITE_URL,
+    headers: request.headers,
+    pathname,
+    search,
+  });
+  if (mainAddress) return NextResponse.redirect(mainAddress, 308);
 
   // The remote MCP server (packages/mcp) authenticates by OAuth bearer token /
   // dynamic client registration / token revocation — NOT the Supabase session cookie — so these

@@ -51,9 +51,46 @@ async function callerPermissions(userId: string): Promise<PermissionMap> {
 }
 
 /**
+ * The `cms.users` row of someone the database says is staff, carrying their
+ * role and permissions the way /admin's sign-in does (payload/auth/
+ * supabase-strategy.ts). Their role decides, not the row's legacy `roles[]`,
+ * which can be out of date and reads "member" for a custom staff role. A
+ * missing row is created: /oauth/authorize already approved this person, so
+ * refusing them here would look like a broken connection. A trashed person
+ * stays locked out (`null`).
+ */
+async function staffUser(
+  payload: Awaited<ReturnType<typeof getPayloadLazy>>,
+  supabaseUserId: string,
+  role: string,
+  permissions: PermissionMap,
+): Promise<McpToolContext["user"] | null> {
+  let user = await resolvePayloadUser(payload, supabaseUserId);
+  if (!user) {
+    const { data } =
+      await createAdminClient().auth.admin.getUserById(supabaseUserId);
+    if (!data.user) return null;
+    const { ensureCmsUser } = await import("~/lib/cms/mirror-user");
+    await ensureCmsUser({
+      id: data.user.id,
+      email: data.user.email,
+      metadata: data.user.user_metadata,
+    });
+    user = await resolvePayloadUser(payload, supabaseUserId);
+  }
+  if (!user) return null;
+  return {
+    ...user,
+    role,
+    _roleKind: "staff",
+    _permissions: permissions,
+  } as McpToolContext["user"];
+}
+
+/**
  * The MCP tool context for one staff member: their `cms.users` row, the
  * enabled modules' tools, and the media renderer. `null` when the Supabase
- * user isn't staff (no admin/editor/author role, or trashed). Shared by the
+ * user isn't staff, can't use the MCP server, or is trashed. Shared by the
  * remote `/mcp` route and the in-process host service (`host.mcp`).
  */
 export async function buildStaffMcpContext(
@@ -68,13 +105,16 @@ export async function buildStaffMcpContext(
   } = { via: "mcp" },
 ): Promise<McpToolContext | null> {
   const payload = await getPayloadLazy();
-  const user = await resolveStaffPayloadUser(payload, supabaseUserId);
-  if (!user) return null;
   const access = await callerAccess(supabaseUserId);
   // A staff role without `mcp.use` can't connect (Roles & Permissions).
   if (access && (access.kind !== "staff" || !access.mcp)) return null;
-  const cmsUser = user as unknown as ModMcpContext["cmsUser"];
   const permissions = await callerPermissions(supabaseUserId);
+  const user = access
+    ? await staffUser(payload, supabaseUserId, access.role, permissions)
+    : // The database couldn't say: go by the CMS copy of the role.
+      await resolveStaffPayloadUser(payload, supabaseUserId);
+  if (!user) return null;
+  const cmsUser = user as unknown as ModMcpContext["cmsUser"];
   return withModuleTools(
     {
       payload,

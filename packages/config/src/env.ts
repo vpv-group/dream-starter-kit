@@ -94,6 +94,11 @@ export const serverEnvSchema = z.object({
   /** Kill switch — set to "off" to turn the MCP server off. */
   MCP_ENABLED: z.enum(["on", "off"]).optional(),
   /**
+   * "on" = the app itself redirects example.com ↔ www.example.com to
+   * NEXT_PUBLIC_SITE_URL, so /mcp can answer on both (docs/MCP.md).
+   */
+  WWW_REDIRECT: z.enum(["on", "off"]).optional(),
+  /**
    * Shared secret guarding scheduled worker endpoints (the in-app notifications
    * dispatch route, Payload's jobs runner and module cron routes). Sent as a bearer
    * token by Supabase Cron (pg_cron + pg_net). Optional: when unset it is

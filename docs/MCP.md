@@ -111,6 +111,31 @@ who connected it (**Revoke for Everyone**).
 
 ---
 
+### With and without www
+
+Any host that serves the app **without a redirect** works as the address, a
+subdomain included (`https://app.example.com/mcp`): discovery, sign-in and tokens
+follow the host the client used.
+
+An address that **redirects** to another host doesn't work. A client either won't
+follow the redirect or drops the `Authorization` header on the way, so the person
+can sign in and the client is still refused. That is Vercel's usual setup for a bare domain: `example.com`
+redirects to `www.example.com`, so only `https://www.example.com/mcp` connects.
+
+To make both work, let the app do that redirect instead of Vercel. In this order:
+
+1. In Vercel's environment variables, set `NEXT_PUBLIC_SITE_URL` to your main
+   address (`https://www.example.com`) and `WWW_REDIRECT="on"`, then redeploy.
+2. In Vercel → Project Settings → Domains, edit the other domain (`example.com`)
+   and remove its redirect, so it serves production.
+
+Pages on the other address still go to the main one (308). `/mcp`, `/oauth/register`,
+`/oauth/token`, `/oauth/revoke` and `/.well-known/*` answer on both
+(`apps/nextjs/src/lib/www-redirect.ts`). `/oauth/authorize` goes to the main address,
+where the person's session is. It is off by default because the app can't see
+Vercel's redirects: with `WWW_REDIRECT` on and Vercel redirecting the main address to
+the other one, pages would loop.
+
 ## How auth works (OAuth 2.1)
 
 The app is its own OAuth 2.1 **authorization server**, implementing the MCP
@@ -543,6 +568,9 @@ Backend-dependent (need `supabase start` + `.env`):
   `mcp:read`. Reconnect it and allow read and change access.
 - **401 loop** — the client isn't honoring the `WWW-Authenticate` header; confirm it
   supports OAuth remote MCP servers.
+- **You signed in, then the client was refused** — the address you typed redirects
+  to another host (see With and without www). If it doesn't, the account's Users entry
+  is in the trash: the server log says `[mcp] refused …`.
 - **`access_denied` after login** — that account's role doesn't hold Connect an AI
   assistant (`mcp.use`), or it's a member (Roles & Permissions).
 - **Scheduled notifications never send** — the app hasn't booted since deploy (the bootstrap

@@ -135,6 +135,10 @@ export const env = createEnv({
     // (lib/dream/site-core.ts → siteEnvironment). Set "staging" on a
     // long-lived staging deployment.
     DREAM_SITE_KIND: siteKindSchema.optional(),
+    // "on" = both example.com and www.example.com are served, and the app sends
+    // pages to NEXT_PUBLIC_SITE_URL while /mcp answers on both
+    // (lib/www-redirect.ts, docs/MCP.md → With and without www).
+    WWW_REDIRECT: z.enum(["on", "off"]).optional(),
     // Remote MCP server (packages/mcp), on by default. MCP_JWT_SECRET optionally
     // overrides the signing secret the app otherwise provisions in Supabase
     // Vault (lib/mcp/config.ts); MCP_ENABLED=off is the kill switch. CRON_SECRET guards the scheduled notifications
