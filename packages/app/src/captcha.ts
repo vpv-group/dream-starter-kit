@@ -138,6 +138,8 @@ export interface CaptchaTokenStore {
   takeToken: (timeoutMs?: number) => Promise<string | undefined>;
   /** Drop the current token and ask the widget for a fresh one. */
   reset: () => void;
+  /** The person gave up on the challenge: every waiting call returns now. */
+  cancel: () => void;
 }
 
 /**
@@ -168,18 +170,22 @@ export function createCaptchaTokenStore(opts: {
   } = opts;
   let token: string | undefined;
   let interactive = false;
+  let cancels = 0;
 
   const getToken = async (timeoutMs = defaultTimeoutMs) => {
     if (!enabled) return undefined;
     const start = now();
+    const cancelsAtStart = cancels;
     const deadline = start + timeoutMs;
     const hardDeadline = start + Math.max(timeoutMs, interactiveTimeoutMs);
     while (
       !token &&
+      cancels === cancelsAtStart &&
       (now() < deadline || (interactive && now() < hardDeadline))
     ) {
       await sleep(pollMs);
     }
+    if (cancels !== cancelsAtStart) return undefined;
     if (!token) {
       console.warn(
         "[captcha] no Turnstile token — the widget did not solve in time",
@@ -210,5 +216,10 @@ export function createCaptchaTokenStore(opts: {
       return t;
     },
     reset,
+    cancel: () => {
+      cancels++;
+      interactive = false;
+      reset();
+    },
   };
 }

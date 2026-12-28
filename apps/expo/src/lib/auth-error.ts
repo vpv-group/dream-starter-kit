@@ -13,6 +13,9 @@ export function authErrorText(
   if (code === "otp_expired") {
     return "That code didn’t work. Check it, or send a new one.";
   }
+  if (code === "captcha_failed") {
+    return "The security check didn’t finish. Please try again.";
+  }
   if (status === 429 || code?.endsWith("_rate_limit")) {
     return "Too many requests right now. Wait a minute and try again.";
   }
