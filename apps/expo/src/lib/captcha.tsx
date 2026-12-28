@@ -12,7 +12,7 @@
 // site is what Cloudflare documents for WebViews; it passes the hostname check
 // and keeps the site's cookies and storage. The WebView sits offscreen while Cloudflare solves silently and
 // is shown in a small sheet only when it demands interaction
-// (`before-interactive-callback`).
+// (`before-interactive-callback`) and a sign-in is waiting for the token.
 //
 // When EXPO_PUBLIC_TURNSTILE_SITE_KEY is unset the provider is inert: no
 // WebView is mounted and takeToken() resolves undefined — callers pass that
@@ -25,10 +25,11 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, View } from "react-native";
 import { WebView } from "react-native-webview";
 
 import {
@@ -85,6 +86,15 @@ export function CaptchaProvider({
   children: React.ReactNode;
 }) {
   const [interactive, setInteractive] = useState(false);
+  // How many auth calls are waiting for a token right now.
+  const [waiting, setWaiting] = useState(0);
+  // Cloudflare can ask for a click as soon as the widget loads. Only show it
+  // to someone whose sign-in is waiting for it: Google and Apple don't need a
+  // token, and on the email screen the keyboard would cover the sheet.
+  const showChallenge = interactive && waiting > 0;
+  useEffect(() => {
+    if (showChallenge) Keyboard.dismiss();
+  }, [showChallenge]);
 
   // The site key is inlined at build time, so one store per mount is enough.
   // The WebView handle lives in a plain holder created alongside the store (a
@@ -149,23 +159,29 @@ export function CaptchaProvider({
   );
 
   const cancelChallenge = useCallback(() => {
-    // Stop holding waiting callers open; they time out and surface an error.
-    markInteractive(false);
-    store.reset();
-  }, [store, markInteractive]);
+    // Waiting callers get no token right away and surface an error.
+    setInteractive(false);
+    store.cancel();
+  }, [store]);
 
-  const value = useMemo<CaptchaContextValue>(
-    () =>
-      store.enabled
-        ? {
-            enabled: true,
-            getToken: store.getToken,
-            takeToken: store.takeToken,
-            reset: store.reset,
-          }
-        : inert,
-    [store],
-  );
+  const value = useMemo<CaptchaContextValue>(() => {
+    if (!store.enabled) return inert;
+    const counted =
+      (wait: CaptchaContextValue["getToken"]) => async (timeoutMs?: number) => {
+        setWaiting((n) => n + 1);
+        try {
+          return await wait(timeoutMs);
+        } finally {
+          setWaiting((n) => n - 1);
+        }
+      };
+    return {
+      enabled: true,
+      getToken: counted(store.getToken),
+      takeToken: counted(store.takeToken),
+      reset: store.reset,
+    };
+  }, [store]);
 
   // The key turns the CAPTCHA on; the page itself uses the web app's key.
   const source = useMemo(
@@ -180,33 +196,37 @@ export function CaptchaProvider({
         // One stable tree: only styles change between offscreen and visible,
         // so the WebView is never remounted (which would restart the solve).
         <View
-          style={interactive ? styles.overlay : styles.offscreen}
-          pointerEvents={interactive ? "auto" : "none"}
+          style={showChallenge ? styles.overlay : styles.offscreen}
+          pointerEvents={showChallenge ? "auto" : "none"}
         >
           <View
-            className={interactive ? "bg-background rounded-xl" : undefined}
-            style={interactive ? styles.sheet : undefined}
+            className={showChallenge ? "bg-background rounded-xl" : undefined}
+            style={showChallenge ? styles.sheet : undefined}
           >
-            {interactive && (
+            {showChallenge && (
               <Text className="mb-2 text-center font-medium">
                 Quick security check
               </Text>
             )}
-            <WebView<object>
-              ref={webview}
-              source={source}
-              originWhitelist={["*"]}
-              javaScriptEnabled
-              domStorageEnabled
-              scrollEnabled={false}
-              setSupportMultipleWindows={false}
-              style={styles.webview}
-              containerStyle={styles.webview}
-              onMessage={onMessage}
-              onContentProcessDidTerminate={() => webview.current?.reload()}
-              onRenderProcessGone={() => webview.current?.reload()}
-            />
-            {interactive && (
+            {/* The size goes on this box, not on the WebView: its container is
+                `flex: 1`, which ignores a height and collapses to 0 in a sheet
+                that sizes to its content, hiding the challenge. */}
+            <View style={styles.widget}>
+              <WebView<object>
+                ref={webview}
+                source={source}
+                originWhitelist={["*"]}
+                javaScriptEnabled
+                domStorageEnabled
+                scrollEnabled={false}
+                setSupportMultipleWindows={false}
+                style={styles.webview}
+                onMessage={onMessage}
+                onContentProcessDidTerminate={() => webview.current?.reload()}
+                onRenderProcessGone={() => webview.current?.reload()}
+              />
+            </View>
+            {showChallenge && (
               <Pressable onPress={cancelChallenge} className="mt-2 py-2">
                 <Text className="text-muted-foreground text-center text-sm">
                   Cancel
@@ -239,10 +259,11 @@ const styles = StyleSheet.create({
   sheet: {
     padding: 16,
   },
-  webview: {
+  widget: {
     width: WIDGET_WIDTH,
     height: WIDGET_HEIGHT,
+  },
+  webview: {
     backgroundColor: "transparent",
-    flexGrow: 0,
   },
 });

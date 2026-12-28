@@ -49,6 +49,28 @@ describe("createCaptchaTokenStore", () => {
     expect(await store.takeToken()).toBe("late");
   });
 
+  it("cancel ends the wait at once, and the next call starts afresh", async () => {
+    const box: { store?: ReturnType<typeof createCaptchaTokenStore> } = {};
+    let cancelled = false;
+    const clock = fakeClock((elapsed) => {
+      if (elapsed >= 600 && !cancelled) {
+        cancelled = true;
+        box.store?.cancel();
+        // The reset widget asks for a click again; that must not resume it.
+        box.store?.setInteractive(true);
+      }
+    });
+    const onReset = vi.fn();
+    const store = createCaptchaTokenStore({ enabled: true, onReset, ...clock });
+    box.store = store;
+    store.setInteractive(true);
+    expect(await store.takeToken()).toBeUndefined();
+    expect(clock.now()).toBeLessThan(1_000);
+    expect(onReset).toHaveBeenCalledTimes(1);
+    store.setToken("tok-2");
+    expect(await store.takeToken()).toBe("tok-2");
+  });
+
   it("two calls in a row get two distinct tokens", async () => {
     let n = 0;
     const box: { store?: ReturnType<typeof createCaptchaTokenStore> } = {};

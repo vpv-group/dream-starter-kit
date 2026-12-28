@@ -200,9 +200,10 @@ await signInWithPassword(supabase, values, { captchaToken: await takeToken() });
   on (unset = inert, no token sent). The page uses the web app's key, so set both
   to the same widget.
 - **Interaction.** The WebView sits offscreen (opacity 0) while Cloudflare solves
-  silently. When it demands interaction (`before-interactive-callback`), the same
-  WebView is shown in a small bottom sheet ("Quick security check" + Cancel);
-  `takeToken()` keeps waiting (up to 2 min) while it's up. It's never remounted,
+  silently. When it demands interaction (`before-interactive-callback`) and a
+  sign-in is waiting for the token, the keyboard closes and the same WebView is
+  shown in a small bottom sheet ("Quick security check" + Cancel); `takeToken()`
+  keeps waiting (up to 2 min) while it's up, and Cancel ends the wait at once. It's never remounted,
   so the solve isn't restarted. The default wait is 15s (the WebView has to boot
   and fetch `api.js` first).
 
