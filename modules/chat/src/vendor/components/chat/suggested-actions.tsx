@@ -6,8 +6,9 @@ import { motion } from "motion/react";
 
 import type { ChatMessage } from "../../lib/types";
 import type { VisibilityType } from "./visibility-selector";
-import { CHAT_PATH, suggestions } from "../../lib/constants";
+import { CHAT_PATH } from "../../lib/constants";
 import { Suggestion } from "../ai-elements/suggestion";
+import { useChatConfig } from "./paywall-notice";
 
 type SuggestedActionsProps = {
   chatId: string;
@@ -16,7 +17,9 @@ type SuggestedActionsProps = {
 };
 
 function PureSuggestedActions({ chatId, sendMessage }: SuggestedActionsProps) {
-  const suggestedActions = suggestions;
+  // KIT ADDITION (see VENDOR.md): staff write the suggested questions on
+  // Modules → AI Chat → Settings → Welcome; none by default.
+  const suggestedActions = useChatConfig().data?.welcome?.suggestions ?? [];
   const handleSuggestionClick = useCallback(
     (suggestion: string) => {
       window.history.pushState({}, "", `${CHAT_PATH}/${chatId}`);
@@ -28,6 +31,7 @@ function PureSuggestedActions({ chatId, sendMessage }: SuggestedActionsProps) {
     [chatId, sendMessage],
   );
 
+  if (suggestedActions.length === 0) return null;
   return (
     <div
       className="flex w-full gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible"

@@ -14,6 +14,7 @@ import {
   ROW_LABEL_COMPONENT,
 } from "@acme/mod-kit/payload";
 
+import { DEFAULT_WELCOME } from "../welcome";
 import { validateChatModelSlug } from "./gateway-catalog";
 
 /** Knowledge sources a fresh install offers (collections that exist in the kit). */
@@ -217,6 +218,38 @@ export const settings = defineModuleSettings({
                   required: true,
                 },
               ],
+            },
+          ],
+        },
+        {
+          label: "Welcome",
+          description:
+            "What a member sees on an empty chat at /a/chat, before their " +
+            "first message.",
+          fields: [
+            {
+              name: "welcomeTitle",
+              type: "text",
+              label: "Title",
+              defaultValue: DEFAULT_WELCOME.title,
+              maxLength: 80,
+            },
+            {
+              name: "welcomeText",
+              type: "text",
+              label: "Text",
+              defaultValue: DEFAULT_WELCOME.text,
+              maxLength: 160,
+            },
+            {
+              name: "welcomeSuggestions",
+              type: "textarea",
+              label: "Suggested Questions",
+              admin: {
+                description:
+                  "One per line, up to 4. A member taps one to send it. " +
+                  "Leave empty to show none.",
+              },
             },
           ],
         },
@@ -742,6 +775,9 @@ export interface ChatSettings extends Record<string, unknown> {
   useLlmFallback: boolean;
   llmFallbackModel: string;
   stickinessTurns: number;
+  welcomeTitle?: string | null;
+  welcomeText?: string | null;
+  welcomeSuggestions?: string | null;
   transcriptionEnabled: boolean;
   transcriptionModel: string;
   maxAudioMB: number;
