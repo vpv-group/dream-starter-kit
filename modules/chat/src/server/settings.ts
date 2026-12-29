@@ -20,6 +20,8 @@ export const DEFAULT_PAYWALL: PaywallSettings = {
   meteredEnabled: false,
   meteredLimit: 10,
   meteredPeriod: "month",
+  meteredWindowHours: 5,
+  meteredWeeklyLimit: 0,
   blockedMessage:
     "You've reached the free limit for the chat. Upgrade to keep chatting.",
   ctaLabel: "Upgrade",

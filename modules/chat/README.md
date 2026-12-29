@@ -72,6 +72,11 @@ button (⌘/Ctrl + I) or the composer on Home, and can expand across the page.
   account) can chat.
 - **Metered:** members without a paid plan get N free messages per
   day/week/month/year/lifetime. The composer shows how many are left.
+  **Rolling Hours** is the usage-limit style instead of a calendar period:
+  each message counts for a set number of hours after it was sent (say 20
+  messages per 5 hours), with an optional second cap over any 7 days. A
+  blocked member is told when they can write again (web, native and
+  channel replies).
 - **Hard + metered:** a free trial, then the hard paywall.
 - **Soft:** see Knowledge.
 
