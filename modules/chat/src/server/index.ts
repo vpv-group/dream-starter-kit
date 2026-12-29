@@ -61,7 +61,7 @@ import {
 } from "../vendor/lib/utils";
 import { resolveWelcome } from "../welcome";
 import { assistantRoute } from "./assistant";
-import { getServiceClient } from "./channel";
+import { CHANNEL_MAX_STEPS, getServiceClient } from "./channel";
 import * as channelServices from "./channel";
 import { json, requireGateway, staffOnly, streamErrorMessage } from "./http";
 import {
@@ -78,7 +78,7 @@ import {
 import { composeSystemPrompt, persistSkillState } from "./prompt";
 import { providedTools } from "./provided-tools";
 import { purgeChannelBookkeeping } from "./purge";
-import { loadChatSettings } from "./settings";
+import { gatewayPrivacyOptions, loadChatSettings } from "./settings";
 import { chatToolProviders } from "./test-tools";
 import { transcribeAudio } from "./transcribe";
 import { mergeApprovals, saveFinishedTurn, streamBodySchema } from "./turn";
@@ -245,16 +245,25 @@ const isModelStreamActivity = (chunk: { type: string }) =>
 const legacyBodySchema = z.object({
   threadId: z.uuid(),
   text: z.string().min(1).max(4000),
+  /** Reply as a plain-text stream of the answer as it is written. */
+  stream: z.boolean().optional(),
 });
 
+/** The native screens' thread title until its first message names it. */
+const NATIVE_DEFAULT_TITLE = "New chat";
+
 /**
- * Legacy non-streaming turn for the native screens: persists the user turn,
- * generates with the admin-configured prompt, persists the reply. Kept until
- * the native screens move to useChat streaming.
+ * A turn from the native screens (`{threadId, text}`): persists the user
+ * turn, answers with the admin-configured prompt and the read tools other
+ * modules give chat (as the web chat and channels do), persists the reply.
+ * With `stream: true` the answer is sent as plain text while it is written;
+ * without it (older app builds) as one JSON body. The thread's first message
+ * gives it a title.
  */
 async function legacyStream(
   body: z.infer<typeof legacyBodySchema>,
   ctx: ModRouteContext,
+  origin: string,
 ): Promise<Response> {
   const { threadId, text } = body;
 
@@ -275,13 +284,16 @@ async function legacyStream(
     .eq("thread_id", threadId)
     .order("created_at", { ascending: true });
 
-  const messages = (history ?? [])
-    .filter((m) => m.role === "user" || m.role === "assistant")
-    .slice(-chatSettings.maxHistoryMessages)
-    .map((m) => ({
-      role: m.role as "user" | "assistant",
-      content: m.content,
-    }));
+  const turns = (history ?? []).filter(
+    (m) => m.role === "user" || m.role === "assistant",
+  );
+  const messages = turns.slice(-chatSettings.maxHistoryMessages).map((m) => ({
+    role: m.role as "user" | "assistant",
+    content: m.content,
+  }));
+
+  // The first message names the thread (best-effort, never blocks the turn).
+  if (turns.length === 1) void nameNativeThread(ctx, threadId, text);
 
   const knowledge = await retrieveKnowledge({
     db: getServiceClient(),
@@ -293,7 +305,7 @@ async function legacyStream(
     void recordPaywallEvent(ctx.supabase, ctx.user.id, "gated_answer");
   }
 
-  const { instructions } = await composeSystemPrompt({
+  const composed = await composeSystemPrompt({
     payload,
     supabase: ctx.supabase,
     settings: chatSettings,
@@ -303,21 +315,76 @@ async function legacyStream(
     retrievalBlock: knowledge.block,
   });
 
-  try {
-    const result = await generateText({
-      model: getLanguageModel(chatSettings.defaultModel),
-      instructions,
-      messages,
-      maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
-    });
-
+  // What other modules tell chat about this person, and their read tools.
+  // No confirmation UI on native yet, so writes stay in the web chat.
+  const provided = await providedTools(
+    {
+      userId: ctx.user.id,
+      isAnonymous: ctx.user.is_anonymous === true,
+      channel: "native",
+      getPayload: ctx.getPayload,
+    },
+    [],
+    undefined,
+    { webChatUrl: `${origin}/a/chat` },
+  );
+  const hasTools = Object.keys(provided.tools).length > 0;
+  const generation = {
+    model: getLanguageModel(chatSettings.defaultModel),
+    instructions: provided.instructions
+      ? `${composed.instructions}\n\n${provided.instructions}`
+      : composed.instructions,
+    providerOptions: gatewayPrivacyOptions(chatSettings),
+    messages,
+    maxOutputTokens: AI_MAX_OUTPUT_TOKENS,
+    ...(hasTools
+      ? { tools: provided.tools, stopWhen: isStepCount(CHANNEL_MAX_STEPS) }
+      : {}),
+  };
+  const saveReply = async (content: string, usage: unknown) => {
     await ctx.supabase.from("mod_chat_messages").insert({
       thread_id: threadId,
       role: "assistant",
-      content: result.text,
-      token_usage: result.usage as unknown as Json,
+      content,
+      token_usage: (usage ?? null) as Json,
     });
+  };
 
+  if (body.stream) {
+    const result = streamText(generation);
+    const encoder = new TextEncoder();
+    let full = "";
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        try {
+          for await (const delta of result.textStream) {
+            full += delta;
+            controller.enqueue(encoder.encode(delta));
+          }
+        } catch (e) {
+          console.error("[chat] native stream failed", (e as Error).message);
+        }
+        // Saved before the stream closes, so the app's refetch finds it.
+        // Nothing written means the turn failed: the app says so.
+        if (full.trim()) {
+          const usage = await Promise.resolve(result.usage).catch(() => null);
+          await saveReply(full, usage).catch(() => undefined);
+        }
+        controller.close();
+      },
+    });
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store, no-transform",
+        "X-Accel-Buffering": "no",
+      },
+    });
+  }
+
+  try {
+    const result = await generateText(generation);
+    await saveReply(result.text, result.usage);
     return Response.json({
       message: { role: "assistant", content: result.text },
       usage: result.usage,
@@ -326,6 +393,31 @@ async function legacyStream(
     return json(500, {
       error: e instanceof Error ? e.message : "AI request failed",
     });
+  }
+}
+
+/** Title a native thread from its first message, if it still has none. */
+async function nameNativeThread(
+  ctx: ModRouteContext,
+  threadId: string,
+  text: string,
+): Promise<void> {
+  try {
+    const title = await generateTitleFromUserMessage({
+      message: {
+        id: threadId,
+        role: "user",
+        parts: [{ type: "text", text }],
+      },
+    });
+    if (!title) return;
+    await ctx.supabase
+      .from("mod_chat_threads")
+      .update({ title: title.slice(0, 80) })
+      .eq("id", threadId)
+      .eq("title", NATIVE_DEFAULT_TITLE);
+  } catch {
+    /* the thread keeps its default title */
   }
 }
 
@@ -346,7 +438,8 @@ export const routes: ModRouteTable = {
 
     // Native back-compat: {threadId, text} → buffered turn.
     const legacy = legacyBodySchema.safeParse(raw);
-    if (legacy.success) return legacyStream(legacy.data, ctx);
+    if (legacy.success)
+      return legacyStream(legacy.data, ctx, new URL(req.url).origin);
 
     const parsed = streamBodySchema.safeParse(raw);
     if (parsed.success === false) {
