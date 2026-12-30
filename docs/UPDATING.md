@@ -91,6 +91,19 @@ squash**.
   the **Updates available** bar at the top of /admin, which shows whenever the
   kit or a module is behind.
 
+**New in 2.22.1 — the native chat is rebuilt.** On iOS and Android, answers
+appear while they are written, with Markdown, thread titles, the paywall's
+message and the empty chat's welcome (chat 1.8.11). What changes for an app that
+updates:
+
+- **An empty chat no longer shows the demo questions.** Write your own title,
+  text and up to four questions in the chat's settings, under **Welcome**.
+- **The native chat changes for everyone** with your next app update; there is
+  no switch for it.
+- **Off until you choose it:** **Rolling Hours** limits (say 20 messages per
+  5 hours) next to the calendar periods, and `WWW_REDIRECT`
+  ([MCP.md](MCP.md)).
+
 **New in 2.22.0 — the app signs in like the website.** The native app has new
 sign-in screens on the same Supabase auth, settings and after-sign-in steps as
 the website. What changes for an app that updates:
