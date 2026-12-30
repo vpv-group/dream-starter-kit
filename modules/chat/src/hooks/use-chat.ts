@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useSession, useSupabase } from "@acme/api";
 
+import { isUnsent } from "../unsent";
+
 const threadsKey = ["chat-threads"] as const;
 const messagesKey = (threadId: string) => ["chat-messages", threadId] as const;
 
@@ -233,11 +235,18 @@ export function useStreamMessage(
   const busy = useRef(false);
 
   const send = useCallback(
-    async (text: string): Promise<"sent" | "paywall" | "error" | "busy"> => {
+    async (
+      text: string,
+    ): Promise<"sent" | "paywall" | "unsent" | "error" | "busy"> => {
       if (busy.current) return "busy";
       busy.current = true;
       setState({ ...IDLE, pendingText: text, isStreaming: true });
       let failure: Partial<StreamTurnState> = {};
+      const savedRows = () =>
+        queryClient.getQueryData<
+          { id: string; role: string; content: string }[]
+        >(messagesKey(threadId)) ?? [];
+      const knownIds = new Set(savedRows().map((m) => m.id));
       try {
         const {
           data: { session },
@@ -296,7 +305,9 @@ export function useStreamMessage(
       ]).catch(() => undefined);
       busy.current = false;
       setState({ ...IDLE, ...failure });
-      return failure.paywall ? "paywall" : failure.error ? "error" : "sent";
+      if (failure.paywall) return "paywall";
+      if (!failure.error) return "sent";
+      return isUnsent(text, knownIds, savedRows()) ? "unsent" : "error";
     },
     [apiBaseUrl, queryClient, streamingFetch, supabase, threadId],
   );
