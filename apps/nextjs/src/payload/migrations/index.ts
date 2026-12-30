@@ -57,6 +57,7 @@ import * as migration_20261225_032627_sign_up_copy from './20261225_032627_sign_
 import * as migration_20261226_045919_welcome_slides from './20261226_045919_welcome_slides';
 import * as migration_20261226_163142_verified_phone from './20261226_163142_verified_phone';
 import * as migration_20261226_190129_facebook_sign_in from './20261226_190129_facebook_sign_in';
+import * as migration_20261229_184902_mod_chat_rolling_meter from './20261229_184902_mod_chat_rolling_meter';
 
 export const migrations = [
   {
@@ -352,6 +353,11 @@ export const migrations = [
   {
     up: migration_20261226_190129_facebook_sign_in.up,
     down: migration_20261226_190129_facebook_sign_in.down,
-    name: '20261226_190129_facebook_sign_in'
+    name: '20261226_190129_facebook_sign_in',
+  },
+  {
+    up: migration_20261229_184902_mod_chat_rolling_meter.up,
+    down: migration_20261229_184902_mod_chat_rolling_meter.down,
+    name: '20261229_184902_mod_chat_rolling_meter'
   },
 ];

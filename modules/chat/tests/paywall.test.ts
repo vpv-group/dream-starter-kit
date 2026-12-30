@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { ChatSettings, PaywallSettings } from "../src/payload/settings";
-import { decidePaywall, periodStart } from "../src/server/paywall";
+import {
+  decidePaywall,
+  periodStart,
+  renewsInText,
+  rollingMeter,
+} from "../src/server/paywall";
 import { DEFAULT_PAYWALL, resolveChatSettings } from "../src/server/settings";
 
 const p = (over: Partial<PaywallSettings> = {}): PaywallSettings => ({
@@ -147,5 +152,83 @@ describe("resolveChatSettings", () => {
     expect(s.paywall.meteredLimit).toBe(5);
     expect(s.paywall.ctaUrl).toBe("/pricing");
     expect(s.paywall.meteredPeriod).toBe("month");
+  });
+});
+
+describe("rollingMeter (Rolling Hours)", () => {
+  const now = new Date("2026-12-29T12:00:00Z");
+  const ago = (hours: number) =>
+    new Date(now.getTime() - hours * 3_600_000).toISOString();
+  const rolling = (over: Partial<PaywallSettings> = {}) =>
+    p({
+      meteredEnabled: true,
+      meteredPeriod: "rolling",
+      meteredLimit: 3,
+      meteredWindowHours: 5,
+      meteredWeeklyLimit: 0,
+      ...over,
+    });
+
+  it("counts only messages inside the window", () => {
+    expect(rollingMeter(rolling(), [ago(1), ago(4.9), ago(5.1)], now)).toEqual({
+      used: 2,
+      renewsAt: null,
+    });
+  });
+
+  it("at the limit, says when the oldest message frees up", () => {
+    const meter = rollingMeter(rolling(), [ago(1), ago(2), ago(4)], now);
+    expect(meter.used).toBe(3);
+    expect(meter.renewsAt).toBe("2026-12-29T13:00:00.000Z");
+    expect(decidePaywall(rolling(), free, meter.used)).toEqual({
+      blocked: true,
+      reason: "metered",
+      remaining: 0,
+    });
+  });
+
+  it("over a lowered limit, waits until enough messages expire", () => {
+    const meter = rollingMeter(
+      rolling({ meteredLimit: 2 }),
+      [ago(1), ago(2), ago(3), ago(4)],
+      now,
+    );
+    // Three of the four must expire to get under 2: the one sent 2 hours
+    // ago is the third, and it leaves the window in 3 hours.
+    expect(meter.renewsAt).toBe("2026-12-29T15:00:00.000Z");
+  });
+
+  it("applies the 7-day cap as well", () => {
+    const settings = rolling({ meteredLimit: 20, meteredWeeklyLimit: 4 });
+    const sent = [ago(30), ago(50), ago(100), ago(160)];
+    const meter = rollingMeter(settings, sent, now);
+    // Nothing in the last 5 hours, but the week is used up.
+    expect(decidePaywall(settings, free, meter.used).blocked).toBe(true);
+    // The message sent 160 hours ago leaves the week in 8 hours.
+    expect(meter.renewsAt).toBe("2026-12-29T20:00:00.000Z");
+  });
+
+  it("shows the tighter of the two as what is left", () => {
+    const settings = rolling({ meteredLimit: 20, meteredWeeklyLimit: 80 });
+    const sent = Array.from({ length: 78 }, (_, i) => ago(10 + i));
+    const meter = rollingMeter(settings, sent, now);
+    expect(decidePaywall(settings, free, meter.used).remaining).toBe(2);
+    expect(meter.renewsAt).toBeNull();
+  });
+
+  it("waits for both when both are used up", () => {
+    const settings = rolling({ meteredLimit: 2, meteredWeeklyLimit: 3 });
+    const meter = rollingMeter(settings, [ago(1), ago(2), ago(100)], now);
+    // Window frees at +3 h; the week only at +68 h.
+    expect(meter.renewsAt).toBe(
+      new Date(now.getTime() + 68 * 3_600_000).toISOString(),
+    );
+  });
+
+  it("puts the wait in words for a channel reply", () => {
+    expect(renewsInText(ago(-0.5), now)).toBe("in about 30 min");
+    expect(renewsInText(ago(-2.25), now)).toBe("in about 2 h 15 min");
+    expect(renewsInText(ago(-3), now)).toBe("in about 3 h");
+    expect(renewsInText(ago(-50), now)).toBe("in about 3 days");
   });
 });

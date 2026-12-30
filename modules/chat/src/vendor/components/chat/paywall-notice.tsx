@@ -16,6 +16,8 @@ export interface PaywallStatus {
   isPremium: boolean;
   limit: number | null;
   periodLabel: string | null;
+  /** Rolling Hours, out of messages: when the next one frees up (ISO). */
+  renewsAt?: string | null;
   message: string;
   cta: { label: string; url: string };
 }
@@ -45,6 +47,19 @@ function trackClick(source: string) {
   }).catch(() => undefined);
 }
 
+/** "at 3:40 PM", or "on Monday at 9:00 AM" when it is most of a day away. */
+export function renewsAtText(renewsAt: string, now: Date = new Date()): string {
+  const at = new Date(renewsAt);
+  const time = at.toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  const far = at.getTime() - now.getTime() > 20 * 60 * 60 * 1000;
+  return far
+    ? `on ${at.toLocaleDateString([], { weekday: "long" })} at ${time}`
+    : `at ${time}`;
+}
+
 /** The card shown instead of the composer while the member is blocked. */
 export function PaywallCard({ status }: { status: PaywallStatus }) {
   return (
@@ -53,6 +68,14 @@ export function PaywallCard({ status }: { status: PaywallStatus }) {
       data-testid="chat-paywall"
     >
       <p className="text-foreground text-sm">{status.message}</p>
+      {status.renewsAt ? (
+        <p
+          className="text-muted-foreground text-sm"
+          data-testid="chat-paywall-renews"
+        >
+          You can send more messages {renewsAtText(status.renewsAt)}.
+        </p>
+      ) : null}
       <Button asChild size="sm">
         <a
           data-testid="chat-paywall-cta"

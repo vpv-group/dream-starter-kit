@@ -110,9 +110,19 @@ export function useSendMessage(threadId: string, apiBaseUrl = "") {
         const body = (await res.json().catch(() => null)) as {
           error?: string;
           message?: string;
+          paywall?: { renewsAt?: string | null } | null;
         } | null;
-        // A 402 (paywall) carries the staff-written text in `message`.
-        throw new Error(body?.message ?? body?.error ?? "Chat request failed");
+        // A 402 (paywall) carries the staff-written text in `message`, and
+        // with Rolling Hours the time the next message frees up.
+        const renewsAt = body?.paywall?.renewsAt;
+        const renews = renewsAt
+          ? ` You can send more messages at ${new Date(
+              renewsAt,
+            ).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`
+          : "";
+        throw new Error(
+          (body?.message ?? body?.error ?? "Chat request failed") + renews,
+        );
       }
       return (await res.json()) as {
         message: { role: string; content: string };

@@ -7,7 +7,7 @@
 | Field           | Value                                                                          |
 | --------------- | ------------------------------------------------------------------------------ |
 | Package         | `@acme/mod-chat`                                                               |
-| Version         | 1.8.7                                                                          |
+| Version         | 1.8.8                                                                          |
 | kitCompat       | `>=2.13.0 <3`                                                                  |
 | Requires        | none                                                                           |
 | Adapter for     | not an adapter                                                                 |
@@ -162,13 +162,13 @@ _None._
 | Module settings          | yes (Modules → this module) |
 | Payload collections      | `mod-chat-skills`           |
 | Payload globals          | none                        |
-| Payload migrations       | 5                           |
+| Payload migrations       | 6                           |
 | Admin settings component | no                          |
 | Admin section            | module                      |
 | Server env               | none                        |
 | Client env               | none                        |
 
-Settings fields in `src/payload/settings.ts` (names found, best effort): `models`, `model`, `name`, `description`, `defaultModel`, `maxHistoryMessages`, `universalPrompt`, `channelPrompts`, `label`, `channels`, `prompt`, `skillsFeatureEnabled`, `keywordThreshold`, `stickinessTurns`, `useLlmFallback`, `llmFallbackModel`, `knowledgeStatus`, `knowledgeEnabled`, `knowledgeSources`, `collection`, `urlPattern`, `knowledgeMaxPassages`, `knowledgeMinSimilarity`, `paywall`, `hardEnabled`, `hardRequires`, `softEnabled`, `gatedAnswer`, `meteredEnabled`, `meteredLimit`, `meteredPeriod`, `blockedMessage`, `ctaLabel`, `ctaUrl`, `disallowPromptTraining`, `zeroDataRetention`, `transcriptionEnabled`, `transcriptionModel`, `maxAudioMB`, `paywallActivity`
+Settings fields in `src/payload/settings.ts` (names found, best effort): `models`, `model`, `name`, `description`, `defaultModel`, `maxHistoryMessages`, `universalPrompt`, `channelPrompts`, `label`, `channels`, `prompt`, `skillsFeatureEnabled`, `keywordThreshold`, `stickinessTurns`, `useLlmFallback`, `llmFallbackModel`, `knowledgeStatus`, `knowledgeEnabled`, `knowledgeSources`, `collection`, `urlPattern`, `knowledgeMaxPassages`, `knowledgeMinSimilarity`, `paywall`, `hardEnabled`, `hardRequires`, `softEnabled`, `gatedAnswer`, `meteredEnabled`, `meteredLimit`, `meteredPeriod`, `meteredWindowHours`, `meteredWeeklyLimit`, `blockedMessage`, `ctaLabel`, `ctaUrl`, `disallowPromptTraining`, `zeroDataRetention`, `transcriptionEnabled`, `transcriptionModel`, `maxAudioMB`, `paywallActivity`
 
 ## Widgets, slots and admin Home
 

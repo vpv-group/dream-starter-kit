@@ -36,6 +36,7 @@ const PERIOD_OPTIONS = [
   { label: "Month", value: "month" },
   { label: "Year", value: "year" },
   { label: "Lifetime", value: "lifetime" },
+  { label: "Rolling Hours", value: "rolling" },
 ];
 
 /**
@@ -509,7 +510,49 @@ export const settings = defineModuleSettings({
                         label: "Per",
                         defaultValue: "month",
                         options: PERIOD_OPTIONS,
-                        admin: { width: "50%" },
+                        admin: {
+                          width: "50%",
+                          description:
+                            "Day to Year follow the calendar (UTC). Rolling " +
+                            "Hours frees each message up a set number of " +
+                            "hours after it was sent.",
+                        },
+                      },
+                    ],
+                  },
+                  {
+                    type: "row",
+                    admin: {
+                      condition: (_data, siblingData) =>
+                        Boolean(siblingData.meteredEnabled) &&
+                        siblingData.meteredPeriod === "rolling",
+                    },
+                    fields: [
+                      {
+                        name: "meteredWindowHours",
+                        type: "number",
+                        label: "Window (hours)",
+                        defaultValue: 5,
+                        min: 1,
+                        max: 168,
+                        admin: {
+                          width: "50%",
+                          description:
+                            "Each message counts for this many hours.",
+                        },
+                      },
+                      {
+                        name: "meteredWeeklyLimit",
+                        type: "number",
+                        label: "Free Messages per 7 Days",
+                        defaultValue: 0,
+                        min: 0,
+                        admin: {
+                          width: "50%",
+                          description:
+                            "A second cap over any 7 days. 0 means no " +
+                            "weekly cap.",
+                        },
                       },
                     ],
                   },
@@ -661,7 +704,8 @@ export interface KnowledgeSource {
   urlPattern?: string | null;
 }
 
-export type MeteredPeriod = "day" | "week" | "month" | "year" | "lifetime";
+export type MeteredPeriod =
+  "day" | "week" | "month" | "year" | "lifetime" | "rolling";
 
 export interface PaywallSettings {
   hardEnabled: boolean;
@@ -671,6 +715,10 @@ export interface PaywallSettings {
   meteredEnabled: boolean;
   meteredLimit: number;
   meteredPeriod: MeteredPeriod;
+  /** Rolling Hours: how long each message counts. */
+  meteredWindowHours: number;
+  /** Rolling Hours: a second cap over any 7 days; 0 means none. */
+  meteredWeeklyLimit: number;
   blockedMessage: string;
   ctaLabel: string;
   ctaUrl: string;

@@ -3096,7 +3096,19 @@ export interface KitModule {
        */
       meteredEnabled?: boolean | null;
       meteredLimit?: number | null;
-      meteredPeriod?: ("day" | "week" | "month" | "year" | "lifetime") | null;
+      /**
+       * Day to Year follow the calendar (UTC). Rolling Hours frees each message up a set number of hours after it was sent.
+       */
+      meteredPeriod?:
+        ("day" | "week" | "month" | "year" | "lifetime" | "rolling") | null;
+      /**
+       * Each message counts for this many hours.
+       */
+      meteredWindowHours?: number | null;
+      /**
+       * A second cap over any 7 days. 0 means no weekly cap.
+       */
+      meteredWeeklyLimit?: number | null;
       blockedMessage?: string | null;
       ctaLabel?: string | null;
       /**
@@ -5169,6 +5181,8 @@ export interface KitModulesSelect<T extends boolean = true> {
               meteredEnabled?: T;
               meteredLimit?: T;
               meteredPeriod?: T;
+              meteredWindowHours?: T;
+              meteredWeeklyLimit?: T;
               blockedMessage?: T;
               ctaLabel?: T;
               ctaUrl?: T;
@@ -6676,7 +6690,19 @@ export interface ModChatSetting {
      */
     meteredEnabled?: boolean | null;
     meteredLimit?: number | null;
-    meteredPeriod?: ("day" | "week" | "month" | "year" | "lifetime") | null;
+    /**
+     * Day to Year follow the calendar (UTC). Rolling Hours frees each message up a set number of hours after it was sent.
+     */
+    meteredPeriod?:
+      ("day" | "week" | "month" | "year" | "lifetime" | "rolling") | null;
+    /**
+     * Each message counts for this many hours.
+     */
+    meteredWindowHours?: number | null;
+    /**
+     * A second cap over any 7 days. 0 means no weekly cap.
+     */
+    meteredWeeklyLimit?: number | null;
     blockedMessage?: string | null;
     ctaLabel?: string | null;
     /**
@@ -7258,6 +7284,8 @@ export interface ModChatSettingsSelect<T extends boolean = true> {
         meteredEnabled?: T;
         meteredLimit?: T;
         meteredPeriod?: T;
+        meteredWindowHours?: T;
+        meteredWeeklyLimit?: T;
         blockedMessage?: T;
         ctaLabel?: T;
         ctaUrl?: T;

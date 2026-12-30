@@ -3,6 +3,7 @@ import * as migration_20260613_021834_ext_chat_skills_and_settings_tabs from "./
 import * as migration_20261129_165536_mod_chat_ai_models_5_5 from "./20261129_165536_mod_chat_ai_models_5_5";
 import * as migration_20261129_165537_mod_chat_ai_models_5_5_defaults from "./20261129_165537_mod_chat_ai_models_5_5_defaults";
 import * as migration_20261129_174610_mod_chat_knowledge_paywall from "./20261129_174610_mod_chat_knowledge_paywall";
+import * as migration_20261229_184902_mod_chat_rolling_meter from "./20261229_184902_mod_chat_rolling_meter";
 
 /**
  * Payload (cms-schema) migrations shipped by this module — merged into the
@@ -37,5 +38,10 @@ export const migrations = [
     up: migration_20261129_174610_mod_chat_knowledge_paywall.up,
     down: migration_20261129_174610_mod_chat_knowledge_paywall.down,
     name: "20261129_174610_mod_chat_knowledge_paywall",
+  },
+  {
+    up: migration_20261229_184902_mod_chat_rolling_meter.up,
+    down: migration_20261229_184902_mod_chat_rolling_meter.down,
+    name: "20261229_184902_mod_chat_rolling_meter",
   },
 ];
