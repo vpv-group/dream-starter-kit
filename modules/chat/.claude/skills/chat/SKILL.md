@@ -34,7 +34,7 @@ admin assistant, knowledge, paywall), `CHANNELS.md` (adapter contract),
 | ----------------------------- | -------------------------------------------------------------------------------- |
 | `module.config.ts`            | The manifest                                                                     |
 | `src/index.ts`                | react-query hooks (`useChatThreads`, `useSendMessage`…), web and native          |
-| `src/hooks/use-chat.ts`       | Those hooks; native uses the legacy `{threadId, text}` body                      |
+| `src/hooks/use-chat.ts`       | Those hooks; native streams with `useStreamMessage` (`{threadId, text, stream}`) |
 | `src/web/`                    | `ChatScreen` (list and thread pages render it), `ChatWidget`                     |
 | `src/native/`                 | List and thread screens, widget                                                  |
 | `src/vendor/`                 | vercel/ai-chatbot snapshot: UI, artifacts, AI tools, DB queries                  |
@@ -230,9 +230,12 @@ pnpm -F @acme/web-e2e test:e2e src/chat-tool-approval.spec.ts   # Allow/Deny car
   in this list.
 - The no-anon policies on threads, messages, documents, suggestions and votes
   live in host migrations, not in this module.
-- Native uses the legacy buffered `/stream` body: no streaming, artifacts,
-  model picker, attachments, voice or paywall UI (a 402 shows the paywall
-  message as text).
+- Native sends the simple `{threadId, text, stream: true}` body: the answer
+  streams as plain text (`useStreamMessage` + `expo/fetch`), Markdown is
+  drawn by `src/markdown-lite.ts`, and other modules' instructions and READ
+  tools apply (`providedTools`, channel `native`). Still web-only:
+  artifacts, attachments, the model picker, voice input, and write tools
+  (no confirmation UI on native).
 - Sharing (`visibility`), resumable streams and image artifacts are stubbed
   (`VENDOR.md`).
 - The skill cache (30 s) is cleared on save only in the server instance that

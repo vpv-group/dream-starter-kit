@@ -25,6 +25,16 @@ them changes no stored data. Help with links uses Payload's field
 `Description` slot, and the two live panels (Knowledge, Activity) are `ui`
 fields with Payload's `field-type` spacing (`src/admin`).
 
+## The native chat
+
+The iOS and Android screens (`src/native/`) are a lighter chat than the web
+one: threads, an answer that appears while it is written, Markdown, the
+empty chat's welcome and suggested questions, the free-message count and the
+paywall's message with the time the member can write again. A thread is
+named after its first message. What other modules tell chat about the
+member, and their read tools, apply as on the web. Artifacts, attachments,
+the model picker, voice input and tools that change data stay on the web.
+
 ## Admin assistant
 
 A Sidekick-style panel in `/admin` (manifest `admin.assistant`; the kit
