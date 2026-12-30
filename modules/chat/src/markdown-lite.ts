@@ -20,8 +20,11 @@ export type MarkdownBlock =
   | { type: "list"; ordered: boolean; items: InlineSpan[][] }
   | { type: "code"; text: string };
 
+// Every part stops at the character that could start another match, so a long
+// run of "[" or "[x](" is read in linear time (it runs on each streamed
+// piece). A link's address may hold one level of parentheses.
 const INLINE =
-  /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|(\*[^*\s][^*\n]*\*)|(\[[^\]\n]+\]\([^)\s]+\))/g;
+  /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|(\*[^*\s][^*\n]*\*)|(\[[^[\]\n]+\]\((?:[^()\s]|\([^()\s]*\))+\))/g;
 
 export function parseInline(text: string): InlineSpan[] {
   const spans: InlineSpan[] = [];
