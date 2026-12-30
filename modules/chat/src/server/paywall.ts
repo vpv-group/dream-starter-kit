@@ -85,7 +85,7 @@ export const PERIOD_NOUN: Record<MeteredPeriod, string> = {
   month: "this month",
   year: "this year",
   lifetime: "in total",
-  rolling: "for now",
+  rolling: "right now",
 };
 
 const HOUR_MS = 60 * 60 * 1000;

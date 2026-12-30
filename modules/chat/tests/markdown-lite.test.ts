@@ -26,6 +26,21 @@ describe("parseInline", () => {
     expect(parseInline("[mail](mailto:a@b.c)")).toEqual([{ text: "mail" }]);
   });
 
+  it("reads an address with parentheses in it", () => {
+    expect(parseInline("[LLC](https://x.org/LLC_(US)).")).toEqual([
+      { text: "LLC", href: "https://x.org/LLC_(US)" },
+      { text: "." },
+    ]);
+  });
+
+  it("stays fast on long runs of unfinished links", () => {
+    const started = performance.now();
+    for (const text of ["[".repeat(200_000), "[!](".repeat(50_000)]) {
+      expect(parseInline(text)).toEqual([{ text }]);
+    }
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
   it("leaves stray marks alone", () => {
     expect(parseInline("2 * 3 = 6 and a_b_c")).toEqual([
       { text: "2 * 3 = 6 and a_b_c" },

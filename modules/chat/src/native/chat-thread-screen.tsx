@@ -111,8 +111,10 @@ export function ChatThreadScreen() {
     const clean = text.trim();
     if (!clean || turn.isStreaming) return;
     setInput("");
-    // A message the paywall turned away was not saved: give it back.
-    if ((await turn.send(clean)) === "paywall") setInput(clean);
+    // A message that was not saved (the paywall, no connection, too many
+    // requests) goes back to the composer.
+    const outcome = await turn.send(clean);
+    if (outcome === "paywall" || outcome === "unsent") setInput(clean);
   }
 
   return (
