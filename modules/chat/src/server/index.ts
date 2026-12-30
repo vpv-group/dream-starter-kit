@@ -59,6 +59,7 @@ import {
   generateUUID,
   getTextFromMessage,
 } from "../vendor/lib/utils";
+import { resolveWelcome } from "../welcome";
 import { assistantRoute } from "./assistant";
 import { getServiceClient } from "./channel";
 import * as channelServices from "./channel";
@@ -944,7 +945,11 @@ export const routes: ModRouteTable = {
         ? await paywallStatus(ctx.supabase, p, viewer)
         : null;
     return Response.json(
-      { transcriptionEnabled: chatSettings.transcriptionEnabled, paywall },
+      {
+        transcriptionEnabled: chatSettings.transcriptionEnabled,
+        paywall,
+        welcome: resolveWelcome(chatSettings),
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   },

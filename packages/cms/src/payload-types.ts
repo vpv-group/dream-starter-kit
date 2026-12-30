@@ -3028,6 +3028,12 @@ export interface KitModule {
           id?: string | null;
         }[]
       | null;
+    welcomeTitle?: string | null;
+    welcomeText?: string | null;
+    /**
+     * One per line, up to 4. A member taps one to send it. Leave empty to show none.
+     */
+    welcomeSuggestions?: string | null;
     /**
      * Route each message to the best-matching skill persona.
      */
@@ -5155,6 +5161,9 @@ export interface KitModulesSelect<T extends boolean = true> {
               prompt?: T;
               id?: T;
             };
+        welcomeTitle?: T;
+        welcomeText?: T;
+        welcomeSuggestions?: T;
         skillsFeatureEnabled?: T;
         keywordThreshold?: T;
         stickinessTurns?: T;
@@ -6622,6 +6631,12 @@ export interface ModChatSetting {
         id?: string | null;
       }[]
     | null;
+  welcomeTitle?: string | null;
+  welcomeText?: string | null;
+  /**
+   * One per line, up to 4. A member taps one to send it. Leave empty to show none.
+   */
+  welcomeSuggestions?: string | null;
   /**
    * Route each message to the best-matching skill persona.
    */
@@ -7258,6 +7273,9 @@ export interface ModChatSettingsSelect<T extends boolean = true> {
         prompt?: T;
         id?: T;
       };
+  welcomeTitle?: T;
+  welcomeText?: T;
+  welcomeSuggestions?: T;
   skillsFeatureEnabled?: T;
   keywordThreshold?: T;
   stickinessTurns?: T;

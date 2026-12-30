@@ -118,6 +118,12 @@ change comes in. Use any scratch directory (`$S` below):
   `sheet-editor.tsx` uses react-data-grid 7's `renderTextEditor` and
   `setActivePosition`. `hooks/use-active-chat.tsx` drops an empty assistant
   message when a turn fails before the model writes anything.
+- **Welcome (kit addition):** `components/chat/greeting.tsx` and
+  `suggested-actions.tsx` read the empty chat's title, text and suggested
+  questions from `GET /config` (Modules → AI Chat → Settings → Welcome,
+  `src/welcome.ts`) instead of the template's fixed text and its four demo
+  questions (`lib/constants.ts` `suggestions`, still used by the unused
+  `preview.tsx`).
 - **Paywall (kit addition):** `components/chat/paywall-notice.tsx` shows the
   free messages left under the composer and, once blocked, the paywall card
   in its place (`multimodal-input.tsx`); `use-active-chat.tsx` turns the stream

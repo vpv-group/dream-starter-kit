@@ -6,6 +6,7 @@
 // upgrade button in place of the composer.
 import useSWR from "swr";
 
+import type { ChatWelcome } from "../../../welcome";
 import { API_BASE } from "../../lib/constants";
 import { Button } from "../ui/button";
 
@@ -25,6 +26,8 @@ export interface PaywallStatus {
 export interface ChatConfig {
   transcriptionEnabled?: boolean;
   paywall?: PaywallStatus | null;
+  /** KIT ADDITION: the empty chat's title, text and suggested questions. */
+  welcome?: ChatWelcome | null;
 }
 
 export const CHAT_CONFIG_KEY = `${API_BASE}/config`;
