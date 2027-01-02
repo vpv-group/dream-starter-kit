@@ -30,7 +30,7 @@ import { Composer } from "./composer";
 import { copyText } from "./copy";
 import { DocumentSheet } from "./document-sheet";
 import { EdgeFade, Glass, LIQUID_GLASS } from "./glass";
-import { Icon, IconButton, ICONS } from "./icon";
+import { BUTTON, Icon, IconButton, ICONS } from "./icon";
 import { Menu } from "./menu";
 import { Answer, Mine, Moment, PaywallCard, Typing } from "./messages";
 import { useConversation } from "./use-conversation";
@@ -461,102 +461,110 @@ export function Conversation({
         {LIQUID_GLASS ? <EdgeFade edge="top" height={headerHeight} /> : null}
         <EdgeFade edge="bottom" height={footer} />
 
-        <SafeAreaView
-          // Android's tab screens already keep clear of the tab bar; "system"
-          // adds the gesture bar on screens without one.
-          insetType="system"
-          edges={{ bottom: Platform.OS === "android" || !keyboardUp }}
-          style={{
-            flex: 0,
-            position: "absolute",
-            left: 0,
-            right: 0,
-            bottom: 0,
-          }}
+        {/* Measured out here: SafeAreaView keeps clear of the tab bar with a
+            margin, which its own height leaves out. */}
+        <View
+          pointerEvents="box-none"
+          style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}
           onLayout={(e) => setFooter(e.nativeEvent.layout.height)}
         >
-          <View className="gap-2 px-4 pt-2 pb-2">
-            {follow.away ? (
-              <View
-                style={{ position: "absolute", right: 16, top: -BUTTON_ROOM }}
-              >
-                <Glass style={{ borderRadius: 22 }}>
-                  <IconButton
-                    name={ICONS.down}
-                    label="Go to the latest message"
-                    size={18}
-                    onPress={() => follow.jump()}
-                  />
-                </Glass>
-              </View>
-            ) : null}
-            {blocked ? (
-              <PaywallCard
-                notice={blocked}
-                siteUrl={API_BASE}
-                onFollow={() => {
-                  void api
-                    .send("POST", "/paywall/click", { source: "composer" })
-                    .catch(() => undefined);
-                }}
-              />
-            ) : (
-              <>
-                {commands.length > 0 ? (
-                  <View className="border-border bg-card rounded-[24px] border p-1.5">
-                    {commands.map(({ name, description }) => (
-                      <Pressable
-                        key={name}
-                        accessibilityRole="button"
-                        className="min-h-12 flex-row items-center gap-3 px-3"
-                        onPress={() => runCommand(name)}
-                      >
-                        <Icon name={SLASH_ICON[name]} size={18} />
-                        <Text className="text-[17px]">/{name}</Text>
-                        <Text
-                          className="text-muted-foreground flex-1 text-[15px]"
-                          numberOfLines={1}
-                        >
-                          {description}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                ) : null}
-                {status && !status.isPremium && status.remaining !== null ? (
-                  <Text className="text-muted-foreground text-center text-[13px]">
-                    {status.remaining} free{" "}
-                    {status.remaining === 1 ? "message" : "messages"} left
-                    {status.periodLabel ? ` ${status.periodLabel}` : ""}
-                  </Text>
-                ) : null}
-                <Composer
-                  value={draft}
-                  onChangeText={(text) => setDraft(() => text)}
-                  onSend={() => void submit()}
-                  onStop={chat.stop}
-                  onMore={openMore}
-                  busy={busy}
-                  photos={photos.photos}
-                  onRemovePhoto={photos.remove}
-                  dictation={
-                    config.data?.transcriptionEnabled
-                      ? {
-                          state: dictation.state,
-                          toggle: () => void dictation.toggle(),
-                        }
-                      : undefined
-                  }
-                  editing={editing !== null}
-                  onCancelEdit={() => {
-                    setEditing(null);
-                    setDraft(() => "");
+          <SafeAreaView
+            // Android's tab screens already keep clear of the tab bar; "system"
+            // adds the gesture bar on screens without one.
+            insetType="system"
+            edges={{ bottom: Platform.OS === "android" || !keyboardUp }}
+            style={{ flex: 0 }}
+          >
+            <View className="gap-2 px-4 pt-2 pb-2">
+              {follow.away ? (
+                <View
+                  pointerEvents="box-none"
+                  style={{
+                    position: "absolute",
+                    left: 0,
+                    right: 0,
+                    top: -BUTTON_ROOM,
+                    alignItems: "center",
+                  }}
+                >
+                  <Glass style={{ borderRadius: BUTTON / 2 }}>
+                    <IconButton
+                      name={ICONS.down}
+                      label="Go to the latest message"
+                      size={18}
+                      onPress={() => follow.jump()}
+                    />
+                  </Glass>
+                </View>
+              ) : null}
+              {blocked ? (
+                <PaywallCard
+                  notice={blocked}
+                  siteUrl={API_BASE}
+                  onFollow={() => {
+                    void api
+                      .send("POST", "/paywall/click", { source: "composer" })
+                      .catch(() => undefined);
                   }}
                 />
-              </>
-            )}
-          </View>
-        </SafeAreaView>
+              ) : (
+                <>
+                  {commands.length > 0 ? (
+                    <View className="border-border bg-card rounded-[24px] border p-1.5">
+                      {commands.map(({ name, description }) => (
+                        <Pressable
+                          key={name}
+                          accessibilityRole="button"
+                          className="min-h-12 flex-row items-center gap-3 px-3"
+                          onPress={() => runCommand(name)}
+                        >
+                          <Icon name={SLASH_ICON[name]} size={18} />
+                          <Text className="text-[17px]">/{name}</Text>
+                          <Text
+                            className="text-muted-foreground flex-1 text-[15px]"
+                            numberOfLines={1}
+                          >
+                            {description}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  ) : null}
+                  {status && !status.isPremium && status.remaining !== null ? (
+                    <Text className="text-muted-foreground text-center text-[13px]">
+                      {status.remaining} free{" "}
+                      {status.remaining === 1 ? "message" : "messages"} left
+                      {status.periodLabel ? ` ${status.periodLabel}` : ""}
+                    </Text>
+                  ) : null}
+                  <Composer
+                    value={draft}
+                    onChangeText={(text) => setDraft(() => text)}
+                    onSend={() => void submit()}
+                    onStop={chat.stop}
+                    onMore={openMore}
+                    busy={busy}
+                    photos={photos.photos}
+                    onRemovePhoto={photos.remove}
+                    dictation={
+                      config.data?.transcriptionEnabled
+                        ? {
+                            state: dictation.state,
+                            toggle: () => void dictation.toggle(),
+                          }
+                        : undefined
+                    }
+                    editing={editing !== null}
+                    onCancelEdit={() => {
+                      setEditing(null);
+                      setDraft(() => "");
+                    }}
+                  />
+                </>
+              )}
+            </View>
+          </SafeAreaView>
+        </View>
       </View>
       <Menu menu={menu} onClose={() => setMenu(null)} />
       <DocumentSheet
@@ -570,4 +578,4 @@ export function Conversation({
 }
 
 /** The jump button floats this far above the message field. */
-const BUTTON_ROOM = 48;
+const BUTTON_ROOM = 52;

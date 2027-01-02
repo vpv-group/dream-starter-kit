@@ -18,6 +18,7 @@ import { useTheme } from "next-themes";
 import useSWR from "swr";
 import { useLocalStorage, useWindowSize } from "usehooks-ts";
 
+import { APP_NAME } from "@acme/config";
 import { toast } from "@acme/ui/toast";
 
 import type { ChatModel, ModelCapabilities } from "../../lib/ai/models";
@@ -525,7 +526,7 @@ function PureMultimodalInput({
           onChange={handleInput}
           onKeyDown={handleTextareaKeyDown}
           placeholder={
-            editingMessage ? "Edit your message..." : "Ask anything..."
+            editingMessage ? "Edit your message..." : `Ask ${APP_NAME}`
           }
           ref={textareaRef}
           value={input}
