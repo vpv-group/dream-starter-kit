@@ -784,6 +784,12 @@ renders `sign-up.complete` under its **Get started** button, with no props:
 one optional offer for someone who just signed up. Notifications fills it with
 "Turn on push notifications".
 
+AI Chat's lists of chats (web and native, chat ≥ 1.8.13) render
+`chat.source-<slug>` before the title of a chat another module started, with
+no props: a small icon that says where the chat came from. The module starts
+such a chat by posting `source: "<slug>"` to chat's `POST /stream`; see
+chat's own skill.
+
 The signed-in web app shell (`app/(frontend)/(app)/layout.tsx`) renders three
 slots a module can fill. Each takes one module, like every slot, and renders
 nothing when no enabled module fills it:

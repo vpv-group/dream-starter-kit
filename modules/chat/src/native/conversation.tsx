@@ -153,6 +153,7 @@ const SLASH_ICON = {
 export function Conversation({
   chatId,
   isNew,
+  source,
   draft,
   setDraft,
   onNewChat,
@@ -161,6 +162,8 @@ export function Conversation({
   chatId: string;
   /** Nothing is saved under this id yet; the first message creates it. */
   isNew: boolean;
+  /** The module the chat started in, sent along when it is created. */
+  source?: string;
   draft: string;
   setDraft: (update: (text: string) => string) => void;
   onNewChat: () => void;
@@ -178,6 +181,7 @@ export function Conversation({
   const chat = useConversation({
     chatId,
     isNew,
+    source,
     modelId: models.current?.id,
     onUnsent: (text: string, sent: readonly Photo[]) => {
       // Unless something new is in the field by now.

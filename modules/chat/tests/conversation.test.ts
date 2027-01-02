@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 
+import { defineModule } from "@acme/mod-kit";
+
 import {
   dayLabel,
   firstThreadId,
   groupByAge,
   renewsAtText,
   slashMatches,
+  sourceSlot,
   startsNewMoment,
 } from "../src/conversation";
 
@@ -23,6 +26,28 @@ describe("firstThreadId", () => {
   it("starts a new chat when there is none of the member's own", () => {
     expect(firstThreadId([])).toBeNull();
     expect(firstThreadId([{ id: "s", channel: "sms-sendblue" }])).toBeNull();
+  });
+
+  it("never opens on another module's chat by itself", () => {
+    expect(
+      firstThreadId([
+        { id: "theirs", channel: "some-module" },
+        { id: "mine", channel: "web" },
+      ]),
+    ).toBe("mine");
+  });
+});
+
+describe("where a chat came from", () => {
+  it("has a slot that a module can name in its manifest", () => {
+    const { slots } = defineModule({
+      slug: "helpdesk",
+      name: "Helpdesk",
+      version: "0.1.0",
+      kitCompat: ">=2.13.0 <3",
+      slots: { web: { [sourceSlot("helpdesk")]: "ChatIcon" } },
+    });
+    expect(slots.web).toEqual({ "chat.source-helpdesk": "ChatIcon" });
   });
 });
 

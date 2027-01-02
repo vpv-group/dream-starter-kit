@@ -46,6 +46,16 @@ export const streamBodySchema = z.object({
   selectedChatModel: z.string().optional(),
   selectedVisibilityType: z.string().optional(),
   channel: z.string().optional(),
+  /**
+   * The module a new chat started in, kept as its thread's channel. The
+   * lists show that module's icon for it (`sourceSlot`).
+   */
+  source: z
+    .string()
+    .regex(/^[a-z][a-z0-9-]{0,39}$/)
+    .optional(),
+  /** The answer is read in a small space, so ask for a short one. */
+  compact: z.boolean().optional(),
 });
 export type StreamBody = z.infer<typeof streamBodySchema>;
 

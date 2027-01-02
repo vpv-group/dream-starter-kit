@@ -62,9 +62,12 @@ const savedChat = (id: string | null): OpenChat =>
  */
 export function ChatHome({
   initialThreadId,
+  source,
   question,
 }: {
   initialThreadId?: string;
+  /** The module that chat started in, if it isn't saved yet. */
+  source?: string;
   /** From a link (`/a/chat?query=…`): a new chat with this in the field. */
   question?: string;
 }) {
@@ -125,6 +128,7 @@ export function ChatHome({
           key={open.id}
           chatId={open.id}
           isNew={open.isNew}
+          source={open.id === initialThreadId ? source : undefined}
           draft={draft}
           setDraft={setDraft}
           onNewChat={() => show(null)}

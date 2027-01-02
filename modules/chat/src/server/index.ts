@@ -122,6 +122,10 @@ const parseChannel = (channel: string | undefined): ChatChannel =>
     ? (channel as ChatChannel)
     : "web";
 
+/** Added when the answer is read in a small space (`compact`). */
+const COMPACT_PROMPT =
+  "This answer is shown in a small space. Use one to three short sentences, without headings or tables, unless the person asks for more.";
+
 async function getThreadSkillState(
   supabase: ModRouteContext["supabase"],
   threadId: string,
@@ -484,6 +488,7 @@ export const routes: ModRouteTable = {
         userId: ctx.user.id,
         title: "New chat",
         visibility: "private",
+        channel: parsed.data.source,
       });
       titlePromise = generateTitleFromUserMessage({ message });
     }
@@ -572,9 +577,13 @@ export const routes: ModRouteTable = {
       // Whoever speaks this protocol shows the Approve step, the app included.
       { canApprove: true },
     );
-    const instructions = provided.instructions
-      ? `${composed.instructions}\n\n${provided.instructions}`
-      : composed.instructions;
+    const instructions = [
+      composed.instructions,
+      provided.instructions,
+      parsed.data.compact ? COMPACT_PROMPT : null,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
 
     const stream = createUIMessageStream({
       originalMessages: isToolApprovalFlow ? uiMessages : undefined,

@@ -234,7 +234,9 @@ a sheet is edited as a grid. An older version offers to go back to it.
 ```
 
 Lists every own thread, including admin assistant and linked channel threads,
-under the web's headings. Delete asks first.
+under the web's headings. A chat another module started has that module's icon
+before its title (slot `chat.source-<slug>`), on the web too. Delete asks
+first.
 
 ## Widget: AI Chat
 

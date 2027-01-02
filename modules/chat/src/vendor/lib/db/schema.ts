@@ -10,6 +10,7 @@ export type Chat = {
   title: string;
   userId: string;
   visibility: "public" | "private";
+  channel: string;
 };
 
 export type DBMessage = {

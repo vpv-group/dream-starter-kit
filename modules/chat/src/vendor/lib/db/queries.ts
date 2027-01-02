@@ -31,6 +31,7 @@ const toChat = (row: ThreadRow): Chat => ({
   // only ever read the caller's own (non-null) threads.
   userId: row.user_id ?? "",
   visibility: (row.visibility as Chat["visibility"]) ?? "private",
+  channel: row.channel,
 });
 
 const toMessage = (row: MessageRow): DBMessage => ({
@@ -94,16 +95,19 @@ export async function saveChat(
     userId,
     title,
     visibility,
+    channel,
   }: {
     id: string;
     userId: string;
     title: string;
     visibility: Chat["visibility"];
+    /** Left out: "web", the column's default. */
+    channel?: string;
   },
 ) {
   const { error } = await db
     .from("mod_chat_threads")
-    .insert({ id, user_id: userId, title, visibility });
+    .insert({ id, user_id: userId, title, visibility, channel });
   if (error) {
     throw new ChatbotError("bad_request:database", "Failed to save chat");
   }

@@ -6,7 +6,10 @@
 import { memo } from "react";
 import Link from "next/link";
 
+import { ModSlot } from "@acme/mod-kit/react";
+
 import type { Chat } from "../../lib/db/schema";
+import { sourceSlot } from "../../../conversation";
 import { CHAT_PATH } from "../../lib/constants";
 import { cn } from "../../lib/utils";
 import {
@@ -38,10 +41,11 @@ const PureChatItem = ({
       )}
     >
       <Link
-        className="min-w-0 flex-1 truncate px-2 py-1.5"
+        className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1.5"
         href={`${CHAT_PATH}/${chat.id}`}
         onClick={() => setOpenMobile(false)}
       >
+        <ModSlot name={sourceSlot(chat.channel)} />
         <span className="truncate">{chat.title}</span>
       </Link>
 
