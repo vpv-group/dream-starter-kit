@@ -68,12 +68,58 @@ describe("parseMarkdown", () => {
 
   it("keeps code as written, also while the fence is still open", () => {
     expect(parseMarkdown("```ts\nconst a = **1**;\n```\nafter")).toEqual([
-      { type: "code", text: "const a = **1**;" },
+      {
+        type: "code",
+        text: "const a = **1**;",
+        language: "ts",
+        open: false,
+      },
       { type: "paragraph", spans: [{ text: "after" }] },
     ]);
     expect(parseMarkdown("```\nhalf")).toEqual([
-      { type: "code", text: "half" },
+      { type: "code", text: "half", language: "", open: true },
     ]);
+  });
+
+  it("reads a table, also with fewer cells in a row", () => {
+    expect(
+      parseMarkdown(
+        "| Plan | Price |\n|---|:-:|\n| Pro | $5 \\| mo |\n| Free |\n\nEnd",
+      ),
+    ).toEqual([
+      {
+        type: "table",
+        header: [[{ text: "Plan" }], [{ text: "Price" }]],
+        rows: [
+          [[{ text: "Pro" }], [{ text: "$5 | mo" }]],
+          [[{ text: "Free" }], []],
+        ],
+      },
+      { type: "paragraph", spans: [{ text: "End" }] },
+    ]);
+  });
+
+  it("keeps a bar in a sentence as text", () => {
+    expect(parseMarkdown("this | that\nand more")[0]?.type).toBe("paragraph");
+  });
+
+  it("reads quotes, rules and strikethrough", () => {
+    expect(parseMarkdown("> one\n> two\n\n---\n~~old~~ new")).toEqual([
+      { type: "quote", spans: [{ text: "one\ntwo" }] },
+      { type: "rule" },
+      {
+        type: "paragraph",
+        spans: [{ text: "old", strike: true }, { text: " new" }],
+      },
+    ]);
+  });
+
+  it("reads a formula once its end has arrived", () => {
+    const math = [{ type: "math", text: "a^2 + b^2" }];
+    expect(parseMarkdown("$$a^2 + b^2$$")).toEqual(math);
+    expect(parseMarkdown("$$\na^2 + b^2\n$$")).toEqual(math);
+    expect(parseMarkdown("$$\na^2")[0]?.type).toBe("paragraph");
+    expect(parseMarkdown("It costs $5 or $10")[0]?.type).toBe("paragraph");
   });
 
   it("returns nothing for an empty answer", () => {

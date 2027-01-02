@@ -144,44 +144,97 @@ No AI Gateway key (web):
 └─────────────────────────────────────────────┘
 ```
 
-## Native: chat list (`/a/chat`)
+## Native: chat (`/a/chat` and `/a/chat/[threadId]`)
+
+One screen (`src/native/chat-home.tsx`). `/a/chat` opens on the newest chat
+written in the app or on the website, or on a new one; `/a/chat/[threadId]`
+opens that chat, with the back arrow beside the menu button.
 
 ```
 ┌──────────────────────────┐
-│ Chat                     │
-├──────────────────────────┤
-│ [       New chat       ] │
-│ Refund policy   [Delete] │
-│ ──────────────────────── │
-│ Draft newsletter[Delete] │
-│ ──────────────────────── │
-│ Untitled        [Delete] │
-└──────────────────────────┘
-```
-
-Empty: "No chats yet." (or "Loading…"). Lists every own thread, including
-admin assistant and linked channel threads.
-
-## Native: thread (`/a/chat/[threadId]`)
-
-```
-┌──────────────────────────┐
-│ Chat                     │
-├──────────────────────────┤
+│ (≡)       (logo)     (🔔)│  floats over the messages
+│      Today 7:50 AM       │
 │        ┌───────────────┐ │
-│        │ Hi, what's    │ │
-│        │ new?          │ │
+│        │ What's first? │ │
 │        └───────────────┘ │
-│ ┌───────────────┐        │
-│ │ Here's what…  │        │
-│ └───────────────┘        │
-│ Assistant is thinking…   │
-├──────────────────────────┤
-│ [Message…       ] [Send] │
+│ ┌─────────────────┐      │
+│ │ Here is a plan. │      │  an answer is as wide as its words
+│ └─────────────────┘      │
+│ ┌──────────────────────┐ │
+│ │ ▤ Launch plan  [⧉][⇪]│ │  a document: copy, share
+│ │ ┌──────────────────┐ │ │
+│ │ │ Week one …       │ │ │  tap to open it full screen
+│ │ └──────────────────┘ │ │
+│ └──────────────────────┘ │
+│ Dream is AI and can make…│
+│ ( + Message Dream [mic](↑))  floats over the messages
+│ [ the app's tab bar    ] │
 └──────────────────────────┘
 ```
 
-Buffered, not streamed. No model picker, attachments, voice or paywall UI.
+- **≡** opens the Chats sheet. **+** opens a menu: Take a photo, Choose
+  photos, Model, New chat. **mic** shows when Transcription is on. **↑**
+  sends and turns into **■** while an answer is written.
+- Long-press a message: Copy, Edit (yours), Good answer / Bad answer (the
+  assistant's).
+- Typing `/` lists `/new`, `/model`, `/theme` and `/delete`.
+- A round **↓** appears above the message field when newer words are out of
+  view. A long answer stops scrolling once its question reaches the top.
+- The header's right side is the app's own (`headerRight` is never set here).
+- iOS 26 draws the floating parts as Liquid Glass (`src/native/glass.tsx`).
+  Older iPhones and Android get a solid header and a solid message field.
+- A time is written above the first message and after an hour's pause.
+- New chat: the staff-written welcome and suggested questions. The thread is
+  created with the first message, so looking leaves no empty chats behind.
+- Out of messages: the paywall card replaces the message field.
+
+A tool that changes something waits for an answer:
+
+```
+┌──────────────────────────┐
+│ ✦ Create task            │
+│ ┌──────────────────────┐ │
+│ │ Title                │ │
+│ │ Take a coat          │ │
+│ └──────────────────────┘ │
+│ ( Decline ) ( Allow    ) │  then "You allowed this."
+└──────────────────────────┘
+```
+
+## Native: a document, full screen
+
+```
+┌──────────────────────────┐
+│ (×)   Launch plan    (✦) │  ✦ asks the chat for a change
+│ ┌──────────────────────┐ │
+│ │ Say what it holds.   │ │  a suggestion, when there are any
+│ │ ( Dismiss ) ( Apply )│ │
+│ └──────────────────────┘ │
+│ Week one                 │
+│ • Pick the name          │
+├──────────────────────────┤
+│ ‹ 2 of 2 ›  ±   ⧉  ⇪  ✎ │  versions, changes, copy, share, edit
+└──────────────────────────┘
+```
+
+Code adds **▷** (runs Python). Editing swaps the top bar for Cancel and ✓;
+a sheet is edited as a grid. An older version offers to go back to it.
+
+## Native: Chats sheet
+
+```
+┌──────────────────────────┐
+│ Chats                (×) │
+│ [ ✎  New chat          ] │
+│ Today                    │
+│ Refund policy         🗑 │
+│ Yesterday                │
+│ Draft newsletter      🗑 │
+└──────────────────────────┘
+```
+
+Lists every own thread, including admin assistant and linked channel threads,
+under the web's headings. Delete asks first.
 
 ## Widget: AI Chat
 

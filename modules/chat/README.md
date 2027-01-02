@@ -27,13 +27,32 @@ fields with Payload's `field-type` spacing (`src/admin`).
 
 ## The native chat
 
-The iOS and Android screens (`src/native/`) are a lighter chat than the web
-one: threads, an answer that appears while it is written, Markdown, the
-empty chat's welcome and suggested questions, the free-message count and the
-paywall's message with the time the member can write again. A thread is
-named after its first message. What other modules tell chat about the
-member, and their read tools, apply as on the web. Artifacts, attachments,
-the model picker, voice input and tools that change data stay on the web.
+The iOS and Android screen (`src/native/`) opens on the newest chat, with the
+others behind the menu button and the header and message field floating over
+the messages (Liquid Glass on iOS 26, solid elsewhere). It talks
+to the same routes as the web chat and does the same things:
+
+- Answers appear while they are written, with Markdown, tables, code colors,
+  formulas and Mermaid diagrams. Long-press a message to copy it, edit it
+  (yours) or rate it (the assistant's).
+- Documents show as a card with copy and share. Tap one to open it full
+  screen: versions, changes, restore, editing (text, code and sheets),
+  suggestions, requests for a change, and Run for Python.
+- "+" takes or picks photos, changes the model and starts a new chat. The
+  microphone appears when Transcription is on. `/` lists `/new`, `/model`,
+  `/theme` and `/delete`.
+- A tool that changes something waits for the person's Allow on a card.
+- The empty chat's welcome, the free-message count and the paywall's own
+  words, with the time the member can write again.
+
+It brings native packages (camera and photos, microphone, clipboard, web
+view) and its own permission texts (`app.plugin.js`), so **installing this
+version needs a new native build**. Formulas, diagrams and Python run in a
+web view that loads its libraries from the jsDelivr CDN and need a
+connection.
+
+The logo at the top is `assets/chat-logo.png` (`@2x`, `@3x`), a copy of the
+app's `tab-home.png` glyph: swap both when you rebrand.
 
 ## Admin assistant
 

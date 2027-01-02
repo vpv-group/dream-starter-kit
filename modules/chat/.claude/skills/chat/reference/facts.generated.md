@@ -4,16 +4,16 @@
 
 ## Identity
 
-| Field           | Value                                                                          |
-| --------------- | ------------------------------------------------------------------------------ |
-| Package         | `@acme/mod-chat`                                                               |
-| Version         | 1.8.11                                                                         |
-| kitCompat       | `>=2.13.0 <3`                                                                  |
-| Requires        | none                                                                           |
-| Adapter for     | not an adapter                                                                 |
-| Platforms       | web, native                                                                    |
-| Access check    | none                                                                           |
-| Package exports | `.`, `./admin`, `./admin-server`, `./native`, `./payload`, `./server`, `./web` |
+| Field           | Value                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| Package         | `@acme/mod-chat`                                                                                  |
+| Version         | 1.8.12                                                                                            |
+| kitCompat       | `>=2.13.0 <3`                                                                                     |
+| Requires        | none                                                                                              |
+| Adapter for     | not an adapter                                                                                    |
+| Platforms       | web, native                                                                                       |
+| Access check    | none                                                                                              |
+| Package exports | `.`, `./admin`, `./admin-server`, `./app.plugin.js`, `./native`, `./payload`, `./server`, `./web` |
 
 ## Web pages
 

@@ -678,7 +678,8 @@ inputSchema, execute }] }`; kit ≥ 2.21.13, chat 1.8.1). Names must match
   `^[a-z][a-z0-9_]{0,63}$` and never replace chat's own tools. `kind`
   (kit ≥ 2.21.15, chat 1.8.2) is `read` (the default, runs at once),
   `write` or `destructive`: those two wait for the person's Approve in the
-  web chat and aren't offered in the app chat. Mark every tool that
+  web chat and the app chat (app builds from before chat 1.8.12 don't get
+  them). Mark every tool that
   changes anything, since one without `kind` runs without asking. Channel
   chats (kit ≥ 2.21.16, chat 1.8.3) get them too, with `channel` set to the
   adapter's channel, but only for a contact the person verified (they sent

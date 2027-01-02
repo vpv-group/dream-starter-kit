@@ -316,7 +316,7 @@ async function legacyStream(
   });
 
   // What other modules tell chat about this person, and their read tools.
-  // No confirmation UI on native yet, so writes stay in the web chat.
+  // Builds that send this body have no Approve step, so writes stay out.
   const provided = await providedTools(
     {
       userId: ctx.user.id,
@@ -569,6 +569,8 @@ export const routes: ModRouteTable = {
       CHAT_OWN_TOOLS,
       // Plus a test-only write tool under the E2E switch (test-tools.ts).
       chatToolProviders,
+      // Whoever speaks this protocol shows the Approve step, the app included.
+      { canApprove: true },
     );
     const instructions = provided.instructions
       ? `${composed.instructions}\n\n${provided.instructions}`

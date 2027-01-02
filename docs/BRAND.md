@@ -28,6 +28,7 @@ name, drawn as artwork. The wordmark is not typed, so never set "Dream" or
 | `apps/expo/assets/splash-icon.png`                                   | Splash screen mark                                                                                                          |
 | `apps/expo/assets/welcome-curve.png`, `@2x`, `@3x`                   | The rising line behind the welcome slides' pictures, white; the app tints it with the primary color                         |
 | `apps/expo/assets/tab-home.png`, `@2x`, `@3x`                        | Native Home tab glyph: the icon in black on transparent with the check cut out, 24pt on a 28pt canvas. The tab bar tints it |
+| `modules/chat/assets/chat-logo.png`, `@2x`, `@3x`                    | The same glyph, at the top of the native chat                                                                               |
 
 Rules:
 

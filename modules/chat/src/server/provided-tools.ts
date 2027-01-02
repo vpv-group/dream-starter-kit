@@ -18,12 +18,12 @@ import { clip } from "./assistant-tools";
  * (`handleChannelMessage`). A tool says what it does with `kind`:
  *
  * - `read` (the default) runs as soon as the model calls it, everywhere;
- * - `write` waits for the person's Approve in the web chat (the AI SDK's
- *   tool approval). In a channel chat it is held instead (`holdWrite`): the
- *   provider's `execute` does not run until the person replies with the
- *   6-digit code the reply carries. The app chat has no approval step yet,
- *   so it gets read tools only;
- * - `destructive` waits for Approve in the web chat and is offered nowhere
+ * - `write` waits for the person's Approve (the AI SDK's tool approval) in
+ *   the web chat, and in an app chat that can ask for it (`canApprove`). In
+ *   a channel chat it is held instead (`holdWrite`): the provider's `execute`
+ *   does not run until the person replies with the 6-digit code the reply
+ *   carries. An app build from before the Approve step gets read tools only;
+ * - `destructive` waits for Approve in those same chats and is offered nowhere
  *   else; a channel chat is told to send the person to the web chat.
  *
  * An unknown kind counts as `destructive`.
@@ -91,6 +91,8 @@ export interface ProvidedToolsOptions {
   holdWrite?: (
     call: HeldToolCall,
   ) => Promise<{ result: string } | { error: string }>;
+  /** The app chat can show the Approve step (builds before 1.8.12 can't). */
+  canApprove?: boolean;
   /** Where a channel chat sends the person for `destructive` tools. */
   webChatUrl?: string;
   /** Whether a provider module is switched on; the host's answer by default. */
@@ -115,10 +117,11 @@ export function toolGate(
   kind: ProvidedChatToolKind,
   channel: ChatChannel,
   canHold: boolean,
+  canApprove = false,
 ): "run" | "approve" | "hold" | "withhold" {
   if (kind === "read") return "run";
   if (channel === "web") return "approve";
-  if (channel === "native") return "withhold";
+  if (channel === "native") return canApprove ? "approve" : "withhold";
   return kind === "write" && canHold ? "hold" : "withhold";
 }
 
@@ -188,7 +191,12 @@ export async function providedTools(
       for (const t of provided.tools) {
         if (!TOOL_NAME.test(t.name) || taken.has(t.name)) continue;
         const kind = toolKind(t);
-        const gate = toolGate(kind, input.channel, Boolean(options.holdWrite));
+        const gate = toolGate(
+          kind,
+          input.channel,
+          Boolean(options.holdWrite),
+          options.canApprove,
+        );
         if (gate === "withhold") {
           if (isChannel && kind === "destructive") withheldDestructive++;
           continue;

@@ -10,7 +10,7 @@ import { defineModule } from "@acme/mod-kit";
 export default defineModule({
   slug: "chat",
   name: "AI Chat",
-  version: "1.8.11",
+  version: "1.8.12",
   kitCompat: ">=2.13.0 <3",
   description: "AI assistant with persisted chat threads.",
   nav: {
@@ -31,6 +31,8 @@ export default defineModule({
       { path: "[threadId]", component: "ChatThreadScreen" },
     ],
   },
+  // Camera, photo and microphone permissions (app.plugin.js).
+  native: { plugin: true },
   dashboard: {
     member: [
       {
