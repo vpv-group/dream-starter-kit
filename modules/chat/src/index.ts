@@ -8,11 +8,8 @@ export {
   useSendMessage,
   useThreadMessages,
   useChatConfig,
-  useStreamMessage,
   type ChatNativeConfig,
   type ChatPaywallNotice,
-  type StreamingFetch,
-  type StreamTurnState,
 } from "./hooks/use-chat";
 export {
   parseInline,

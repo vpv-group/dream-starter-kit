@@ -1,7 +1,7 @@
 /**
  * A small Markdown reader for the native chat: the handful of things a model
- * writes in an answer (paragraphs, headings, lists, code, bold, italic,
- * links). Pure and dependency-free, so it adds no native package; the
+ * writes in an answer (paragraphs, headings, lists, tables, quotes, code,
+ * formulas, bold, italic, links). Pure and dependency-free, so it adds no native package; the
  * native screen draws the result with <Text>. Anything it does not know
  * stays as plain text. The web chat keeps its full renderer.
  */
@@ -10,6 +10,7 @@ export interface InlineSpan {
   bold?: boolean;
   italic?: boolean;
   code?: boolean;
+  strike?: boolean;
   /** http(s) only; any other target stays plain text. */
   href?: string;
 }
@@ -18,13 +19,19 @@ export type MarkdownBlock =
   | { type: "paragraph"; spans: InlineSpan[] }
   | { type: "heading"; level: 1 | 2 | 3; spans: InlineSpan[] }
   | { type: "list"; ordered: boolean; items: InlineSpan[][] }
-  | { type: "code"; text: string };
+  | { type: "quote"; spans: InlineSpan[] }
+  | { type: "table"; header: InlineSpan[][]; rows: InlineSpan[][][] }
+  | { type: "rule" }
+  /** `$$ … $$`, drawn by KaTeX. */
+  | { type: "math"; text: string }
+  /** `open`: the closing fence hasn't arrived yet. */
+  | { type: "code"; text: string; language: string; open: boolean };
 
 // Every part stops at the character that could start another match, so a long
 // run of "[" or "[x](" is read in linear time (it runs on each streamed
 // piece). A link's address may hold one level of parentheses.
 const INLINE =
-  /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|(\*[^*\s][^*\n]*\*)|(\[[^[\]\n]+\]\((?:[^()\s]|\([^()\s]*\))+\))/g;
+  /(`[^`\n]+`)|(~~[^~\n]+~~)|(\*\*[^*\n]+\*\*)|(__[^_\n]+__)|(\*[^*\s][^*\n]*\*)|(\[[^[\]\n]+\]\((?:[^()\s]|\([^()\s]*\))+\))/g;
 
 export function parseInline(text: string): InlineSpan[] {
   const spans: InlineSpan[] = [];
@@ -35,6 +42,8 @@ export function parseInline(text: string): InlineSpan[] {
     if (at > last) spans.push({ text: text.slice(last, at) });
     if (token.startsWith("`")) {
       spans.push({ text: token.slice(1, -1), code: true });
+    } else if (token.startsWith("~~")) {
+      spans.push({ text: token.slice(2, -2), strike: true });
     } else if (token.startsWith("**") || token.startsWith("__")) {
       spans.push({ text: token.slice(2, -2), bold: true });
     } else if (token.startsWith("*")) {
@@ -56,7 +65,21 @@ export function parseInline(text: string): InlineSpan[] {
 const HEADING = /^(#{1,6})\s+(.*)$/;
 const BULLET = /^\s*[-*•]\s+(.*)$/;
 const NUMBERED = /^\s*\d+[.)]\s+(.*)$/;
-const FENCE = /^\s*```/;
+const FENCE = /^\s*```\s*([\w+#.-]*)/;
+const QUOTE = /^\s*>\s?(.*)$/;
+const RULE = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
+const TABLE_LINE = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
+const MATH = "$$";
+
+/** A table row's cells; `\\|` is a bar inside a cell. */
+function cells(line: string): InlineSpan[][] {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/(?<!\\)\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((cell) => parseInline(cell.trim().replaceAll("\\|", "|")));
+}
 
 export function parseMarkdown(source: string): MarkdownBlock[] {
   const blocks: MarkdownBlock[] = [];
@@ -73,7 +96,8 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? "";
-    if (FENCE.test(line)) {
+    const fence = FENCE.exec(line);
+    if (fence) {
       flush();
       const code: string[] = [];
       i++;
@@ -82,7 +106,65 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
         code.push(lines[i] ?? "");
         i++;
       }
-      blocks.push({ type: "code", text: code.join("\n") });
+      blocks.push({
+        type: "code",
+        text: code.join("\n"),
+        language: fence[1] ?? "",
+        open: i >= lines.length,
+      });
+      continue;
+    }
+    if (line.trim().startsWith(MATH)) {
+      // On one line, or from "$$" to the next "$$". While the end is still to
+      // come it stays as text, so a half-written formula isn't drawn.
+      const first = line.trim().slice(MATH.length);
+      const oneLine = first.length > MATH.length && first.endsWith(MATH);
+      const end = oneLine
+        ? i
+        : lines.findIndex((l, n) => n > i && l.trim().endsWith(MATH));
+      if (oneLine || end > i) {
+        flush();
+        const body = oneLine
+          ? first.slice(0, -MATH.length)
+          : [first, ...lines.slice(i + 1, end), lines[end] ?? ""]
+              .join("\n")
+              .trimEnd()
+              .slice(0, -MATH.length);
+        blocks.push({ type: "math", text: body.trim() });
+        i = end;
+        continue;
+      }
+    }
+    if (RULE.test(line)) {
+      flush();
+      blocks.push({ type: "rule" });
+      continue;
+    }
+    if (line.includes("|") && TABLE_LINE.test(lines[i + 1] ?? "")) {
+      const header = cells(line);
+      if (header.length > 1 && cells(lines[i + 1] ?? "").length > 1) {
+        flush();
+        const rows: InlineSpan[][][] = [];
+        i += 2;
+        while (i < lines.length && lines[i]?.includes("|")) {
+          const row = cells(lines[i] ?? "");
+          rows.push(header.map((_, n) => row[n] ?? []));
+          i++;
+        }
+        i--;
+        blocks.push({ type: "table", header, rows });
+        continue;
+      }
+    }
+    const quote = QUOTE.exec(line);
+    if (quote) {
+      flush();
+      const said = [quote[1] ?? ""];
+      while (QUOTE.test(lines[i + 1] ?? "")) {
+        i++;
+        said.push(QUOTE.exec(lines[i] ?? "")?.[1] ?? "");
+      }
+      blocks.push({ type: "quote", spans: parseInline(said.join("\n")) });
       continue;
     }
     if (line.trim() === "") {

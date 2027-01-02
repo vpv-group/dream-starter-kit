@@ -30,30 +30,33 @@ admin assistant, knowledge, paywall), `CHANNELS.md` (adapter contract),
 
 ## Files
 
-| Path                          | What's there                                                                     |
-| ----------------------------- | -------------------------------------------------------------------------------- |
-| `module.config.ts`            | The manifest                                                                     |
-| `src/index.ts`                | react-query hooks (`useChatThreads`, `useSendMessage`…), web and native          |
-| `src/hooks/use-chat.ts`       | Those hooks; native streams with `useStreamMessage` (`{threadId, text, stream}`) |
-| `src/web/`                    | `ChatScreen` (list and thread pages render it), `ChatWidget`                     |
-| `src/native/`                 | List and thread screens, widget                                                  |
-| `src/vendor/`                 | vercel/ai-chatbot snapshot: UI, artifacts, AI tools, DB queries                  |
-| `src/server/index.ts`         | Route table (`/stream`, `/history`, `/models`, `/config`…), cron route           |
-| `src/server/channel.ts`       | `handleChannelMessage`, `linkChannelContact`, `getServiceClient`                 |
-| `src/server/channel-codes.ts` | Link and confirmation codes (6 digits, hashed, 10 min, once), wrong-code limit   |
-| `src/server/prompt.ts`        | `composeSystemPrompt`, `persistSkillState`                                       |
-| `src/server/routing.ts`       | Skill router (keywords, regex, LLM fallback, stickiness)                         |
-| `src/server/knowledge/`       | Indexer, retrieval, text extraction and access gating                            |
-| `src/server/paywall.ts`       | `decidePaywall`, metering, `channelPaywallReply`, paywall events                 |
-| `src/server/compliance.ts`    | STOP / HELP keywords (SMS channels only)                                         |
-| `src/server/purge.ts`         | Weekly-old dedupe handles and send counters, purged by `/cron/index`             |
-| `src/server/assistant*.ts`    | Admin assistant route, MCP tools as AI SDK tools, its prompt                     |
-| `src/server/settings.ts`      | `loadChatSettings` (fills defaults, applies Privacy)                             |
-| `src/payload/`                | Settings tabs, `mod-chat-skills` collection, model slug check, seed              |
-| `src/admin/`                  | Settings help, Knowledge and Activity panels, `assistant/` dock UI               |
-| `src/admin-server/`           | Alert, setup step, Home stats and card                                           |
-| `supabase/migrations/`        | Schema (append-only), 001–010                                                    |
-| `tests/`                      | Paywall, knowledge, assistant unit tests (RLS cases live in `tooling/rls-tests`) |
+| Path                                                                                                       | What's there                                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `module.config.ts`                                                                                         | The manifest                                                                                                                                                                               |
+| `src/index.ts`                                                                                             | react-query hooks (`useChatThreads`, `useSendMessage`…), web and native                                                                                                                    |
+| `src/hooks/use-chat.ts`                                                                                    | Those hooks; `threadMessagesQuery` loads a saved chat                                                                                                                                      |
+| `src/web/`                                                                                                 | `ChatScreen` (list and thread pages render it), `ChatWidget`                                                                                                                               |
+| `src/native/`                                                                                              | One chat screen (`chat-home.tsx`) behind both routes; `use-conversation.ts` runs the chat (`useChat` over `expo/fetch`), `cards.tsx` and `document-sheet.tsx` draw documents and approvals |
+| `src/conversation.ts`                                                                                      | Pure rules for that screen: which chat opens first, times, groups, slash commands                                                                                                          |
+| `src/parts.ts`, `documents.ts`, `document-stream.ts`, `chat-errors.ts`, `highlight.ts`, `markdown-lite.ts` | The rest of its pure logic (message parts to cards, sheets, versions, errors, code colors), unit-tested                                                                                    |
+| `app.plugin.js`                                                                                            | Expo config plugin: camera, photo and microphone permission texts                                                                                                                          |
+| `src/vendor/`                                                                                              | vercel/ai-chatbot snapshot: UI, artifacts, AI tools, DB queries                                                                                                                            |
+| `src/server/index.ts`                                                                                      | Route table (`/stream`, `/history`, `/models`, `/config`…), cron route                                                                                                                     |
+| `src/server/channel.ts`                                                                                    | `handleChannelMessage`, `linkChannelContact`, `getServiceClient`                                                                                                                           |
+| `src/server/channel-codes.ts`                                                                              | Link and confirmation codes (6 digits, hashed, 10 min, once), wrong-code limit                                                                                                             |
+| `src/server/prompt.ts`                                                                                     | `composeSystemPrompt`, `persistSkillState`                                                                                                                                                 |
+| `src/server/routing.ts`                                                                                    | Skill router (keywords, regex, LLM fallback, stickiness)                                                                                                                                   |
+| `src/server/knowledge/`                                                                                    | Indexer, retrieval, text extraction and access gating                                                                                                                                      |
+| `src/server/paywall.ts`                                                                                    | `decidePaywall`, metering, `channelPaywallReply`, paywall events                                                                                                                           |
+| `src/server/compliance.ts`                                                                                 | STOP / HELP keywords (SMS channels only)                                                                                                                                                   |
+| `src/server/purge.ts`                                                                                      | Weekly-old dedupe handles and send counters, purged by `/cron/index`                                                                                                                       |
+| `src/server/assistant*.ts`                                                                                 | Admin assistant route, MCP tools as AI SDK tools, its prompt                                                                                                                               |
+| `src/server/settings.ts`                                                                                   | `loadChatSettings` (fills defaults, applies Privacy)                                                                                                                                       |
+| `src/payload/`                                                                                             | Settings tabs, `mod-chat-skills` collection, model slug check, seed                                                                                                                        |
+| `src/admin/`                                                                                               | Settings help, Knowledge and Activity panels, `assistant/` dock UI                                                                                                                         |
+| `src/admin-server/`                                                                                        | Alert, setup step, Home stats and card                                                                                                                                                     |
+| `supabase/migrations/`                                                                                     | Schema (append-only), 001–010                                                                                                                                                              |
+| `tests/`                                                                                                   | Paywall, knowledge, assistant unit tests (RLS cases live in `tooling/rls-tests`)                                                                                                           |
 
 ## Rules that must hold
 
@@ -94,8 +97,8 @@ admin assistant, knowledge, paywall), `CHANNELS.md` (adapter contract),
 
 ## URLs and menus
 
-Member: `/a/chat` (new chat) and `/a/chat/[threadId]`, same screen on web,
-separate list and thread screens on native. One menu item "Chat" (web and
+Member: `/a/chat` (new chat) and `/a/chat/[threadId]`, same screen on web
+and on native (native opens on the newest chat; the list is a sheet). One menu item "Chat" (web and
 native, order 20). Admin: the AI Chat sidebar group (Overview, Skills,
 Settings) and the docked assistant.
 
@@ -165,8 +168,10 @@ the gateway privacy options. Env (core schema, `packages/config/src/env.ts`):
   `read` (default) runs at once; `write` and `destructive` (and any unknown
   kind) wait for the person's Approve card in the web chat
   (`needsApproval`, the generic card at the end of
-  `vendor/components/chat/message.tsx`) and are left out of the app chat,
-  which has no approval step. Under Playwright (`isTestEnvironment`, the
+  `vendor/components/chat/message.tsx`) and in the app chat
+  (`ApprovalCard`, `src/native/cards.tsx`, chat 1.8.12). An older app build
+  posts `{threadId, text}` and has no such card, so that body still gets
+  read tools only (`toolGate`'s `canApprove`). Under Playwright (`isTestEnvironment`, the
   switch that swaps in the mock models) chat also offers a test-only
   `write` tool, `e2e_save_note`, that changes nothing
   (`src/server/test-tools.ts`, chat 1.8.6); the mock model calls it for
@@ -230,12 +235,13 @@ pnpm -F @acme/web-e2e test:e2e src/chat-tool-approval.spec.ts   # Allow/Deny car
   in this list.
 - The no-anon policies on threads, messages, documents, suggestions and votes
   live in host migrations, not in this module.
-- Native sends the simple `{threadId, text, stream: true}` body: the answer
-  streams as plain text (`useStreamMessage` + `expo/fetch`), Markdown is
-  drawn by `src/markdown-lite.ts`, and other modules' instructions and READ
-  tools apply (`providedTools`, channel `native`). Still web-only:
-  artifacts, attachments, the model picker, voice input, and write tools
-  (no confirmation UI on native).
+- Native uses the web's protocol (`id`, `message`/`messages`, UI message
+  stream) since chat 1.8.12. `/stream` still accepts the simple
+  `{threadId, text, stream: true}` body for app builds from before that;
+  drop it once none are in use.
+- Native has no `/clear`, `/rename` or `/purge`: on the web these only
+  repeat New chat, show a hint, or call a route that doesn't exist. The
+  `/theme` choice on native lasts until the app restarts.
 - Sharing (`visibility`), resumable streams and image artifacts are stubbed
   (`VENDOR.md`).
 - The skill cache (30 s) is cleared on save only in the server instance that

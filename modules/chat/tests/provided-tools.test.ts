@@ -169,7 +169,7 @@ describe("providedTools", () => {
   });
 
   describe("tool kinds", () => {
-    const kinds = async (channel: "web" | "native") => {
+    const kinds = async (channel: "web" | "native", canApprove?: boolean) => {
       const t = (name: string, kind?: string) => ({
         name,
         kind: kind as never,
@@ -189,25 +189,32 @@ describe("providedTools", () => {
             t("u_unknown", "delete_everything"),
           ],
         })),
+        { canApprove },
       );
     };
 
-    it("asks for the person's Approve before any write on the web", async () => {
-      const out = await kinds("web");
-      const approval = Object.fromEntries(
-        Object.entries(out.tools).map(([name, t]) => [
-          name,
-          (t as { needsApproval?: unknown }).needsApproval,
-        ]),
-      );
-      expect(approval).toEqual({
-        r_default: false,
-        r_read: false,
-        w_write: true,
-        d_destructive: true,
-        u_unknown: true,
-      });
-    });
+    it.each([
+      ["web", undefined],
+      ["native", true],
+    ] as const)(
+      "asks for Approve before any write (%s)",
+      async (channel, can) => {
+        const out = await kinds(channel, can);
+        const approval = Object.fromEntries(
+          Object.entries(out.tools).map(([name, t]) => [
+            name,
+            (t as { needsApproval?: unknown }).needsApproval,
+          ]),
+        );
+        expect(approval).toEqual({
+          r_default: false,
+          r_read: false,
+          w_write: true,
+          d_destructive: true,
+          u_unknown: true,
+        });
+      },
+    );
 
     it("offers only read tools where there is no Approve step", async () => {
       const out = await kinds("native");
