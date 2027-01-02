@@ -26,13 +26,20 @@ export function Icon({
   );
 }
 
-/** A 44-point button that is only an icon. */
+/**
+ * The size of a button that is only an icon, in points. Set as a style: a rem
+ * is 14 points on a phone, so `h-11` would make it 38.5.
+ */
+export const BUTTON = 44;
+
+/** A round button that is only an icon. */
 export function IconButton({
   name,
   label,
   onPress,
   disabled = false,
   size,
+  box = BUTTON,
   color,
   className,
 }: {
@@ -41,6 +48,8 @@ export function IconButton({
   onPress: () => void;
   disabled?: boolean;
   size?: number;
+  /** The button's own width and height. */
+  box?: number;
   color?: string;
   className?: string;
 }) {
@@ -51,10 +60,13 @@ export function IconButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       className={cn(
-        "h-11 w-11 items-center justify-center rounded-full",
+        "items-center justify-center rounded-full",
         disabled && "opacity-30",
         className,
       )}
+      style={{ width: box, height: box }}
+      // A smaller one still takes a 44-point touch.
+      hitSlop={Math.max(0, (BUTTON - box) / 2)}
       onPress={onPress}
     >
       <Icon name={name} size={size} color={color} />

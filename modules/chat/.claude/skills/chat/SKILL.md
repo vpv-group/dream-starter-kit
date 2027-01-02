@@ -251,6 +251,10 @@ pnpm -F @acme/web-e2e test:e2e src/chat-tool-approval.spec.ts   # Allow/Deny car
 - Native has no `/clear`, `/rename` or `/purge`: on the web these only
   repeat New chat, show a hint, or call a route that doesn't exist. The
   `/theme` choice on native lasts until the app restarts.
+- Native sizes that must line up (the message field, its buttons) are styles
+  in points, not `h-11` or `py-2`: a rem is 14 points on a phone. The height
+  of `SafeAreaView` leaves out the room it keeps for the tab bar (a margin),
+  so the message field is measured by the view around it.
 - Sharing (`visibility`), resumable streams and image artifacts are stubbed
   (`VENDOR.md`).
 - The skill cache (30 s) is cleared on save only in the server instance that

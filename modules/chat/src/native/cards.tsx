@@ -150,7 +150,7 @@ export function DocumentCard({
       title={title}
       actions={
         item.working ? (
-          <View className="h-11 w-11 items-center justify-center">
+          <View className="h-[44px] w-[44px] items-center justify-center">
             <ActivityIndicator
               accessibilityLabel={WORKING[item.action]}
               color={colors.text}
@@ -233,7 +233,7 @@ export function SuggestionsCard({
               : `Suggestions for ${title || "your document"}`
         }
         actions={
-          <View className="h-11 w-11 items-center justify-center">
+          <View className="h-[44px] w-[44px] items-center justify-center">
             {item.working ? (
               <ActivityIndicator color={colors.text} />
             ) : item.error ? null : (

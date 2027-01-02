@@ -5,6 +5,7 @@ import {
   Pressable,
   ScrollView,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useTheme } from "expo-router";
@@ -15,12 +16,15 @@ import { Text } from "@acme/ui-native/text";
 import type { DictationState } from "./use-dictation";
 import type { Photo } from "./use-photos";
 import { Glass } from "./glass";
-import { IconButton, ICONS, QUIET } from "./icon";
+import { BUTTON, IconButton, ICONS, QUIET } from "./icon";
 
-const BUTTON = 44;
 const PAD = 6;
-/** One line of text in the field is 44 points; two are well over this. */
-const TWO_LINES = 56;
+/** Above and below the words. Equal, so a single line sits in the middle. */
+const TEXT_PAD = 8;
+/** Where the words start in the box, in line with the photos and the plus. */
+const TEXT_LEFT = 12;
+/** One line of 17-point text, before the phone's own text size. */
+const LINE = 21;
 
 /**
  * The floating message field: one line with its buttons beside it, and a box
@@ -55,6 +59,7 @@ export function Composer({
   onCancelEdit: () => void;
 }) {
   const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
   // How long the text was when it first wrapped beside the buttons. Shorter
   // than that it goes back to one line, so the two widths never take turns.
   const [wrappedAt, setWrappedAt] = useState<number | null>(null);
@@ -86,7 +91,11 @@ export function Composer({
         <ScrollView
           horizontal
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ gap: 8, padding: 6 }}
+          contentContainerStyle={{
+            gap: 8,
+            paddingTop: PAD,
+            paddingHorizontal: TEXT_LEFT,
+          }}
         >
           {photos.map((photo) => (
             <View key={photo.id}>
@@ -110,39 +119,55 @@ export function Composer({
                 name={ICONS.close}
                 label="Remove photo"
                 size={12}
-                className="bg-background absolute -top-1 -right-1 h-7 w-7"
+                box={24}
+                className="bg-background absolute top-1 right-1"
                 onPress={() => onRemovePhoto(photo.id)}
               />
             </View>
           ))}
         </ScrollView>
       ) : null}
-      {/* No text-alignment class here: react-native-css 3.0 throws on one in
-          release builds. */}
-      <TextInput
-        className="text-foreground px-1 py-2.5 text-[17px]"
+      {/* The field is as tall as its words and this view centers it, because
+          iOS starts the words of a multiline field at its top. */}
+      <View
         style={{
-          minHeight: BUTTON,
-          maxHeight: 160,
-          marginLeft: boxed ? 8 : BUTTON,
-          marginRight: boxed ? 8 : right,
+          minHeight: boxed ? undefined : BUTTON,
+          justifyContent: "center",
+          marginLeft: boxed ? TEXT_LEFT : BUTTON + 4,
+          marginRight: boxed ? TEXT_LEFT : right + 4,
           marginBottom: boxed ? BUTTON : 0,
         }}
-        value={value}
-        onChangeText={(text) => {
-          if (wrappedAt !== null && text.length < wrappedAt) setWrappedAt(null);
-          onChangeText(text);
-        }}
-        onContentSizeChange={({ nativeEvent }) => {
-          if (!boxed && nativeEvent.contentSize.height > TWO_LINES) {
-            setWrappedAt(value.length);
-          }
-        }}
-        placeholder={`Message ${APP_NAME}`}
-        placeholderTextColor={QUIET}
-        accessibilityLabel={`Message ${APP_NAME}`}
-        multiline
-      />
+      >
+        {/* No text-alignment class here: react-native-css 3.0 throws on one
+            in release builds. */}
+        <TextInput
+          className="text-foreground text-[17px]"
+          // Top and bottom by name: React Native gives a multiline field on iOS
+          // a top padding of 5 that `py-*` doesn't replace.
+          style={{
+            maxHeight: 160,
+            paddingTop: TEXT_PAD,
+            paddingBottom: TEXT_PAD,
+            paddingHorizontal: 0,
+          }}
+          value={value}
+          onChangeText={(text) => {
+            if (wrappedAt !== null && text.length < wrappedAt)
+              setWrappedAt(null);
+            onChangeText(text);
+          }}
+          onContentSizeChange={({ nativeEvent }) => {
+            const oneAndAHalf = TEXT_PAD * 2 + LINE * fontScale * 1.5;
+            if (!boxed && nativeEvent.contentSize.height > oneAndAHalf) {
+              setWrappedAt(value.length);
+            }
+          }}
+          placeholder={`Ask ${APP_NAME}`}
+          placeholderTextColor={QUIET}
+          accessibilityLabel={`Ask ${APP_NAME}`}
+          multiline
+        />
+      </View>
       <View style={{ position: "absolute", left: PAD, bottom: PAD }}>
         <IconButton
           name={ICONS.add}
@@ -158,7 +183,7 @@ export function Composer({
       >
         {dictation ? (
           dictation.state === "writing" ? (
-            <View className="h-11 w-11 items-center justify-center">
+            <View className="h-[44px] w-[44px] items-center justify-center">
               <ActivityIndicator
                 accessibilityLabel="Writing what you said"
                 color={colors.text}

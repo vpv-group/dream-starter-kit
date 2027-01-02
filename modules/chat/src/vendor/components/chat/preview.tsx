@@ -3,6 +3,8 @@
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 
+import { APP_NAME } from "@acme/config";
+
 import { suggestions } from "../../lib/constants";
 import { SparklesIcon } from "./icons";
 
@@ -79,7 +81,7 @@ export function Preview() {
           onClick={handleDefaultAction}
           type="button"
         >
-          Ask anything...
+          Ask {APP_NAME}
         </button>
       </div>
     </div>

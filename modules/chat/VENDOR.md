@@ -127,6 +127,8 @@ change comes in. Use any scratch directory (`$S` below):
   `src/welcome.ts`) instead of the template's fixed text and its four demo
   questions (`lib/constants.ts` `suggestions`, still used by the unused
   `preview.tsx`).
+- **Placeholder:** `multimodal-input.tsx` and `preview.tsx` say "Ask" and the
+  app's name instead of "Ask anything...".
 - **Paywall (kit addition):** `components/chat/paywall-notice.tsx` shows the
   free messages left under the composer and, once blocked, the paywall card
   in its place (`multimodal-input.tsx`); `use-active-chat.tsx` turns the stream

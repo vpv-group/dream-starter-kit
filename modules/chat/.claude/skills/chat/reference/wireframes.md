@@ -30,7 +30,7 @@ render the same screen; the thread id comes from the URL.
 │ Last 30 days         │ │ about Silicon Valley      ││ in San Francisco?    │ │
 │ Older                │ └───────────────────────────┘└──────────────────────┘ │
 │                      │ ┌───────────────────────────────────────────────────┐ │
-│                      │ │ Ask anything...                                   │ │
+│                      │ │ Ask Dream                                         │ │
 │                      │ │                                                   │ │
 │                      │ │ [+] [mic] Claude Sonnet 5.5 ▾                 [↑] │ │
 │                      │ └───────────────────────────────────────────────────┘ │
@@ -56,7 +56,7 @@ render the same screen; the thread id comes from the URL.
 │ explore ideas.                       │
 │                                      │
 │ ┌──────────────────────────────────┐ │
-│ │ Ask anything...                  │ │
+│ │ Ask Dream                        │ │
 │ │ [+] [mic] Claude Sonnet 5.5 ▾ [↑]│ │
 │ └──────────────────────────────────┘ │
 └──────────────────────────────────────┘
@@ -84,7 +84,7 @@ History list.
 │                      │                                                       │
 │                      │ ✦ Thinking...                                         │
 │                      │ ┌───────────────────────────────────────────────────┐ │
-│                      │ │ Ask anything...                                   │ │
+│                      │ │ Ask Dream                                         │ │
 │                      │ │ [+] [mic] Claude Sonnet 5.5 ▾                 [■] │ │
 │                      │ └───────────────────────────────────────────────────┘ │
 └──────────────────────┴───────────────────────────────────────────────────────┘
@@ -167,7 +167,7 @@ opens that chat, with the back arrow beside the menu button.
 │ │ └──────────────────┘ │ │
 │ └──────────────────────┘ │
 │ Dream is AI and can make…│
-│ ( + Message Dream [mic](↑))  floats over the messages
+│ ( + Ask Dream    [mic](↑))  floats over the messages
 │ [ the app's tab bar    ] │
 └──────────────────────────┘
 ```
@@ -178,8 +178,8 @@ opens that chat, with the back arrow beside the menu button.
 - Long-press a message: Copy, Edit (yours), Good answer / Bad answer (the
   assistant's).
 - Typing `/` lists `/new`, `/model`, `/theme` and `/delete`.
-- A round **↓** appears above the message field when newer words are out of
-  view. A long answer stops scrolling once its question reaches the top.
+- A round **↓** appears in the middle, above the message field, when newer
+  words are out of view. A long answer stops scrolling once its question reaches the top.
 - The header's right side is the app's own (`headerRight` is never set here).
 - iOS 26 draws the floating parts as Liquid Glass (`src/native/glass.tsx`).
   Older iPhones and Android get a solid header and a solid message field.

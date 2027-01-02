@@ -242,7 +242,7 @@ function DocumentView({
           </Text>
           {editing ? (
             save.isPending ? (
-              <View className="h-11 w-14 items-center justify-center">
+              <View className="h-[44px] w-14 items-center justify-center">
                 <ActivityIndicator color={colors.text} />
               </View>
             ) : (
@@ -262,7 +262,7 @@ function DocumentView({
               onPress={openRequests}
             />
           ) : (
-            <View className="w-11" />
+            <View className="w-[44px]" />
           )}
         </View>
 
