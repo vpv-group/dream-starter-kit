@@ -9,10 +9,11 @@ import {
 import { useTheme } from "expo-router";
 import { SymbolView } from "expo-symbols";
 
+import { ModSlot } from "@acme/mod-kit/react";
 import { cn } from "@acme/ui-native/cn";
 import { Text } from "@acme/ui-native/text";
 
-import { groupByAge } from "../conversation";
+import { groupByAge, sourceSlot } from "../conversation";
 import { useChatThreads, useDeleteThread } from "../index";
 
 /** Ask first, then delete a chat. */
@@ -133,10 +134,11 @@ export function ChatsSheet({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ selected: item.id === currentId }}
-                  className="min-h-14 flex-1 justify-center py-2 pl-4"
+                  className="min-h-14 flex-1 flex-row items-center gap-2.5 py-2 pl-4"
                   onPress={() => onOpen(item.id)}
                 >
-                  <Text className="text-[17px]" numberOfLines={1}>
+                  <ModSlot name={sourceSlot(item.channel)} />
+                  <Text className="flex-1 text-[17px]" numberOfLines={1}>
                     {title}
                   </Text>
                 </Pressable>

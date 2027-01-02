@@ -111,6 +111,9 @@ change comes in. Use any scratch directory (`$S` below):
   required, rejected key) instead of upstream's generic one.
 - **Storage:** `/files/upload` uses the `chat-uploads` Supabase bucket (host
   migration) and signed URLs, not Vercel Blob.
+- **Where a chat came from:** `lib/db/schema.ts` and `queries.ts` carry the
+  thread's `channel`, and `sidebar-history-item.tsx` renders the slot of the
+  module that started it before the title (`sourceSlot`).
 - **UI:** `components/chat/chat-header.tsx`, `sidebar-history.tsx` and
   `sidebar-history-item.tsx` render inside the kit's app shell (an in-page
   history panel on lg+, a sheet on mobile) instead of upstream's sidebar.

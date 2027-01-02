@@ -9,7 +9,7 @@ An AI assistant for members at `/a/chat` (web and native), a staff assistant
 docked in `/admin`, and a shared "bot brain" that channel adapters (Slack,
 Sendblue iMessage/SMS) call. The mental model: **every conversation is a row
 in `mod_chat_threads` with its messages in `mod_chat_messages`**, whatever
-surface it came from (`channel` = `web`, `native`, `slack`, `sms-sendblue`…).
+surface it came from (`channel` = `web`, `slack`, `sms-sendblue`…, or the module that started it).
 Each turn builds one system prompt in layers (universal prompt, channel
 sub-prompts, a routed skill persona, matched site content, the artifacts
 prompt), picks a model from the staff-curated list, and calls the Vercel AI
@@ -204,6 +204,15 @@ the gateway privacy options. Env (core schema, `packages/config/src/env.ts`):
   `wrong-code:<channel>:<contact>` (no table of its own): the fifth
   (`WRONG_CODE_LIMIT`), and every wrong one after it that day, cancels the
   codes that contact still has waiting.
+- Chats another module starts (chat 1.8.13): it posts to `POST /stream` with
+  `source: "<its slug>"`, kept as the new thread's `channel`, and fills the
+  slot `chat.source-<its slug>` (web and native) with an icon that both lists
+  of chats show before the title. No slot, no icon. The chat screen never
+  opens on such a chat by itself. `compact: true` asks for a short answer, for
+  a small space. In the app, `/a/chat/<new id>?source=<slug>` opens an unsaved
+  one. The client barrel exports what the module needs to show the chat
+  itself (`threadMessagesQuery`, `messageItems`, `requestError`,
+  `failureText`).
 - Uses host services: `getViewerEntitlement` and `getUserEntitlement` (kit ≥
   2.16; billing, for the paywall and gating, in-app and on channels), `getBranding`, `ctx.host.mcp` (kit ≥ 2.10).
 - Requires no module. Billing is optional: without it nobody is premium.

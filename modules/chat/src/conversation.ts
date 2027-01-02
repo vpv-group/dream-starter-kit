@@ -6,6 +6,13 @@
 /** Chats written in the app or on the website (not Slack, text messages…). */
 const OWN_CHANNELS = new Set(["web", "native"]);
 
+/**
+ * The slot beside a chat's title in the lists of chats, for where it came
+ * from. A module that starts chats with a `source` (`POST /stream`) fills its
+ * own, `chat.source-<source>`, with an icon; without one nothing shows.
+ */
+export const sourceSlot = (channel: string) => `chat.source-${channel}`;
+
 /** The chat to open on: the newest one of the member's own, if any. */
 export function firstThreadId(
   threads: readonly { id: string; channel: string }[],

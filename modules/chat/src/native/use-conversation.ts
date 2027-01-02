@@ -67,12 +67,15 @@ interface Sent {
 export function useConversation({
   chatId,
   isNew,
+  source,
   modelId,
   onUnsent,
 }: {
   chatId: string;
   /** The chat has no saved messages yet; the first one creates it. */
   isNew: boolean;
+  /** The module the chat started in, if that was another one. */
+  source?: string;
   modelId: string | undefined;
   onUnsent: (text: string, photos: readonly SentPhoto[]) => void;
 }) {
@@ -108,6 +111,7 @@ export function useConversation({
               ...body,
               id,
               channel: "native",
+              ...(source ? { source } : {}),
               // The thread goes back only with an answer to an approval.
               ...(last?.role === "user" ? { message: last } : { messages }),
             },
@@ -141,8 +145,11 @@ export function useConversation({
         setLive(liveNow.current);
       }, REDRAW_MS);
     },
-    onFinish: () => {
+    onFinish: ({ isAbort, isError }) => {
       setWaiting(null);
+      // Saved by now, so a newer copy may come from elsewhere: the website,
+      // or another module that shows the same chat.
+      if (!isAbort && !isError) touched.current = false;
       // Read again the next time this chat opens, not now.
       void queryClient.invalidateQueries({
         queryKey: threadMessagesQuery(supabase, chatId).queryKey,
